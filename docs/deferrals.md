@@ -10,7 +10,8 @@ Each decision is parked deliberately and has a due moment.
   printable-ASCII, single-line rule, so `peek` measures its character boundary in bytes; out-of-band
   non-ASCII Keychain writes are outside that contract. Due: when a real credential violates that rule.
 - **Public brand and final name** — the working and publication name is `envctl`, after the zsh
-  repository frees it at cutover, unless a better name wins first. Due: the publication commit.
+  repository frees it at cutover, unless a better name wins first. The repository name is chosen
+  together with the repository host. Due: the publication commit.
 - **Release versioning and distribution route** — final release number, repository host, distribution
   channel, signing, publication and private-advisory enablement. The operator skill's binary-version
   metadata and source-based installation are settled. Due: the first public release.
@@ -118,6 +119,14 @@ Each decision is parked deliberately and has a due moment.
   command `go run ./internal/rehearsal -output FIXTURE_DIR` beside the prepared-fixture route so a
   Go-less Linux machine needs no script-source inspection. Due: the next Linux rehearsal documentation
   refinement.
+- **Private acceptance scan home** — the five-class tree and artifact scans that know the owner's
+  identifiers ran from the private archive's tests and cannot live in this repository. Keep them as a
+  private script outside both repositories that takes a source directory and a release directory, and
+  let it check encoded and split forms of each identifier beyond the exact hex encoding. Due: before
+  the first public release.
+- **Linux rehearsal host wording** — the rehearsal guide asks for a real Linux machine; the accepted
+  rehearsal ran in a local Linux virtual machine. State plainly whether a virtual machine qualifies.
+  Due: the next Linux rehearsal documentation refinement.
 - **Public scan unknown-name blind spot** — the public scan covers three generic classes and the
   private acceptance scan covers five including known identifiers, with synthetic canaries and an
   owner file-list/diff review. An arbitrary personal credential name can still pass both scans.
