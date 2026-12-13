@@ -23,16 +23,20 @@ real credential name into output, a record, or the public tree? · reviewer: —
   review: a security auditor — can the parity, backup or rollback scripts let a secret value reach
   the terminal, disk, logs or the agent? · reviewer: cold helper · standard
   tasks: T1, T2, T3, T4
-  carry-forward: open — so far: T1–T4 verified; both slice reviews triaged and every must-fix fixed
-  in the cutover helper (strict non-executing export parser, index-driven parity that refuses an
-  empty comparison, guarded save/switch, locked rollback that reports before it writes and never
-  overwrites a kept copy); rehearsal 3 on the final script passed every named failure case with no
-  value in its output. Waiting on the owner's walkthrough: accept the candidate, install the binary,
-  zsh backup, Go dry run on the live store, save, parity (exact commands in
-  `.harness/staging/D-007/walkthrough-S1.md`). Open: whether Kimi re-reads the final helper before
-  step 4 (recommended yes). Accepted side effect: Go reads create an
-  empty `.index-lock` in the state folder. Product quirk for the deferrals list at close: `restore
-  --dry-run --no-interaction` demands `--yes` although a dry run writes nothing.
+  carry-forward: open — so far: T1–T4 verified; three security reviews (Sonnet, Kimi, an Opus
+  re-read of the final helper) triaged and every must-fix fixed in the cutover helper (sha256
+  251549d2…): strict non-executing export parser, index-driven parity that refuses an empty
+  comparison, guarded save/switch, locked rollback that refuses while any Go envctl process runs,
+  reports before it writes and never overwrites a kept copy; inherited settings count only in the
+  rehearsal. Rehearsal 5 on the final helper passed every case with no value in its output. Owner
+  walkthrough in progress (`.harness/staging/D-007/walkthrough-S1.md`): step 1 done by the agent on
+  the owner's go-ahead; steps 2–3 started in the owner's Terminal window; then save and parity. The
+  four counts must agree: the backup's `K of N` with K = N, the dry run's `skip=`, `saved:`,
+  `parity:`. Candidate acceptance still owed. For S2's rollback runbook: rollback refuses while any
+  Go envctl process runs, including `envctl run` wrappers and open entry windows, so stop those
+  first, then run rollback a second time to see `left as it is`. Accepted side effect: Go reads
+  create an empty `.index-lock` in the state folder. Product quirk for the deferrals list at close:
+  `restore --dry-run --no-interaction` demands `--yes` although a dry run writes nothing.
 - S2 switch and agent surface — serves A5, A6, A7 · slice check: `envctl` resolves to the versioned
   Go binary; a new shell exports the same names as the pre-switch list (names-only comparison);
   `list` shows every live name; `doctor` reports no drift and, after the owner's Go backup, full
@@ -82,7 +86,7 @@ real credential name into output, a record, or the public tree? · reviewer: —
   boundary: `.harness/staging/D-007/` · check: on synthetic state and a disposable PATH link, switch
   → Go policy write → rollback ends with the zsh tool listing and exporting every original name, and
   the rollback names a credential the restored index no longer lists · venue: inline
-  status: done · rehearsal: switch → link to Go; Go hide + simulated Go-added name → zsh export empty (trap confirmed); rollback → link to zsh, list and export show the 3 original names, report names SYNTH_NEW kept and SYNTH_B re-exported; value scan → 0 · files: .harness/staging/D-007/cutover, evidence/rehearsal-{1,2}.log · synthetic Keychain items deleted
+  status: done (redone 2026-12-14 after the Opus re-read) · red: rehearse with new cases on the reviewed helper (sha256 52eaa944…) → a Go command still running when rollback started wrote the Go index after `rolled back`, so zsh exported 0 names; a planted setting's value printed; switch accepted a directory; a bad saved target changed index and link; no report of a Go-removed name; a missing index not restored · green: rehearse on helper 251549d2… → rollback refuses while a Go envctl process runs, nothing changed; then reports SYNTH_NEW kept, SYNTH_D removed in Go, SYNTH_B and SYNTH_C hidden; zsh lists and exports all 5 original names; a missing index is restored; every earlier save, parity and switch case unchanged; value scan of the log → 0 · files: .harness/staging/D-007/cutover, rehearse, evidence/rehearsal-{4-red,5}.log · synthetic Keychain items deleted · deviation: the second Go-process check, after the link swap, is not rehearsed (its window is milliseconds); a disk failure partway through rollback can leave a temporary link or index copy, named in the error
 
 ## Coverage
 Every criterion is served: A1–A4 by S1, A5–A7 by S2, A8–A10 by S3; every slice serves at least one.
