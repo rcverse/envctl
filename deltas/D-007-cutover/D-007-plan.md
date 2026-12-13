@@ -21,7 +21,7 @@ real credential name into output, a record, or the public tree? · reviewer: —
   poke: accept the candidate · this needs your hands: make the zsh backup with your passphrase, and
   run the parity check on your live secrets
   review: a security auditor — can the parity, backup or rollback scripts let a secret value reach
-  the terminal, disk, logs or the agent? · reviewer: —
+  the terminal, disk, logs or the agent? · reviewer: cold helper · standard
   tasks: T1, T2, T3, T4
   carry-forward: open
 - S2 switch and agent surface — serves A5, A6, A7 · slice check: `envctl` resolves to the versioned
@@ -58,22 +58,22 @@ real credential name into output, a record, or the public tree? · reviewer: —
   change · check: two `scripts/release-candidate` builds match byte for byte, their SHA256SUMS
   equals the D-006 staged set (Linux arm64 `f2b4bebc…`), and the release-runbook gate commands pass ·
   venue: inline
-  status: open
+  status: done · two release-candidate builds → identical; SHA256SUMS = D-006 set, Linux arm64 f2b4bebc…; build, vet, unit, acceptance, public, conformance and reproduction gates → all ok · files: .harness/staging/D-007/candidate-{a,b} · owner acceptance is the slice walkthrough
 - T2 recovery-point script — serves A2 · respects Decision 2, Decision 8 · boundary:
   `.harness/staging/D-007/` · check: on synthetic state it copies the names and backup-state files to
   a dated folder at mode 0700/0600, and its names comparison reports equal and unequal name sets
   correctly, printing names only · venue: inline
-  status: open
+  status: done · rehearsal: save → 3 names, recovery files 0600 in a 0700 folder, refuses a Go-format index or an existing snapshot; zsh recipient backup + Go `restore --dry-run` on the same store → skip=3, and after one changed value → conflict=1, index bytes unchanged · files: .harness/staging/D-007/cutover · deviation: the names comparison became Go's own dry run, which also proves values
 - T3 value-parity script — serves A3 · respects Decision 2, Decision 8 · boundary:
   `.harness/staging/D-007/` · check: on a synthetic Keychain service with one planted mismatch it
   prints `same` for matching names and `different` for the planted one, never a value or hash, and
   the Go side leaves the state directory's index bytes unchanged · venue: inline
-  status: open
+  status: done · rehearsal with spaces, quotes, $, backslash and backticks in values: parity → 3 same, exit 0; planted mismatch → SYNTH_C different, exit 1; value scan of all output → 0 hits; Go reads left the index bytes unchanged (an empty .index-lock appears) · files: .harness/staging/D-007/cutover · deviation: first run printed a synthetic value in a zsh eval error; decoding rewritten without eval, decoder stderr discarded
 - T4 switch and rollback scripts, rehearsed — serves A4 · respects Decision 3, Decision 4 ·
   boundary: `.harness/staging/D-007/` · check: on synthetic state and a disposable PATH link, switch
   → Go policy write → rollback ends with the zsh tool listing and exporting every original name, and
   the rollback names a credential the restored index no longer lists · venue: inline
-  status: open
+  status: done · rehearsal: switch → link to Go; Go hide + simulated Go-added name → zsh export empty (trap confirmed); rollback → link to zsh, list and export show the 3 original names, report names SYNTH_NEW kept and SYNTH_B re-exported; value scan → 0 · files: .harness/staging/D-007/cutover, evidence/rehearsal-{1,2}.log · synthetic Keychain items deleted
 
 ## Coverage
 Every criterion is served: A1–A4 by S1, A5–A7 by S2, A8–A10 by S3; every slice serves at least one.
