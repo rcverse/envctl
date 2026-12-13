@@ -8,3 +8,6 @@ D-007-cutover · governed by: D-007-intent.md · depth: normal · opened: 2026-1
 - 2026-12-13 · entry: fresh — duties run: branch cut (clean tree, no baseline needed) · reconciled: none
 - 2026-12-13 · review: S1 — cold helper · standard (Sonnet) — 4 must-fix, 10 noted — triage pending the second reviewer
 - 2026-12-13 · second reviewer named by the owner for S1: Kimi K3.1 Pro through pi, read-only — reply pending
+- 2026-12-13 · review: S1 — Kimi K3.1 Pro via pi (owner-named second reviewer) — 6 must-fix, 1 noted — triaged 2026-12-13
+- 2026-12-13 · triage S1: Sonnet M1–M4 fixed, N1–N5 and N7–N10 fixed, N6 accepted (Go reads create an empty .index-lock); Kimi 1–6 fixed, 7 fixed; verified by a full synthetic rehearsal on the final helper
+- 2026-12-13 · poke offered: S1 — accept the 0.4.0 candidate, install it, make the zsh backup, Go dry run on the live store, save, parity

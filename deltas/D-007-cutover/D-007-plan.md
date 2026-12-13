@@ -23,16 +23,13 @@ real credential name into output, a record, or the public tree? · reviewer: —
   review: a security auditor — can the parity, backup or rollback scripts let a secret value reach
   the terminal, disk, logs or the agent? · reviewer: cold helper · standard
   tasks: T1, T2, T3, T4
-  carry-forward: open — so far: T1–T4 verified on synthetic state (bd94796). Slice review: Sonnet
-  reply filed (reviews/S1-review-reply.md: no value-leak path; must-fix M1 parity passes on an empty
-  comparison, M2 save records an empty link target, M3 switch/rollback accept a stale snapshot, M4
-  half-finished rollback loses its report; noted N1–N10). Second reviewer, named by the owner: Kimi
-  K3.1 Pro through `pi`, read-only, brief and output in `.harness/staging/D-007/kimi-review-*`
-  (gitignored); if it never returned, rerun it with `--mode json`. Next: file the Kimi reply, triage
-  both apart, fix every must-fix in one pass, rerun a full synthetic rehearsal on the final script
-  including each failure case the reviews name (empty store, non-symlink link, stale snapshot, stale
-  temp link, collision name), then hand the owner the S1 walkthrough (accept candidate, zsh backup,
-  Go dry run on live store, save, parity). Product quirk for the deferrals list at close: `restore
+  carry-forward: open — so far: T1–T4 verified; both slice reviews triaged and every must-fix fixed
+  in the cutover helper (strict non-executing export parser, index-driven parity that refuses an
+  empty comparison, guarded save/switch, locked rollback that reports before it writes and never
+  overwrites a kept copy); rehearsal 3 on the final script passed every named failure case with no
+  value in its output. Waiting on the owner's walkthrough: accept the candidate, install the binary,
+  zsh backup, Go dry run on the live store, save, parity. Accepted side effect: Go reads create an
+  empty `.index-lock` in the state folder. Product quirk for the deferrals list at close: `restore
   --dry-run --no-interaction` demands `--yes` although a dry run writes nothing.
 - S2 switch and agent surface — serves A5, A6, A7 · slice check: `envctl` resolves to the versioned
   Go binary; a new shell exports the same names as the pre-switch list (names-only comparison);
