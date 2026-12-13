@@ -22,10 +22,7 @@ real credential name into output, a record, or the public tree? · reviewer: —
   run the parity check on your live secrets
   review: a security auditor — can the parity, backup or rollback scripts let a secret value reach
   the terminal, disk, logs or the agent? · reviewer: —
-  sketch: rebuild candidates from the committed tree and compare with the staged D-006 set and the
-  Linux checksum; run the mechanical release gates; write the recovery-point, parity and rollback
-  scripts; rehearse switch, Go write and rollback with isolated service and state directory; hand
-  the owner the candidate, the backup and the live parity run as one walkthrough
+  tasks: T1, T2, T3, T4
   carry-forward: open
 - S2 switch and agent surface — serves A5, A6, A7 · slice check: `envctl` resolves to the versioned
   Go binary; a new shell exports the same names as the pre-switch list (names-only comparison);
@@ -57,6 +54,26 @@ real credential name into output, a record, or the public tree? · reviewer: —
   carry-forward: open
 
 ## Tasks — each slice's join here when it unfolds
+- T1 candidate and gates — serves A1 · boundary: `.harness/staging/D-007/` candidates; no source
+  change · check: two `scripts/release-candidate` builds match byte for byte, their SHA256SUMS
+  equals the D-006 staged set (Linux arm64 `f2b4bebc…`), and the release-runbook gate commands pass ·
+  venue: inline
+  status: open
+- T2 recovery-point script — serves A2 · respects Decision 2, Decision 8 · boundary:
+  `.harness/staging/D-007/` · check: on synthetic state it copies the names and backup-state files to
+  a dated folder at mode 0700/0600, and its names comparison reports equal and unequal name sets
+  correctly, printing names only · venue: inline
+  status: open
+- T3 value-parity script — serves A3 · respects Decision 2, Decision 8 · boundary:
+  `.harness/staging/D-007/` · check: on a synthetic Keychain service with one planted mismatch it
+  prints `same` for matching names and `different` for the planted one, never a value or hash, and
+  the Go side leaves the state directory's index bytes unchanged · venue: inline
+  status: open
+- T4 switch and rollback scripts, rehearsed — serves A4 · respects Decision 3, Decision 4 ·
+  boundary: `.harness/staging/D-007/` · check: on synthetic state and a disposable PATH link, switch
+  → Go policy write → rollback ends with the zsh tool listing and exporting every original name, and
+  the rollback names a credential the restored index no longer lists · venue: inline
+  status: open
 
 ## Coverage
 Every criterion is served: A1–A4 by S1, A5–A7 by S2, A8–A10 by S3; every slice serves at least one.
