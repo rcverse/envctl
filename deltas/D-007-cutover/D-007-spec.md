@@ -9,7 +9,7 @@ an agreed period of daily use and the owner's acceptance, the zsh repository is 
 
 ## Depth
 Proposed: normal — one goal with three ordered stages (prove, switch, retire) that share one
-rollback design; no stage needs its own contract. Owner confirm: pending.
+rollback design; no stage needs its own contract. Owner confirmed normal, 2026-12-13.
 
 ## Acceptance
 1. **Accepted candidate.** Before any live change, the owner accepts a version 0.4.0 candidate: two
@@ -32,7 +32,7 @@ rollback design; no stage needs its own contract. Owner confirm: pending.
 7. **Agent surface.** The version-matched operator skill is installed to the agent skill homes after
    a dry run the owner has seen, and a search of the owner's shell and agent configuration shows no
    remaining direct call to the zsh tool's path.
-8. **Daily use and acceptance.** The owner uses the Go version for the agreed period with the zsh
+8. **Daily use and acceptance.** The owner uses the Go version for seven days with the zsh
    tool, its checkout and the recovery point kept intact, then accepts the live installation.
 9. **Retirement.** After that acceptance, the zsh GitHub repository is renamed `envctl-zsh` and
    archived, the local zsh checkout's remote follows the rename, and no repository named `envctl`
