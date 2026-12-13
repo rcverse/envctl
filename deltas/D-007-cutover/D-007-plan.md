@@ -28,7 +28,9 @@ real credential name into output, a record, or the public tree? · reviewer: —
   empty comparison, guarded save/switch, locked rollback that reports before it writes and never
   overwrites a kept copy); rehearsal 3 on the final script passed every named failure case with no
   value in its output. Waiting on the owner's walkthrough: accept the candidate, install the binary,
-  zsh backup, Go dry run on the live store, save, parity. Accepted side effect: Go reads create an
+  zsh backup, Go dry run on the live store, save, parity (exact commands in
+  `.harness/staging/D-007/walkthrough-S1.md`). Open: whether Kimi re-reads the final helper before
+  step 4 (recommended yes). Accepted side effect: Go reads create an
   empty `.index-lock` in the state folder. Product quirk for the deferrals list at close: `restore
   --dry-run --no-interaction` demands `--yes` although a dry run writes nothing.
 - S2 switch and agent surface — serves A5, A6, A7 · slice check: `envctl` resolves to the versioned
