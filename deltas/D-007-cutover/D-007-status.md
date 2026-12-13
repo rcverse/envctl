@@ -14,3 +14,5 @@ D-007-cutover · governed by: D-007-intent.md · depth: normal · opened: 2026-1
 - 2026-12-14 · entry: resume — duties run: none · reconciled: none — clean tree; no walkthrough step run yet (Go binary not installed, no recovery snapshot)
 - 2026-12-14 · poke offered: S1 — again, in two stages: install, zsh backup and Go dry run first; save and parity after the owner settles the second reviewer's re-read of the final helper
 - 2026-12-14 · third reviewer named by the owner for S1: a fresh Opus helper (in place of a Kimi re-read), re-reading the final cutover helper (sha256 52eaa944…) before the owner's save and parity — reply pending
+- 2026-12-14 · Opus reviewer stopped at a usage limit before reading; resumed after the reset — reply pending
+- 2026-12-14 · owner go-ahead for the agent to run walkthrough steps 1–3: step 1 done — Go binary copied to ~/.local/share/envctl/bin/envctl-0.4.0, sha256 e0251d8c… identical to the candidate, PATH link still the zsh tool · steps 2–3 (zsh backup, then the Go dry run) started in a Terminal window of the owner's, passphrase entered by the owner — counts pending
