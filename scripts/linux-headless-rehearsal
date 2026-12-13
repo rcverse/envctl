@@ -1,0 +1,57 @@
+#!/bin/sh
+set -eu
+
+if [ "$(uname -s)" != 'Linux' ]; then
+  printf '%s\n' 'real Linux execution is required; no rehearsal result was produced' >&2
+  exit 1
+fi
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
+  printf '%s\n' 'usage: scripts/linux-headless-rehearsal BINARY [FIXTURE_DIR]' >&2
+  exit 1
+fi
+
+binary=$1
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT HUP INT TERM
+if [ "$#" -eq 2 ]; then
+  fixture=$2
+else
+  fixture=$work/fixture
+  mkdir -p "$fixture"
+  go run ./internal/rehearsal -output "$fixture"
+fi
+state_dir=$work/state-must-not-exist
+mkdir -p "$work/home"
+export HOME=$work/home
+export ENVCTL_DIR=$state_dir
+export ENVCTL_SERVICE='invalid service'
+export PATH=/usr/bin:/bin
+
+exports=$("$binary" --no-interaction load --identity "$fixture/identity.txt" "$fixture/archive.age")
+expected="export SYNTHETIC_TOKEN='synthetic-linux-value'"
+if [ "$exports" != "$expected" ]; then
+  printf '%s\n' 'export-visible output did not match the synthetic contract' >&2
+  exit 1
+fi
+if printf '%s\n' "$exports" | grep -q 'HIDDEN_TOKEN'; then
+  printf '%s\n' 'hidden credential entered load output' >&2
+  exit 1
+fi
+
+expect_refusal() {
+  identity=$1
+  archive=$2
+  set +e
+  output=$("$binary" --no-interaction load --identity "$identity" "$archive" 2>"$work/refusal.err")
+  status=$?
+  set -e
+  if [ "$status" -ne 1 ] || [ -n "$output" ]; then
+    printf '%s\n' 'corrupt-input or wrong-identity refusal produced output or the wrong status' >&2
+    exit 1
+  fi
+}
+expect_refusal "$fixture/wrong-identity.txt" "$fixture/archive.age"
+expect_refusal "$fixture/identity.txt" "$fixture/corrupt.age"
+
+[ ! -e "$state_dir" ]
+printf '%s\n' 'Linux headless-load rehearsal passed'

@@ -1,0 +1,95 @@
+package main
+
+import (
+	"io"
+	"os"
+	"strings"
+
+	"golang.org/x/term"
+)
+
+func terminalFile(file *os.File) bool {
+	if file == nil {
+		return false
+	}
+	return term.IsTerminal(int(file.Fd()))
+}
+
+func terminalWriter(w io.Writer) bool {
+	file, ok := w.(*os.File)
+	return ok && terminalFile(file)
+}
+
+type renderMode int
+
+const (
+	renderAuto renderMode = iota
+	renderAlways
+	renderNever
+)
+
+type renderState struct {
+	enabled bool
+	colour  colourMode
+}
+
+type globalControls struct {
+	mode          renderMode
+	noInteraction bool
+}
+
+func parseGlobalControls(args []string, lookupEnv func(string) (string, bool)) ([]string, globalControls, error) {
+	var controls globalControls
+	cleaned := make([]string, 0, len(args))
+	explicit := false
+	for i, arg := range args {
+		if arg == "--" {
+			cleaned = append(cleaned, args[i:]...)
+			break
+		}
+		switch arg {
+		case "--tui":
+			controls.mode, explicit = renderAlways, true
+		case "--no-tui":
+			controls.mode, explicit = renderNever, true
+		case "--no-interaction":
+			controls.noInteraction = true
+		default:
+			cleaned = append(cleaned, arg)
+		}
+	}
+	if !explicit {
+		value, _ := lookupEnv("ENVCTL_TUI")
+		switch value {
+		case "", "auto":
+		case "always":
+			controls.mode = renderAlways
+		case "never":
+			controls.mode = renderNever
+		default:
+			return nil, controls, failf(exitUsage, "ENVCTL_TUI must be auto, always or never")
+		}
+	}
+	return cleaned, controls, nil
+}
+
+func resolveRender(mode renderMode, inputTerminal, outputTerminal bool, lookupEnv func(string) (string, bool)) renderState {
+	term, _ := lookupEnv("TERM")
+	_, ci := lookupEnv("CI")
+	_, noColour := lookupEnv("NO_COLOR")
+	enabled := false
+	switch mode {
+	case renderAlways:
+		enabled = true
+	case renderAuto:
+		enabled = inputTerminal && outputTerminal && term != "dumb" && !ci
+	}
+	colour := colourBasic
+	if strings.Contains(term, "256color") {
+		colour = colour256
+	}
+	if !enabled || term == "dumb" || noColour {
+		colour = colourNone
+	}
+	return renderState{enabled: enabled, colour: colour}
+}

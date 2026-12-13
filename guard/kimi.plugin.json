@@ -1,0 +1,12 @@
+{
+  "name": "envctl-harness-guard",
+  "version": "1.0.0",
+  "description": "Repository-scoped safety backstop generated from docs/irreversibles.md",
+  "hooks": [
+    {
+      "event": "PreToolUse",
+      "command": "python3 ./hooks/check_guard.py",
+      "timeout": 5
+    }
+  ]
+}

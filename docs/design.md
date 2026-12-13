@@ -1,0 +1,98 @@
+# envctl — design
+
+Humans judge three surfaces: attended-terminal flows, the freshly spawned terminal used for secret
+entry and identification, and the plain printed output consumed by agents and pipes.
+
+## The two output surfaces
+
+- **Plain machine surface:** the byte-stable contract for piped output, explicit opt-outs and agent
+  invocation. It provides names-only output, `--json` on names-only commands and stable exit codes,
+  including a reserved human-action-required signal. Changes require a matching acceptance-contract
+  update.
+- **Rendered attended surface:** auto mode requires stdin and stdout to be terminals, with
+  `TERM=dumb` and `CI` suppressing structure. `ENVCTL_TUI=auto|always|never` and `--tui`/`--no-tui`
+  override detection; `NO_COLOR` suppresses only colour. Forced structure never invents an interactive
+  input terminal. This surface may evolve; its shared grammar matters more than a rendering library.
+
+## Design grammar
+
+- The header leads with a small ✦ and bold light-ember `ENVCTL`; muted `/ COMMAND` metadata follows.
+  A bold, uncoloured task title sits below, then a blank rule.
+- Small content emblems mark body sections without implying numbered procedures: ◇ for credentials,
+  ✎ for value entry, ↻ for confirmation, ▤ for command reference, ⇩ for installation targets and
+  ◈ for permitted fragments. A ✧ result section closes the flow.
+- Message kinds are ok, warn, fail and info: ✓, ⚠, ✗ and • respectively, one line each, with words
+  and icons carrying the meaning without colour.
+- The light, low-saturation Japanese-inspired palette uses light ember for the primary heading, pale
+  wasurenagusa blue for emblems and input accents, pale matcha for success, pale kinako for warnings,
+  soft coral for failures and warm sumi for metadata. Basic-colour and no-colour forms retain the
+  same hierarchy.
+- Wizard-shaped flows validate, plan, confirm, apply and summarise, with idempotent re-runs. `set`
+  double-prompts and distinguishes new from overwritten credentials. `restore` prints the full plan
+  at a conflict stop. `backup` closes with path and coverage.
+
+A small standard-library line renderer composes caller output. The fresh-terminal scripts use the
+same grammar and palette, and always render structure because they are themselves human terminals.
+
+The attended list labels hidden names with `(hidden)`. Delivery warnings use the result grammar
+on stderr so shell assignments and child output retain their own streams. Removal names the
+credential and both stores in the caller's confirmation prompt. Success gets a separate receipt
+after reconciliation. `--no-interaction` suppresses prompts, and supported operations can proceed
+with explicit `--yes`.
+
+## The user's own terminal
+
+The freshly spawned terminal window is the trust signal. It is visibly the user's own terminal,
+frontmost and running only the entry or identification prompt. Entry is masked, and the prompt names
+its subject. The entry window resolves independently after five minutes and rejects unsupported
+input without echoing it. `set`, `ask` and `peek` prefer Ghostty and fall back to Terminal.app;
+`ENVCTL_TERMINAL=ghostty` or `terminal` selects either explicitly without storing a preference. Entry
+values and identification fragments travel through a private, memory-only Unix socket, never a
+regular file. `set` and new `ask` requests close with `NAME set`; an `ask` rotation closes with
+`NAME rotated`. Envctl owns masked age passphrase entry in the calling real terminal: backup
+confirms it twice, restore and load ask once, and each has a five-minute limit. Passphrases go
+directly to in-process age; cancellation, mismatch and timeout produce operation-specific receipts
+without creating an archive, changing state or loading values.
+
+`peek NAME` displays exactly the first and last four characters of values at least 12 characters
+long, separated by a fixed ellipsis. Shorter values show only a plain refusal. Enter finishes,
+Ctrl-C cancels, and a five-minute limit applies; each resolution clears the display and scrollback.
+Only successful acknowledgement prints `NAME peeked` to the caller. The generated script and status
+files contain only names and outcomes; the fragment arrives through the private socket and is never
+embedded in them. Clearing removes the fragment from the terminal display and scrollback, but cannot
+erase captures made by terminal logging or other software outside envctl's control. The full value
+and redacted fragment stay within the human terminal boundary, and `peek` has no full-value mode.
+
+## The agent experience
+
+`ask` blocks while the user types in their own terminal, then returns a names-only completion. The
+user receives a clear receipt of what changed. The agent relies on the direct `NAME set` or
+`NAME rotated` result rather than watching the names index or polling a separate workflow.
+
+The bundled operator skill is version-matched to the CLI. It teaches names-only management and
+human-entry requests, and never returns values or redacted fragments. Agents may run `doctor` and
+`manifest`; archive creation, restoration and loading remain human-operated, including recipient and
+identity modes.
+
+## Value boundaries
+
+Full values are never logged or committed. They cross the output boundary only through
+`export`-into-eval, explicit archive `load` stdout, the selected `run` child environment and
+age-encrypted backup archives. `peek` displays only a short prefix and suffix in the user's own
+terminal. Every other surface is names-only.
+
+The documentation plainly states what envctl does not protect: an agent with local execution in an
+exported shell can read exported values.
+
+## Public documentation
+
+The README moves from the protection boundary to requirements, installation, delivery choices and the
+everyday workflow, with warnings beside the action they govern. The security guide opens with dangerous
+misunderstandings before explaining storage, value boundaries and custody. Release and cutover runbooks
+separate evidence gates, ordered human steps, rollback and owner decisions so preparation never reads as
+permission to publish or replace the installed product.
+
+The public documentation presents the clean working repository as the sole source for continuing
+development. Its manifest and provenance checks are maintainer evidence, not publication permission.
+The earlier repository's archived deltas, review records and private history audit remain in the
+private archive and are not linked as public product documentation.

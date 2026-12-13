@@ -1,0 +1,759 @@
+package main
+
+import (
+	"errors"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+// runStoreCapture executes envctl against an explicit store, the same seam
+// production code reaches through run after LoadConfig/NewStore.
+func runStoreCapture(s *Store, args ...string) (code int, stdout, stderr string) {
+	var outBuf, errBuf strings.Builder
+	code = runStore(s, args, &outBuf, &errBuf)
+	return code, outBuf.String(), errBuf.String()
+}
+
+func setForListExport(t *testing.T, s *Store, name, value string) {
+	t.Helper()
+	if err := s.Set(name, value); err != nil {
+		t.Fatalf("Set %s: %v", name, err)
+	}
+}
+
+func TestListHelpSucceedsWithCopyableExamples(t *testing.T) {
+	s, _ := newFakeStore(t)
+	code, stdout, stderr := runStoreCapture(s, "list", "--help")
+	if code != exitOK {
+		t.Fatalf("exit code = %d, want %d", code, exitOK)
+	}
+	if stderr != "" {
+		t.Fatalf("expected empty stderr, got %q", stderr)
+	}
+	if !strings.Contains(stdout, "Usage:") || !strings.Contains(stdout, "Examples:") {
+		t.Fatalf("list help missing Usage or Examples, got %q", stdout)
+	}
+	for _, example := range []string{"envctl list", "envctl list --json"} {
+		if !strings.Contains(stdout, example) {
+			t.Errorf("list help missing example %q", example)
+		}
+	}
+}
+
+func TestListPlainPrintsSortedNamesOnePerLine(t *testing.T) {
+	s, _ := newFakeStore(t)
+	setForListExport(t, s, "ZEBRA", "zebra-synthetic-value")
+	setForListExport(t, s, "ALPHA", "alpha-synthetic-value")
+	setForListExport(t, s, "MIKE", "mike-synthetic-value")
+	code, stdout, stderr := runStoreCapture(s, "list")
+	if code != exitOK {
+		t.Fatalf("exit code = %d, want %d (stderr %q)", code, exitOK, stderr)
+	}
+	if want := "ALPHA\nMIKE\nZEBRA\n"; stdout != want {
+		t.Errorf("stdout = %q, want exactly %q", stdout, want)
+	}
+	if stderr != "" {
+		t.Errorf("expected empty stderr, got %q", stderr)
+	}
+}
+
+func TestListPlainEmptyStatePrintsNothing(t *testing.T) {
+	s, _ := newFakeStore(t)
+	code, stdout, stderr := runStoreCapture(s, "list")
+	if code != exitOK {
+		t.Fatalf("exit code = %d, want %d", code, exitOK)
+	}
+	if stdout != "" {
+		t.Errorf("empty state must print nothing, got %q", stdout)
+	}
+	if stderr != "" {
+		t.Errorf("expected empty stderr, got %q", stderr)
+	}
+}
+
+func TestRenderedList(t *testing.T) {
+	t.Setenv("ENVCTL_TUI", "always")
+	t.Setenv("NO_COLOR", "1")
+	s, _ := newFakeStore(t)
+	code, stdout, stderr := runStoreCapture(s, "list")
+	if code != exitOK || stderr != "" {
+		t.Fatalf("rendered empty list: exit %d, stderr %q", code, stderr)
+	}
+	for _, want := range []string{"✦ ENVCTL / LIST", "Stored credentials", "◇  Credential names", "• No credentials stored"} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("rendered empty list missing %q: %q", want, stdout)
+		}
+	}
+
+	setForListExport(t, s, "ZEBRA", "zebra-synthetic-value")
+	setForListExport(t, s, "ALPHA", "alpha-synthetic-value")
+	code, stdout, stderr = runStoreCapture(s, "list")
+	if code != exitOK || stderr != "" {
+		t.Fatalf("rendered list: exit %d, stderr %q", code, stderr)
+	}
+	if !strings.Contains(stdout, "✦ ENVCTL / LIST\nStored credentials\n\n◇  Credential names\n") {
+		t.Errorf("rendered list lacks shared hierarchy: %q", stdout)
+	}
+	if !strings.Contains(stdout, "  ALPHA\n  ZEBRA\n") || !strings.Contains(stdout, "✓ Credential names listed") {
+		t.Errorf("rendered list lacks names or closing result: %q", stdout)
+	}
+	code, stdout, stderr = runStoreCapture(s, "list", "--json")
+	if code != exitOK || stdout != "{\"names\":[\"ALPHA\",\"ZEBRA\"],\"hidden\":[]}\n" || stderr != "" {
+		t.Errorf("forced JSON changed: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+}
+
+func TestListJSONExactShapeAndSorting(t *testing.T) {
+	s, _ := newFakeStore(t)
+	setForListExport(t, s, "ZEBRA", "zebra-synthetic-value")
+	setForListExport(t, s, "ALPHA", "alpha-synthetic-value")
+	code, stdout, stderr := runStoreCapture(s, "list", "--json")
+	if code != exitOK {
+		t.Fatalf("exit code = %d, want %d (stderr %q)", code, exitOK, stderr)
+	}
+	if want := "{\"names\":[\"ALPHA\",\"ZEBRA\"],\"hidden\":[]}\n"; stdout != want {
+		t.Errorf("stdout = %q, want exactly %q", stdout, want)
+	}
+	if stderr != "" {
+		t.Errorf("expected empty stderr, got %q", stderr)
+	}
+}
+
+func TestListJSONEmptyState(t *testing.T) {
+	s, _ := newFakeStore(t)
+	code, stdout, _ := runStoreCapture(s, "list", "--json")
+	if code != exitOK {
+		t.Fatalf("exit code = %d, want %d", code, exitOK)
+	}
+	if want := "{\"names\":[],\"hidden\":[]}\n"; stdout != want {
+		t.Errorf("stdout = %q, want exactly %q", stdout, want)
+	}
+}
+
+func TestPolicyCommandsUseIndexOnly(t *testing.T) {
+	s, _ := newFakeStore(t)
+	if err := os.WriteFile(s.namesPath(), []byte("ZEBRA\nALPHA\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FAKE_SECURITY_EXIT_FIND", "1")
+	for _, step := range []struct{ command, receipt string }{
+		{"hide", "ALPHA hidden\n"}, {"hide", "ALPHA hidden\n"},
+		{"unhide", "ALPHA unhidden\n"}, {"unhide", "ALPHA unhidden\n"},
+	} {
+		code, stdout, stderr := runStoreCapture(s, step.command, "ALPHA")
+		if code != exitOK || stdout != step.receipt || stderr != "" {
+			t.Errorf("%s: exit %d, stdout %q, stderr %q", step.command, code, stdout, stderr)
+		}
+	}
+	if data, err := os.ReadFile(s.namesPath()); err != nil || string(data) != "envctl-index v1\nALPHA export\nZEBRA export\n" {
+		t.Error("policy write did not migrate legacy index losslessly")
+	}
+	for _, command := range []string{"hide", "unhide"} {
+		if code, out, err := runStoreCapture(s, command, "ABSENT"); code != exitUsage || out != "" || !strings.Contains(err, "ABSENT") {
+			t.Errorf("%s missing name: exit %d, stdout %q, stderr %q", command, code, out, err)
+		}
+	}
+}
+
+func TestHiddenEntryPreservesPolicyAndRejectsExisting(t *testing.T) {
+	s, _ := newFakeStore(t)
+	runEntry := func(command, value string, flags ...string) (int, string, *syntheticLauncher) {
+		var stdout, stderr strings.Builder
+		l := &syntheticLauncher{stdin: value + "\n" + value + "\n"}
+		args := append([]string{command, "PRIVATE_NAME"}, flags...)
+		code := runStoreEntry(s, testEntry(l), args, &stdout, &stderr)
+		return code, stdout.String(), l
+	}
+	if code, out, _ := runEntry("set", "new-synthetic-entry", "--hide"); code != exitOK || out != "PRIVATE_NAME set\n" {
+		t.Errorf("hidden set: exit %d, stdout %q", code, out)
+	}
+	if code, out, launcher := runEntry("ask", "refused-synthetic-entry", "--hide"); code != exitUsage || out != "" || len(launcher.argv) != 0 {
+		t.Error("hidden entry for an existing name did not refuse before opening a window")
+	}
+	if code, out, _ := runEntry("ask", "rotated-synthetic-entry"); code != exitOK || out != "PRIVATE_NAME rotated\n" {
+		t.Errorf("rotation: exit %d, stdout %q", code, out)
+	}
+	if code, out, _ := runStoreCapture(s, "list", "--json"); code != exitOK || out != "{\"names\":[\"PRIVATE_NAME\"],\"hidden\":[\"PRIVATE_NAME\"]}\n" {
+		t.Errorf("hidden list: exit %d, stdout %q", code, out)
+	}
+}
+
+func TestRemoveRequiresApprovalAndReconciles(t *testing.T) {
+	s, _ := newFakeStore(t)
+	const name = "REMOVE_ME"
+	setForListExport(t, s, name, "synthetic-removal-value")
+	code, out, err := runStoreCapture(s, "remove", name, "--no-interaction")
+	if code != exitUsage || out != "" || !strings.Contains(err, "requires --yes") {
+		t.Errorf("unapproved remove: exit %d, stdout %q, stderr %q", code, out, err)
+	}
+	if _, err := s.Get(name); err != nil {
+		t.Error("unapproved removal changed the credential")
+	}
+	for i := 0; i < 2; i++ {
+		code, out, err := runStoreCapture(s, "--no-interaction", "remove", name, "--yes")
+		if code != exitOK || out != name+" removed\n" || err != "" {
+			t.Errorf("approved remove: exit %d, stdout %q, stderr %q", code, out, err)
+		}
+	}
+	if _, err := s.Get(name); !errors.Is(err, errNotFound) {
+		t.Error("approved removal left the Keychain item")
+	}
+	if names, err := s.Names(); err != nil || len(names) != 0 {
+		t.Error("approved removal left an index entry")
+	}
+}
+
+func TestRemoveDeleteFailurePreservesIndexAndReceipt(t *testing.T) {
+	s, _ := newFakeStore(t)
+	const name = "REMOVE_ME"
+	setForListExport(t, s, name, "synthetic-removal-value")
+	t.Setenv("FAKE_SECURITY_EXIT_DELETE", "1")
+	code, out, err := runStoreCapture(s, "remove", name, "--yes")
+	if code != exitSystem || out != "" || !strings.Contains(err, "remains indexed") {
+		t.Errorf("failed remove: exit %d, stdout %q, stderr %q", code, out, err)
+	}
+	if names, err := s.Names(); err != nil || len(names) != 1 || names[0] != name {
+		t.Error("a Keychain failure changed the index")
+	}
+}
+
+func TestRemoveIndexFailureReportsKeychainAbsence(t *testing.T) {
+	s, _ := newFakeStore(t)
+	const name = "REMOVE_ME"
+	setForListExport(t, s, name, "synthetic-removal-value")
+	blockIndex(t, s)
+	t.Setenv("FAKE_SECURITY_BLOCK_INDEX_ON", "delete-generic-password")
+	code, out, err := runStoreCapture(s, "remove", name, "--yes")
+	if code != exitSystem || out != "" || !strings.Contains(err, "is absent from the Keychain; could not update the names index") {
+		t.Errorf("partially applied remove: exit %d, stdout %q, stderr %q", code, out, err)
+	}
+	if _, err := s.Get(name); !errors.Is(err, errNotFound) {
+		t.Error("the failure claimed Keychain absence while the item remained")
+	}
+}
+
+func TestRemoveOrphanMigratesLegacyIndex(t *testing.T) {
+	s, _ := newFakeStore(t)
+	setForListExport(t, s, "ORPHAN", "synthetic-orphan-value")
+	if err := os.WriteFile(s.namesPath(), []byte("LEGACY\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, out, err := runStoreCapture(s, "remove", "ORPHAN", "--yes")
+	if code != exitOK || out != "ORPHAN removed\n" || err != "" {
+		t.Fatalf("orphan removal: exit %d, stdout %q, stderr %q", code, out, err)
+	}
+	if data, err := os.ReadFile(s.namesPath()); err != nil || string(data) != "envctl-index v1\nLEGACY export\n" {
+		t.Error("orphan removal did not migrate the legacy index")
+	}
+}
+
+func TestAskReceiptReflectsTheVerifiedWrite(t *testing.T) {
+	s, _ := newFakeStore(t)
+	const name = "CONCURRENT_ENTRY"
+	launcher := &blockingLauncher{ready: make(chan struct{})}
+	var stdout, stderr strings.Builder
+	done := make(chan int, 1)
+	go func() {
+		done <- runStoreEntry(s, testEntry(launcher), []string{"ask", name}, &stdout, &stderr)
+	}()
+	select {
+	case <-launcher.ready:
+	case <-time.After(3 * time.Second):
+		t.Fatal("ask did not reach the entry window")
+	}
+	defer launcher.stdin.Close()
+	setForListExport(t, s, name, "synthetic-concurrent-value")
+	if _, err := io.WriteString(launcher.stdin, "synthetic-rotated-value\nsynthetic-rotated-value\n"); err != nil {
+		t.Fatal(err)
+	}
+	launcher.stdin.Close()
+	if code := <-done; code != exitOK || stdout.String() != name+" rotated\n" || stderr.Len() != 0 {
+		t.Errorf("concurrent ask: exit %d, stdout %q, stderr %q", code, stdout.String(), stderr.String())
+	}
+}
+
+func TestListNeverContainsValues(t *testing.T) {
+	s, _ := newFakeStore(t)
+	marker := "unique-list-marker-value"
+	setForListExport(t, s, "LEAK_CHECK", marker)
+	_, plain, _ := runStoreCapture(s, "list")
+	_, jsonOut, _ := runStoreCapture(s, "list", "--json")
+	for _, out := range []string{plain, jsonOut} {
+		if strings.Contains(out, marker) {
+			t.Errorf("list output contains a value fragment: %q", out)
+		}
+	}
+}
+
+func TestListRejectsUnknownFlagWithExample(t *testing.T) {
+	s, _ := newFakeStore(t)
+	code, stdout, stderr := runStoreCapture(s, "list", "--bogus")
+	if code != exitUsage {
+		t.Fatalf("exit code = %d, want %d", code, exitUsage)
+	}
+	if stdout != "" {
+		t.Errorf("expected empty stdout on usage failure, got %q", stdout)
+	}
+	if !strings.Contains(stderr, "envctl list") {
+		t.Errorf("stderr missing a correct example, got %q", stderr)
+	}
+}
+
+func TestPeekCommandSuccessPrintsNamesOnlyResult(t *testing.T) {
+	s, _ := newFakeStore(t)
+	setForListExport(t, s, "MY_TOKEN", "abcdefghijkl")
+	l := &syntheticLauncher{stdin: "\n"}
+	var stdout, stderr strings.Builder
+	code := runStoreEntry(s, testEntry(l), []string{"peek", "MY_TOKEN"}, &stdout, &stderr)
+	if code != exitOK || stdout.String() != "MY_TOKEN peeked\n" || stderr.String() != "" {
+		t.Errorf("peek: exit %d, stdout %q, stderr %q; want exit 0 and exactly the names-only result", code, stdout.String(), stderr.String())
+	}
+	if strings.Contains(stdout.String(), "abcdefghijkl") || strings.Contains(stderr.String(), "abcdefghijkl") {
+		t.Error("caller output contains the synthetic value")
+	}
+}
+
+func TestPeekCommandFailuresAreNamesOnly(t *testing.T) {
+	t.Run("short value", func(t *testing.T) {
+		s, _ := newFakeStore(t)
+		setForListExport(t, s, "SHORT_TOKEN", "abcdefghijk")
+		l := &syntheticLauncher{stdin: "\n"}
+		var stdout, stderr strings.Builder
+		code := runStoreEntry(s, testEntry(l), []string{"peek", "SHORT_TOKEN"}, &stdout, &stderr)
+		if code != exitUsage || stdout.String() != "" || stderr.String() != "envctl: SHORT_TOKEN is too short to peek safely\n" {
+			t.Errorf("short peek: exit %d, stdout %q, stderr %q", code, stdout.String(), stderr.String())
+		}
+	})
+	t.Run("missing credential", func(t *testing.T) {
+		s, _ := newFakeStore(t)
+		l := &syntheticLauncher{stdin: "\n"}
+		var stdout, stderr strings.Builder
+		code := runStoreEntry(s, testEntry(l), []string{"peek", "MISSING"}, &stdout, &stderr)
+		if code != exitUsage || stdout.String() != "" || !strings.Contains(stderr.String(), "MISSING") {
+			t.Errorf("missing peek: exit %d, stdout %q, stderr %q", code, stdout.String(), stderr.String())
+		}
+		if len(l.argv) != 0 {
+			t.Error("missing credential opened a terminal")
+		}
+	})
+	t.Run("Keychain failure", func(t *testing.T) {
+		s, _ := newFakeStore(t)
+		setForListExport(t, s, "MY_TOKEN", "abcdefghijkl")
+		t.Setenv("FAKE_SECURITY_EXIT_FIND", "1")
+		l := &syntheticLauncher{stdin: "\n"}
+		var stdout, stderr strings.Builder
+		code := runStoreEntry(s, testEntry(l), []string{"peek", "MY_TOKEN"}, &stdout, &stderr)
+		if code != exitSystem || stdout.String() != "" || !strings.Contains(stderr.String(), "MY_TOKEN") {
+			t.Errorf("Keychain failure: exit %d, stdout %q, stderr %q", code, stdout.String(), stderr.String())
+		}
+		if strings.Contains(stderr.String(), "abcdefghijkl") || len(l.argv) != 0 {
+			t.Error("Keychain failure exposed a value or opened a terminal")
+		}
+	})
+}
+
+func TestPeekCommandRejectsInvalidArgumentsWithoutLaunching(t *testing.T) {
+	for _, args := range [][]string{{"peek"}, {"peek", "--json"}, {"peek", "--bogus"}, {"peek", "1BAD"}, {"peek", "A_NAME", "B_NAME"}} {
+		s, _ := newFakeStore(t)
+		l := &syntheticLauncher{stdin: "\n"}
+		var stdout, stderr strings.Builder
+		code := runStoreEntry(s, testEntry(l), args, &stdout, &stderr)
+		if code != exitUsage || stdout.String() != "" || !strings.Contains(stderr.String(), "envctl peek API_TOKEN") {
+			t.Errorf("%v: exit %d, stdout %q, stderr %q", args, code, stdout.String(), stderr.String())
+		}
+		if len(l.argv) != 0 {
+			t.Errorf("%v opened a terminal", args)
+		}
+	}
+}
+
+func TestPeekHelpDescribesHumanOnlyFlow(t *testing.T) {
+	s, _ := newFakeStore(t)
+	code, stdout, stderr := runStoreCapture(s, "peek", "--help")
+	if code != exitOK || stderr != "" {
+		t.Fatalf("peek --help: exit %d, stderr %q", code, stderr)
+	}
+	for _, want := range []string{"Usage:", "Examples:", "fresh", "first four", "last four", "too short", "NAME peeked", "envctl peek API_TOKEN"} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("peek help missing %q", want)
+		}
+	}
+	for _, forbidden := range []string{"…", "--json"} {
+		if strings.Contains(stdout, forbidden) {
+			t.Errorf("peek help contains forbidden example or option %q", forbidden)
+		}
+	}
+}
+
+func TestPeekCommandOperatorSkillBoundary(t *testing.T) {
+	for _, want := range []string{
+		"The agent never asks for or receives an identification fragment.",
+		"Hand the user the exact command",
+		"envctl peek API_TOKEN",
+		"do not ask what it showed",
+		"Never request, capture, print, inspect, or transmit credential values or redacted fragments.",
+	} {
+		if !strings.Contains(operatorSkill, want) {
+			t.Errorf("operator skill missing the human identification boundary %q", want)
+		}
+	}
+}
+
+func TestRenderedReceipts(t *testing.T) {
+	t.Setenv("ENVCTL_TUI", "always")
+	t.Setenv("NO_COLOR", "1")
+	s, _ := newFakeStore(t)
+	for _, tc := range []struct {
+		command string
+		title   string
+		receipt string
+		value   string
+	}{
+		{command: "set", title: "Credential stored", receipt: "RECEIPT_TOKEN set", value: "synthetic-receipt-set"},
+		{command: "ask", title: "Credential stored", receipt: "RECEIPT_TOKEN rotated", value: "synthetic-receipt-ask"},
+		{command: "peek", title: "Credential identified", receipt: "RECEIPT_TOKEN peeked", value: ""},
+	} {
+		t.Run(tc.command, func(t *testing.T) {
+			var launcher *syntheticLauncher
+			if tc.command == "peek" {
+				launcher = &syntheticLauncher{stdin: "\n"}
+			} else {
+				launcher = &syntheticLauncher{stdin: tc.value + "\n" + tc.value + "\n"}
+			}
+			code, stdout, stderr := runStoreEntryCapture(s, testEntry(launcher), tc.command, "RECEIPT_TOKEN")
+			if code != exitOK || stderr != "" {
+				t.Fatalf("%s receipt: exit %d, stderr %q", tc.command, code, stderr)
+			}
+			for _, want := range []string{"✦ ENVCTL / " + strings.ToUpper(tc.command), tc.title, "✧  Result", "✓ " + tc.receipt} {
+				if !strings.Contains(stdout, want) {
+					t.Errorf("rendered %s receipt missing %q: %q", tc.command, want, stdout)
+				}
+			}
+			if tc.value != "" && strings.Contains(stdout, tc.value) {
+				t.Errorf("rendered %s receipt contains the synthetic value", tc.command)
+			}
+		})
+	}
+}
+
+func TestPlainCallerBytes(t *testing.T) {
+	t.Setenv("ENVCTL_TUI", "always")
+	s, _ := newFakeStore(t)
+	for _, tc := range []struct {
+		command string
+		name    string
+		value   string
+		want    string
+	}{
+		{command: "set", name: "PLAIN_SET", value: "synthetic-plain-set", want: "PLAIN_SET set\n"},
+		{command: "ask", name: "PLAIN_ASK", value: "synthetic-plain-ask", want: "PLAIN_ASK set\n"},
+		{command: "peek", name: "PLAIN_PEEK", value: "synthetic-plain-peek", want: "PLAIN_PEEK peeked\n"},
+	} {
+		if tc.command == "peek" {
+			setForListExport(t, s, tc.name, tc.value)
+		}
+		stdin := "\n"
+		if tc.command != "peek" {
+			stdin = tc.value + "\n" + tc.value + "\n"
+		}
+		code, stdout, stderr := runStoreEntryCapture(s, testEntry(&syntheticLauncher{stdin: stdin}), tc.command, tc.name, "--no-tui")
+		if code != exitOK || stdout != tc.want || stderr != "" {
+			t.Errorf("plain %s: exit %d, stdout %q, stderr %q; want %q", tc.command, code, stdout, stderr, tc.want)
+		}
+	}
+	code, stdout, stderr := runStoreCapture(s, "list", "--no-tui")
+	if code != exitOK || stdout != "PLAIN_ASK\nPLAIN_PEEK\nPLAIN_SET\n" || stderr != "" {
+		t.Errorf("plain list: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	code, stdout, stderr = runStoreCapture(s, "list", "--json", "--no-tui")
+	if code != exitOK || stdout != "{\"names\":[\"PLAIN_ASK\",\"PLAIN_PEEK\",\"PLAIN_SET\"],\"hidden\":[]}\n" || stderr != "" {
+		t.Errorf("plain JSON: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	code, stdout, stderr = runStoreCapture(s, "export", "--no-tui")
+	wantExport := "export PLAIN_ASK='synthetic-plain-ask'\n" +
+		"export PLAIN_PEEK='synthetic-plain-peek'\n" +
+		"export PLAIN_SET='synthetic-plain-set'\n"
+	if code != exitOK || stdout != wantExport || stderr != "" {
+		t.Errorf("plain export: exit %d, stdout bytes %d, stderr %q", code, len(stdout), stderr)
+	}
+}
+
+func runStoreEntryCapture(s *Store, e *Entry, args ...string) (code int, stdout, stderr string) {
+	var outBuf, errBuf strings.Builder
+	code = runStoreEntry(s, e, args, &outBuf, &errBuf)
+	return code, outBuf.String(), errBuf.String()
+}
+
+// --- export (A6, A7, Decision 7) ---
+
+// nastyExportValues exercises every character class A6 names: spaces,
+// dollar signs, both quote characters, exclamation marks and backslashes.
+var nastyExportValues = []struct {
+	name  string
+	value string
+}{
+	{"RT_SPACE", "sp ace"},
+	{"RT_DOLLAR", "a$b"},
+	{"RT_QUOTES", `dq"sq'sq`},
+	{"RT_BANG", "ba!ng"},
+	{"RT_BACKSLASH", `bs\sl`},
+	{"RT_MIXED", `mi x$ed"qu'ot!es\ba` + "`ck`"},
+}
+
+func TestExportHelpSucceedsWithCopyableExamples(t *testing.T) {
+	s, _ := newFakeStore(t)
+	code, stdout, stderr := runStoreCapture(s, "export", "--help")
+	if code != exitOK {
+		t.Fatalf("exit code = %d, want %d", code, exitOK)
+	}
+	if stderr != "" {
+		t.Fatalf("expected empty stderr, got %q", stderr)
+	}
+	if !strings.Contains(stdout, "Usage:") || !strings.Contains(stdout, "Examples:") {
+		t.Fatalf("export help missing Usage or Examples, got %q", stdout)
+	}
+	for _, example := range []string{"envctl export", `eval "$(envctl export)"`} {
+		if !strings.Contains(stdout, example) {
+			t.Errorf("export help missing example %q", example)
+		}
+	}
+}
+
+func TestExportRejectsArgumentsWithExample(t *testing.T) {
+	s, _ := newFakeStore(t)
+	for _, args := range [][]string{{"export", "extra"}, {"export", "--bogus"}} {
+		code, stdout, stderr := runStoreCapture(s, args...)
+		if code != exitUsage {
+			t.Errorf("%v: exit code = %d, want %d", args, code, exitUsage)
+		}
+		if stdout != "" {
+			t.Errorf("%v: expected empty stdout on usage failure, got %q", args, stdout)
+		}
+		if !strings.Contains(stderr, "envctl export") {
+			t.Errorf("%v: stderr missing a correct example, got %q", args, stderr)
+		}
+	}
+}
+
+func TestExportEmptyStatePrintsNothingAndExitsOK(t *testing.T) {
+	s, _ := newFakeStore(t)
+	code, stdout, stderr := runStoreCapture(s, "export")
+	if code != exitOK {
+		t.Fatalf("exit code = %d, want %d", code, exitOK)
+	}
+	if stdout != "" {
+		t.Errorf("empty state must print nothing, got %q", stdout)
+	}
+	if stderr != "" {
+		t.Errorf("expected empty stderr, got %q", stderr)
+	}
+}
+
+func TestExportSortedEvalSafeExactLines(t *testing.T) {
+	s, _ := newFakeStore(t)
+	setForListExport(t, s, "ZEBRA", `zeb'ra"synthetic`)
+	setForListExport(t, s, "ALPHA", "plain-synthetic-value")
+	code, stdout, stderr := runStoreCapture(s, "export")
+	if code != exitOK {
+		t.Fatalf("exit code = %d, want %d (stderr %q)", code, exitOK, stderr)
+	}
+	want := "export ALPHA='plain-synthetic-value'\n" +
+		"export ZEBRA='zeb'\\''ra\"synthetic'\n"
+	if stdout != want {
+		t.Errorf("stdout = %q, want exactly %q", stdout, want)
+	}
+	if stderr != "" {
+		t.Errorf("expected empty stderr, got %q", stderr)
+	}
+}
+
+func TestExportSelectionSkipsHiddenUnknownAndMissing(t *testing.T) {
+	s, keychain := newFakeStore(t)
+	setForListExport(t, s, "VISIBLE", "visible-synthetic-value")
+	setForListExport(t, s, "EXTRA", "unselected-synthetic-value")
+	setForListExport(t, s, "STALE", "stale-synthetic-value")
+	if _, err := s.set("HIDDEN", "hidden-synthetic-value", policyHidden); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(keychain, s.Service, "STALE")); err != nil {
+		t.Fatal(err)
+	}
+	code, stdout, stderr := runStoreCapture(s, "export", "--only", "STALE,HIDDEN,VISIBLE,UNKNOWN")
+	wantWarnings := "envctl: warning: HIDDEN is hidden; skipping\n" +
+		"envctl: warning: STALE is indexed but missing from the Keychain; skipping\n" +
+		"envctl: warning: UNKNOWN is not in the names index; skipping\n"
+	if code != exitOK || stdout != "export VISIBLE='visible-synthetic-value'\n" || stderr != wantWarnings {
+		t.Errorf("selective export did not deliver exactly the selected visible value: exit %d, stderr %q", code, stderr)
+	}
+	code, stdout, stderr = runStoreCapture(s, "export")
+	if code != exitOK || stdout != "export EXTRA='unselected-synthetic-value'\nexport VISIBLE='visible-synthetic-value'\n" ||
+		stderr != "envctl: warning: STALE is indexed but missing from the Keychain; skipping\n" {
+		t.Errorf("default export did not omit the hidden value: exit %d, stderr %q", code, stderr)
+	}
+}
+
+func TestRunPreservesParentAndChildArguments(t *testing.T) {
+	s, _ := newFakeStore(t)
+	t.Setenv("RUN_VISIBLE", "inherited-visible")
+	t.Setenv("RUN_INHERITED", "inherited-extra")
+	setForListExport(t, s, "RUN_VISIBLE", "stored-visible")
+	if _, err := s.set("RUN_PRIVATE", "stored-hidden", policyHidden); err != nil {
+		t.Fatal(err)
+	}
+	const printSelected = `printf '%s\n' "$RUN_PRIVATE" "$RUN_VISIBLE" "$RUN_INHERITED" "$@"`
+	code, out, err := runStoreCapture(s, "run", "--only", "RUN_PRIVATE", "--", "/bin/sh", "-c", printSelected, "child", "--tui", "--no-interaction")
+	if code != exitOK || out != "stored-hidden\ninherited-visible\ninherited-extra\n--tui\n--no-interaction\n" || err != "" {
+		t.Errorf("child scope or arguments changed: exit %d, stderr %q", code, err)
+	}
+	if os.Getenv("RUN_VISIBLE") != "inherited-visible" || os.Getenv("RUN_INHERITED") != "inherited-extra" {
+		t.Error("run changed the parent environment")
+	}
+}
+
+func TestRunSystemFailureNeverStartsChild(t *testing.T) {
+	s, _ := newFakeStore(t)
+	setForListExport(t, s, "RUN_VISIBLE", "stored-visible")
+	t.Setenv("FAKE_SECURITY_EXIT_FIND", "1")
+	code, out, err := runStoreCapture(s, "run", "--", "/bin/sh", "-c", "printf launched")
+	if code != exitSystem || out != "" || !strings.Contains(err, "RUN_VISIBLE") {
+		t.Errorf("system failure did not prevent child launch: exit %d, stdout %q, stderr %q", code, out, err)
+	}
+}
+
+func TestRunReturnsChildStatusAndSignal(t *testing.T) {
+	s, _ := newFakeStore(t)
+	for _, tt := range []struct {
+		code   int
+		script string
+	}{{23, "exit 23"}, {143, "kill -TERM $$"}} {
+		code, stdout, stderr := runStoreCapture(s, "run", "--", "/bin/sh", "-c", tt.script)
+		if code != tt.code || stdout != "" || stderr != "" {
+			t.Errorf("child result: exit %d, want %d, stdout %q, stderr %q", code, tt.code, stdout, stderr)
+		}
+	}
+}
+
+func exportTextFor(t *testing.T, s *Store) string {
+	t.Helper()
+	code, stdout, stderr := runStoreCapture(s, "export")
+	if code != exitOK {
+		t.Fatalf("export exit code = %d, want %d (stderr %q)", code, exitOK, stderr)
+	}
+	return stdout
+}
+
+// zshRoundTrip evals export output through real zsh and compares each
+// round-tripped value byte-for-byte. Values travel through stdin and are
+// compared in memory only; they are never written to logs.
+func zshRoundTrip(t *testing.T, interactive bool, exportText string) {
+	t.Helper()
+	zsh, err := exec.LookPath("zsh")
+	if err != nil {
+		t.Skip("zsh not installed")
+	}
+	var script strings.Builder
+	script.WriteString(`eval "$(cat)"; printf '%s\n'`)
+	for _, nv := range nastyExportValues {
+		script.WriteString(" \"$" + nv.name + "\"")
+	}
+	args := []string{"-f"}
+	if interactive {
+		args = append(args, "-i")
+	}
+	args = append(args, "-c", script.String())
+	cmd := exec.Command(zsh, args...)
+	cmd.Stdin = strings.NewReader(exportText)
+	var out, errOut strings.Builder
+	cmd.Stdout = &out
+	cmd.Stderr = &errOut
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("zsh round-trip (interactive=%v): %v (zsh stderr %q)", interactive, err, errOut.String())
+	}
+	var want strings.Builder
+	for _, nv := range nastyExportValues {
+		want.WriteString(nv.value + "\n")
+	}
+	if out.String() != want.String() {
+		t.Errorf("zsh round-trip (interactive=%v) = %q, want byte-identical %q", interactive, out.String(), want.String())
+	}
+}
+
+func TestExportNastyValuesRoundTripZshBatch(t *testing.T) {
+	s, _ := newFakeStore(t)
+	for _, nv := range nastyExportValues {
+		setForListExport(t, s, nv.name, nv.value)
+	}
+	zshRoundTrip(t, false, exportTextFor(t, s))
+}
+
+func TestExportNastyValuesRoundTripZshInteractive(t *testing.T) {
+	s, _ := newFakeStore(t)
+	for _, nv := range nastyExportValues {
+		setForListExport(t, s, nv.name, nv.value)
+	}
+	zshRoundTrip(t, true, exportTextFor(t, s))
+}
+
+func TestRenderedExportWarning(t *testing.T) {
+	t.Setenv("ENVCTL_TUI", "always")
+	t.Setenv("NO_COLOR", "1")
+	s, _ := newFakeStore(t)
+	setForListExport(t, s, "PRESENT", "present-synthetic-value")
+	if err := os.WriteFile(filepath.Join(s.Dir, "names"), []byte("GHOST\nPRESENT\n"), 0o600); err != nil {
+		t.Fatalf("write index: %v", err)
+	}
+	code, stdout, stderr := runStoreCapture(s, "export")
+	if code != exitOK || stdout != "export PRESENT='present-synthetic-value'\n" {
+		t.Fatalf("rendered export changed operational output: exit %d, stdout %q", code, stdout)
+	}
+	for _, want := range []string{"✦ ENVCTL / EXPORT", "Export warning", "✧  Result", "⚠ GHOST is indexed but missing from the Keychain", "skipping"} {
+		if !strings.Contains(stderr, want) {
+			t.Errorf("rendered export warning missing %q: %q", want, stderr)
+		}
+	}
+}
+
+func TestExportMissingItemWarnsSkipsAndStillSucceeds(t *testing.T) {
+	s, _ := newFakeStore(t)
+	setForListExport(t, s, "PRESENT", "present-synthetic-value")
+	// Index a name that has no Keychain item.
+	if err := os.WriteFile(filepath.Join(s.Dir, "names"), []byte("GHOST\nPRESENT\n"), 0o600); err != nil {
+		t.Fatalf("write index: %v", err)
+	}
+	code, stdout, stderr := runStoreCapture(s, "export")
+	if code != exitOK {
+		t.Fatalf("exit code = %d, want %d: a missing item must not fail export (A7)", code, exitOK)
+	}
+	if want := "export PRESENT='present-synthetic-value'\n"; stdout != want {
+		t.Errorf("stdout = %q, want exactly %q", stdout, want)
+	}
+	if !strings.Contains(stderr, "GHOST") {
+		t.Errorf("stderr must name the missing credential, got %q", stderr)
+	}
+	if strings.Contains(stderr, "present-synthetic-value") {
+		t.Errorf("stderr must never contain a value, got %q", stderr)
+	}
+}
+
+func TestExportSystemFailureExits2WithNoOutput(t *testing.T) {
+	s, _ := newFakeStore(t)
+	if err := os.WriteFile(filepath.Join(s.Dir, "names"), []byte("ONLY\n"), 0o600); err != nil {
+		t.Fatalf("write index: %v", err)
+	}
+	t.Setenv("FAKE_SECURITY_EXIT_FIND", "1")
+	code, stdout, stderr := runStoreCapture(s, "export")
+	if code != exitSystem {
+		t.Fatalf("exit code = %d, want %d (system failure, Decision 8)", code, exitSystem)
+	}
+	if stdout != "" {
+		t.Errorf("stdout must be empty on system failure, got %q", stdout)
+	}
+	if !strings.Contains(stderr, "ONLY") {
+		t.Errorf("stderr must name the credential, got %q", stderr)
+	}
+}

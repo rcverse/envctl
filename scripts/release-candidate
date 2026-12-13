@@ -1,0 +1,44 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -ne 1 ]; then
+  printf '%s\n' 'usage: scripts/release-candidate OUTPUT_DIR' >&2
+  exit 1
+fi
+
+output=$1
+version=0.4.0
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  printf '%s\n' 'release candidate requires a clean committed source tree' >&2
+  exit 1
+fi
+if [ -n "$(git status --porcelain)" ]; then
+  printf '%s\n' 'release candidate requires a clean committed source tree' >&2
+  exit 1
+fi
+mkdir -p "$output"
+output=$(cd "$output" && pwd)
+
+# Build from the committed HEAD tree only, so ignored or untracked files cannot reach a candidate.
+source=$(mktemp -d)
+trap 'rm -rf "$source"' EXIT
+git archive HEAD | tar -x -C "$source"
+
+for target in darwin:amd64 darwin:arm64 linux:amd64 linux:arm64; do
+  goos=${target%%:*}
+  goarch=${target##*:}
+  artifact="$output/envctl_${version}_${goos}_${goarch}"
+  (cd "$source" && GOOS=$goos GOARCH=$goarch CGO_ENABLED=0 \
+    go build -trimpath -buildvcs=false -ldflags='-buildid=' -o "$artifact" .)
+done
+
+(
+  cd "$output"
+  for artifact in envctl_${version}_*; do
+    if command -v shasum >/dev/null 2>&1; then
+      shasum -a 256 "$artifact"
+    else
+      sha256sum "$artifact"
+    fi
+  done > SHA256SUMS
+)

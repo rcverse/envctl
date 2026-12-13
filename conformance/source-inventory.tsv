@@ -1,0 +1,288 @@
+section	kind	occurrence	label
+helpers	assertion	1	$label
+helpers	assertion	1	export roundtrip $name ($mode)
+helpers	assertion	1	$label: $v == default piped
+helpers	assertion	2	$label
+1	section	1	set twice -> single item, new value
+1	command	1	set ACC_ONE
+1	command	1	re-set ACC_ONE
+1	assertion	1	set reports add vs overwrite
+1	assertion	1	single item after re-set
+2	section	1	set rejects invalid input (exit 1)
+2	command	1	reject invalid name
+2	command	1	reject empty value
+2	command	1	reject tab
+2	command	1	reject newline
+2	command	1	reject UTF-8
+2	assertion	1	rejected newline stored nothing
+3	section	1	nasty-value roundtrip + list never shows values
+3	command	1	set ACC_TWO (trailing newline stripped)
+3	assertion	1	list names-only
+4	section	1	run: child sees var, parent unchanged, argv clean
+4	command	1	run child env
+4	assertion	1	parent env unchanged
+4	assertion	1	value not in child argv
+4	command	1	run without -- is usage error
+5	section	1	remove: --no-interaction fails without prompting; --yes works
+5	command	1	set ACC_THREE
+5	command	1	remove w/o --yes under --no-interaction
+5	assertion	1	item survived refused remove
+5	command	1	remove --yes
+5	assertion	1	item deleted
+5	assertion	1	index reconciled
+6	section	1	doctor: orphan -> 1, consistent -> 0
+6	command	1	doctor flags orphan
+6	assertion	1	orphan named
+6	command	1	doctor clean
+7	section	1	backup/restore cycle (pty, disposable passphrase)
+7	command	1	backup
+7	assertion	1	archive written
+7	assertion	1	archive mode 600
+7	command	1	remove ACC_ONE
+7	command	1	remove ACC_TWO
+7	command	1	restore --dry-run
+7	assertion	1	dry-run plans 2 adds
+7	command	1	restore (real)
+7	command	1	doctor after restore
+7	command	1	set ACC_ONE divergent
+7	command	1	restore conflict stops
+7	assertion	1	conflict exit prints plan summary
+7	command	1	restore --overwrite
+7	command	1	set ACC_LIVE (not archived)
+7	command	1	restore again (never-delete)
+7	assertion	1	non-archived item preserved
+7	assertion	1	index kept non-archived name
+8	section	1	corrupt archives: validate before any write
+8	command	1	bad header rejected
+8	command	1	bad base64 rejected
+8	command	1	header-only rejected
+8	command	1	duplicate name rejected
+8	command	1	truncated ciphertext
+8	command	1	wrong passphrase
+8	command	1	keychain untouched by corrupt restores
+9	section	1	concurrency: 12 parallel sets lose nothing
+9	assertion	1	12 items + 12 index entries
+9	command	1	doctor consistent after parallel sets
+10	section	1	no-interaction / no-tty fail fast
+10	command	1	backup --no-interaction
+10	command	1	restore --no-interaction
+10	skip	1	real no-tty backup test (this run has a controlling terminal)
+10	command	1	backup without any tty fails fast
+10	command	1	restore without any tty fails fast
+11	section	1	interactive double-prompt path via pty
+11	command	1	set via hidden prompt
+11	command	1	mismatched double entry rejected
+11	assertion	1	plain surface: mismatch text byte-stable
+11	assertion	1	mismatch stored nothing
+12	section	1	doctor with temp HOME: no-hook is warn-only (survives migration)
+12	assertion	1	doctor rc 0 without .zshrc hook (temp HOME)
+12	assertion	1	hook absence warned
+13	section	1	permissions on ENVCTL_DIR
+13	assertion	1	dir 0700
+13	assertion	1	index 0600
+13	assertion	1	backup-state 0600
+14	section	1	value-leak grep over every artifact
+14	assertion	1	zero value occurrences in any captured artifact
+15	section	1	guarded .zshrc line without envctl installed
+15	assertion	1	shell opens cleanly without envctl
+16	section	1	manifest: stdout + --output, sandbox self-resolution, repo untouched
+16	assertion	1	sandbox manifest matches index ($mcount names)
+16	assertion	1	manifest stdout byte-stable
+16	command	1	manifest --output
+16	assertion	1	manifest --output matches stdout
+16	assertion	1	repo manifest untouched by tests
+18	section	1	--version + doctor install check (PATH + version)
+18	assertion	1	--version prints envctl 1.1.0
+18	command	1	doctor: on PATH + version ok
+18	assertion	1	doctor fails when envctl off PATH
+18	assertion	1	doctor fails on version mismatch
+17	section	1	Gate 0: global --no-interaction placement + root help examples
+17	command	1	leading --no-interaction accepted
+17	command	1	leading --no-interaction still gates prompts
+17	assertion	1	item survived refused remove (leading flag)
+17	assertion	1	root help has Examples block
+17	command	1	--no-interaction alone is usage error
+19	section	1	--only filters (export / run)
+19	assertion	1	export --only byte-exact
+19	assertion	1	export --only missing name warns, rc 0
+19	command	1	export --only exit 0 with missing name
+19	command	1	export --only rejects invalid name
+19	command	1	run --only injects only selected
+19	assertion	1	run --only missing name warns, rc 0
+19	command	1	run --only rejects invalid name
+20	section	1	backup --recipient + --only (headless)
+20	command	1	backup --recipient headless (no tty, --no-interaction)
+20	assertion	1	recipient archive written 0600
+20	assertion	1	recipient archive decrypts with identity
+20	assertion	1	recipient archive covers full index
+20	assertion	1	recipient archive ciphertext clean
+20	command	1	backup --only subset
+20	assertion	1	--only archive holds exactly ACC_ONE
+20	command	1	backup --only unknown name fails fast
+20	command	1	backup --recipient rejects malformed key
+20	command	1	passphrase backup still needs tty under --no-interaction
+21	section	1	contrib/envctl-load (headless consumer)
+21	assertion	1	envctl-load decrypts recipient archive
+21	assertion	1	envctl-load output evals to correct value
+21	assertion	1	envctl-load covers full archive
+21	assertion	1	envctl-load subset archive
+21	assertion	1	envctl-load rejects corrupt archive
+21	assertion	1	envctl-load rejects missing identity
+22	section	1	restore --overwrite NAME,... (subset conflict resolution)
+22	command	1	set ACC_OW_A (archive side)
+22	command	1	set ACC_OW_B (archive side)
+22	command	1	backup ow pair (pty passphrase)
+22	command	1	diverge ACC_OW_A
+22	command	1	diverge ACC_OW_B
+22	command	1	subset dry-run: unresolved conflict still stops
+22	assertion	1	subset dry-run plan: A resolved, B conflict
+22	command	1	subset real run: unresolved conflict writes nothing
+22	command	1	subset dry-run resolving all conflicts
+22	assertion	1	subset dry-run plan: both overwrite
+22	command	1	subset real run resolving all conflicts
+22	assertion	1	subset run overwrote exactly the named two
+22	command	1	re-run: subset name on a non-conflict is a harmless skip
+22	assertion	1	re-run idempotent (all skip)
+22	command	1	subset unknown name fails fast
+22	assertion	1	unknown subset name named
+22	command	1	diverge ACC_OW_A again
+22	command	1	bare --overwrite with FILE following still parses
+23	section	1	restore --keep NAME,... (headless twin of the menu's keep)
+23	command	1	diverge ACC_OW_A (keep tests)
+23	command	1	diverge ACC_OW_B (keep tests)
+23	command	1	--keep alone leaves the other conflict unresolved
+23	assertion	1	exit-3 plan reports keep + remaining conflict
+23	command	1	keep+overwrite cover all conflicts
+23	assertion	1	kept reported alongside overwritten
+23	command	1	re-run: kept conflict reappears as a conflict
+23	assertion	1	kept conflict reappears (idempotent)
+23	command	1	--keep covering the conflict applies, changes nothing
+23	command	1	diverge ACC_OW_B again (keep tests)
+23	command	1	--keep list covers both conflicts
+23	assertion	1	both kept, nothing changed
+23	command	1	unknown --keep name fails fast
+23	assertion	1	unknown keep name named
+23	command	1	bare --keep is a usage error
+23	command	1	--keep rejects a malformed list
+23	command	1	same name in --overwrite and --keep is rejected
+23	assertion	1	overlap named in the error
+24	section	1	restore plan table: forced-render pins (piped stdin -> no menu, no hang)
+24	command	1	set ACC_R_A
+24	command	1	set ACC_R_B
+24	command	1	set ACC_R_C
+24	command	1	backup render trio (pty passphrase)
+24	command	1	remove ACC_R_C (-> add row)
+24	command	1	diverge ACC_R_A (-> conflict row)
+24	command	1	forced-render dry-run: table + exit 3
+24	assertion	1	render pins: ADD/SKIP/CONFLICT rows + annotations
+24	assertion	1	render carries colour escapes
+24	assertion	1	render tally line
+24	assertion	1	no menu without tty input
+24	command	1	forced-render real run: table + exit 3, nothing written
+24	assertion	1	real-run conflict stop renders table
+24	assertion	1	add not applied at exit-3 stop
+24b	section	1	restore report block (forced render, apply phase)
+24b	command	1	forced-render apply phase: report block
+24b	assertion	1	report block: icon + row grammar
+24b	assertion	1	render mode replaces plain report
+24b	command	1	diverge ACC_R_B (KEPT-row test)
+24b	command	1	forced-render apply phase: KEPT row
+24b	assertion	1	report block: KEPT row + annotation
+24c	section	1	backup coverage summary: forced-render pins (--recipient, no passphrase)
+24c	command	1	forced-render backup: coverage summary block
+24c	assertion	1	render pins: header + complete summary math
+24c	assertion	1	render pins: archive + covered rows
+24c	assertion	1	render carries colour escapes
+24c	assertion	1	covered set matches the index ($bm names)
+24c	assertion	1	render mode replaces plain line
+24c	command	1	set ACC_GONE
+24c	command	1	forced-render backup: partial coverage (unreadable item)
+24c	assertion	1	partial summary: ⚠ + N of M math
+24c	assertion	1	skipped row + warn-kind stderr warning
+24c	command	1	plain partial backup (unreadable item)
+24c	assertion	1	plain surface: unreadable warning byte-stable
+24c	command	1	reconcile index after partial test
+24c	command	1	forced-render backup --only: subset summary
+24c	assertion	1	subset summary: explicit subset, not partial
+24c	command	1	plain backup for closing-line pin
+24c	assertion	1	plain backup: line unchanged
+24d	section	1	set entry: forced-render pins (masked bullets, count, icon closing)
+24d	command	1	forced-render set: new key
+24d	assertion	1	subject line: name + new-key annotation
+24d	assertion	1	bullet count == value length (masked)
+24d	assertion	1	char count shown
+24d	assertion	1	icon-led stored closing
+24d	assertion	1	value masked in set capture
+24d	command	1	forced-render re-set: overwrite annotation
+24d	assertion	1	overwrite annotation + icon closing
+24d	command	1	forced-render mismatch: rc 1, nothing stored
+24d	assertion	1	mismatch error renders fail kind
+24d	assertion	1	mismatch stored nothing
+24d	assertion	1	control: bullets present in set capture
+24e	section	1	contract pins: detection matrix + out-of-scope success paths stay plain (A6-A9)
+24e	assertion	1	forced render: differs from plain + carries escapes (teeth)
+24e	assertion	1	--tui flag bytes == ENVCTL_TUI=always bytes
+24e	command	1	pre-set ACC_PIN_S (fix the overwrite wording for the matrix)
+24e	assertion	1	remove refusal: plain text byte-exact
+24e	skip	1	remove refusal rendered pin (this run has a controlling terminal)
+24e	assertion	1	remove refusal renders fail kind
+24e	assertion	1	ACC_R_A survives refusal pins
+24e	assertion	1	--help plain under forced render (modulo the mode self-report)
+24e	command	1	set ACC_PIN_R (remove --yes pin setup)
+24e	command	1	re-set ACC_PIN_R
+24e	assertion	1	remove --yes success path byte-identical under forced render (modulo timestamps + reminder)
+24e	assertion	1	remove --yes wording unchanged
+24e	assertion	1	remove --yes plain: reminder byte-stable
+24e	assertion	1	remove --yes forced: reminder renders info kind
+24e	assertion	1	pin archive ciphertext clean
+24e	assertion	1	auto/never piped dry-run both exit 3 (conflict stands)
+24e	assertion	1	auto piped bytes == never bytes (piped -> plain)
+24e	assertion	1	auto piped dry-run carries no palette escapes
+24e	assertion	1	plain restore surface: framing info line absent
+24f	section	1	substrate message kinds: rendered shape pins under ENVCTL_TUI=always (A10)
+24f	assertion	1	substrate setup: doctor clean rc 0
+24f	assertion	1	ok kind: ✓ + tokiwa escape, icon-led one line
+24f	assertion	1	rendered doctor carries no plain lines
+24f	assertion	1	substrate setup: warn-state doctor rc 0
+24f	assertion	1	warn kind: ⚠ + yamabuki escape, icon-led one line
+24f	assertion	1	substrate setup: orphan doctor rc 1
+24f	assertion	1	fail kind: ✗ + enji escape, icon-led one line
+24f	assertion	1	fail kind: one row per finding
+24f	assertion	1	info kind: • + nezumi escape, icon-led one line
+24f	assertion	1	plain fallbacks byte-exact (ok:/warn:/FAIL:/note:)
+24f	assertion	1	unknown kind rendered: fail glyph + fail colour
+24f	assertion	1	unknown kind rendered: stderr complaint names the kind
+24f	assertion	1	unknown kind plain: FAIL: prefix byte-exact
+24f	assertion	1	unknown kind plain: stderr complaint fires
+24g	section	1	substrate adoption pins: backup passphrase framing + per-flow message kinds (A4/A5/A10)
+24g	command	1	forced-render passphrase backup: framed run
+24g	assertion	1	framing carries palette escapes
+24g	assertion	1	substrate header frames age's own passphrase prompt
+24g	assertion	1	hidden-typing info line between header and age's prompt
+24g	assertion	1	hidden-typing line renders info kind
+24g	assertion	1	age's prompt stays plain (Decision 9)
+24g	assertion	1	age's confirm prompt intact
+24g	assertion	1	closing summary does not re-frame
+24g	assertion	1	backup closes with the ok-kind summary
+24g	command	1	plain passphrase backup (framing twin)
+24g	assertion	1	plain backup surface: framing info line absent
+24g	assertion	1	plain passphrase backup: closing line byte-stable
+24g	assertion	1	restore framed once around age -d
+24g	assertion	1	restore: hidden-typing info line between header and age's prompt
+24g	assertion	1	restore hidden-typing line renders info kind
+24g	assertion	1	restore conflict stop: fail kind, icon-led one line
+24g	assertion	1	restore rerun hint: info kind
+24g	assertion	1	backup partial coverage: warn kind
+24g	assertion	1	set stored confirmation: ok kind
+24g	assertion	1	set stale reminder: info kind
+24h	section	1	out-of-scope diagnostics render through the substrate (A9 amended, A10)
+24h	assertion	1	list usage error renders fail kind
+24h	assertion	1	export missing-name warning renders warn kind
+24h	assertion	1	run missing-name warning renders warn kind
+24h	assertion	1	manifest usage error renders fail kind
+24h	assertion	1	remove missing-name error renders fail kind
+25	section	1	closing leak-grep over §22-24 captures (§14 runs before they exist)
+25	assertion	1	zero value occurrences in §22-24 captures
+25	assertion	1	control: names present in captures
+25	assertion	1	control: names present in backup captures
+25	assertion	1	control: names present in framing capture

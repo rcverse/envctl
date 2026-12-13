@@ -1,0 +1,47 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+      - run: go vet ./...
+      - run: go test -count=1 ./...
+      - name: Documentation and conformance
+        run: go test -count=1 -run 'TestPublic(Documentation|Security)|TestConformance' ./...
+      - name: Public tracked-tree scan
+        run: go test -count=1 -run 'TestPublicTreeScan|TestPublicScanCanary' ./...
+
+  acceptance-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+      - name: Compiled synthetic acceptance
+        run: go test -tags=acceptance -count=1 ./...
+
+  release-reproduction:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+      - name: Reproduce candidates and smoke the host package
+        run: go test -count=1 -run 'TestReleaseCandidateReproductionAndPackageSmoke' ./...

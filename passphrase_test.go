@@ -1,0 +1,201 @@
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+	"time"
+)
+
+type passphrasePTYStep struct {
+	wait  string
+	input string
+}
+
+func TestPassphrasePTYHelper(t *testing.T) {
+	if os.Getenv("ENVCTL_TEST_PASSPHRASE_HELPER") != "1" {
+		return
+	}
+	confirm := os.Getenv("ENVCTL_TEST_PASSPHRASE_SINGLE") != "1"
+	timeout := 5 * time.Second
+	if raw := os.Getenv("ENVCTL_TEST_PASSPHRASE_TIMEOUT"); raw != "" {
+		var err error
+		timeout, err = time.ParseDuration(raw)
+		if err != nil {
+			os.Exit(2)
+		}
+	}
+	command := os.Getenv("ENVCTL_TEST_PASSPHRASE_COMMAND")
+	if command == "" {
+		command = "backup"
+	}
+	_, err := promptArchivePassphrase(command, "Encrypt a backup", confirm, os.Stdin, os.Stdout, renderState{enabled: true}, timeout)
+	if err != nil {
+		fmt.Fprintf(os.Stdout, "passphrase-error: %v\n", err)
+		os.Exit(1)
+	}
+	fmt.Fprintln(os.Stdout, "passphrase-ok")
+	os.Exit(0)
+}
+
+func runPassphrasePTY(t *testing.T, steps ...passphrasePTYStep) []byte {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "/usr/bin/script", "-q", "/dev/null", os.Args[0], "-test.run=^TestPassphrasePTYHelper$")
+	cmd.Env = append(os.Environ(), "ENVCTL_TEST_PASSPHRASE_HELPER=1")
+	input, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	output, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer input.Close()
+	reader := bufio.NewReader(output)
+	var captured bytes.Buffer
+	for _, step := range steps {
+		prefix, err := reader.ReadString(':')
+		captured.WriteString(prefix)
+		for err == nil && !bytes.Contains(captured.Bytes(), []byte(step.wait)) {
+			prefix, err = reader.ReadString(':')
+			captured.WriteString(prefix)
+		}
+		if err != nil {
+			t.Fatalf("passphrase prompt did not reach %q: %v", step.wait, err)
+		}
+		if _, err := io.WriteString(input, step.input); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rest, err := io.ReadAll(reader)
+	captured.Write(rest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Wait(); err != nil {
+		t.Logf("pseudo-terminal child status: %v", err)
+	}
+	return captured.Bytes()
+}
+
+func TestPassphraseMaskedDoubleEntry(t *testing.T) {
+	const passphrase = "synthetic-passphrase-marker"
+	output := runPassphrasePTY(t,
+		passphrasePTYStep{wait: "Passphrase:", input: passphrase + "\r"},
+		passphrasePTYStep{wait: "Confirm passphrase:", input: passphrase + "\r"},
+	)
+	for _, want := range []string{"ENVCTL / BACKUP", "Encrypt a backup", "Passphrase:", "Confirm passphrase:", "passphrase-ok"} {
+		if !bytes.Contains(output, []byte(want)) {
+			t.Errorf("terminal output missing %q", want)
+		}
+	}
+	if bytes.Contains(output, []byte(passphrase)) {
+		t.Error("terminal output contains the synthetic passphrase")
+	}
+}
+
+func TestPassphraseMismatch(t *testing.T) {
+	const first = "synthetic-first-passphrase"
+	const second = "synthetic-second-passphrase"
+	output := runPassphrasePTY(t,
+		passphrasePTYStep{wait: "Passphrase:", input: first + "\r"},
+		passphrasePTYStep{wait: "Confirm passphrase:", input: second + "\r"},
+	)
+	if !bytes.Contains(output, []byte("did not match")) || bytes.Contains(output, []byte("passphrase-ok")) {
+		t.Error("mismatched confirmation did not fail")
+	}
+	for _, passphrase := range []string{first, second} {
+		if bytes.Contains(output, []byte(passphrase)) {
+			t.Error("mismatch output contains a synthetic passphrase")
+		}
+	}
+}
+
+func TestPassphraseSingleEntryRejectsEmpty(t *testing.T) {
+	t.Setenv("ENVCTL_TEST_PASSPHRASE_SINGLE", "1")
+	output := runPassphrasePTY(t, passphrasePTYStep{wait: "Passphrase:", input: "\r"})
+	if !bytes.Contains(output, []byte("must not be empty")) || bytes.Contains(output, []byte("passphrase-ok")) {
+		t.Error("empty single-entry passphrase did not fail")
+	}
+	if bytes.Contains(output, []byte("Confirm passphrase:")) {
+		t.Error("single-entry mode asked for confirmation")
+	}
+}
+
+func TestPassphraseCancellation(t *testing.T) {
+	for _, tc := range []struct {
+		label string
+		key   byte
+	}{
+		{label: "interrupt", key: 0x03},
+		{label: "end of input", key: 0x04},
+	} {
+		t.Run(tc.label, func(t *testing.T) {
+			t.Setenv("ENVCTL_TEST_PASSPHRASE_SINGLE", "1")
+			output := runPassphrasePTY(t, passphrasePTYStep{wait: "Passphrase:", input: string([]byte{tc.key, '\r'})})
+			if !bytes.Contains(output, []byte("passphrase entry cancelled")) || bytes.Contains(output, []byte("passphrase-ok")) {
+				t.Error("terminal cancellation did not fail immediately")
+			}
+		})
+	}
+}
+
+func TestPassphraseCancellationDescribesCommand(t *testing.T) {
+	for _, tc := range []struct {
+		command string
+		want    string
+	}{
+		{command: "backup", want: "passphrase entry cancelled; no archive was created"},
+		{command: "restore", want: "passphrase entry cancelled; nothing was changed"},
+		{command: "load", want: "passphrase entry cancelled; nothing was loaded"},
+	} {
+		t.Run(tc.command, func(t *testing.T) {
+			t.Setenv("ENVCTL_TEST_PASSPHRASE_SINGLE", "1")
+			t.Setenv("ENVCTL_TEST_PASSPHRASE_COMMAND", tc.command)
+			output := runPassphrasePTY(t, passphrasePTYStep{wait: "Passphrase:", input: string([]byte{0x03, '\r'})})
+			if !bytes.Contains(output, []byte(tc.want)) {
+				t.Errorf("cancellation output %q does not contain %q", output, tc.want)
+			}
+		})
+	}
+}
+
+func TestPassphraseTimeout(t *testing.T) {
+	t.Setenv("ENVCTL_TEST_PASSPHRASE_TIMEOUT", "50ms")
+	start := time.Now()
+	output := runPassphrasePTY(t)
+	if !bytes.Contains(output, []byte("passphrase entry timed out")) || bytes.Contains(output, []byte("passphrase-ok")) {
+		t.Error("silent terminal did not time out")
+	}
+	if elapsed := time.Since(start); elapsed > 3*time.Second {
+		t.Errorf("passphrase timeout returned after %v", elapsed)
+	}
+}
+
+func TestPassphraseRejectsNonTerminal(t *testing.T) {
+	input, output, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer input.Close()
+	defer output.Close()
+	var displayed bytes.Buffer
+	_, err = promptArchivePassphrase("load", "Load an archive", false, input, &displayed, renderState{}, time.Second)
+	if err == nil || !strings.Contains(err.Error(), "requires a real terminal") {
+		t.Error("piped input was accepted as a passphrase terminal")
+	}
+	if displayed.Len() != 0 {
+		t.Error("non-terminal refusal displayed a passphrase prompt")
+	}
+}

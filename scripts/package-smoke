@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -ne 4 ]; then
+  printf '%s\n' 'usage: scripts/package-smoke BINARY ARCHIVE IDENTITY STATE_DIR' >&2
+  exit 1
+fi
+
+binary=$1
+archive=$2
+identity=$3
+state_dir=$4
+
+[ "$("$binary" --version)" = 'envctl 0.4.0' ]
+"$binary" --help | grep -q 'envctl skill --print'
+"$binary" skill --print | grep -q 'envctl-version: 0.4.0'
+
+exports=$(ENVCTL_DIR=$state_dir ENVCTL_SERVICE='invalid service' \
+  "$binary" --no-interaction load --identity "$identity" "$archive")
+printf '%s\n' "$exports" | grep -q '^export SYNTHETIC_TOKEN='
+if printf '%s\n' "$exports" | grep -q 'HIDDEN_TOKEN'; then
+  printf '%s\n' 'package smoke emitted a hidden credential' >&2
+  exit 1
+fi
+[ ! -e "$state_dir" ]
+printf '%s\n' 'package smoke passed'
