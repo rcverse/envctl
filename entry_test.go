@@ -368,6 +368,24 @@ func TestEntryWindowTimesOutWithoutCaller(t *testing.T) {
 	}
 }
 
+func TestAttendedEntryWindowReturnFailure(t *testing.T) {
+	t.Setenv("NO_COLOR", "1")
+	dir := t.TempDir()
+	script := filepath.Join(dir, "entry.command")
+	if err := os.WriteFile(script, []byte(entryScript(dir, "MY_TOKEN", false, 2*time.Second)), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("/bin/zsh", script)
+	cmd.Stdin = strings.NewReader("synthetic-input\nsynthetic-input\n")
+	window, err := cmd.CombinedOutput()
+	if err != nil || !bytes.Contains(window, []byte("✧  Result\n  ✗ Could not return the entry")) || bytes.Contains(window, []byte("synthetic-input")) {
+		t.Errorf("entry return failure: %v, output %q", err, window)
+	}
+	if status, err := os.ReadFile(filepath.Join(dir, "status")); err != nil || string(status) != "failed\n" {
+		t.Errorf("entry window did not record failure: %v", err)
+	}
+}
+
 func TestEntryRejectsUnsupportedByteInCLocale(t *testing.T) {
 	t.Setenv("LC_ALL", "C")
 	log := filepath.Join(t.TempDir(), "window.log")

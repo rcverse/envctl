@@ -283,7 +283,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitUsage || r.stdout != "" {
 			t.Fatalf("rendered list error: exit %d, stdout %q", r.code, r.stdout)
 		}
-		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✧  Result", "✗ unknown option", "envctl list envctl list --help")
+		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✧  Result", "✗ unknown option", "\n    envctl list\n    envctl list --help\n")
 	})
 
 	t.Run("receipts list and export", func(t *testing.T) {
@@ -300,7 +300,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered set: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / SET", "Credential stored", "✧  Result", "✓ CALLER_CRED set")
+		assertContains(t, r.stdout, "✦ ENVCTL / SET", "Credential stored", "✧  Result", "✓ Stored CALLER_CRED.")
 		if strings.Contains(r.stdout, first) || strings.Contains(r.stderr, first) {
 			t.Error("rendered set exposed the synthetic value")
 		}
@@ -309,7 +309,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered ask: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / ASK", "✧  Result", "✓ CALLER_CRED rotated")
+		assertContains(t, r.stdout, "✦ ENVCTL / ASK", "✧  Result", "✓ Rotated CALLER_CRED.")
 		if strings.Contains(r.stdout, second) || strings.Contains(r.stderr, second) {
 			t.Error("rendered ask exposed the synthetic value")
 		}
@@ -318,7 +318,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered peek: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / PEEK", "✧  Result", "✓ CALLER_CRED peeked")
+		assertContains(t, r.stdout, "✦ ENVCTL / PEEK", "✧  Result", "✓ Finished identifying CALLER_CRED in your terminal.")
 		if strings.Contains(r.stdout, second) || strings.Contains(r.stderr, second) {
 			t.Error("rendered peek exposed the synthetic value")
 		}
@@ -327,7 +327,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered list: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / LIST", "◇  Credential names", "  CALLER_CRED\n", "✓ Credential names listed")
+		assertContains(t, r.stdout, "✦ ENVCTL / LIST", "1 stored credential", "◇  Credential names", "  CALLER_CRED\n")
 		if strings.Contains(r.stdout, "\x1b[") {
 			t.Error("NO_COLOR rendered list contains ANSI colour")
 		}
@@ -356,7 +356,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stdout != wantExport {
 			t.Errorf("rendered export warning changed operational bytes: exit %d, stdout bytes %d, want %d", r.code, len(r.stdout), len(wantExport))
 		}
-		assertContains(t, r.stderr, "✦ ENVCTL / EXPORT", "✧  Result", "⚠ GHOST is indexed but missing from the Keychain", "skipping")
+		assertContains(t, r.stderr, "✦ ENVCTL / EXPORT", "⚠ Skipped GHOST. It is listed but missing from the Keychain.")
 		if strings.Contains(r.stderr, second) {
 			t.Error("rendered export warning exposed the synthetic value")
 		}

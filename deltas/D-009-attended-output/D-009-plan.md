@@ -65,7 +65,11 @@ byte, stream, exit code or secret boundary, or report work the command did not c
   `go test -count=1 -run '^(Test(Attended|Rendered|Plain|GlobalTUI|List|Manifest|BackupFreshness))' .`
   — red on merged guidance, a raw manifest receipt, an unexplained list marker, a raw freshness
   warning or a changed machine payload · venue: inline
-  status: open
+  status: done · red: `go test -count=1 -run '^(Test(Attended|Rendered|Plain|GlobalTUI|List|Manifest|BackupFreshness))' .`
+  → merged guidance, old receipts, unframed lookup/help and freshness paths · green: same command
+  → all pass, including forced JSON success, errors and help, and unchanged manifest file bytes ·
+  files: main.go, tui.go, help.go, commands.go, ask.go, remove.go, manifest.go, freshness.go,
+  entry.go, delivery.go, load.go and their targeted and acceptance test updates
 
 ## Coverage
 A1 and A2 belong to Restore. A3 through A6 belong to the other attended commands. A7 applies to

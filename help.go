@@ -340,16 +340,20 @@ Examples:
   eval "$(envctl load --identity recovery.txt archive.age)"
 `
 
+const restorePlanHelp = `Restore validates the whole archive and prints a sorted names-only plan. A
+missing credential is an add; identical value and policy is a skip; a differing
+value or policy is a conflict. Restore never deletes credentials or index
+entries absent from the archive.`
+
+const restoreResultHelp = `finish with an added/skipped/overwritten/kept/failed report.`
+
 const restoreHelp = `envctl restore — preview and apply an encrypted credential archive.
 
 Usage:
   envctl restore FILE [--dry-run] [--overwrite [NAME,NAME]] [--keep NAME,NAME]
                      [--yes] [--identity PATH]
 
-Restore validates the whole archive and prints a sorted names-only plan. A
-missing credential is an add; identical value and policy is a skip; a differing
-value or policy is a conflict. Restore never deletes credentials or index
-entries absent from the archive.
+` + restorePlanHelp + `
 
 Resolve conflicts with bare --overwrite for every conflict, named --overwrite
 for selected names, --keep for names to retain, or the attended keep-first menu.
@@ -359,7 +363,7 @@ conflicts print the full plan and exit 1, including with --dry-run.
 Application requires confirmation or --yes. --no-interaction requires --identity,
 and --yes unless --dry-run. Identity decryption works headlessly; otherwise a real terminal asks
 for a masked passphrase once with a five-minute limit. Per-item verified writes
-finish with an added/skipped/overwritten/kept/failed report. Dry runs, conflict
+` + restoreResultHelp + ` Dry runs, conflict
 stops and partial failures leave the backup stamp unchanged.
 
 Examples:
@@ -391,6 +395,9 @@ Examples:
   envctl doctor --help
 `
 
+const manifestWriteHelp = `--output atomically replaces PATH with the same bytes and prints
+  manifest: N names -> PATH`
+
 const manifestHelp = `envctl manifest — print or write a names-only credential inventory.
 
 Usage:
@@ -400,8 +407,7 @@ Prints sorted NAME=<configured> lines for every indexed credential, including
 hidden names. Values and redacted fragments never appear. Without --output,
 stdout contains only these inventory lines in plain and rendered modes.
 
---output atomically replaces PATH with the same bytes and prints
-  manifest: N names -> PATH
+` + manifestWriteHelp + `
 
 Examples:
   envctl manifest
@@ -449,6 +455,15 @@ func writeHelp(w io.Writer, state renderState, command, text string) {
 	if !state.enabled {
 		io.WriteString(w, text)
 		return
+	}
+	switch command {
+	case "restore":
+		text = strings.Replace(text, restorePlanHelp, `Restore checks the whole archive and shows what will happen to each credential.
+An existing credential needs a choice if its stored value or shell-export
+setting differs from the archive. Credentials outside the archive stay in place.`, 1)
+		text = strings.Replace(text, restoreResultHelp, "finish with a result grouped by what happened to each credential.", 1)
+	case "manifest":
+		text = strings.Replace(text, manifestWriteHelp, `--output atomically replaces PATH with the inventory. The receipt shows where the file was saved and how many credentials it lists.`, 1)
 	}
 	r := newLineRenderer(w, state.colour)
 	title := "envctl help"

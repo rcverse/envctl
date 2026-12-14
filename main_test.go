@@ -167,7 +167,7 @@ func TestRenderedErrors(t *testing.T) {
 	if code != exitUsage || stdout != "" {
 		t.Fatalf("rendered argument error: exit %d, stdout %q", code, stdout)
 	}
-	for _, want := range []string{"✦ ENVCTL / ERROR\nCommand failed\n\n✧  Result\n", "✗ unknown option \"--bogus\"", "envctl list envctl list --help"} {
+	for _, want := range []string{"✦ ENVCTL / ERROR\nCommand failed\n\n✧  Result\n", "✗ unknown option \"--bogus\"", "\n    envctl list\n    envctl list --help\n"} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("rendered argument error missing %q: %q", want, stderr)
 		}
@@ -183,6 +183,24 @@ func TestRenderedErrors(t *testing.T) {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("rendered system error missing %q: %q", want, stderr)
 		}
+	}
+}
+
+func TestAttendedListHelpAndJSONBoundary(t *testing.T) {
+	t.Setenv("NO_COLOR", "1")
+	s, _ := newFakeStore(t)
+	code, stdout, stderr := runStoreCapture(s, "--tui", "list", "--help", "--bogus")
+	if code != exitOK || stderr != "" || !strings.HasPrefix(stdout, "✦ ENVCTL / HELP\nenvctl list help\n") {
+		t.Errorf("list help: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	code, stdout, stderr = runStoreCapture(s, "--tui", "list", "--json", "--help")
+	if code != exitOK || stderr != "" || stdout != listHelp {
+		t.Errorf("JSON help: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	code, stdout, stderr = runStoreCapture(s, "--tui", "list", "--json", "--bogus")
+	want := "✦ ENVCTL / ERROR\nCommand failed\n\n✧  Result\n  ✗ unknown option \"--bogus\" envctl list envctl list --help\n"
+	if code != exitUsage || stdout != "" || stderr != want {
+		t.Errorf("JSON usage failure: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }
 
