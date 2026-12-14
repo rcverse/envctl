@@ -132,7 +132,7 @@ func TestPublicDocumentationSourceCommands(t *testing.T) {
 		"envctl_" + envctlVersion + "_linux_amd64",
 		"sha256sum --ignore-missing -c SHA256SUMS",
 		"go install github.com/rcverse/envctl@v" + envctlVersion,
-		"npx skills add rcverse/envctl",
+		"npx skills add rcverse/envctl --skill envctl",
 		"not notarised",
 	} {
 		if !strings.Contains(readme, want) {
@@ -287,4 +287,43 @@ func readPublicDocument(t *testing.T, path string) string {
 		t.Fatalf("read public document %s: %v", path, err)
 	}
 	return string(content)
+}
+
+var releaseSkillScriptPattern = regexp.MustCompile(`scripts/[a-z][a-z-]*`)
+var releaseSkillInputPattern = regexp.MustCompile(`-f ([a-z_]+)=`)
+var releaseSkillDocumentPattern = regexp.MustCompile(`(?:docs/[a-z-]+|README|SECURITY)\.md`)
+
+func TestReleaseSkill(t *testing.T) {
+	skill := readPublicDocument(t, ".claude/skills/release/SKILL.md")
+	workflow := readPublicDocument(t, ".github/workflows/release.yml")
+	front, _, ok := strings.Cut(strings.TrimPrefix(skill, "---\n"), "\n---\n")
+	if !strings.HasPrefix(skill, "---\n") || !ok {
+		t.Fatal("release skill has no frontmatter")
+	}
+	for _, want := range []string{"name: release", "disable-model-invocation: true"} {
+		if !strings.Contains(front, want) {
+			t.Errorf("release skill frontmatter missing %q", want)
+		}
+	}
+	for _, want := range []string{".github/workflows/release.yml", "`release` environment", "scripts/homebrew-formula", "rcverse/homebrew-tap", ".harness/private-scan.md"} {
+		if !strings.Contains(skill, want) {
+			t.Errorf("release skill missing %q", want)
+		}
+	}
+	for _, script := range releaseSkillScriptPattern.FindAllString(skill, -1) {
+		info, err := os.Stat(script)
+		if err != nil || info.Mode()&0o111 == 0 {
+			t.Errorf("release skill names %s, which is not an executable script", script)
+		}
+	}
+	for _, match := range releaseSkillInputPattern.FindAllStringSubmatch(skill, -1) {
+		if !strings.Contains(workflow, "\n      "+match[1]+":\n") {
+			t.Errorf("release skill passes input %q, which the release workflow does not declare", match[1])
+		}
+	}
+	for _, document := range releaseSkillDocumentPattern.FindAllString(skill, -1) {
+		if _, err := os.Stat(document); err != nil {
+			t.Errorf("release skill names %s, which does not exist", document)
+		}
+	}
 }

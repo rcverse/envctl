@@ -120,10 +120,10 @@ envctl skill --agent agents --yes
 **From the repository with `npx skills`:** if you manage agent skills with the `skills` tool, add the operator skill from this repository instead:
 
 ```sh
-npx skills add rcverse/envctl
+npx skills add rcverse/envctl --skill envctl
 ```
 
-The two routes differ in which copy you get. `envctl skill` installs the copy that matches your installed binary. `npx skills` installs the repository's current copy, and `npx skills update` keeps it current, so between releases it can be ahead of your binary. Use one route for each skill target.
+The repository also holds a maintainer skill for releases; `--skill envctl` installs only the operator skill. The two routes differ in which copy you get. `envctl skill` installs the copy that matches your installed binary. `npx skills` installs the repository's current copy, and `npx skills update` keeps it current, so between releases it can be ahead of your binary. Use one route for each skill target.
 
 **Replacement safeguard:** If a target already holds differing content, envctl refuses to overwrite it unless you run a fresh `envctl skill --dry-run` and pass explicit `--force`. If a target changes on disk between preview and installation, envctl stops rather than replacing under the stale plan.
 

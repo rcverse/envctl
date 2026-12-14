@@ -175,7 +175,14 @@ and verification route work exactly as written? · reviewer: —
   check: `go test -count=1 -run TestReleaseSkill ./...` passes, requiring owner-only invocation and
   that every script, workflow input and document the skill names exists — red on the skill naming a
   workflow input the workflow does not have · venue: inline
-  status: open
+  status: done · red: `go test -run TestReleaseSkill ./...` → FAIL with no skill; a copy passing an
+  undeclared `-f bump=` input → FAIL ("which the release workflow does not declare") · green: same
+  command → ok; `gh release view --help` lists `isDraft` and `isImmutable`, which step 7 reads;
+  `npx skills add <this checkout> --list` → finds `envctl` and `release`; the private scan over the
+  tree → passed · files: .claude/skills/release/SKILL.md, documentation_test.go, README.md,
+  public-files.txt · deviation: `npx skills` discovers the maintainer skill too and installs
+  non-interactively when an agent runs it, so the README's route names `--skill envctl` and the
+  test requires it
 
 ## Coverage
 Every criterion is served: A1 S1 · A2 S2 (T5, T7) and S3 · A3 S2 (T7) and S3 · A4 S3 · A5 S2 (T7)

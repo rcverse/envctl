@@ -1,3 +1,4 @@
+.claude/skills/release/SKILL.md
 .github/workflows/check.yml
 .github/workflows/release.yml
 .gitignore
