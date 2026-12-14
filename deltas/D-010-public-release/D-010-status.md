@@ -15,3 +15,5 @@ pre-filled.
 - 2026-12-14 · re-sync: Acceptance 2, 3, 5, 12, 13 and Decisions 3, 7, 8, 10, 12–15 — S2 re-cut as release machinery (T5 kept; T6–T8 replaced by the version script, release workflow and formula script; T9 release skill added); T4 moved into S2 and reset; S3 re-sketched around the workflow and the skill — covered by amendment 2026-12-14
 - 2026-12-14 · entry: resume — duties run: none · reconciled: none; T4 invalidated by re-sync 2026-12-14, re-entering as covered by the amendment
 - 2026-12-14 · spec wording: Decision 15 no longer names another project, which the private scan guards as a historical identifier; meaning unchanged
+- 2026-12-14 · arrangement failure: the first `check` run (49312545042) failed its Linux unit job — every entry and `peek` test timed out because GitHub's Ubuntu image has no zsh, which the entry tests run; the workflow had never run before this delta's first push → S3 needs a CI fix task
+- 2026-12-14 · re-sync: arrangement: Linux CI lacks zsh → T16 added to S3 before going public

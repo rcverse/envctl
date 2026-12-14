@@ -19,6 +19,10 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27.x'
+      # The entry tests run the real zsh entry script; GitHub's Ubuntu image has no zsh.
+      - name: Install zsh on Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y zsh
       - run: go vet ./...
       - run: go test -count=1 ./...
       - name: Documentation and conformance

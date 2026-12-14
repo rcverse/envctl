@@ -61,7 +61,7 @@ and verification route work exactly as written? · reviewer: —
   and version in `/release`, then the approval in GitHub · this needs your hands: switch your daily
   envctl to the Homebrew one with the commands handed over, then open a fresh shell
   review: none — the milestone review follows at close
-  tasks: T10, T11, T12, T13, T14, T15
+  tasks: T10, T16, T11, T12, T13, T14, T15
   carry-forward: open
 
 ## Tasks — each slice's join here when it unfolds
@@ -195,6 +195,12 @@ and verification route work exactly as written? · reviewer: —
   `rcverse/envctl`, private, and this checkout's `origin` remote · check: `gh repo view` reports it
   private; its `main` equals the local `D-010` head; it holds no other branch or tag; the `check`
   workflow passes on it — red on a remote `main` that differs from the local head · venue: inline
+  status: open
+- T16 Linux CI has zsh — serves A4 · boundary: `.github/workflows/check.yml` · check: `actionlint`
+  passes and the `check` workflow passes on the pushed commit, its Linux unit job included — red on
+  the first run, 49312545042, where every entry and `peek` test timed out on Ubuntu · venue: inline
+  deviation: added by the re-sync of 2026-12-14 — GitHub's Ubuntu 24.04 image has no zsh, which the
+  entry tests run; this workflow had never run before the first push
   status: open
 - T11 going public — serves A4, A9, A12 · respects Decisions 7, 8, 11, 13 · boundary: the
   repository's visibility and settings · check: `gh api` reports the repository public, private
