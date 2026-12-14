@@ -99,7 +99,7 @@ real credential name into output, a record, or the public tree? · reviewer: —
   environment, exits 0 — red on the list comparison with one planted extra name (reported missing),
   and on the owner's command run from the same empty environment without `envctl run` · venue:
   inline, on the owner's go-ahead
-  status:
+  status: needs-input: the owner's `run --only` command (the owner asked what it is for) · so far: red: the list comparison with one planted extra name → reported missing · green: fresh login shell after the switch → 10 set, byte-identical to the pre-switch list; `envctl list` → exactly the 10 snapshot names; `envctl doctor` → Keychain and index consistent (10 names), envctl 0.4.0 on PATH · doctor also warns `shell export hook is missing`: it matches only the bare `eval "$(envctl export)"` line, and ~/.zshrc guards that line with `command -v envctl`; the fresh-shell check shows the hook works, so ~/.zshrc stays (Decision 5) and the strict match goes to the deferrals list at close
 - T7 Go backup coverage — serves A6 · respects Decision 8 · boundary: the owner's Go backup (the
   owner's hands, with their passphrase; the first Go write to live state, after which rollback
   restores the snapshot index); the agent reads `envctl doctor` only · check: `envctl doctor`
@@ -112,7 +112,7 @@ real credential name into output, a record, or the public tree? · reviewer: —
   `envctl skill --dry-run` reports `source version: 0.4.0` and both targets `current` — red on the
   first dry run (both targets `create`), which the owner sees before the install · venue: inline,
   after the owner approves the dry run
-  status:
+  status: done · red: first `envctl skill --dry-run` → source version 0.4.0, both targets `create` (shown to the owner) · green: `envctl skill --yes` → installed copy ~/.agents/skills/envctl and symlink ~/.claude/skills/envctl to it; second dry run → both `current`, source version 0.4.0 · files: ~/.agents/skills/envctl/SKILL.md, ~/.claude/skills/envctl (link)
 - T9 configuration search — serves A7 · boundary: reads the shell start-up files, ~/.config, the
   agent homes (~/.claude without transcripts and caches, ~/.agents, ~/.codex) and the chezmoi
   source; a hit changes only through chezmoi, on the owner's go-ahead · check: a search for the zsh
