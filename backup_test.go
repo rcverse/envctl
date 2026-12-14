@@ -321,13 +321,26 @@ func TestBackupPostQuantumRecipient(t *testing.T) {
 	if code != exitOK || !strings.Contains(stdout, "skip=1") {
 		t.Fatalf("post-quantum restore dry run: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
+	stateDir := filepath.Join(dir, "load-state")
+	t.Setenv("ENVCTL_DIR", stateDir)
+	code, stdout, stderr = runCapture("--no-interaction", "load", "--identity", identityPath, output)
+	if code != exitOK || stdout != "export ALPHA='synthetic-alpha'\n" || stderr != "" {
+		t.Errorf("post-quantum load: exit %d, stdout bytes %d, stderr %q", code, len(stdout), stderr)
+	}
+	if _, err := os.Stat(stateDir); !os.IsNotExist(err) {
+		t.Error("post-quantum load created envctl state")
+	}
 
 	classic, err := age.GenerateX25519Identity()
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A sentinel stamp no backup would write, so any rewrite shows, even within the same second.
 	stamp := filepath.Join(s.Dir, "backup-stamp")
-	before, _ := os.ReadFile(stamp)
+	before := []byte("sentinel-stamp\n")
+	if err := os.WriteFile(stamp, before, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	mixed := filepath.Join(dir, "mixed.age")
 	code, stdout, stderr = runStoreCapture(s, "--no-interaction", "backup", "--output", mixed,
 		"--recipient", pq.Recipient().String(), "--recipient", classic.Recipient().String())
@@ -337,7 +350,8 @@ func TestBackupPostQuantumRecipient(t *testing.T) {
 	if _, err := os.Stat(mixed); !os.IsNotExist(err) {
 		t.Error("mixed recipients wrote an archive")
 	}
-	if after, _ := os.ReadFile(stamp); !bytes.Equal(before, after) {
-		t.Error("mixed recipients changed the backup stamp")
+	after, err := os.ReadFile(stamp)
+	if err != nil || !bytes.Equal(before, after) {
+		t.Errorf("mixed recipients changed the backup stamp (read error %v)", err)
 	}
 }
