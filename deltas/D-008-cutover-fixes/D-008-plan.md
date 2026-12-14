@@ -6,7 +6,7 @@ Linear: the fixes and the 0.4.1 candidate first, in the repository alone; then t
 owner's installation and the records. Commits on the delta branch `D-008` under this plan's standing
 permission; the upgrade, which changes the owner's installation, waits for the owner's go-ahead.
 milestone review: the contract · a security auditor — can any changed path let a passphrase or a
-credential value reach output, disk or logs, or weaken an archive's encryption? · reviewer: —
+credential value reach output, disk or logs, or weaken an archive's encryption? · reviewer: Codex headless, gpt-6.2-sol at high effort (owner-named)
 
 ## Slices — one working set each
 - S1 fixes and candidate — serves A1, A2, A3, A4, A5, A6, A7 · slice check: each fix has a test that
