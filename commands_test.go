@@ -84,7 +84,7 @@ func TestRenderedList(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Fatalf("rendered empty list: exit %d, stderr %q", code, stderr)
 	}
-	for _, want := range []string{"✦ ENVCTL / LIST", "Stored credentials", "◇  Credential names", "• No credentials stored"} {
+	for _, want := range []string{"✦ ENVCTL / LIST", "No stored credentials", "envctl set NAME"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("rendered empty list missing %q: %q", want, stdout)
 		}
@@ -92,18 +92,21 @@ func TestRenderedList(t *testing.T) {
 
 	setForListExport(t, s, "ZEBRA", "zebra-synthetic-value")
 	setForListExport(t, s, "ALPHA", "alpha-synthetic-value")
+	if err := s.setPolicy("ZEBRA", policyHidden); err != nil {
+		t.Fatal(err)
+	}
 	code, stdout, stderr = runStoreCapture(s, "list")
 	if code != exitOK || stderr != "" {
 		t.Fatalf("rendered list: exit %d, stderr %q", code, stderr)
 	}
-	if !strings.Contains(stdout, "✦ ENVCTL / LIST\nStored credentials\n\n◇  Credential names\n") {
+	if !strings.Contains(stdout, "✦ ENVCTL / LIST\n2 stored credentials\n\n◇  Credential names\n") {
 		t.Errorf("rendered list lacks shared hierarchy: %q", stdout)
 	}
-	if !strings.Contains(stdout, "  ALPHA\n  ZEBRA\n") || !strings.Contains(stdout, "✓ Credential names listed") {
-		t.Errorf("rendered list lacks names or closing result: %q", stdout)
+	if !strings.Contains(stdout, "  ALPHA\n  ZEBRA (hidden)\n") || !strings.Contains(stdout, "Hidden credentials stay out of shell exports.") {
+		t.Errorf("rendered list lacks names or an explanation of the marker: %q", stdout)
 	}
 	code, stdout, stderr = runStoreCapture(s, "list", "--json")
-	if code != exitOK || stdout != "{\"names\":[\"ALPHA\",\"ZEBRA\"],\"hidden\":[]}\n" || stderr != "" {
+	if code != exitOK || stdout != "{\"names\":[\"ALPHA\",\"ZEBRA\"],\"hidden\":[\"ZEBRA\"]}\n" || stderr != "" {
 		t.Errorf("forced JSON changed: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }
@@ -414,9 +417,9 @@ func TestRenderedReceipts(t *testing.T) {
 		receipt string
 		value   string
 	}{
-		{command: "set", title: "Credential stored", receipt: "RECEIPT_TOKEN set", value: "synthetic-receipt-set"},
-		{command: "ask", title: "Credential stored", receipt: "RECEIPT_TOKEN rotated", value: "synthetic-receipt-ask"},
-		{command: "peek", title: "Credential identified", receipt: "RECEIPT_TOKEN peeked", value: ""},
+		{command: "set", title: "Credential stored", receipt: "Stored RECEIPT_TOKEN.", value: "synthetic-receipt-set"},
+		{command: "ask", title: "Credential stored", receipt: "Rotated RECEIPT_TOKEN.", value: "synthetic-receipt-ask"},
+		{command: "peek", title: "Credential identified", receipt: "Finished identifying RECEIPT_TOKEN in your terminal.", value: ""},
 	} {
 		t.Run(tc.command, func(t *testing.T) {
 			var launcher *syntheticLauncher
@@ -711,9 +714,21 @@ func TestRenderedExportWarning(t *testing.T) {
 	if code != exitOK || stdout != "export PRESENT='present-synthetic-value'\n" {
 		t.Fatalf("rendered export changed operational output: exit %d, stdout %q", code, stdout)
 	}
-	for _, want := range []string{"✦ ENVCTL / EXPORT", "Export warning", "✧  Result", "⚠ GHOST is indexed but missing from the Keychain", "skipping"} {
+	for _, want := range []string{"✦ ENVCTL / EXPORT", "Export warnings", "⚠ Skipped GHOST. It is listed but missing from the Keychain."} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("rendered export warning missing %q: %q", want, stderr)
+		}
+	}
+}
+
+func TestAttendedSetReceiptDistinguishesRotation(t *testing.T) {
+	t.Setenv("NO_COLOR", "1")
+	s, _ := newFakeStore(t)
+	for _, want := range []string{"Stored ALPHA.", "Rotated ALPHA."} {
+		launcher := &syntheticLauncher{stdin: "synthetic-input\nsynthetic-input\n"}
+		code, stdout, stderr := runSetCapture(s, testEntry(launcher), "--tui", "set", "ALPHA")
+		if code != exitOK || stderr != "" || !strings.Contains(stdout, want) || strings.Contains(stdout, "synthetic-input") {
+			t.Errorf("set receipt for %q: exit %d, stdout %q, stderr %q", want, code, stdout, stderr)
 		}
 	}
 }

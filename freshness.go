@@ -43,12 +43,18 @@ func backupCoverageStale(s *Store) bool {
 	return fields[1] != archiveCoverageFingerprint(records)
 }
 
-func mutationFreshnessResult(s *Store, stderr io.Writer, err error) error {
+func mutationFreshnessResult(s *Store, stderr io.Writer, state renderState, err error) error {
 	if err != nil {
 		return err
 	}
 	if backupCoverageStale(s) {
-		fmt.Fprintln(stderr, "note: backup does not cover the current name-and-policy set — run: envctl backup")
+		if state.enabled {
+			r := newLineRenderer(stderr, state.colour)
+			r.message(messageWarn, "Backup coverage differs from the current credential list or its shell-export settings.", "")
+			r.line("    Create a backup with: envctl backup")
+		} else {
+			fmt.Fprintln(stderr, "note: backup does not cover the current name-and-policy set — run: envctl backup")
+		}
 	}
 	return nil
 }

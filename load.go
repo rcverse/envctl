@@ -109,17 +109,17 @@ func cmdLoadRender(args []string, stdout, stderr io.Writer, state renderState, n
 			names = append(names, record.name)
 		}
 	}
-	var warnings []string
+	var warnings []deliveryWarning
 	for _, name := range names {
 		record, found := byName[name]
 		if !found || record.policy == policyHidden {
 			if options.only != nil {
-				warnings = append(warnings, name+" is not in the export-visible archive selection")
+				warnings = append(warnings, deliveryWarning{name, "is not in the export-visible archive selection", "The archive does not make this credential available for shell export."})
 			}
 			continue
 		}
 		fmt.Fprintf(stdout, "export %s=%s\n", record.name, shellQuote(record.value))
 	}
-	writeDeliveryWarnings(stderr, state, "load", "Load warning", warnings)
+	writeDeliveryWarnings(stderr, state, "load", "Load warnings", warnings)
 	return nil
 }

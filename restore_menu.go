@@ -58,12 +58,15 @@ func readRestoreMenuKey(stdin *os.File, stdout io.Writer, prompt string, deadlin
 }
 
 func resolveRestoreMenu(plan *restorePlan, stdin *os.File, stdout io.Writer, state renderState, timeout time.Duration) (bool, error) {
+	if state.enabled {
+		writeRestorePlanSurface(stdout, plan, state, false)
+	}
 	if stdin == nil || !term.IsTerminal(int(stdin.Fd())) {
 		return false, failf(exitUsage, "restore conflicts require a real terminal or explicit --overwrite/--keep")
 	}
 	if state.enabled {
 		r := newLineRenderer(stdout, state.colour)
-		r.header("restore", "Restore an archive")
+		r.rule()
 		r.section("↻", "Conflict choices")
 	}
 	deadline := time.Now().Add(timeout)
@@ -72,8 +75,14 @@ func resolveRestoreMenu(plan *restorePlan, stdin *os.File, stdout io.Writer, sta
 		if item.action != restoreConflict {
 			continue
 		}
+		if state.enabled {
+			writeRestoreSettings(newLineRenderer(stdout, state.colour), *item)
+		}
 		for {
 			prompt := fmt.Sprintf("%s: archived policy %s; keep current (default) [k] / overwrite archived [o]? ", item.record.name, item.record.policy)
+			if state.enabled {
+				prompt = fmt.Sprintf("  %s: Enter/k: keep current (default) · o: use archive · q: cancel: ", item.record.name)
+			}
 			key, err := readRestoreMenuKey(stdin, stdout, prompt, deadline)
 			if err != nil {
 				return false, err
@@ -88,15 +97,26 @@ func resolveRestoreMenu(plan *restorePlan, stdin *os.File, stdout io.Writer, sta
 			default:
 				continue
 			}
-			fmt.Fprintf(stdout, "%s: %s\n", item.record.name, item.action)
+			if state.enabled {
+				choice := "Keep the current credential"
+				if item.action == restoreOverwrite {
+					choice = "Use the archived credential"
+				}
+				newLineRenderer(stdout, state.colour).message(messageInfo, choice+" for "+item.record.name+".", "")
+			} else {
+				fmt.Fprintf(stdout, "%s: %s\n", item.record.name, item.action)
+			}
 			break
 		}
 	}
 	if state.enabled {
 		r := newLineRenderer(stdout, state.colour)
-		r.section("↻", "Resolved plan")
+		r.rule()
+		r.section("▤", "Resolved plan")
+		writeAttendedRestoreGroups(r, plan)
+	} else {
+		writeRestorePlan(stdout, plan)
 	}
-	writeRestorePlan(stdout, plan)
 	for {
 		key, err := readRestoreMenuKey(stdin, stdout, "Apply restore plan: [y/N] ", deadline)
 		if err != nil {

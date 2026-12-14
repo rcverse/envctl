@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 )
 
@@ -36,7 +37,7 @@ func main() {
 
 func run(args []string, stdout, stderr io.Writer) int {
 	args, controls, err := parseGlobalControls(args, os.LookupEnv)
-	state := resolveRender(controls.mode, terminalFile(os.Stdin), terminalWriter(stdout), os.LookupEnv)
+	state := resolveCallerRender(args, controls.mode, stdout)
 	if err != nil {
 		return exitErrRender(err, stderr, state)
 	}
@@ -63,11 +64,17 @@ func runStore(s *Store, args []string, stdout, stderr io.Writer) int {
 // synthetic launcher while production supplies NewEntry (Decision 3).
 func runStoreEntry(s *Store, e *Entry, args []string, stdout, stderr io.Writer) int {
 	args, controls, err := parseGlobalControls(args, os.LookupEnv)
-	state := resolveRender(controls.mode, terminalFile(os.Stdin), terminalWriter(stdout), os.LookupEnv)
+	state := resolveCallerRender(args, controls.mode, stdout)
 	if err != nil {
 		return exitErrRender(err, stderr, state)
 	}
 	return exitErrRender(runErr(s, e, args, stdout, stderr, state, controls.noInteraction), stderr, state)
+}
+
+func resolveCallerRender(args []string, mode renderMode, stdout io.Writer) renderState {
+	state := resolveRender(mode, terminalFile(os.Stdin), terminalWriter(stdout), os.LookupEnv)
+	state.preserveDiagnostics = len(args) > 1 && args[0] == "list" && slices.Contains(args[1:], "--json")
+	return state
 }
 
 func exitErrRender(err error, stderr io.Writer, state renderState) int {
@@ -102,7 +109,16 @@ func writeError(w io.Writer, state renderState, message string) {
 	for i := 1; i < len(lines); i++ {
 		lines[i] = strings.TrimSpace(lines[i])
 	}
-	r.message(messageFail, lines[0], strings.Join(lines[1:], " "))
+	if state.preserveDiagnostics {
+		r.message(messageFail, lines[0], strings.Join(lines[1:], " "))
+		return
+	}
+	r.message(messageFail, lines[0], "")
+	for _, line := range lines[1:] {
+		if line != "" {
+			r.line("    " + line)
+		}
+	}
 }
 
 func writeRootInfo(stdout io.Writer, state renderState, args []string) bool {
@@ -135,9 +151,9 @@ func runErr(s *Store, e *Entry, args []string, stdout, stderr io.Writer, state r
 	}
 	switch args[0] {
 	case "set":
-		return mutationFreshnessResult(s, stderr, cmdSetRender(s, e, args[1:], stdout, state))
+		return mutationFreshnessResult(s, stderr, state, cmdSetRender(s, e, args[1:], stdout, state))
 	case "ask":
-		return mutationFreshnessResult(s, stderr, cmdAskRender(s, e, args[1:], stdout, state))
+		return mutationFreshnessResult(s, stderr, state, cmdAskRender(s, e, args[1:], stdout, state))
 	case "peek":
 		return cmdPeekRender(s, e, args[1:], stdout, state)
 	case "skill":
@@ -145,9 +161,9 @@ func runErr(s *Store, e *Entry, args []string, stdout, stderr io.Writer, state r
 	case "list":
 		return cmdListRender(s, args[1:], stdout, state)
 	case "hide", "unhide":
-		return mutationFreshnessResult(s, stderr, cmdPolicy(s, args[0], args[1:], stdout, state))
+		return mutationFreshnessResult(s, stderr, state, cmdPolicy(s, args[0], args[1:], stdout, state))
 	case "remove":
-		return mutationFreshnessResult(s, stderr, cmdRemove(s, args[1:], stdout, state, noInteraction, e.timeout))
+		return mutationFreshnessResult(s, stderr, state, cmdRemove(s, args[1:], stdout, state, noInteraction, e.timeout))
 	case "export":
 		return cmdExportRender(s, args[1:], stdout, stderr, state)
 	case "run":
@@ -161,7 +177,7 @@ func runErr(s *Store, e *Entry, args []string, stdout, stderr io.Writer, state r
 	case "doctor":
 		return cmdDoctorRender(s, args[1:], stdout, state)
 	case "manifest":
-		return cmdManifestRender(s, args[1:], stdout)
+		return cmdManifestRender(s, args[1:], stdout, state)
 	}
 	return failf(exitUsage, "unknown command %q\n  envctl --help", args[0])
 }

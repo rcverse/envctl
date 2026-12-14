@@ -253,6 +253,80 @@ func TestRestorePlanOutputUnresolvedConflict(t *testing.T) {
 	}
 }
 
+func TestAttendedRestorePlan(t *testing.T) {
+	t.Setenv("NO_COLOR", "1")
+	s, _ := newFakeStore(t)
+	for _, name := range []string{"EXISTING", "UNLISTED", "MATCH"} {
+		if err := s.Set(name, "synthetic-"+name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	index := "envctl-index v1\nEXISTING export\nMATCH export\nMISSING export\n"
+	if err := os.WriteFile(s.namesPath(), []byte(index), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	identity, archive := writeRestoreArchive(t, []archiveRecord{
+		{name: "EXISTING", policy: policyHidden, value: "synthetic-EXISTING"},
+		{name: "UNLISTED", policy: policyHidden, value: "synthetic-UNLISTED"},
+		{name: "MATCH", policy: policyExport, value: "synthetic-MATCH"},
+		{name: "MISSING", policy: policyHidden, value: "synthetic-MISSING"},
+	})
+	code, stdout, stderr := runStoreCapture(s, "--tui", "restore", "--dry-run", "--identity", identity, archive)
+	if code != exitUsage || stdout != "" {
+		t.Fatalf("conflicted dry run: exit %d, stdout %q", code, stdout)
+	}
+	for _, want := range []string{
+		"This dry run made no credential changes.", "Destination Keychain service: envctl-test",
+		"Will add (1)\n  MISSING\n    Current: included in shell export (Keychain value missing)\n    Archive: hidden from shell export",
+		"Already match (1)\n  MATCH",
+		"Will update the credential list (1)\n  UNLISTED\n    The stored value matches.",
+		"Current: no credential list entry", "Needs a decision (1)\n  EXISTING",
+		"--overwrite", "--keep",
+	} {
+		if !strings.Contains(stderr, want) {
+			t.Errorf("conflicted dry run missing %q in %q", want, stderr)
+		}
+	}
+	if strings.Contains(stderr, "add=") || strings.Contains(stderr, "synthetic-") {
+		t.Error("attended plan exposed a machine record or a fixture value")
+	}
+	identity, archive = writeRestoreArchive(t, []archiveRecord{{name: "MATCH", policy: policyExport, value: "synthetic-MATCH"}})
+	code, stdout, stderr = runStoreCapture(s, "--tui", "restore", "--dry-run", "--identity", identity, archive)
+	if code != exitOK || stderr != "" || !strings.Contains(stdout, "The credential already matches the archive. This dry run made no credential changes.") {
+		t.Errorf("matching dry run: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+}
+
+func TestAttendedRestorePartialAndCoverageResults(t *testing.T) {
+	t.Setenv("NO_COLOR", "1")
+	s, _ := newFakeStore(t)
+	if err := s.Set("UNLISTED", "synthetic-unlisted"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(s.namesPath(), []byte("envctl-index v1\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	identity, archive := writeRestoreArchive(t, []archiveRecord{
+		{name: "MISSING", policy: policyExport, value: "synthetic-missing"},
+		{name: "UNLISTED", policy: policyHidden, value: "synthetic-unlisted"},
+	})
+	t.Setenv("FAKE_SECURITY_EXIT_ADD", "1")
+	code, stdout, stderr := runStoreCapture(s, "--tui", "restore", "--yes", "--identity", identity, archive)
+	if code != exitSystem || !strings.Contains(stdout, "Updated the credential list (1)\n  UNLISTED") ||
+		!strings.Contains(stdout, "Could not finish (1)\n  MISSING") || !strings.Contains(stderr, "may already have changed") {
+		t.Errorf("partial result: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	t.Setenv("FAKE_SECURITY_EXIT_ADD", "")
+	if err := os.Mkdir(filepath.Join(s.Dir, "backup-stamp"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	code, stdout, stderr = runStoreCapture(s, "--tui", "restore", "--yes", "--identity", identity, archive)
+	if code != exitSystem || !strings.Contains(stdout, "Added (1)\n  MISSING") ||
+		!strings.Contains(stdout, "Already matched (1)\n  UNLISTED") || !strings.Contains(stderr, "could not record backup coverage") {
+		t.Errorf("coverage failure: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+}
+
 func TestRestoreResolutionRejectsInvalidSelections(t *testing.T) {
 	for _, tc := range []struct {
 		label   string

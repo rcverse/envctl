@@ -24,9 +24,9 @@ The Go binary provides credential entry, identification, policy changes, removal
 delivery on macOS. `set NAME` and `ask NAME` collect masked, matching entry in a fresh Ghostty
 window, with Terminal.app as fallback. Either command can create a hidden credential with
 `--hide`. Rotation preserves its delivery policy. `ask` blocks until verified storage, then
-prints `NAME set` or `NAME rotated`. `peek NAME` shows only the first and last four characters of
-values at least 12 characters long and clears the window on acknowledgement, cancellation or
-timeout. Successful acknowledgement prints `NAME peeked` to the caller.
+prints `NAME set` or `NAME rotated` in plain mode. `peek NAME` shows only the first and last four
+characters of values at least 12 characters long and clears the window on acknowledgement,
+cancellation or timeout. Successful acknowledgement prints `NAME peeked` to the caller in plain mode.
 
 `list` prints sorted names, and `list --json` includes a sorted `hidden` array. `hide NAME` and
 `unhide NAME` change delivery policy without reading the value. `remove NAME` reconciles the
@@ -70,12 +70,14 @@ synchronisation. The public repository carries generic private-path, key and tok
 migration and acceptance checks additionally cover known personal and historical identifiers without
 shipping their literal or encoded forms. No remote, push or publication has occurred.
 
-Attended help, errors, receipts, lists, export warnings, skill installation and fresh-terminal flows
-share an ENVCTL-led visual hierarchy with light Japanese-inspired colours, content emblems and
-composed result blocks. Rendering auto-detects real input and output terminals; `ENVCTL_TUI` and
-`--tui`/`--no-tui` override it, while `NO_COLOR` removes colour without removing structure. Fresh
-entry and peek windows always render their structure. Plain, JSON, export and agent output remains
-byte-stable.
+Attended output leads with the outcome and groups names, paths and next steps. Restore presents
+the full plan before asking about conflicts and separates credential-list updates from changes to
+stored values. Doctor groups findings by what it checked. Backup and skill receipts distinguish
+completed work from coverage or installation failures. The ENVCTL-led hierarchy uses light
+Japanese-inspired colours and content emblems. Rendering auto-detects real input and output
+terminals. `ENVCTL_TUI` and `--tui`/`--no-tui` override it, while `NO_COLOR` removes colour without
+removing structure. Fresh entry and peek windows always render their structure. Plain, JSON,
+export and agent output remains byte-stable.
 
 Credentials use non-empty, single-line printable ASCII values and shell-style names. Keychain writes
 are read-back verified before the index updates. A failed comparison, read-back or index write

@@ -275,10 +275,8 @@ if [[ $first != $second ]]; then
   fail_entry mismatch 'Entries did not match'
 fi
 zmodload zsh/net/socket
-if ! zsocket "$entry_dir/value.sock"; then
-  print -r -- failed > "$entry_dir/status"
-  print -r -- 'envctl: could not return the entry; nothing was stored.'
-  exit 0
+if ! zsocket "$entry_dir/value.sock" 2>/dev/null; then
+  fail_entry failed 'Could not return the entry'
 fi
 print -rn -- "$first" >&$REPLY
 print

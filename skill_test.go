@@ -51,14 +51,12 @@ func TestRenderedSkill(t *testing.T) {
 		}
 		for _, want := range []string{
 			"✦ ENVCTL / SKILL",
-			"Skill installation plan",
-			"source version: 0.4.1",
+			"Preview skill installation",
+			"Bundled skill version: 0.4.1",
 			"⇩  Installation targets",
-			"create copy " + shared,
-			"create symlink " + claude + " -> " + shared,
-			"✧  Result",
-			"• Dry run complete",
-			"no files changed",
+			"Would install a skill copy.\n    Destination: " + shared,
+			"Would create a link to the shared skill.\n    Destination: " + claude + "\n    Link to: " + shared,
+			"This dry run made no changes.",
 		} {
 			if !strings.Contains(stdout, want) {
 				t.Errorf("rendered dry run missing %q: %q", want, stdout)
@@ -79,7 +77,9 @@ func TestRenderedSkill(t *testing.T) {
 		if code != exitOK || stderr != "" {
 			t.Fatalf("replacement dry run: exit %d, stderr %q", code, stderr)
 		}
-		for _, want := range []string{"would_replace copy " + shared, "would_replace symlink " + claude + " -> " + shared} {
+		for _, want := range []string{"Would replace the destination with a skill copy.\n    Destination: " + shared,
+			"Would replace the destination with a link to the shared skill.\n    Destination: " + claude + "\n    Link to: " + shared,
+			"Replacement requires --force."} {
 			if !strings.Contains(stdout, want) {
 				t.Errorf("rendered replacement dry run missing %q: %q", want, stdout)
 			}
@@ -162,12 +162,10 @@ func TestRenderedSkill(t *testing.T) {
 		for _, want := range []string{
 			"✦ ENVCTL / SKILL",
 			"Skill installation result",
-			"current copy " + shared,
-			"current symlink " + claude + " -> " + shared,
+			"Skill copy is already current.\n    Destination: " + shared,
+			"Link is already current.\n    Destination: " + claude + "\n    Link to: " + shared,
 			"⇩  Installation targets",
-			"✧  Result",
-			"✓ Skill already current",
-			"no files changed",
+			"✓ 2 targets were already current.",
 		} {
 			if !strings.Contains(stdout, want) {
 				t.Errorf("rendered current outcome missing %q: %q", want, stdout)
@@ -189,15 +187,52 @@ func TestRenderedSkill(t *testing.T) {
 		}
 		for _, want := range []string{
 			"Skill installation result",
-			"installed copy " + shared,
-			"installed symlink " + claude + " -> " + shared,
-			"✧  Result",
-			"✓ Skill installed",
-			"2 targets",
+			"Installed the skill copy.\n    Destination: " + shared,
+			"Installed the link.\n    Destination: " + claude + "\n    Link to: " + shared,
+			"✓ Changed 2 targets.",
 		} {
 			if !strings.Contains(stdout, want) {
 				t.Errorf("rendered installation outcome missing %q: %q", want, stdout)
 			}
+		}
+	})
+}
+
+func TestAttendedSkillMixedAndPartialOutcomes(t *testing.T) {
+	t.Setenv("NO_COLOR", "1")
+	t.Run("mixed", func(t *testing.T) {
+		home := t.TempDir()
+		t.Setenv("HOME", home)
+		shared := filepath.Join(home, ".agents", "skills", "envctl")
+		writeBundledSkill(t, shared)
+		code, stdout, stderr := runCapture("--tui", "skill", "--yes")
+		if code != exitOK || stderr != "" || !strings.Contains(stdout, "Changed 1 target. 1 was already current.") ||
+			!strings.Contains(stdout, "Skill copy is already current.\n    Destination: "+shared) {
+			t.Errorf("mixed result: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+		}
+	})
+	t.Run("later target fails", func(t *testing.T) {
+		home := t.TempDir()
+		t.Setenv("HOME", home)
+		shared := filepath.Join(home, ".agents", "skills", "envctl")
+		claude := filepath.Join(home, ".claude", "skills", "envctl")
+		oldHook := skillBeforeTargetRecheck
+		skillBeforeTargetRecheck = func(target skillTarget) error {
+			if target.path == claude {
+				return errors.New("synthetic recheck failure")
+			}
+			return nil
+		}
+		t.Cleanup(func() { skillBeforeTargetRecheck = oldHook })
+		code, stdout, stderr := runCapture("--tui", "skill", "--yes")
+		if code != exitSystem || !strings.Contains(stdout, "Changed 1 target before installation stopped.") ||
+			!strings.Contains(stdout, "Installed the skill copy.\n    Destination: "+shared) || !strings.Contains(stderr, claude) {
+			t.Errorf("partial result: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+		}
+		code, stdout, stderr = runCapture("--no-tui", "skill", "--yes")
+		wantPlan := "source version: " + envctlVersion + "\ncurrent copy " + shared + "\ncreate symlink " + claude + " -> " + shared + "\n"
+		if code != exitSystem || stdout != wantPlan || stderr != "envctl: cannot recheck skill target "+claude+"\n" {
+			t.Errorf("plain failure: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 		}
 	})
 }

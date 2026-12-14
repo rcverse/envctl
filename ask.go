@@ -19,6 +19,6 @@ func cmdAskRender(s *Store, e *Entry, args []string, stdout io.Writer, state ren
 	if rotated {
 		action = "rotated"
 	}
-	writeReceipt(stdout, state, "ask", "Credential stored", name, action, "the value stays private")
+	writeReceipt(stdout, state, "ask", "Credential stored", name, action, entryReceipt(name, rotated))
 	return nil
 }

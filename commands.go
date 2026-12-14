@@ -19,7 +19,11 @@ func cmdListRender(s *Store, args []string, stdout io.Writer, state renderState)
 		case "--json":
 			jsonOut = true
 		case "-h", "--help":
-			io.WriteString(stdout, listHelp)
+			if slices.Contains(args, "--json") {
+				io.WriteString(stdout, listHelp)
+			} else {
+				writeHelp(stdout, state, "list", listHelp)
+			}
 			return nil
 		default:
 			return failf(exitUsage, "unknown option %q\n  envctl list\n  envctl list --help", a)
@@ -49,20 +53,25 @@ func cmdListRender(s *Store, args []string, stdout io.Writer, state renderState)
 	}
 	if state.enabled {
 		r := newLineRenderer(stdout, state.colour)
-		r.header("list", "Stored credentials")
-		r.section("◇", "Credential names")
 		if len(names) == 0 {
-			r.message(messageInfo, "No credentials stored", "envctl set NAME to add one")
+			r.header("list", "No stored credentials")
+			r.message(messageInfo, "Add a credential with: envctl set NAME", "")
 			return nil
 		}
+		r.header("list", counted(len(names), "stored credential", "stored credentials"))
+		r.section("◇", "Credential names")
+		hasHidden := false
 		for _, n := range names {
 			if index[n] == policyHidden {
+				hasHidden = true
 				n += " (hidden)"
 			}
 			r.line("  " + n)
 		}
-		r.rule()
-		r.message(messageOK, "Credential names listed", fmt.Sprintf("%d total", len(names)))
+		if hasHidden {
+			r.rule()
+			r.message(messageInfo, "Hidden credentials stay out of shell exports.", "")
+		}
 		return nil
 	}
 	for _, n := range names {
@@ -88,10 +97,11 @@ func cmdSetRender(s *Store, e *Entry, args []string, stdout io.Writer, state ren
 	if err != nil {
 		return err
 	}
-	if _, err := enterAndStore(s, e, name, policy); err != nil {
+	rotated, err := enterAndStore(s, e, name, policy)
+	if err != nil {
 		return err
 	}
-	writeReceipt(stdout, state, "set", "Credential stored", name, "set", "the value stays private")
+	writeReceipt(stdout, state, "set", "Credential stored", name, "set", entryReceipt(name, rotated))
 	return nil
 }
 
@@ -134,11 +144,11 @@ func cmdPolicy(s *Store, command string, args []string, stdout io.Writer, state 
 	if err := s.setPolicy(name, policy); err != nil {
 		return err
 	}
-	writeReceipt(stdout, state, command, "Credential delivery policy", name, action, "export policy updated")
+	writeReceipt(stdout, state, command, "Credential delivery setting", name, action, name+" is "+deliverySetting(policy)+".")
 	return nil
 }
 
-func writeReceipt(stdout io.Writer, state renderState, command, title, name, action, detail string) {
+func writeReceipt(stdout io.Writer, state renderState, command, title, name, action, summary string) {
 	if !state.enabled {
 		fmt.Fprintf(stdout, "%s %s\n", name, action)
 		return
@@ -146,7 +156,14 @@ func writeReceipt(stdout io.Writer, state renderState, command, title, name, act
 	r := newLineRenderer(stdout, state.colour)
 	r.header(command, title)
 	r.section("✧", "Result")
-	r.message(messageOK, name+" "+action, detail)
+	r.message(messageOK, summary, "")
+}
+
+func entryReceipt(name string, rotated bool) string {
+	if rotated {
+		return "Rotated " + name + "."
+	}
+	return "Stored " + name + "."
 }
 
 // enterAndStore runs the one direct entry and verified storage transaction.
@@ -203,6 +220,6 @@ func cmdPeekRender(s *Store, e *Entry, args []string, stdout io.Writer, state re
 	if err := e.Peek(name, value); err != nil {
 		return err
 	}
-	writeReceipt(stdout, state, "peek", "Credential identified", name, "peeked", "the value stays private")
+	writeReceipt(stdout, state, "peek", "Credential identified", name, "peeked", "Finished identifying "+name+" in your terminal.")
 	return nil
 }

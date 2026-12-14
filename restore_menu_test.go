@@ -31,8 +31,8 @@ func TestRestoreMenuPTYHelper(t *testing.T) {
 		}
 	}
 	plan := &restorePlan{service: "envctl-test", items: []restoreItem{
-		{record: archiveRecord{name: "ALPHA", policy: policyExport, value: "synthetic-menu-alpha"}, action: restoreConflict},
-		{record: archiveRecord{name: "BETA", policy: policyHidden, value: "synthetic-menu-beta"}, action: restoreConflict},
+		{record: archiveRecord{name: "ALPHA", policy: policyExport, value: "synthetic-menu-alpha"}, action: restoreConflict, exists: true, indexed: true, currentPolicy: policyHidden},
+		{record: archiveRecord{name: "BETA", policy: policyHidden, value: "synthetic-menu-beta"}, action: restoreConflict, exists: true},
 	}}
 	confirmed, err := resolveRestoreMenu(plan, os.Stdin, os.Stdout, renderState{enabled: true}, timeout)
 	for _, item := range plan.items {
@@ -99,10 +99,13 @@ func TestRestoreMenuDefaultsKeepAndConfirms(t *testing.T) {
 		restoreMenuPTYStep{wait: "BETA:", input: "k"},
 		restoreMenuPTYStep{wait: "Apply restore plan:", input: "y"},
 	)
-	for _, want := range []string{"keep current (default)", "overwrite archived", "menu-action ALPHA keep", "menu-action BETA keep", "menu-confirmed"} {
+	for _, want := range []string{"Needs a decision (2)", "The stored value differs from the archive.", "Current: hidden from shell export", "Archive: included in shell export", "Current: no credential list entry", "Enter/k: keep current (default)", "o: use archive", "q: cancel", "Keep current (2)", "menu-action ALPHA keep", "menu-action BETA keep", "menu-confirmed"} {
 		if !strings.Contains(output, want) {
 			t.Errorf("menu output missing %q", want)
 		}
+	}
+	if strings.Index(output, "Needs a decision (2)") >= strings.Index(output, "Conflict choices") {
+		t.Error("the full plan must appear before conflict choices")
 	}
 	for _, value := range []string{"synthetic-menu-alpha", "synthetic-menu-beta"} {
 		if strings.Contains(output, value) {
@@ -131,9 +134,11 @@ func TestRestoreMenuOverwriteAndDecline(t *testing.T) {
 }
 
 func TestRestoreMenuCancellation(t *testing.T) {
-	output := runRestoreMenuPTY(t, restoreMenuPTYStep{wait: "ALPHA:", input: "\x03\r"})
-	if !strings.Contains(output, "restore cancelled") || strings.Contains(output, "menu-confirmed") {
-		t.Error("Ctrl-C did not cancel the restore menu")
+	for _, key := range []string{"q", "\x03\r"} {
+		output := runRestoreMenuPTY(t, restoreMenuPTYStep{wait: "ALPHA:", input: key})
+		if !strings.Contains(output, "restore cancelled") || strings.Contains(output, "menu-confirmed") {
+			t.Errorf("%q did not cancel the restore menu", key)
+		}
 	}
 }
 

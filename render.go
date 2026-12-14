@@ -94,6 +94,20 @@ func (r lineRenderer) section(emblem, title string) {
 
 func (r lineRenderer) line(text string) { fmt.Fprintln(r.w, text) }
 
+func counted(n int, singular, plural string) string {
+	if n == 1 {
+		return "1 " + singular
+	}
+	return fmt.Sprintf("%d %s", n, plural)
+}
+
+func deliverySetting(policy deliveryPolicy) string {
+	if policy == policyHidden {
+		return "hidden from shell export"
+	}
+	return "included in shell export"
+}
+
 type messageKind int
 
 const (

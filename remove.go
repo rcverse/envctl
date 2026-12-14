@@ -29,7 +29,7 @@ func cmdRemove(s *Store, args []string, stdout io.Writer, state renderState, noI
 	if err := s.remove(name); err != nil {
 		return err
 	}
-	writeReceipt(stdout, state, "remove", "Credential removed", name, "removed", "Keychain and index reconciled")
+	writeReceipt(stdout, state, "remove", "Credential removed", name, "removed", "Removed "+name+" from the Keychain and credential list.")
 	return nil
 }
 

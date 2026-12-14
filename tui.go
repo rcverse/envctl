@@ -29,8 +29,9 @@ const (
 )
 
 type renderState struct {
-	enabled bool
-	colour  colourMode
+	enabled             bool
+	colour              colourMode
+	preserveDiagnostics bool // JSON invocations retain their diagnostics in both modes.
 }
 
 type globalControls struct {

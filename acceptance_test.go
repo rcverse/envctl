@@ -283,7 +283,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitUsage || r.stdout != "" {
 			t.Fatalf("rendered list error: exit %d, stdout %q", r.code, r.stdout)
 		}
-		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✧  Result", "✗ unknown option", "envctl list envctl list --help")
+		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✧  Result", "✗ unknown option", "\n    envctl list\n    envctl list --help\n")
 	})
 
 	t.Run("receipts list and export", func(t *testing.T) {
@@ -300,7 +300,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered set: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / SET", "Credential stored", "✧  Result", "✓ CALLER_CRED set")
+		assertContains(t, r.stdout, "✦ ENVCTL / SET", "Credential stored", "✧  Result", "✓ Stored CALLER_CRED.")
 		if strings.Contains(r.stdout, first) || strings.Contains(r.stderr, first) {
 			t.Error("rendered set exposed the synthetic value")
 		}
@@ -309,7 +309,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered ask: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / ASK", "✧  Result", "✓ CALLER_CRED rotated")
+		assertContains(t, r.stdout, "✦ ENVCTL / ASK", "✧  Result", "✓ Rotated CALLER_CRED.")
 		if strings.Contains(r.stdout, second) || strings.Contains(r.stderr, second) {
 			t.Error("rendered ask exposed the synthetic value")
 		}
@@ -318,7 +318,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered peek: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / PEEK", "✧  Result", "✓ CALLER_CRED peeked")
+		assertContains(t, r.stdout, "✦ ENVCTL / PEEK", "✧  Result", "✓ Finished identifying CALLER_CRED in your terminal.")
 		if strings.Contains(r.stdout, second) || strings.Contains(r.stderr, second) {
 			t.Error("rendered peek exposed the synthetic value")
 		}
@@ -327,7 +327,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered list: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / LIST", "◇  Credential names", "  CALLER_CRED\n", "✓ Credential names listed")
+		assertContains(t, r.stdout, "✦ ENVCTL / LIST", "1 stored credential", "◇  Credential names", "  CALLER_CRED\n")
 		if strings.Contains(r.stdout, "\x1b[") {
 			t.Error("NO_COLOR rendered list contains ANSI colour")
 		}
@@ -356,7 +356,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stdout != wantExport {
 			t.Errorf("rendered export warning changed operational bytes: exit %d, stdout bytes %d, want %d", r.code, len(r.stdout), len(wantExport))
 		}
-		assertContains(t, r.stderr, "✦ ENVCTL / EXPORT", "✧  Result", "⚠ GHOST is indexed but missing from the Keychain", "skipping")
+		assertContains(t, r.stderr, "✦ ENVCTL / EXPORT", "⚠ Skipped GHOST. It is listed but missing from the Keychain.")
 		if strings.Contains(r.stderr, second) {
 			t.Error("rendered export warning exposed the synthetic value")
 		}
@@ -395,7 +395,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered skill dry run: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / SKILL", "⇩  Installation targets", "create copy "+shared, "create symlink "+claude+" -> "+shared, "✧  Result", "• Dry run complete")
+		assertContains(t, r.stdout, "✦ ENVCTL / SKILL", "⇩  Installation targets", "Would install a skill copy.\n    Destination: "+shared, "Would create a link to the shared skill.\n    Destination: "+claude+"\n    Link to: "+shared, "This dry run made no changes.")
 
 		r = runBinary(t, env, "\n", "skill")
 		if r.code != exitUsage {
@@ -408,13 +408,13 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered skill installation: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "⇩  Installation targets", "installed copy "+shared, "installed symlink "+claude+" -> "+shared, "✧  Result", "✓ Skill installed")
+		assertContains(t, r.stdout, "⇩  Installation targets", "Installed the skill copy.\n    Destination: "+shared, "Installed the link.\n    Destination: "+claude+"\n    Link to: "+shared, "✓ Changed 2 targets.")
 
 		r = runBinary(t, env, "", "skill")
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered current skill: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / SKILL", "⇩  Installation targets", "current copy "+shared, "current symlink "+claude+" -> "+shared, "✧  Result", "✓ Skill already current")
+		assertContains(t, r.stdout, "✦ ENVCTL / SKILL", "⇩  Installation targets", "Skill copy is already current.\n    Destination: "+shared, "Link is already current.\n    Destination: "+claude+"\n    Link to: "+shared, "✓ 2 targets were already current.")
 
 		if err := os.WriteFile(filepath.Join(shared, "SKILL.md"), []byte("different\n"), 0o644); err != nil {
 			t.Fatalf("write differing skill: %v", err)
@@ -423,7 +423,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK {
 			t.Fatalf("rendered replacement dry run: exit %d", r.code)
 		}
-		assertContains(t, r.stdout, "would_replace copy "+shared, "current symlink "+claude+" -> "+shared)
+		assertContains(t, r.stdout, "Would replace the destination with a skill copy.\n    Destination: "+shared, "Link is already current.\n    Destination: "+claude+"\n    Link to: "+shared)
 
 		r = runBinary(t, env, "", "skill", "--yes")
 		if r.code != exitUsage || r.stdout != "" {
@@ -435,7 +435,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered forced installation: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "would_replace copy "+shared, "installed copy "+shared, "✓ Skill installed")
+		assertContains(t, r.stdout, "Would replace the destination with a skill copy.\n    Destination: "+shared, "Replaced the destination with a skill copy.\n    Destination: "+shared, "✓ Changed 1 target. 1 was already current.")
 
 		r = runBinary(t, env, "", "skill", "--print")
 		if r.code != exitOK || r.stdout != operatorSkill || r.stderr != "" {
@@ -1471,7 +1471,7 @@ func TestAcceptanceSelectiveExport(t *testing.T) {
 		t.Errorf("selective export did not deliver and warn as specified: exit %d, stderr %q", r.code, r.stderr)
 	}
 	r = runBinary(t, append(env, "NO_COLOR=1"), "", "--tui", "export", "--only", "PRIVATE_NAME")
-	if r.code != exitOK || r.stdout != "" || !strings.Contains(r.stderr, "⚠ PRIVATE_NAME is hidden") {
+	if r.code != exitOK || r.stdout != "" || !strings.Contains(r.stderr, "⚠ Skipped PRIVATE_NAME. It is hidden from shell export.") {
 		t.Error("attended export did not report the hidden selection on stderr")
 	}
 }

@@ -27,6 +27,23 @@ func TestBackupFreshnessNotesStaleAfterPolicyMutation(t *testing.T) {
 	}
 }
 
+func TestAttendedBackupFreshnessWarning(t *testing.T) {
+	t.Setenv("NO_COLOR", "1")
+	s, _ := newFakeStore(t)
+	if err := s.Set("ALPHA", "synthetic-alpha"); err != nil {
+		t.Fatal(err)
+	}
+	stamp := "2026-12-10T14:30:00Z 635abcf1d09346e230d64d3cd05ba9817711d9fd8ce0252b6234c5fb8200823a\n"
+	if err := os.WriteFile(filepath.Join(s.Dir, "backup-stamp"), []byte(stamp), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, stdout, stderr := runStoreCapture(s, "--tui", "hide", "ALPHA")
+	if code != exitOK || !strings.Contains(stdout, "ALPHA is hidden from shell export.") ||
+		!strings.Contains(stderr, "⚠ Backup coverage differs from the current credential list or its shell-export settings.\n    Create a backup with: envctl backup\n") {
+		t.Errorf("attended policy mutation: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+}
+
 func TestBackupFreshnessRotationUnderSamePolicyStaysQuiet(t *testing.T) {
 	s, _ := newFakeStore(t)
 	if err := s.Set("ALPHA", "synthetic-before"); err != nil {

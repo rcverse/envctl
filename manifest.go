@@ -16,7 +16,7 @@ func manifestBytes(index map[string]deliveryPolicy) []byte {
 	return []byte(b.String())
 }
 
-func cmdManifestRender(s *Store, args []string, stdout io.Writer) error {
+func cmdManifestRender(s *Store, args []string, stdout io.Writer, state renderState) error {
 	if len(args) == 1 && (args[0] == "-h" || args[0] == "--help") {
 		io.WriteString(stdout, manifestHelp)
 		return nil
@@ -38,6 +38,14 @@ func cmdManifestRender(s *Store, args []string, stdout io.Writer) error {
 	}
 	if err := writeAtomicPrivateFile(output, data); err != nil {
 		return failf(exitSystem, "cannot write manifest; the previous output was left unchanged")
+	}
+	if state.enabled {
+		r := newLineRenderer(stdout, state.colour)
+		r.header("manifest", "Write a credential manifest")
+		r.section("✧", "Result")
+		r.message(messageOK, "Saved a manifest of "+counted(len(index), "credential", "credentials")+".", "")
+		r.line("  Path: " + output)
+		return nil
 	}
 	fmt.Fprintf(stdout, "manifest: %d names -> %s\n", len(index), output)
 	return nil

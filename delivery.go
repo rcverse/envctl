@@ -17,6 +17,12 @@ type deliveryValue struct {
 	value string
 }
 
+type deliveryWarning struct {
+	name        string
+	plain       string
+	explanation string
+}
+
 func deliverySelection(command string, args []string) ([]string, error) {
 	if len(args) == 0 {
 		return nil, nil
@@ -34,7 +40,7 @@ func deliverySelection(command string, args []string) ([]string, error) {
 	return slices.Compact(names), nil
 }
 
-func (s *Store) deliveryValues(only []string, allowHidden bool) ([]deliveryValue, []string, error) {
+func (s *Store) deliveryValues(only []string, allowHidden bool) ([]deliveryValue, []deliveryWarning, error) {
 	index, err := s.readIndex()
 	if err != nil {
 		return nil, nil, err
@@ -57,22 +63,22 @@ func (s *Store) deliveryValues(only []string, allowHidden bool) ([]deliveryValue
 		names = slices.Sorted(maps.Keys(index))
 	}
 	var values []deliveryValue
-	var warnings []string
+	var warnings []deliveryWarning
 	for _, name := range names {
 		policy, found := index[name]
 		if !found {
-			warnings = append(warnings, name+" is not in the names index")
+			warnings = append(warnings, deliveryWarning{name, "is not in the names index", "It is missing from the credential list."})
 			continue
 		}
 		if policy == policyHidden && (only == nil || !allowHidden) {
 			if only != nil {
-				warnings = append(warnings, name+" is hidden")
+				warnings = append(warnings, deliveryWarning{name, "is hidden", "It is hidden from shell export."})
 			}
 			continue
 		}
 		value, err := s.get(name)
 		if errors.Is(err, errNotFound) {
-			warnings = append(warnings, name+" is indexed but missing from the Keychain")
+			warnings = append(warnings, deliveryWarning{name, "is indexed but missing from the Keychain", "It is listed but missing from the Keychain."})
 			continue
 		}
 		if err != nil {
@@ -83,21 +89,20 @@ func (s *Store) deliveryValues(only []string, allowHidden bool) ([]deliveryValue
 	return values, warnings, nil
 }
 
-func writeDeliveryWarnings(stderr io.Writer, state renderState, command, title string, warnings []string) {
+func writeDeliveryWarnings(stderr io.Writer, state renderState, command, title string, warnings []deliveryWarning) {
 	if len(warnings) == 0 {
 		return
 	}
 	if state.enabled {
 		r := newLineRenderer(stderr, state.colour)
 		r.header(command, title)
-		r.section("✧", "Result")
 		for _, warning := range warnings {
-			r.message(messageWarn, warning, "skipping")
+			r.message(messageWarn, "Skipped "+warning.name+". "+warning.explanation, "")
 		}
 		return
 	}
 	for _, warning := range warnings {
-		fmt.Fprintf(stderr, "envctl: warning: %s; skipping\n", warning)
+		fmt.Fprintf(stderr, "envctl: warning: %s %s; skipping\n", warning.name, warning.plain)
 	}
 }
 
@@ -110,7 +115,7 @@ func cmdExportRender(s *Store, args []string, stdout, stderr io.Writer, state re
 	if err != nil {
 		return err
 	}
-	writeDeliveryWarnings(stderr, state, "export", "Export warning", warnings)
+	writeDeliveryWarnings(stderr, state, "export", "Export warnings", warnings)
 	for _, credential := range values {
 		fmt.Fprintf(stdout, "export %s=%s\n", credential.name, shellQuote(credential.value))
 	}
@@ -136,7 +141,7 @@ func cmdRun(s *Store, args []string, stdout, stderr io.Writer, state renderState
 	if err != nil {
 		return err
 	}
-	writeDeliveryWarnings(stderr, state, "run", "Run warning", warnings)
+	writeDeliveryWarnings(stderr, state, "run", "Run warnings", warnings)
 	command := exec.Command(args[separator+1], args[separator+2:]...)
 	command.Env = os.Environ()
 	for _, credential := range values {

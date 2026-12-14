@@ -266,6 +266,41 @@ func TestBackupStampFailureNamesCompletedArchiveWithoutSuccess(t *testing.T) {
 	}
 }
 
+func TestAttendedBackupReceipt(t *testing.T) {
+	t.Setenv("NO_COLOR", "1")
+	s, _ := newFakeStore(t)
+	if err := s.Set("ALPHA", "synthetic-alpha"); err != nil {
+		t.Fatal(err)
+	}
+	identity, err := age.GenerateX25519Identity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	output := filepath.Join(t.TempDir(), "archive.age")
+	args := []string{"--tui", "--no-interaction", "backup", "--output", output, "--recipient", identity.Recipient().String()}
+	code, stdout, stderr := runStoreCapture(s, args...)
+	if code != exitOK || stderr != "" || !strings.Contains(stdout, "Saved a full encrypted backup of 1 credential.") ||
+		!strings.Contains(stdout, "Archive: "+output+"\n  Source Keychain service: envctl-test") {
+		t.Errorf("full backup: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	code, stdout, stderr = runStoreCapture(s, append(args, "--only", "ALPHA")...)
+	if code != exitOK || stderr != "" || !strings.Contains(stdout, "Saved an encrypted backup of 1 selected credential.") {
+		t.Errorf("selected backup: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	s.Dir = t.TempDir()
+	if err := os.WriteFile(s.namesPath(), []byte("envctl-index v1\nALPHA export\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(s.Dir, "backup-stamp"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	code, _, stderr = runStoreCapture(s, args...)
+	if code != exitSystem || !strings.Contains(stderr, "Saved the encrypted backup") ||
+		!strings.Contains(stderr, "could not record its coverage") || !strings.Contains(stderr, "Archive: "+output) {
+		t.Errorf("coverage failure: exit %d, stderr %q", code, stderr)
+	}
+}
+
 func TestStoreSnapshotWaitsForWriter(t *testing.T) {
 	s, _ := newFakeStore(t)
 	if err := s.Set("ALPHA", "synthetic-alpha"); err != nil {

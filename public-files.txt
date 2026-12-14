@@ -26,6 +26,7 @@ conformance_test.go
 delivery.go
 docs/archive/D-007-cutover.md
 docs/archive/D-008-cutover-fixes.md
+docs/archive/D-009-attended-output.md
 docs/context.md
 docs/cutover.md
 docs/decisions/2026-11-07-memory-only-entry-transport.md
@@ -84,6 +85,7 @@ restore.go
 restore_menu.go
 restore_menu_test.go
 restore_test.go
+restore_view.go
 scripts/linux-headless-rehearsal
 scripts/package-smoke
 scripts/release-candidate
