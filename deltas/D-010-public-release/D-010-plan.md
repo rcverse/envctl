@@ -130,7 +130,13 @@ and verification route work exactly as written? · reviewer: —
   outside the docs and records, a fresh build prints `envctl 9.9.9`, and `go test -count=1 ./...`
   passes there; `scripts/set-version 9.9` and `v9.9.9` are refused — red on a run that misses one
   place, failing that clone's suite · venue: inline
-  status: open
+  status: done · red: in a scratch clone, the script with `scripts/package-smoke` left off its list,
+  then `go test -run TestReleaseCandidateReproductionAndPackageSmoke` → FAIL · green: in a fresh
+  clone, `9.9`, `v9.9.9` and the current `0.5.0` refused (exit 1); `scripts/set-version 9.9.9` →
+  no `0.5.0` left outside docs, records and `go.sum`; fresh build prints `envctl 9.9.9`; `go test
+  -count=1 ./...` → ok and `go test -tags=acceptance -count=1 ./...` → ok in that clone · files:
+  scripts/set-version, public-files.txt, README.md · deviation: the README's version line drops
+  "the first public release", which the script would carry into every later release
 - T7 release workflow — serves A2, A3, A5, A12 · respects Decisions 3, 8, 10, 12, 13 · boundary: a
   new `.github/workflows/release.yml` and the manifest · check: `actionlint` passes; the guard
   steps' shell, run locally, refuses a version that differs from the tree, an existing tag and an

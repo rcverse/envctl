@@ -2,7 +2,7 @@
 
 envctl is a single-user personal secrets CLI for developers who work with coding agents. Your agent can inspect credential names, toggle delivery policy, and launch commands with selected secrets, while typing and identifying secret values stay in a fresh terminal window that belongs only to you.
 
-**Version 0.5.0**, the first public release. Install it with Homebrew on macOS, or download the read-only Linux binary from the [release page](https://github.com/rcverse/envctl/releases).
+**Version 0.5.0.** Install it with Homebrew on macOS, or download the read-only Linux binary from the [release page](https://github.com/rcverse/envctl/releases).
 
 ## What envctl protects—and what it does not
 

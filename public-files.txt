@@ -93,6 +93,7 @@ restore_view.go
 scripts/linux-headless-rehearsal
 scripts/package-smoke
 scripts/release-candidate
+scripts/set-version
 set_test.go
 skill.go
 skill_test.go
