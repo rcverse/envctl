@@ -4,7 +4,7 @@ D-010-public-release · governed by: D-010-intent.md · depth: normal · 2026-12
 ## Delivers
 envctl's first public release: the repository `github.com/rcverse/envctl`, release v0.5.0 with
 reproducible macOS and Linux binaries and their checksums, and a Homebrew tap through which a Mac user
-installs it with `brew install rcverse/envctl/envctl`. The owner's own installation moves to that tap.
+installs it with `brew install rcverse/tap/envctl`. The owner's own installation moves to that tap.
 
 ## Depth
 normal — one outcome reached through a fixed sequence of private preparation and gated publication
@@ -30,7 +30,7 @@ Owner's confirm: confirmed 2026-12-14.
    checksums, and the Go toolchain version that reproduces them.
 6. **Reproducible from the public tag.** A fresh clone of the public tag, built with the named Go
    version, reproduces `SHA256SUMS` byte for byte.
-7. **Homebrew.** `brew install rcverse/envctl/envctl` on this Mac installs 0.5.0, and `brew test`
+7. **Homebrew.** `brew install rcverse/tap/envctl` on this Mac installs 0.5.0, and `brew test`
    and `brew audit` pass on the formula. The formula's Intel URL and checksum match the published
    `darwin_amd64` file, which prints its version under Rosetta. `brew uninstall` removes the binary
    and leaves `~/.config/envctl` and the Keychain untouched.
@@ -63,17 +63,20 @@ Owner's confirm: confirmed 2026-12-14.
   `docs/cutover.md` where it describes the owner's installation.
 - Truth files: `docs/product.md`, `docs/deferrals.md`, `docs/decisions/`.
 - Outside this repository: the GitHub repository `rcverse/envctl` and its release, the tap
-  repository `rcverse/homebrew-envctl`, the private acceptance scan's directory, local Linux virtual
+  repository `rcverse/homebrew-tap`, the private acceptance scan's directory, local Linux virtual
   machines, and the owner's installed envctl and operator skill.
 
 ## Decisions
 1. **Release number v0.5.0** — the published binary differs from the owner's 0.4.1 build, so it needs
    its own number; a minor step marks the first public release, and staying below 1.0 keeps the CLI
    and agent contract open to change on first public feedback. *Owner's choice, 2026-12-14.*
-2. **A tap of its own, installing prebuilt binaries** — repository `rcverse/homebrew-envctl`, whose
-   formula downloads the release's `darwin_arm64` or `darwin_amd64` file by URL and SHA-256 and
-   installs it as `envctl`; the same shape as the owner's cc-watch tap. Users get the exact bytes
-   that were scanned, rehearsed and checksummed, in seconds and without Go. *Prebuilt binaries: owner's choice, 2026-12-14. Separate tap repository versus the formula inside this repository: pending.*
+2. **A shared tap installing prebuilt binaries** — repository `rcverse/homebrew-tap`, the one tap for
+   all the owner's command-line tools, whose `envctl` formula downloads the release's `darwin_arm64`
+   or `darwin_amd64` file by URL and SHA-256 and installs it as `envctl`. Users get the exact bytes
+   that were scanned, rehearsed and checksummed, in seconds and without Go. A separate tap repository
+   named `homebrew-tap` is the community's common shape and Homebrew's own guide's example; it keeps
+   the one-command install that a formula inside the project's repository loses. *Owner's choice,
+   2026-12-14.*
 3. **The published files are the local reproducible candidates** — built by the existing candidate
    script from the release commit, checked, and uploaded unchanged as raw binaries plus
    `SHA256SUMS`, so the bytes checked are the bytes shipped.
@@ -107,6 +110,9 @@ Owner's confirm: confirmed 2026-12-14.
   Gatekeeper approval, or users report being blocked.
 - **homebrew-core submission** — when envctl meets its notability rules and users ask for it.
 - **Homebrew on Linux** — if Linux consumers ask to install through Homebrew.
+- **cc-watch into the shared tap** — move its formula from `rcverse/homebrew-cc-watch` into
+  `rcverse/homebrew-tap`, with a tap migration so existing installs follow, then archive the old tap.
+  Due: once `rcverse/homebrew-tap` is public; work in the cc-watch project, outside this repository.
 Ledger: settled — release versioning and distribution route (number, channel, signing, publication,
 private advisories, `npx skills` route, Linux rehearsal on the published candidate), private
 acceptance scan home, Linux rehearsal host wording, Linux fixture preparation · postponed — public
