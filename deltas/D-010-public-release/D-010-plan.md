@@ -42,7 +42,14 @@ and verification route work exactly as written? · reviewer: —
   carries over to the re-cut slice, whose workflow publishes only behind the owner's approval in
   GitHub after a dry run
   tasks: T5, T6, T7, T8, T9, T4
-  carry-forward: open
+  carry-forward: three GitHub behaviours wait for S3's first runs — reading the `release`
+  environment's rules with the workflow token (`actions: read`), staging a draft whose tag only
+  publication creates, and `gh release download` of a draft by tag in `publish` · the private scan
+  lives where `.harness/private-scan.md` says; run it with `-git . -range` over what is pushed,
+  since history is published too · Homebrew 7 trusts a formula installed by its full name; the
+  README says so · `npx skills` sees both repository skills, so the README names `--skill envctl` ·
+  `backup/D-010-pre-scrub` and `refs/original/` hold the unscrubbed branch and must never be
+  pushed; neither must the stray `refs/codex/…` checkpoint — push named refs only
 - S3 publication — serves A2, A3, A4, A5, A6, A7, A8, A9, A11, A12, A13 · slice check: the public
   repository holds the pushed tree; the workflow's dry run and real run pass every gate and both
   rehearsals; the private scan and the local rebuild pass on the draft's files; the published
@@ -54,13 +61,7 @@ and verification route work exactly as written? · reviewer: —
   and version in `/release`, then the approval in GitHub · this needs your hands: switch your daily
   envctl to the Homebrew one with the commands handed over, then open a fresh shell
   review: none — the milestone review follows at close
-  sketch: go-ahead 1 — create `rcverse/envctl` private, push the branch head as `main`, watch CI ·
-  the owner's look · go-ahead 2 — make it public, turn on private reporting and immutable releases,
-  create the `release` environment with the owner as required reviewer · `/release` — notes and
-  version approved, dry run, real run to the draft, private scan and local rebuild on the draft,
-  the owner approves publication in GitHub · go-ahead 3 — create and push `rcverse/homebrew-tap`
-  through the skill · public-route checks · the owner's switch, then its record in
-  `docs/cutover.md` · fixes after publication go forward as v0.5.1
+  tasks: T10, T11, T12, T13, T14, T15
   carry-forward: open
 
 ## Tasks — each slice's join here when it unfolds
@@ -190,6 +191,43 @@ and verification route work exactly as written? · reviewer: —
   non-interactively when an agent runs it, so the README's route names `--skill envctl` and the
   test requires it
 
+- T10 private repository — serves A4 · respects Decision 7 · boundary: the new GitHub repository
+  `rcverse/envctl`, private, and this checkout's `origin` remote · check: `gh repo view` reports it
+  private; its `main` equals the local `D-010` head; it holds no other branch or tag; the `check`
+  workflow passes on it — red on a remote `main` that differs from the local head · venue: inline
+  status: open
+- T11 going public — serves A4, A9, A12 · respects Decisions 7, 8, 11, 13 · boundary: the
+  repository's visibility and settings · check: `gh api` reports the repository public, private
+  vulnerability reporting enabled, immutable releases enabled, and the `release` environment's
+  rules holding `required_reviewers` with the owner — red on the environment lacking that rule ·
+  venue: inline
+  status: open
+- T12 v0.5.0 through `/release` — serves A2, A3, A5, A12, A13 · respects Decisions 3, 8, 9, 10, 12–15
+  · boundary: the release workflow's runs, the draft and the published release · check: the dry run
+  and the real run pass every job; the private scan and the local rebuild pass on the draft's files;
+  after the owner's approval `gh release view v0.5.0` shows it published and immutable, its files
+  identical to the draft's, and the tag on the release commit — red on any difference between the
+  draft's files and the local rebuild · venue: inline
+  status: open
+- T13 the tap — serves A7 · respects Decisions 2, 5, 14 · boundary: the new GitHub repository
+  `rcverse/homebrew-tap` and its `Formula/envctl.rb` · check: `brew audit --strict --online
+  rcverse/tap/envctl` passes, and the formula's two checksums equal the published darwin lines in
+  `SHA256SUMS` — red on a formula checksum that differs · venue: inline
+  status: open
+- T14 public routes — serves A5, A6, A7, A8 · boundary: scratch directories, and Homebrew's
+  install of envctl on this Mac · check: `brew install rcverse/tap/envctl` installs 0.5.0 and `brew
+  test envctl` passes; the published `darwin_amd64` file prints `envctl 0.5.0` under Rosetta; `go
+  install github.com/rcverse/envctl@v0.5.0` prints `envctl 0.5.0`; `npx skills add rcverse/envctl
+  --list` lists `envctl`; a fresh clone of the tag rebuilds `SHA256SUMS` exactly; `brew uninstall`
+  on a synthetic state directory leaves it untouched — red on any route reporting another version
+  · venue: inline
+  status: open
+- T15 the owner's switch — serves A11 · boundary: the owner's installation (their hands) and
+  `docs/cutover.md` · check: after the owner's steps, `command -v envctl` resolves to Homebrew's,
+  `envctl --version` prints 0.5.0, `envctl doctor` passes, and the owner reports the same names in
+  a fresh shell; the cutover runbook records it — red on `command -v envctl` still resolving to the
+  versioned link · venue: inline (the owner's hands)
+  status: open
 ## Coverage
 Every criterion is served: A1 S1 · A2 S2 (T5, T7) and S3 · A3 S2 (T7) and S3 · A4 S3 · A5 S2 (T7)
 and S3 · A6 S3 · A7 S2 (T8) and S3 · A8 S1 and S3 · A9 S1 and S3 · A10 S1 and S2 (T4) · A11 S3 ·
