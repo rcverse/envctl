@@ -1471,7 +1471,7 @@ func TestAcceptanceSelectiveExport(t *testing.T) {
 		t.Errorf("selective export did not deliver and warn as specified: exit %d, stderr %q", r.code, r.stderr)
 	}
 	r = runBinary(t, append(env, "NO_COLOR=1"), "", "--tui", "export", "--only", "PRIVATE_NAME")
-	if r.code != exitOK || r.stdout != "" || !strings.Contains(r.stderr, "⚠ PRIVATE_NAME is hidden") {
+	if r.code != exitOK || r.stdout != "" || !strings.Contains(r.stderr, "⚠ Skipped PRIVATE_NAME. It is hidden from shell export.") {
 		t.Error("attended export did not report the hidden selection on stderr")
 	}
 }

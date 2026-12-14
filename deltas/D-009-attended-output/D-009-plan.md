@@ -73,6 +73,10 @@ byte, stream, exit code or secret boundary, or report work the command did not c
   → all pass, including forced JSON success, errors and help, and unchanged manifest file bytes ·
   files: main.go, tui.go, help.go, commands.go, ask.go, remove.go, manifest.go, freshness.go,
   entry.go, delivery.go, load.go and their targeted and acceptance test updates
+  Acceptance recheck: red: `go test -tags=acceptance -count=1 ./...` → the hidden-selection
+  assertion still expected the former attended wording · green:
+  `go test -tags=acceptance -count=1 -run '^TestAcceptanceSelectiveExport$' .` → passes with the
+  revised attended assertion and the byte-exact plain assertion · files: acceptance_test.go
 
 - T5 Sync the public source manifest · serves A7 · respects Decision 3 · boundary:
   `public-files.txt` entries for files created by D-009 · check:
