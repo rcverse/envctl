@@ -198,13 +198,21 @@ func cmdBackupRender(s *Store, args []string, stdout io.Writer, state renderStat
 		return failf(exitSystem, "cannot write backup archive; the previous output and stamp were left unchanged")
 	}
 	if err := writeAtomicPrivateFile(filepath.Join(s.Dir, "backup-stamp"), archiveStamp(records, created)); err != nil {
+		if state.enabled {
+			return failf(exitSystem, "Saved the encrypted backup, but envctl could not record its coverage.\n  Archive: %s", output)
+		}
 		return failf(exitSystem, "backup archive completed at %s but its coverage stamp could not be written", output)
 	}
 	if state.enabled {
 		r := newLineRenderer(stdout, state.colour)
 		r.section("✧", "Result")
-		r.message(messageOK, "Backup created", fmt.Sprintf("%d names · service: %s", len(records), s.Service))
-		r.line("  " + output)
+		summary := "Saved a full encrypted backup of " + counted(len(records), "credential", "credentials")
+		if options.only != nil {
+			summary = "Saved an encrypted backup of " + counted(len(records), "selected credential", "selected credentials")
+		}
+		r.message(messageOK, summary+".", "")
+		r.line("  Archive: " + output)
+		r.line("  Source Keychain service: " + s.Service)
 		return nil
 	}
 	fmt.Fprintf(stdout, "backup: %s (%d names, service: %s)\n", output, len(records), s.Service)

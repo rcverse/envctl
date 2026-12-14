@@ -82,6 +82,45 @@ func TestDoctorStorageDriftNamesManualRemedies(t *testing.T) {
 	}
 }
 
+func TestAttendedDoctorFindings(t *testing.T) {
+	t.Setenv("NO_COLOR", "1")
+	s, _ := newFakeStore(t)
+	setupDoctorEnvironment(t)
+	if err := s.Set("UNLISTED", "synthetic-unlisted"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(s.namesPath(), []byte("envctl-index v1\nMISSING export\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, stdout, stderr := runStoreCapture(s, "--tui", "doctor")
+	if code != exitUsage || stderr != "" {
+		t.Fatalf("doctor: exit %d, stderr %q", code, stderr)
+	}
+	for _, want := range []string{
+		"2 failed checks and 1 warning.", "Keychain and credential list",
+		"MISSING is listed but missing from the Keychain.\n    Re-enter it with: envctl set MISSING",
+		"UNLISTED is in the Keychain but missing from the credential list.\n    Replace the value and add it to the list: envctl set UNLISTED\n    Remove the Keychain item: envctl remove UNLISTED",
+		"Installation and shell setup", "✓ Your shell finds envctl", "Backup coverage",
+		"Create a backup with: envctl backup",
+	} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("doctor missing %q in %q", want, stdout)
+		}
+	}
+	if err := os.WriteFile(s.namesPath(), []byte("envctl-index v1\nUNLISTED export\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stamp := archiveStamp([]archiveRecord{{name: "UNLISTED", policy: policyExport}}, time.Now())
+	if err := os.WriteFile(filepath.Join(s.Dir, "backup-stamp"), stamp, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, stdout, stderr = runStoreCapture(s, "--tui", "doctor")
+	if code != exitOK || stderr != "" || !strings.Contains(stdout, "Backup covers every listed credential and its shell-export setting.") ||
+		!strings.Contains(stdout, "Saved values are outside this check.") {
+		t.Errorf("matching coverage: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+}
+
 func TestDoctorStorageMalformedIndexIsHealthFailure(t *testing.T) {
 	for _, tc := range []struct {
 		label string

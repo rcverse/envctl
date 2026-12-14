@@ -45,7 +45,10 @@ byte, stream, exit code or secret boundary, or report work the command did not c
   `go test -count=1 -run '^(Test(AttendedDoctor|AttendedBackup|Doctor|Backup))' .` — red on an
   ungrouped finding, an unlabelled backup path or a receipt that obscures a coverage-write failure ·
   venue: inline
-  status: open
+  status: done · red: `go test -count=1 -run '^(Test(AttendedDoctor|AttendedBackup|Doctor|Backup))' .`
+  → no grouped doctor findings or full/selected backup wording · green: same command → all pass,
+  including exact plain findings and saved-archive coverage failure · files: doctor.go,
+  doctor_test.go, backup.go, backup_test.go
 
 - T3 Skill installation plans and outcomes · serves A5, A7 · respects Decisions 1–3 ·
   boundary: skill rendering, install progress reporting and its tests · check:
