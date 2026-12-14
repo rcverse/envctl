@@ -9,7 +9,7 @@ outside this repository, or touches GitHub still waits for the owner's go-ahead 
 `docs/irreversibles.md`). Helper scripts that touch live state live under `.harness/staging/D-007/`
 (gitignored), so cutover machinery never enters the public tree.
 milestone review: the contract · a security auditor — could any step have put a real value or a
-real credential name into output, a record, or the public tree? · reviewer: —
+real credential name into output, a record, or the public tree? · reviewer: Codex headless, gpt-6.2-sol at high effort (owner-named)
 
 ## Slices — one working set each
 - S1 prove and prepare — serves A1, A2, A3, A4 · slice check: the owner has accepted the 0.4.0
