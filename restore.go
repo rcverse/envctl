@@ -298,7 +298,8 @@ func cmdRestoreRender(s *Store, args []string, stdout, stderr io.Writer, state r
 	if err != nil {
 		return err
 	}
-	if noInteraction && !options.yes {
+	// A dry run writes nothing, so it needs no write confirmation.
+	if noInteraction && !options.yes && !options.dryRun {
 		return failf(exitUsage, "restore requires --yes with --no-interaction")
 	}
 	if noInteraction && options.identity == "" {

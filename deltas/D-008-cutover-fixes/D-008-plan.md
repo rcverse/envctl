@@ -51,7 +51,7 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
   option rules · check: tests — `--no-interaction restore --dry-run --identity` prints the plan
   without `--yes`; applying without `--yes` still exits 1 — red on 0.4.0 (`requires --yes`) · venue:
   inline
-  status:
+  status: done · red: TestRestoreDryRunNoInteractionWithoutYes on the T4 tree → `restore requires --yes with --no-interaction` · green: same test → the dry run prints `add=1 …` and writes nothing; applying without `--yes` still exits 1; restore, help and documentation tests ok · files: restore.go, restore_test.go, help.go (restore help states the rule)
 - T6 relative skill links — serves A6 · boundary: skill-target inspection · check: tests — a
   relative link resolving to the installed copy reads `current`; a relative link elsewhere reads
   `would_replace` — red on 0.4.0 (relative link reads `would_replace`) · venue: inline

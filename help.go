@@ -356,8 +356,8 @@ for selected names, --keep for names to retain, or the attended keep-first menu.
 Contradictory or archive-absent selections exit 1 before writes. Unresolved
 conflicts print the full plan and exit 1, including with --dry-run.
 
-Application requires confirmation or --yes. --no-interaction requires --yes and
---identity. Identity decryption works headlessly; otherwise a real terminal asks
+Application requires confirmation or --yes. --no-interaction requires --identity,
+and --yes unless --dry-run. Identity decryption works headlessly; otherwise a real terminal asks
 for a masked passphrase once with a five-minute limit. Per-item verified writes
 finish with an added/skipped/overwritten/kept/failed report. Dry runs, conflict
 stops and partial failures leave the backup stamp unchanged.
