@@ -25,7 +25,10 @@ byte, stream, exit code or secret boundary, or report work the command did not c
   with Restore at acceptance, using output generated with synthetic state.
   review: none
   tasks: T2, T3, T4, T5
-  carry-forward: open
+  carry-forward: the built candidate and 0.4.1 match stdout, stderr and exit status in 47
+  synthetic invocations. Both trusted suites passed on the same product source. Six captured
+  attended screens are in `.harness/staging/D-009/attended-walkthrough.txt` for the acceptance
+  walkthrough. At retirement swap the delta's manifest entries for its archive note.
 
 ## Tasks — each slice's join here when it unfolds
 

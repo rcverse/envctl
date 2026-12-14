@@ -12,3 +12,6 @@ D-009-attended-output · governed by: D-009-intent.md · depth: normal · opened
 - 2026-12-14 · arrangement failure: public source manifest omits the restore view and D-009 records, so the manifest check and release fixture builds fail → S2 packaging check, harness-plan
 - 2026-12-14 · re-sync: arrangement: sync the source manifest with the files introduced by D-009 → T5, no completed presentation task affected
 - 2026-12-14 · refinement: name a stored-value difference so equal delivery settings do not obscure the reason for a restore conflict → T1, re-verified
+- 2026-12-14 · S2 closed: doctor, backup, skill and shared attended output verified · 47 compiled baseline comparisons matched stdout, stderr and exit status · six synthetic attended screens captured
+- 2026-12-14 · suite: `go test -count=1 ./...` → pass at 7e1fdae
+- 2026-12-14 · suite: `go test -tags=acceptance -count=1 ./...` → pass at c9a1047 (only an acceptance assertion and its task record changed since 7e1fdae)
