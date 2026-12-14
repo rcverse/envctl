@@ -202,7 +202,10 @@ func (s *Store) doctorEnvironment(report doctorReport) (doctorReport, error) {
 	hookPresent := false
 	if err == nil {
 		for line := range strings.Lines(string(hook)) {
-			if strings.TrimSpace(line) == `eval "$(envctl export)"` {
+			// What the line runs counts, not its shape: a guard before the call keeps shells working
+			// when envctl is absent, and a commented line runs nothing.
+			code := strings.TrimSpace(line)
+			if !strings.HasPrefix(code, "#") && strings.Contains(code, `eval "$(envctl export)"`) {
 				hookPresent = true
 				break
 			}
