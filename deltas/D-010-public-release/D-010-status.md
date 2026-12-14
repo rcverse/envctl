@@ -7,3 +7,4 @@ Append-only from here — one dated line per event, written only when it happens
 pre-filled.
 - 2026-12-14 · render approved
 - 2026-12-14 · stops: as AGENTS.md, except plan approval delegated (the plan is shown, then proceeds); the switch of the owner's own installation (acceptance 11) is the owner's hands step, its commands handed over when it falls due
+- 2026-12-14 · plan approved — delegated (2026-12-14 stops line)

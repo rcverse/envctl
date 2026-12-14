@@ -1,0 +1,66 @@
+# D-010 — plan
+D-010-public-release · governed by: D-010-spec.md · depth: normal · approved: 2026-12-14 (delegated)
+
+## Arrangement
+Linear — each slice consumes the one before: the release commit, then the checked bytes built from
+it, then their publication. Commits go on branch `D-010` under the standing permission; every GitHub
+action in S3 and the final push of `main` wait for the owner's go-ahead (`docs/irreversibles.md`).
+The tag sits on the commit the candidates were built from. Later records-only commits on the branch
+change no binary byte, so a rebuild from the pushed head still reproduces `SHA256SUMS`.
+Design: the faces this delta changes (README, release page, formula) are settled in the contract's
+words; the owner sees them rendered on the private repository before anything turns public.
+milestone review: the contract · a first-time user on a fresh Mac — does every documented install
+and verification route work exactly as written? · reviewer: —
+
+## Slices — one working set each
+- S1 release source — serves A1, A8, A9, A10 · slice check: on the branch, `envctl --version` from a
+  fresh build prints `envctl 0.5.0`, the skill metadata says 0.5.0, both trusted suites and the public
+  documentation, manifest and tree scans pass, and no public document says the release number, host
+  or channel is undecided · one working set: the repository's source, tests and public documents
+  review: none
+  sketch: version 0.5.0 in the version constant, skill metadata, candidate script and pinned tests ·
+  module path `github.com/rcverse/envctl` · README install section (Homebrew first, source build,
+  Linux download with checksum steps, both skill routes) · SECURITY.md to private reporting ·
+  `docs/release.md` rewritten as the release procedure · `docs/linux-rehearsal.md` (a virtual machine
+  qualifies; generator command beside the prepared-fixture route) · `docs/cutover.md` where it
+  describes the owner's installation · release notes drafted under `.harness/staging/D-010/`
+  carry-forward: open
+- S2 checked release files — serves A2, A3, A5, A7 · slice check: two candidate sets from the release
+  commit match byte for byte; the private five-class scan passes on that tree and those files; the
+  headless-load rehearsal passes on both Linux files in local Lima virtual machines (amd64 under
+  emulation); the tap formula, pointing at the coming release URLs with these checksums, passes
+  `brew audit` in a local tap · one working set: the candidate files and everything that inspects them,
+  all outside the tracked tree
+  review: a publication-security auditor — can any private identifier, path or secret reach the public
+  repository or the release files, and are the files to ship exactly the files checked? · reviewer: —
+  sketch: port the private acceptance scan from the private archive into a private directory outside
+  both repositories (path recorded in `.harness/` only) · build candidates A and B from the release
+  commit · run every gate in `docs/release.md` · rehearse `linux_arm64` and `linux_amd64` in Lima ·
+  draft the formula in a local tap · finish the release notes with the rehearsed checksums and the Go
+  version
+  carry-forward: open
+- S3 publication — serves A4, A5, A6, A7, A8, A9, A11 · slice check: the public repository, tag and
+  release match the checked commit and files; a fresh clone of the tag reproduces `SHA256SUMS`;
+  `brew install rcverse/tap/envctl`, `brew test`, `brew uninstall` behave as promised; `go install
+  …@v0.5.0` and `npx skills add rcverse/envctl` work; private reporting is on · one working set: GitHub
+  and the owner's installation
+  poke: the private repository page, README as rendered, the draft release and the check evidence —
+  go public? · this needs your hands: switch your daily envctl to the Homebrew one with the commands
+  handed over, then open a fresh shell
+  review: none — S2's review stands before the first irreversible step
+  sketch: go-ahead 1 — create `rcverse/envctl` private, push the branch head as `main` and tag
+  `v0.5.0`, watch CI, stage the draft release with the checked files · the owner's look · go-ahead 2 —
+  make the repository public, enable private reporting, publish the release, create and push
+  `rcverse/homebrew-tap` · post-publication checks · the owner's switch · fixes after publication go
+  forward as v0.5.1
+  carry-forward: open
+
+## Tasks — each slice's join here when it unfolds
+
+## Coverage
+Every criterion is served: A1 S1 · A2 S2 · A3 S2 · A4 S3 · A5 S2 (bytes, notes) and S3 (page) · A6 S3
+· A7 S2 (formula, audit) and S3 (install, test, uninstall) · A8 S1 (module path) and S3 (go install,
+npx skills) · A9 S1 (SECURITY.md) and S3 (enablement) · A10 S1 · A11 S3. Every slice serves at least
+one criterion. Non-goals hold: CI runs only the existing checks, the formula is macOS-only, and no CLI
+behaviour changes beyond the version and module path. Task-scale coverage is checked as each slice
+unfolds.
