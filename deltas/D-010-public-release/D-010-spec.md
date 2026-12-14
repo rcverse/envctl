@@ -9,7 +9,7 @@ installs it with `brew install rcverse/envctl/envctl`. The owner's own installat
 ## Depth
 normal — one outcome reached through a fixed sequence of private preparation and gated publication
 steps; no stage has its own product-visible acceptance apart from the release as a whole.
-Owner's confirm: pending.
+Owner's confirm: confirmed 2026-12-14.
 
 ## Acceptance
 1. **Version.** `envctl --version` prints `envctl 0.5.0`, and the bundled operator skill's metadata
@@ -69,11 +69,11 @@ Owner's confirm: pending.
 ## Decisions
 1. **Release number v0.5.0** — the published binary differs from the owner's 0.4.1 build, so it needs
    its own number; a minor step marks the first public release, and staying below 1.0 keeps the CLI
-   and agent contract open to change on first public feedback. *Owner's choice: pending.*
+   and agent contract open to change on first public feedback. *Owner's choice, 2026-12-14.*
 2. **A tap of its own, installing prebuilt binaries** — repository `rcverse/homebrew-envctl`, whose
    formula downloads the release's `darwin_arm64` or `darwin_amd64` file by URL and SHA-256 and
    installs it as `envctl`; the same shape as the owner's cc-watch tap. Users get the exact bytes
-   that were scanned, rehearsed and checksummed, in seconds and without Go. *Owner's choice: pending.*
+   that were scanned, rehearsed and checksummed, in seconds and without Go. *Prebuilt binaries: owner's choice, 2026-12-14. Separate tap repository versus the formula inside this repository: pending.*
 3. **The published files are the local reproducible candidates** — built by the existing candidate
    script from the release commit, checked, and uploaded unchanged as raw binaries plus
    `SHA256SUMS`, so the bytes checked are the bytes shipped.
