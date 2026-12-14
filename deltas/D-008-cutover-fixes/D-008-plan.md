@@ -72,13 +72,13 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
   0.4.1; a fresh login shell sets every credential (counts only); `envctl list` count equals the
   index; `envctl doctor` consistent with no hook warning — red on the state before (link → 0.4.0,
   doctor warns about the hook) · venue: inline, on the owner's go-ahead
-  status: reset by the delta review, 2026-12-14 — redone on the repaired tree
+  status: done (redone with the repaired build) · red: before the first install → link to envctl-0.4.0, doctor `shell export hook is missing`; before the reinstall → envctl-0.4.1 held the superseded build (sha256 c42b0990…) · green: the repaired build copied beside the link's target and moved over envctl-0.4.1 atomically with no 0.4.1 process running → sha256 c7ed2ec6… = the candidate; link → envctl-0.4.1, `envctl --version` 0.4.1; envctl-0.4.0 still beside it; fresh login shell set=10 unset=0; `envctl list` → 10; `envctl doctor` → consistent (10), 0.4.1 on PATH, shell export hook present, backup covers, exit 0 · files: ~/.local/share/envctl/bin/envctl-0.4.1, ~/.local/bin/envctl (link)
 - T9 skill at 0.4.1 — serves A8 · boundary: the owner's `npx skills` install of envctl · check:
   after `npx skills add ~/Dev/envctl-go/operator-skill -g -s envctl -y`, the installed SKILL.md is
   byte-identical to the repository's 0.4.1 copy and `envctl skill --dry-run` reports the copy and the
   link `current` — red before (the copy reads 0.4.0, `would_replace`) · venue: inline, on the owner's
   go-ahead
-  status: reset by the delta review, 2026-12-14 — redone on the repaired tree
+  status: done (rechecked with the repaired build) · red: before the first re-add, under 0.4.0 → the npx-skills relative link `would_replace` · green: operator-skill/SKILL.md is unchanged by the repairs and the installed copy is byte-identical to it (envctl-version 0.4.1); `envctl skill --dry-run` on the repaired build → source version 0.4.1, copy `current`, symlink `current` · files: ~/.agents/skills/envctl/SKILL.md (from the first re-add)
 - T10 records — serves A9 · boundary: docs/deferrals.md, docs/product.md, docs/cutover.md,
   docs/release.md · check: the six settled items are gone from docs/deferrals.md; the docs naming the
   owner's installed build name 0.4.1 and its checksum; the public-tree tests pass — red on the current
