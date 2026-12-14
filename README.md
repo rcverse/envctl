@@ -33,7 +33,7 @@ Check these constraints before installing:
 brew install rcverse/tap/envctl
 ```
 
-Homebrew downloads the release's prebuilt binary for Apple silicon or Intel and checks it against the SHA-256 in the formula. The binary carries Go's ad-hoc signature and is not notarised by Apple; Homebrew does not quarantine formula installs, so macOS runs it without a Gatekeeper prompt.
+Installing by this full name also tells Homebrew to trust the `envctl` formula from the `rcverse/tap` tap, and nothing else in that tap. Homebrew downloads the release's prebuilt binary for Apple silicon or Intel and checks it against the SHA-256 in the formula. The binary carries Go's ad-hoc signature and is not notarised by Apple; Homebrew does not quarantine formula installs, so macOS runs it without a Gatekeeper prompt.
 
 **Linux (read-only archive consumption):** download the binary for your architecture and its checksums from the release, verify, and install:
 

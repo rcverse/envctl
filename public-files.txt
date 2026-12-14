@@ -91,6 +91,7 @@ restore_menu.go
 restore_menu_test.go
 restore_test.go
 restore_view.go
+scripts/homebrew-formula
 scripts/linux-headless-rehearsal
 scripts/package-smoke
 scripts/release-candidate

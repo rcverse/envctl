@@ -160,7 +160,16 @@ and verification route work exactly as written? · reviewer: —
   output for 0.5.0 and a synthetic `SHA256SUMS` passes `brew audit --strict` and `brew style` in a
   scratch tap and carries both darwin checksums from that file — red on a `SHA256SUMS` missing a
   darwin line, which must refuse · venue: inline
-  status: open
+  status: done · red: a synthetic `SHA256SUMS` without the `darwin_arm64` line → refused, exit 1;
+  the first `brew style` → 4 offences (Homebrew 7 forbids `url` and `sha256` inside `on_arm` and
+  `on_intel`); a copy without its `test do` block → `brew audit --strict` exit 1 · green: formula
+  from a complete synthetic file carries both darwin checksums; in a scratch tap, `brew style` →
+  no offences, `brew audit --strict` → exit 0 · files: scripts/homebrew-formula, public-files.txt,
+  README.md · deviation: the formula picks its download with an `if` on the CPU; Homebrew 7 loads
+  non-official taps only once trusted, and its Tap Trust guide says installing a fully qualified
+  name trusts that one formula, so the README says what `brew install rcverse/tap/envctl` trusts;
+  the scratch tap and its trust entry are removed · note for the cc-watch deferral: formula trust
+  is by canonical name and does not follow a move, so cc-watch users re-trust after the migration
 - T9 release skill — serves A13 · respects Decisions 9, 14, 15 · boundary: a new
   `.claude/skills/release/SKILL.md`, the documentation test that checks it, and the manifest ·
   check: `go test -count=1 -run TestReleaseSkill ./...` passes, requiring owner-only invocation and
