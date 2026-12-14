@@ -10,3 +10,4 @@ pre-filled.
 - 2026-12-14 · plan approved — delegated (2026-12-14 stops line)
 - 2026-12-14 · entry: fresh — duties run: branch cut D-010 from 7753439, clean tree, no baseline needed · reconciled: none
 - 2026-12-14 · review: S2 — waived by the owner — the owner's look before going public, file list included, carries the judgement
+- 2026-12-14 · escalation: the owner folds release automation into D-010 — a hand-run GitHub release workflow (version, gates, twin builds, Linux rehearsal on GitHub's Linux runners, tag, draft release, publication behind the owner's approval) and a local release skill (notes, dry run, private scan on the workflow's files, local byte-for-byte rebuild, tap push with the owner's login, public-route checks); tap updates stay local with no stored key — Non-goals, Decisions 3 and 7, Deferrals, Acceptance 2, 3, 5 → harness-spec
