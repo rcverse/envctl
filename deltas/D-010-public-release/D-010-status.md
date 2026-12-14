@@ -9,3 +9,4 @@ pre-filled.
 - 2026-12-14 · stops: as AGENTS.md, except plan approval delegated (the plan is shown, then proceeds); the switch of the owner's own installation (acceptance 11) is the owner's hands step, its commands handed over when it falls due
 - 2026-12-14 · plan approved — delegated (2026-12-14 stops line)
 - 2026-12-14 · entry: fresh — duties run: branch cut D-010 from 7753439, clean tree, no baseline needed · reconciled: none
+- 2026-12-14 · review: S2 — waived by the owner — the owner's look before going public, file list included, carries the judgement

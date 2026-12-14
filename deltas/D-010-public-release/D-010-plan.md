@@ -33,8 +33,8 @@ and verification route work exactly as written? · reviewer: —
   emulation); the tap formula, pointing at the coming release URLs with these checksums, passes
   `brew audit` in a local tap · one working set: the candidate files and everything that inspects them,
   all outside the tracked tree
-  review: a publication-security auditor — can any private identifier, path or secret reach the public
-  repository or the release files, and are the files to ship exactly the files checked? · reviewer: —
+  review: waived by the owner, 2026-12-14 — the private scan with planted canaries, the public scans
+  and the owner's look at the private repository, file list included, stand in for it
   tasks: T5, T6, T7, T8
   carry-forward: open
 - S3 publication — serves A4, A5, A6, A7, A8, A9, A11 · slice check: the public repository, tag and
