@@ -24,9 +24,7 @@ byte, stream, exit code or secret boundary, or report work the command did not c
   suites. Check both no-colour and coloured attended presentation. Judge the live layout together
   with Restore at acceptance, using output generated with synthetic state.
   review: none
-  sketch: Render doctor, list, backup and skill. Update other receipts, warnings, errors and help
-  from the inventory, preserving the appearance and bytes of explicit payloads. Verify the boundary
-  end to end before offering the walkthrough.
+  tasks: T2, T3, T4
   carry-forward: open
 
 ## Tasks — each slice's join here when it unfolds
@@ -42,7 +40,31 @@ byte, stream, exit code or secret boundary, or report work the command did not c
   → all pass, including plain output and menu choices · files: restore.go, restore_view.go,
   restore_menu.go, restore_test.go, restore_menu_test.go, render.go
 
+- T2 Doctor findings and backup coverage receipts · serves A3, A4, A7 · respects Decisions 1–3 ·
+  boundary: doctor and backup rendering and tests · check:
+  `go test -count=1 -run '^(Test(AttendedDoctor|AttendedBackup|Doctor|Backup))' .` — red on an
+  ungrouped finding, an unlabelled backup path or a receipt that obscures a coverage-write failure ·
+  venue: inline
+  status: open
+
+- T3 Skill installation plans and outcomes · serves A5, A7 · respects Decisions 1–3 ·
+  boundary: skill rendering, install progress reporting and its tests · check:
+  `go test -count=1 -run '^(Test(AttendedSkill|Skill|PlainSkillBytes|RenderedSkill))' .` — red on a
+  current target counted as installed or an earlier success missing from a later failure ·
+  venue: inline
+  status: open
+
+- T4 Shared attended caller output · serves A4, A6, A7 · respects Decisions 1–3 ·
+  boundary: list, manifest receipt, shared guidance, freshness and delivery warnings, caller
+  receipts, attended help and fresh entry failure, and their tests · check:
+  `go test -count=1 -run '^(Test(Attended|Rendered|Plain|GlobalTUI|List|Manifest|BackupFreshness))' .`
+  — red on merged guidance, a raw manifest receipt, an unexplained list marker, a raw freshness
+  warning or a changed machine payload · venue: inline
+  status: open
+
 ## Coverage
 A1 and A2 belong to Restore. A3 through A6 belong to the other attended commands. A7 applies to
 both slices and to the combined check against 0.4.1. Every slice serves the contract and keeps its
 checks within the synthetic-state and presentation boundary.
+T1 covers A1, A2 and A7. T2 covers A3, backup in A4, and A7. T3 covers A5 and A7. T4 covers
+list in A4, A6 and A7. Every criterion and task has a check.
