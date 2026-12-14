@@ -41,3 +41,4 @@ D-007-cutover · governed by: D-007-intent.md · depth: normal · opened: 2026-1
 - 2026-12-14 · poke ruled: S3 — the owner accepted the live installation (A8), after the evidence summary and the typed-entry check · go-ahead for T12: rename, archive, the zsh checkout's remote
 - 2026-12-14 · S3 closed (carry-forward: none) · suite: `go test -count=1 ./...` and `go test -tags=acceptance -count=1 ./...` → ok, on 06f99c7 (main already contained; vet ok) · milestone reviewer asked
 - 2026-12-14 · milestone reviewer named by the owner: Codex headless, gpt-6.2-sol at high effort (Kimi is no longer available) · brief committed at reviews/delta-review-brief.md, pinned to cfd087d..6c3ba4a; reply pending
+- 2026-12-14 · review: delta — Codex headless, gpt-6.2-sol at high (owner-named) — contract part: 5 must-fix, 1 noted (6 criteria met, 4 partly met); security part: 3 must-fix, 1 noted — triage below

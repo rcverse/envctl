@@ -33,6 +33,7 @@ deltas/D-007-cutover/reviews/S1-review-reply-opus.md
 deltas/D-007-cutover/reviews/S1-review-reply.md
 deltas/D-007-cutover/reviews/S2-review-reply.md
 deltas/D-007-cutover/reviews/delta-review-brief.md
+deltas/D-007-cutover/reviews/delta-review-reply.md
 docs/context.md
 docs/cutover.md
 docs/decisions/2026-11-07-memory-only-entry-transport.md
