@@ -24,7 +24,7 @@ byte, stream, exit code or secret boundary, or report work the command did not c
   suites. Check both no-colour and coloured attended presentation. Judge the live layout together
   with Restore at acceptance, using output generated with synthetic state.
   review: none
-  tasks: T2, T3, T4
+  tasks: T2, T3, T4, T5
   carry-forward: open
 
 ## Tasks — each slice's join here when it unfolds
@@ -71,9 +71,16 @@ byte, stream, exit code or secret boundary, or report work the command did not c
   files: main.go, tui.go, help.go, commands.go, ask.go, remove.go, manifest.go, freshness.go,
   entry.go, delivery.go, load.go and their targeted and acceptance test updates
 
+- T5 Sync the public source manifest · serves A7 · respects Decision 3 · boundary:
+  `public-files.txt` entries for files created by D-009 · check:
+  `go test -count=1 -run '^(TestPublicFileManifest|TestPublicTreeScan|TestReleaseCandidate)' .` — red
+  when a tracked file is unclassified or the source fixture cannot build · venue: inline
+  status: open
+
 ## Coverage
 A1 and A2 belong to Restore. A3 through A6 belong to the other attended commands. A7 applies to
 both slices and to the combined check against 0.4.1. Every slice serves the contract and keeps its
 checks within the synthetic-state and presentation boundary.
 T1 covers A1, A2 and A7. T2 covers A3, backup in A4, and A7. T3 covers A5 and A7. T4 covers
-list in A4, A6 and A7. Every criterion and task has a check.
+list in A4, A6 and A7. T5 checks the source inventory and packaged commands for A7. Every
+criterion and task has a check.
