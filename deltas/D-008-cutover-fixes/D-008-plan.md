@@ -64,7 +64,7 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
   candidates · check: `envctl --version` and the skill metadata read 0.4.1; the full trusted check
   passes; two `scripts/release-candidate` builds match byte for byte and the release-runbook gate
   commands pass — red on the tree before the bump (0.4.0) · venue: inline
-  status: reset by the delta review, 2026-12-14 — redone on the repaired tree
+  status: done (redone on the repaired tree, d77bd24) · red: `go run . --version` before the bump → envctl 0.4.0 · green: envctl 0.4.1, skill metadata 0.4.1; build, vet for darwin and linux, `go test -count=1 ./...`, `-tags=acceptance`, public documentation and security, conformance, manifest, tree scan, canary, reproduction and package smoke → all ok; two fresh `scripts/release-candidate` builds identical, darwin arm64 sha256 c7ed2ec6…, linux arm64 457aeb5f… · files: version metadata as first done; .harness/staging/D-008/candidate-{a,b} (rebuilt) · deviation: the first 0.4.1 candidate (darwin arm64 c42b0990…) is superseded and never left this machine
 
 - T8 upgrade — serves A8 · respects Decision 6 · boundary: ~/.local/share/envctl/bin (0.4.1 beside
   0.4.0) and the ~/.local/bin/envctl link; the live store read only · check: the installed file's
