@@ -54,28 +54,21 @@ Each decision is parked deliberately and has a due moment.
   encryption mode. Due: only if a concrete need earns a separately approved trust boundary.
 - **Same-second default archive replacement** — two successful default-named backups started within
   one second target the same path, so the later archive replaces the earlier one. Due: the first
-  backup usability refinement.
+  change to backup filename selection or write behaviour.
 - **Attended restore holds the store lock** — other envctl commands can fail with `index lock
   unavailable` while a restore menu or confirmation remains open. Mutations fail before writing.
   Due: if concurrent attended use becomes a real need; bounded re-planning at apply is the alternative.
 - **Backup stamp lock ordering** — backup writes its coverage stamp after releasing the index lock,
   so it can replace a restore's newer stamp. Coverage consumers recompute against live state, making
   the worst result a spurious warning. Due: before any consumer trusts the stamp without recomputing.
-- **Orphan-add policy visibility** — restoring an indexed-but-absent credential applies the archived
-  delivery policy without showing the previous indexed policy in the add plan. Due: the next
-  restore-plan presentation refinement.
-- **Conflict-menu policy and cancellation wording** — the menu names the archived policy but not the
-  current policy, and its working `q` cancellation key is not shown. Due: the next restore-menu
-  refinement.
-- **Restore selection and attended-plan expressiveness** — overwrite-all-except requires naming every
-  other conflict, and the attended conflict menu does not print the full plan first. Due: the next
-  restore selection or attended-plan refinement.
+- **Restore selection** — overwriting every conflict except a chosen set requires naming each
+  conflict to overwrite. Due: the next change to restore selection rules.
 
 ### Cutover follow-ups
 
 - **Read-only lock path for reads** — every Go read, a dry-run restore included, takes the index lock
   and so can create the state directory and an empty `.index-lock`; a read on a machine without state
-  should create nothing. Due: the next store or restore change.
+  should create nothing. Due: the next change to store reads or restore locking.
 - **Rollback after Go changes** — a return to the zsh tool restores the pre-switch names file, so
   credentials added since come back unlisted, hidden ones become exported again, removed ones warn in
   every new shell, and Go (v2) archives cannot be read by the zsh `restore`; D-007's S2 review reply (tag `archive/D-007`)
@@ -89,10 +82,7 @@ Each decision is parked deliberately and has a due moment.
 - **Residual installer recheck/rename race** — a target can change between its fingerprint recheck and
   rename-away, inside a microsecond window available to a same-user racing process. Re-fingerprint the
   moved prior target and roll back on mismatch if this window needs closing. Due: the next
-  skill-installation or write-safety delta.
-- **Partial multi-target install reporting** — when one target succeeds and a later target fails, the
-  error names only the failed target; a fresh dry run shows the resulting state. Name earlier successes
-  on the failure path. Due: the next skill-installation presentation refinement.
+  change to installer writes or write safety.
 - **Foreign skill-file read bound** — target inspection reads the whole foreign `SKILL.md` and follows a
   symlinked file for comparison. Cap or stream the comparison to bound memory and remove the equality
   oracle. Due: the next skill-installation hardening change.
@@ -111,9 +101,6 @@ Each decision is parked deliberately and has a due moment.
 - **Conflict-exit conformance note** — the piped dry-run conflict row names rendering and stdin
   differences but omits the approved Go exit 1 versus zsh exit 3 difference. Cite the M2 exit-code
   decision in that row. Due: the next conformance-matrix correction.
-- **Mixed-plan skill receipt count** — the attended summary counts targets already current as installed;
-  the per-target plain lines are truthful. Count only targets changed by the run. Due: the next
-  installer receipt refinement.
 - **Migration Git diagnostics** — the private migration tool suppresses underlying Git stderr because
   it can contain private source paths, leaving only the failing subcommand in refusal messages. Due:
   if the migration tooling is reused and needs richer diagnostics.
