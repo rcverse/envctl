@@ -53,7 +53,8 @@ Full secret values leave envctl only through these four doors:
 
 - **macOS** is the management platform: Keychain storage, fresh-terminal entry and `peek`, policy changes, `backup`, and `restore`.
 - **Linux** is a read-only archive consumer through `load`: no Keychain dependency, no management backend, and no write-back to names, delivery policies, or backup stamps.
-- **Linux runtime evidence:** Cross-compiling a Linux binary is not runtime proof. The local 0.4.0 arm64 candidate passed the real Linux headless-load rehearsal with synthetic fixtures; a candidate with different Linux binaries, such as 0.4.1, needs a fresh rehearsal before release. See [the Linux rehearsal guide](linux-rehearsal.md). Owner release acceptance remains separate.
+- **Linux runtime evidence:** Cross-compiling a Linux binary is not runtime proof. Each release's `linux_amd64` and `linux_arm64` binaries pass the real Linux headless-load rehearsal with synthetic fixtures before publication, and the release notes list the checksums rehearsed. See [the Linux rehearsal guide](linux-rehearsal.md).
+- **Release binaries:** Release binaries carry Go's ad-hoc signature and are not Apple-notarised. Their authenticity rests on GitHub's HTTPS download, the release's `SHA256SUMS` and a byte-for-byte rebuild from the release tag, which [the release runbook](release.md#reproduce-a-release) describes. The checksums prove identity with the published files, not who built them.
 
 ## Boundary summary
 

@@ -124,14 +124,24 @@ func TestPublicDocumentationSourceCommands(t *testing.T) {
 		`rm -rf "$HOME/.agents/skills/envctl"`,
 		`rm -f "$HOME/.claude/skills/envctl"`,
 		"does **not** delete credentials",
+		"git clone https://github.com/rcverse/envctl.git",
+		"brew install rcverse/tap/envctl",
+		"brew upgrade envctl",
+		"brew uninstall envctl",
+		"https://github.com/rcverse/envctl/releases/download/v" + envctlVersion + "/SHA256SUMS",
+		"envctl_" + envctlVersion + "_linux_amd64",
+		"sha256sum --ignore-missing -c SHA256SUMS",
+		"go install github.com/rcverse/envctl@v" + envctlVersion,
+		"npx skills add rcverse/envctl",
+		"not notarised",
 	} {
 		if !strings.Contains(readme, want) {
-			t.Errorf("README source lifecycle missing %q", want)
+			t.Errorf("README install lifecycle missing %q", want)
 		}
 	}
-	for _, forbidden := range []string{"https://github.com/", "brew install", "curl -fsSL"} {
+	for _, forbidden := range []string{"curl -fsSL", "not yet chosen", "No repository host"} {
 		if strings.Contains(readme, forbidden) {
-			t.Errorf("README invents a distribution route %q", forbidden)
+			t.Errorf("README contains unpublished-release wording or a piped installer %q", forbidden)
 		}
 	}
 }
@@ -221,7 +231,7 @@ func TestPublicSecurityDocumentation(t *testing.T) {
 			"private security advisory",
 			"Do not open a public issue",
 			"Do not include credentials",
-			"private advisories are not enabled",
+			"https://github.com/rcverse/envctl/security/advisories/new",
 		},
 		"docs/security.md": {
 			"names and delivery policies",

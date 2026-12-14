@@ -77,7 +77,15 @@ and verification route work exactly as written? · reviewer: —
   routes and private reporting, and `grep -n -E 'not yet chosen|No repository host|remain
   publication decisions|private advisories are not enabled'` over the user documents finds nothing —
   red on the current README's "not yet chosen" line · venue: inline
-  status: open
+  status: done · red: `go test -count=1 -run 'TestPublic|TestReleaseRunbooks' ./...` → FAIL, README
+  missing the Homebrew, release-download, checksum, `go install`, `npx skills` and clone lines and
+  holding "not yet chosen"; SECURITY.md missing the advisory form · green: same command → ok; the
+  undecided-wording grep over README, SECURITY.md, docs/recovery.md, docs/security.md → no match ·
+  files: README.md, SECURITY.md, docs/recovery.md, docs/security.md, documentation_test.go ·
+  deviation: the README test builds its versioned strings from the binary's version, so the next
+  version bump fails it until the README follows; docs/security.md gained a release-binaries
+  bullet (ad-hoc signature, not notarised, checksums and rebuild) for Decision 4; the README and
+  security guide link `docs/release.md#reproduce-a-release`, which T4 creates
 - T4 maintainer documents — serves A10 · respects Decisions 3, 7, 9, 10 · boundary:
   `docs/release.md`, `docs/linux-rehearsal.md`, and the runbook test · check: `go test -count=1 -run
   'TestReleaseRunbooks|TestPublicSecurityDocumentation' ./...` passes and `grep -n -E 'Do not

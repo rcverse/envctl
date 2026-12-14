@@ -77,8 +77,9 @@ old repository or replace an installed zsh envctl.
 
 ## Load on Linux without write-back
 
-Linux supports read-only archive consumption, not credential management. Build envctl from source on
-Linux, or use a release candidate built for the machine's architecture. No Keychain, envctl
+Linux supports read-only archive consumption, not credential management. Download the release
+binary for the machine's architecture and verify it against the release's `SHA256SUMS`, as the
+[README](../README.md#1-install-the-binary) shows, or build envctl from source. No Keychain, envctl
 configuration state or external `age` executable is needed for loading.
 
 Use a recipient-encrypted archive and its age identity file:
@@ -98,8 +99,9 @@ Passphrase-protected archives can also be loaded with `envctl load ARCHIVE` in a
 headless Linux, use the identity form. Exported values are visible to the consuming shell and its
 programs; protect terminal logs and process environments accordingly.
 
-Real Linux headless-load execution is a release-candidate acceptance gate, and the local arm64
-candidate has passed it. A cross-built binary alone is not runtime evidence.
+Real Linux headless-load execution is a release gate: each release's Linux binaries pass it before
+publication, and the release notes list the checksums rehearsed. A cross-built binary alone is not
+runtime evidence.
 
 ## Check recovery health
 

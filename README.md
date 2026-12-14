@@ -2,7 +2,7 @@
 
 envctl is a single-user personal secrets CLI for developers who work with coding agents. Your agent can inspect credential names, toggle delivery policy, and launch commands with selected secrets, while typing and identifying secret values stay in a fresh terminal window that belongs only to you.
 
-**Development version: 0.4.1.** envctl is currently distributed from source; the final release number, repository host, and package-manager channel are not yet chosen.
+**Version 0.5.0**, the first public release. Install it with Homebrew on macOS, or download the read-only Linux binary from the [release page](https://github.com/rcverse/envctl/releases).
 
 ## What envctl protects—and what it does not
 
@@ -17,20 +17,51 @@ Read [the security guide](docs/security.md) before relying on envctl around untr
 
 ## Before you install
 
-Check these constraints before building:
+Check these constraints before installing:
 
-- **macOS vs Linux:** macOS manages credentials (login Keychain via `/usr/bin/security`, fresh Ghostty or Terminal.app windows). Linux is **read-only**: `envctl load` decrypts recipient-encrypted archives without a Keychain or write-back. The local candidate has passed the real Linux headless-load rehearsal; cross-building alone is not runtime proof.
-- **Build and terminal requirements:** Go 1.27 or later builds the binary. On macOS, Ghostty or Terminal.app opens entry and `peek` windows. Examples use zsh. No external `age` binary is needed—encryption is built in.
+- **macOS vs Linux:** macOS manages credentials (login Keychain via `/usr/bin/security`, fresh Ghostty or Terminal.app windows). Linux is **read-only**: `envctl load` decrypts recipient-encrypted archives without a Keychain or write-back. Each release's Linux binaries pass the real Linux headless-load rehearsal before publication; cross-building alone is not runtime proof.
+- **Terminal requirements:** On macOS, Ghostty or Terminal.app opens entry and `peek` windows. Examples use zsh. No external `age` binary is needed—encryption is built in.
 - **Supported secret format:** Non-empty, single-line printable ASCII only (API keys, tokens, passwords, connection strings). envctl does not store SSH keys (`ssh-agent` owns those), multiline PEMs, or file-shaped secrets.
 
-## Install from source
+## Install
 
-Choose a directory for your source checkout and a binary directory you control. The commands below use `/path/to/envctl-go` and `$HOME/.local/bin` as placeholders; replace either with your own path. No repository host or download URL is assumed.
+### 1. Install the binary
 
-### 1. Build the binary and verify PATH
+**macOS with Homebrew (recommended):**
 
 ```sh
-cd /path/to/envctl-go
+brew install rcverse/tap/envctl
+```
+
+Homebrew downloads the release's prebuilt binary for Apple silicon or Intel and checks it against the SHA-256 in the formula. The binary carries Go's ad-hoc signature and is not notarised by Apple; Homebrew does not quarantine formula installs, so macOS runs it without a Gatekeeper prompt.
+
+**Linux (read-only archive consumption):** download the binary for your architecture and its checksums from the release, verify, and install:
+
+```sh
+curl -fLO https://github.com/rcverse/envctl/releases/download/v0.5.0/envctl_0.5.0_linux_amd64
+curl -fLO https://github.com/rcverse/envctl/releases/download/v0.5.0/SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS
+mkdir -p "$HOME/.local/bin"
+install -m 0755 envctl_0.5.0_linux_amd64 "$HOME/.local/bin/envctl"
+```
+
+On ARM64, use `envctl_0.5.0_linux_arm64` instead.
+
+Every release's `SHA256SUMS` can be reproduced byte for byte from its tag; [the release runbook](docs/release.md#reproduce-a-release) shows how.
+
+**With Go 1.27 or later:** build the tagged release on your machine:
+
+```sh
+go install github.com/rcverse/envctl@v0.5.0
+```
+
+`go install` writes the binary to `$(go env GOPATH)/bin`; add that directory to `PATH` if it is not there already.
+
+**From source:** choose a binary directory you control; the commands below use `$HOME/.local/bin`.
+
+```sh
+git clone https://github.com/rcverse/envctl.git
+cd envctl
 mkdir -p "$HOME/.local/bin"
 go build -trimpath -o "$HOME/.local/bin/envctl" .
 ```
@@ -41,7 +72,7 @@ Add that directory to `PATH` for the current shell, and add the same line to `~/
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-Verify the binary:
+Whichever route you used, verify the binary:
 
 ```sh
 envctl --version
@@ -86,6 +117,14 @@ envctl skill --dry-run --agent agents
 envctl skill --agent agents --yes
 ```
 
+**From the repository with `npx skills`:** if you manage agent skills with the `skills` tool, add the operator skill from this repository instead:
+
+```sh
+npx skills add rcverse/envctl
+```
+
+The two routes differ in which copy you get. `envctl skill` installs the copy that matches your installed binary. `npx skills` installs the repository's current copy, and `npx skills update` keeps it current, so between releases it can be ahead of your binary. Use one route for each skill target.
+
 **Replacement safeguard:** If a target already holds differing content, envctl refuses to overwrite it unless you run a fresh `envctl skill --dry-run` and pass explicit `--force`. If a target changes on disk between preview and installation, envctl stops rather than replacing under the stale plan.
 
 ## Everyday workflow at a glance
@@ -109,18 +148,25 @@ envctl backup
 - **Backups, migration, and Linux:** [Backup, recovery and Linux consumption](docs/recovery.md) covers encrypted `backup`, conflict-safe `restore`, importing zsh `envctl-backup v1` archives, and read-only `load` on Linux.
 - **Diagnostics and exit codes:** [Troubleshooting](docs/troubleshooting.md) explains `envctl doctor` findings, terminal or Keychain errors, and exit codes.
 - **Threat model:** [Security and threat model](docs/security.md) details every boundary, dangerous misunderstanding, and platform limit.
-- **Maintainer gates and governance:** [Release-candidate runbook](docs/release.md) and [Zsh cutover runbook](docs/cutover.md) document clean-repository provenance, local release gates and pending owner decisions before public release or replacing an existing zsh `envctl`.
+- **Maintainers:** [the release runbook](docs/release.md) documents clean-repository provenance, the release gates and the publication procedure; [the zsh cutover runbook](docs/cutover.md) covers replacing an existing zsh `envctl`.
 
 ## Update
 
-Update your source checkout via the route you configured for it (for an upstream-tracking checkout, `git pull --ff-only`), rebuild into the same `PATH` directory, and check that the binary and operator skill versions still match:
+Update through the route you installed with, then check that the binary and operator skill versions still match:
 
 ```sh
-cd /path/to/envctl-go
-git pull --ff-only
-go build -trimpath -o "$HOME/.local/bin/envctl" .
+brew update
+brew upgrade envctl
 envctl --version
 envctl skill --dry-run
+```
+
+On Linux, download and verify the new release's binary as in [Install](#1-install-the-binary). With Go, run `go install` again with the new tag. For a source checkout:
+
+```sh
+cd envctl
+git pull --ff-only
+go build -trimpath -o "$HOME/.local/bin/envctl" .
 ```
 
 If you installed the operator skill, review the dry-run plan and reinstall it so the skill stays matched to the binary version. Existing Keychain credentials and `~/.config/envctl` state are preserved; updating does not migrate real credentials or replace another installed envctl product.
@@ -131,7 +177,13 @@ Removing envctl does **not** delete credentials, local state, or encrypted backu
 
 ### Remove the program, hook, and skill
 
-1. Remove the binary from your `PATH` directory:
+1. Remove the binary. With Homebrew:
+
+   ```sh
+   brew uninstall envctl
+   ```
+
+   For a downloaded or source-built binary, remove it from your `PATH` directory:
 
    ```sh
    rm "$HOME/.local/bin/envctl"
@@ -169,4 +221,4 @@ The acceptance suite uses synthetic values, a throwaway Keychain service, isolat
 
 ## Licence and security
 
-envctl is licensed under the [MIT licence](LICENSE). Report suspected vulnerabilities privately through the repository host's private advisory mechanism as described in [the security policy](SECURITY.md); never include real credentials in a report.
+envctl is licensed under the [MIT licence](LICENSE). Report suspected vulnerabilities privately through [GitHub's private vulnerability reporting](https://github.com/rcverse/envctl/security/advisories/new) as described in [the security policy](SECURITY.md); never include real credentials in a report.

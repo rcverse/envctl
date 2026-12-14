@@ -2,18 +2,17 @@
 
 ## Report privately
 
-Use the repository host's **private security advisory** mechanism for this repository. Describe the
-affected version, the boundary involved, a synthetic reproduction and the impact. Do not open a
-public issue for a suspected vulnerability.
+Use GitHub's **private security advisory** form for this repository:
+<https://github.com/rcverse/envctl/security/advisories/new>. Describe the affected version, the
+boundary involved, a synthetic reproduction and the impact. Do not open a public issue for a
+suspected vulnerability.
 
 Do not include credentials, credential values or fragments, real credential names, private identity
 files, archive contents, passphrases or private-machine details in a report. Use synthetic names,
 values, recipients, identities and paths. A report must not depend on sending envctl's maintainers a
 secret.
 
-Private advisory enablement and a public repository host remain publication decisions. If private
-advisories are not enabled for this repository, do not disclose the issue publicly or send secrets to
-an unverified contact; wait for the owner to enable a private reporting route.
+Fixes ship as a new release; a published release is never replaced in place.
 
 ## Scope
 
