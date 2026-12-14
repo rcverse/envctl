@@ -58,8 +58,9 @@ Development version 0.4.1 carries a version-matched operator skill and public so
 lifecycle, recovery and security guides. Installation rechecks every skill target before replacement,
 stages replacements privately and preserves prior targets through failed replacement or rollback.
 Reproducible macOS/Linux candidates cover amd64 and arm64 with SHA-256 manifests. A real Linux arm64
-headless-load rehearsal has passed with synthetic fixtures. Since the 2026-12-14 cutover, the owner's
-daily envctl is this 0.4.0 build; release acceptance and publication remain separate owner decisions.
+headless-load rehearsal passed with synthetic fixtures on the 0.4.0 candidate. Since the 2026-12-14
+cutover the owner's daily envctl is the Go version, upgraded the same day to this 0.4.1 build;
+release acceptance and publication remain separate owner decisions.
 
 Development uses a clean working repository formed from an explicit approved file set under one
 initial root commit. The earlier repository remains intact as a private archive, with no continuing

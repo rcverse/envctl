@@ -27,7 +27,7 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
   Ctrl-U and Ctrl-W, to make and open a throwaway backup
   review: none — the milestone review covers it
   tasks: T8, T9, T10
-  carry-forward: open
+  carry-forward: none — the milestone close follows
 
 ## Tasks — each slice's join here when it unfolds
 - T1 passphrase line editing — serves A1 · respects Decision 1 · boundary: the masked prompt
@@ -81,7 +81,7 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
   docs/release.md · check: the six settled items are gone from docs/deferrals.md; the docs naming the
   owner's installed build name 0.4.1 and its checksum; the public-tree tests pass — red on the current
   docs (deferrals list the six; product.md names the 0.4.0 build) · venue: inline
-  status:
+  status: done · red: docs/deferrals.md listed all 6 settled items; product.md named the 0.4.0 build · green: the 6 entries are gone (the rollback follow-up stays, pointing at tag archive/D-007); the release entry carries the Linux re-run on the published candidate; product.md, release.md and cutover.md name the 0.4.1 upgrade and its checksum; public, manifest, documentation and runbook tests ok · files: docs/deferrals.md, docs/product.md, docs/release.md, docs/cutover.md
 
 ## Coverage
 Every criterion is served: A1–A7 by S1, A8–A9 by S2; every slice serves at least one. No slice

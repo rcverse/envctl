@@ -15,8 +15,9 @@ Each decision is parked deliberately and has a due moment.
   metadata and source-based installation are settled. The README offers `npx skills add` from the
   public repository beside `envctl skill`, saying that `envctl skill` installs the copy matching the
   installed binary and `npx skills` the repository's current one; the owner's skill, installed from
-  the local checkout, is then added again from GitHub so `npx skills update` tracks it. Due: the first
-  public release.
+  the local checkout, is then added again from GitHub so `npx skills update` tracks it. The Linux
+  headless-load rehearsal re-runs on the published candidate, since 0.4.1 changed the Linux binaries.
+  Due: the first public release.
 - **Rotation of historical exposures** — the clean-repository migration neither inspects nor rotates
   real credentials and does not establish that any historical exposure is inactive. Due: before
   anyone treats a historical exposure as remediated.
@@ -51,9 +52,6 @@ Each decision is parked deliberately and has a due moment.
   insufficient.
 - **Agent-executed archive commands** — backup, restore and load remain human-operated in every
   encryption mode. Due: only if a concrete need earns a separately approved trust boundary.
-- **Terminal restoration on unhandled signals** — ordinary returns, cancellation and timeouts restore
-  the passphrase terminal, but SIGTERM or SIGHUP can leave it raw. Due: the next passphrase-terminal
-  repair.
 - **Same-second default archive replacement** — two successful default-named backups started within
   one second target the same path, so the later archive replaces the earlier one. Due: the first
   backup usability refinement.
@@ -75,24 +73,10 @@ Each decision is parked deliberately and has a due moment.
 
 ### Cutover follow-ups
 
-- **Passphrase line editing** — the Go passphrase prompt reads keys raw, so Ctrl-U and Ctrl-W add
-  invisible bytes instead of erasing as at `age`'s own prompt; Delete and Ctrl-H work. Due: the next
-  passphrase-terminal repair, together with the signal restoration above.
-- **Post-quantum age recipients** — `backup --recipient` parses only X25519 recipients, while `age`
-  1.4's `age-keygen` makes post-quantum hybrid keys by default, so a fresh key is refused as invalid.
-  Due: before the first public release.
-- **Guarded shell hook in `doctor`** — the hook check matches only the bare `eval "$(envctl export)"`
-  line and warns on the guarded `command -v envctl … && eval …` form that works. Due: before the
-  first public release.
-- **Dry-run restore without interaction** — `restore --dry-run --no-interaction` demands `--yes`
-  although a dry run writes nothing. Due: the next restore usability refinement.
-- **Relative skill links** — `envctl skill --dry-run` reports a relative symlink to the same target,
-  as `npx skills` makes, as `would_replace`. Treat a link resolving to the target as current. Due: the
-  first public release, with the `npx skills` route.
 - **Rollback after Go changes** — a return to the zsh tool restores the pre-switch names file, so
   credentials added since come back unlisted, hidden ones become exported again, removed ones warn in
-  every new shell, and Go (v2) archives cannot be read by the zsh `restore`; D-007's S2 review reply's
-  noted findings give the remedies. The rehearsed rollback helper lives only in the gitignored
+  every new shell, and Go (v2) archives cannot be read by the zsh `restore`; D-007's S2 review reply (tag `archive/D-007`)
+  gives the remedies in its noted findings. The rehearsed rollback helper lives only in the gitignored
   `.harness/staging/D-007/` of the working checkout, and it trusts the inherited `HOME` and rehearsal
   flag; give it a durable home and a minimal starting environment before relying on it. Due: before
   any return to the zsh tool.
