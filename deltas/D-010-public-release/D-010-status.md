@@ -17,3 +17,5 @@ pre-filled.
 - 2026-12-14 · spec wording: Decision 15 no longer names another project, which the private scan guards as a historical identifier; meaning unchanged
 - 2026-12-14 · arrangement failure: the first `check` run (49312545042) failed its Linux unit job — every entry and `peek` test timed out because GitHub's Ubuntu image has no zsh, which the entry tests run; the workflow had never run before this delta's first push → S3 needs a CI fix task
 - 2026-12-14 · re-sync: arrangement: Linux CI lacks zsh → T16 added to S3 before going public
+- 2026-12-14 · escalation: the owner asks, before going public, for the source reorganised into packages and the README rewritten for a newcomer with envctl's position, plus an agent-instruction snippet — Delivers, Acceptance, Non-goals, Touched seams, Decisions, Deferrals → harness-spec
+- 2026-12-14 · preview owed: how should the README read to someone who has never heard of envctl?

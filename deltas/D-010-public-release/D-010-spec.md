@@ -5,8 +5,9 @@ D-010-public-release · governed by: D-010-intent.md · depth: normal · 2026-12
 envctl's first public release: the repository `github.com/rcverse/envctl`, release v0.5.0 with
 reproducible macOS and Linux binaries and their checksums, and a Homebrew tap through which a Mac user
 installs it with `brew install rcverse/tap/envctl`. Releases run through a hand-started GitHub
-workflow and the owner's local release skill, v0.5.0 first. The owner's own installation moves to
-that tap.
+workflow and the owner's local release skill, v0.5.0 first. Before anything turns public, the source
+is reorganised into packages by product part with behaviour unchanged, and the README is rewritten
+for a reader who has never heard of envctl. The owner's own installation moves to that tap.
 
 ## Depth
 normal — one outcome reached through a fixed sequence of private preparation and gated publication
@@ -63,16 +64,38 @@ Owner's confirm: confirmed 2026-12-14.
     the owner approves publication, pushes the tap with the owner's login, and runs the checks in
     6–8. v0.5.0 is released through it.
 
+14. **Source layout.** The repository's top level holds `main.go` and the project's documents, with
+    no other Go file; the logic lives in `internal/` packages, one per product part. Both trusted
+    suites pass, and compiled-binary comparisons against the build before the reorganisation match
+    stdout, stderr and exit status exactly for every command the comparison set covers. `go install
+    github.com/rcverse/envctl@v0.5.0` still installs a binary named `envctl`.
+15. **README for a newcomer.** The README opens with what envctl is in one line and the problem it
+    solves, then shows envctl's two users — the person and their coding agent — and what each does,
+    with a diagram GitHub draws from text. It states envctl's position in product words: mostly
+    hands-free, because the agent operates envctl by name; values kept in Apple's own login Keychain;
+    encrypted backup and restore across machines; agents kept from scattering keys into files,
+    chats and commands; and values never handed to an agent, even with approval. Install, honest
+    limits and the rest follow.
+16. **Agent instruction snippet.** The README offers a short snippet for a user's global agent
+    instructions telling agents to use envctl for secrets. The operator skill teaches the agent to
+    offer that snippet when it sees secrets handled outside envctl, and to add it to an instruction
+    file only after the user agrees, showing exactly what it adds.
+
 ## Non-goals
 - Submission to Homebrew's main catalogue (homebrew-core).
 - Apple Developer ID signing or notarisation.
 - Per-binary build attestations beyond the release attestation GitHub generates; tap updates from
   GitHub Actions.
 - A Homebrew formula for Linux; packages for any other manager; Windows.
-- Any change to CLI behaviour beyond the version number and the Go module path.
+- Any change to CLI behaviour beyond the version number and the Go module path; the reorganisation
+  moves code without changing what any command prints or does.
+- A recorded demonstration (screen recording or GIF) of the workflow.
 - Publishing or un-archiving `envctl-zsh`; rotating or assessing historical credential exposures.
 
 ## Touched seams
+- Source layout: every Go source and test file, `conformance/source-inventory.tsv` where it names
+  files, and `AGENTS.md`'s commands where paths appear.
+- The README's opening and structure, and the operator skill's agent-instruction guidance.
 - Release tooling: the candidate builder, the version constant and skill metadata, the Go module
   path, and the tests that pin them; the release workflow, a version-setting script and the release
   skill.
@@ -141,7 +164,26 @@ Owner's confirm: confirmed 2026-12-14.
     owner's other release skills, never invoked on the model's own initiative. It finds the private scan
     through a setting outside the repository, so the public skill names no private path.
 
+16. **Packages by product part, `main.go` at the top** — `internal/` packages for the Keychain store
+    and names index, archives, fresh-window entry and peek, attended rendering, the skill installer,
+    `doctor` and the command wiring; the exact cut is the plan's. Keeping `main.go` at the top keeps
+    the `go install` path; `internal/` keeps every package unimportable from outside, so the layout
+    stays free to change. Behaviour is proven unchanged by comparison with the pre-reorganisation
+    build, as D-009 did.
+17. **Position: values never reach an agent** — neighbouring tools hand an agent a value once the
+    user approves, or broker values through a server; envctl gives agents names only, puts values
+    into a program through `run --only`, and takes entry in a window on the user's own screen. The
+    README leads with this, in the owner's terms. *Owner's choice, 2026-12-14.*
+18. **The agent offers the instruction snippet; it does not edit instruction files on its own** —
+    global agent instructions are the user's files, and editing them unasked is the overreach
+    envctl exists to prevent.
+19. **The README draft is a preview** — how the README reads is a matter of taste, so the owner
+    reads the full draft before this change is approved.
+
 ## Deferrals
+- **A recorded demonstration of the workflow** — a short screen recording of the agent's terminal
+  and the fresh entry window, made with a throwaway Keychain service on the owner's screen; a
+  terminal-only recorder cannot capture the second window. Due: after v0.5.0, as a README change.
 - **Per-binary build attestations** — if users or a supply-chain review ask for more than the release
   attestation.
 - **Apple Developer ID signing and notarisation** — if a direct-download or cask route needs
