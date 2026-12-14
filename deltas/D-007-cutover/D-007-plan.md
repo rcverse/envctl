@@ -119,7 +119,7 @@ real credential name into output, a record, or the public tree? · reviewer: —
   tool's path (`Dev/envctl/envctl`, `Dev/envctl/`) finds no file — red on the same search over a
   scratch copy with one planted reference · venue: inline · note: the slice close logs the start of
   the seven-day clock (A8)
-  status:
+  status: done · red: the search over a scratch copy of ~/.zshrc plus one planted alias to the zsh tool's path → finds the planted file · green: the same search over the shell start-up files, ~/.config, ~/.claude (without transcripts and caches), ~/.agents, ~/.codex and the chezmoi source, after the skill install → 0 files · files: none changed
 
 ## Coverage
 Every criterion is served: A1–A4 by S1, A5–A7 by S2, A8–A10 by S3; every slice serves at least one.
