@@ -5,8 +5,9 @@ D-009-attended-output · governed by: D-009-spec.md · depth: normal · approved
 Linear. Prove the outcome-first layout through the restore flow, then apply its language and
 hierarchy to the remaining inventory. The direction is in Decision 1 and `docs/design.md`.
 Verified task commits go on `D-009`. Main receives the work after the owner's acceptance.
-Milestone review: the contract · compatibility critic — could a rendered change alter a plain
-byte, stream, exit code or secret boundary, or report work the command did not complete? · reviewer: —
+Milestone review: independent agent review waived by the owner on 2026-12-14 for the
+presentation-scoped change. Conductor checked behaviour and compatibility. Owner judges the
+attended result using the compiled walkthrough.
 
 ## Slices — one working set each
 - S1 Restore — serves A1, A2, A7 · slice check: synthetic dry runs, conflict-menu runs and apply
@@ -26,9 +27,10 @@ byte, stream, exit code or secret boundary, or report work the command did not c
   review: none
   tasks: T2, T3, T4, T5
   carry-forward: the built candidate and 0.4.1 match stdout, stderr and exit status in 47
-  synthetic invocations. Both trusted suites passed on the same product source. Six captured
-  attended screens are in `.harness/staging/D-009/attended-walkthrough.txt` for the acceptance
-  walkthrough. At retirement swap the delta's manifest entries for its archive note.
+  synthetic invocations. Both trusted suites passed on the same product source. The acceptance
+  walkthrough pairs seven captures from the two binaries in
+  `.harness/staging/D-009/attended-comparison.md`. At retirement swap the delta's manifest entries
+  for its archive note.
 
 ## Tasks — each slice's join here when it unfolds
 
@@ -96,3 +98,7 @@ checks within the synthetic-state and presentation boundary.
 T1 covers A1, A2 and A7. T2 covers A3, backup in A4, and A7. T3 covers A5 and A7. T4 covers
 list in A4, A6 and A7. T5 checks the source inventory and packaged commands for A7. Every
 criterion and task has a check.
+
+Acceptance walkthrough: steps 1–3 show A1–A2 (restore plan, choices and result). Step 4 shows A3
+(doctor). Steps 5–6 show A4 (list and backup). Step 7 shows A5 (skill). The task checks cover A6
+(other attended results) and A7 (compatibility and protection).

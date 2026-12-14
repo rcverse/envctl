@@ -15,3 +15,5 @@ D-009-attended-output · governed by: D-009-intent.md · depth: normal · opened
 - 2026-12-14 · S2 closed: doctor, backup, skill and shared attended output verified · 47 compiled baseline comparisons matched stdout, stderr and exit status · six synthetic attended screens captured
 - 2026-12-14 · suite: `go test -count=1 ./...` → pass at 7e1fdae
 - 2026-12-14 · suite: `go test -tags=acceptance -count=1 ./...` → pass at c9a1047 (only an acceptance assertion and its task record changed since 7e1fdae)
+- 2026-12-14 · review waived: independent agent review waived by the owner for the presentation scope. Conductor re-read the behavioural diff, confirmed 17 core function bodies and 11 supporting files are byte-identical to 0.4.1, and re-ran the 47 CLI comparisons successfully.
+- 2026-12-14 · poke offered: delta — seven side-by-side terminal steps from 0.4.1 and D-009 on synthetic state, including entering the restore menu, keeping the current credential and applying the plan
