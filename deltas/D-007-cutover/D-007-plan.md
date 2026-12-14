@@ -107,12 +107,14 @@ real credential name into output, a record, or the public tree? · reviewer: —
   Go backup, or, if the zsh-era stamp already reads as covering, on synthetic state whose stamp
   predates a policy change · venue: inline
   status: done · red: `envctl doctor` after the switch, before the Go backup → `no backup stamp` (Go keeps its own backup-stamp; the zsh backup-state does not count) · green: the owner's `envctl backup` in their own terminal → Backup created, 10 names, service envctl; `envctl doctor` → backup covers the current name-and-policy set, Keychain and index consistent (10 names) · files: the owner's archive in ~/Documents (UTC stamp 20261214-030413); ~/.config/envctl/backup-stamp · deviation: the Go backup wrote only backup-stamp — the index is still in the zsh format, byte-identical to the snapshot, so the first Go write to the index is still ahead; opening the backup window in Ghostty by AppleScript timed out (likely an unanswered macOS Automation prompt), so the owner ran it by hand
-- T8 operator skill — serves A7 · boundary: ~/.agents/skills/envctl and ~/.claude/skills/envctl
-  (neither exists yet; chezmoi manages neither) · check: after `envctl skill --yes`, a second
-  `envctl skill --dry-run` reports `source version: 0.4.0` and both targets `current` — red on the
-  first dry run (both targets `create`), which the owner sees before the install · venue: inline,
-  after the owner approves the dry run
-  status: needs-input — reset 2026-12-14: the owner reverted the `envctl skill` install because their skills are managed with `npx skills`; the install route waits on the owner's choice (earlier evidence in history)
+- T8 operator skill — serves A7 · boundary: ~/.agents/skills/envctl, ~/.claude/skills/envctl and
+  the owner's `npx skills` lock (chezmoi manages none) · check: the owner sees the
+  `npx skills add ~/Dev/envctl-go/operator-skill --list` preview; after the install, the lock lists
+  envctl from that local path and `envctl skill --dry-run` reports `source version: 0.4.0` with the
+  copy `current` — red before the install (no lock entry; the copy `create`) · venue: inline, after
+  the owner approves the preview · note: re-cut 2026-12-14 — the owner manages every skill with
+  `npx skills`; after going public the skill is added again from GitHub
+  status: done · red: after the owner's revert of the `envctl skill` install → no envctl entry in the lock, `envctl skill --dry-run` → copy `create` · green: preview shown to the owner (1 skill found, nothing installed); `npx skills add ~/Dev/envctl-go/operator-skill -g -s envctl -y` (telemetry off) → installed ~/.agents/skills/envctl, symlinked for Claude Code; lock entry sourceType local; installed SKILL.md byte-identical to operator-skill/SKILL.md; `envctl skill --dry-run` → source version 0.4.0, copy `current` · files: ~/.agents/skills/envctl/SKILL.md, ~/.claude/skills/envctl (relative link), ~/.agents/.skill-lock.json · deviation: `envctl skill` reads the relative Claude Code link that `npx skills` makes as `would_replace` (it expects an absolute link) — for the deferrals list at close
 - T9 configuration search — serves A7 · boundary: reads the shell start-up files, ~/.config, the
   agent homes (~/.claude without transcripts and caches, ~/.agents, ~/.codex) and the chezmoi
   source; a hit changes only through chezmoi, on the owner's go-ahead · check: a search for the zsh
