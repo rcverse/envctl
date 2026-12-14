@@ -15,7 +15,9 @@ byte, stream, exit code or secret boundary, or report work the command did not c
   Restore is one conversation from plan through application, with locked state shared by the views.
   review: none
   tasks: T1
-  carry-forward: open
+  carry-forward: use `counted` for count wording and `deliverySetting` for shell-export settings.
+  The restore view keeps the existing plain writers and separates updates to already-matching
+  values' list entries. Keep the same presentation and machine-output boundary in S2.
 - S2 Other attended commands — serves A3, A4, A5, A6, A7 · slice check: synthetic runs exercise
   the reviewed command inventory, including failure and mixed-outcome paths. Compare exact plain
   output, errors, exit status and explicit payloads with the baseline cases and run the trusted

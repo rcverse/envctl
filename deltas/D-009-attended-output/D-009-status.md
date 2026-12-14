@@ -8,3 +8,4 @@ D-009-attended-output · governed by: D-009-intent.md · depth: normal · opened
 - 2026-12-14 · stops: as AGENTS.md, except plan approval is delegated (the owner, 2026-12-14)
 - 2026-12-14 · plan approved — delegated (stops line, 2026-12-14)
 - 2026-12-14 · entry: fresh — duties run: branch cut (D-009 from main at c02764a), clean tree, no baseline needed · reconciled: none
+- 2026-12-14 · S1 closed: restore plan, conflict choices and results verified on synthetic data, including full plan before choice, index-only work and partial outcomes
