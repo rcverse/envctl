@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"strings"
 	"syscall"
 	"testing"
@@ -79,7 +78,7 @@ func runPassphrasePTY(t *testing.T, steps ...passphrasePTYStep) []byte {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "/usr/bin/script", "-q", "/dev/null", os.Args[0], "-test.run=^TestPassphrasePTYHelper$")
+	cmd := ptyCommand(ctx, os.Args[0], "-test.run=^TestPassphrasePTYHelper$")
 	cmd.Env = append(os.Environ(), "ENVCTL_TEST_PASSPHRASE_HELPER=1")
 	input, err := cmd.StdinPipe()
 	if err != nil {
@@ -273,7 +272,7 @@ func TestPassphraseSignalRestoresTerminal(t *testing.T) {
 			t.Setenv("ENVCTL_TEST_PASSPHRASE_REPORT_TTY", "1")
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
-			cmd := exec.CommandContext(ctx, "/usr/bin/script", "-q", "/dev/null", os.Args[0], "-test.run=^TestPassphrasePTYHelper$")
+			cmd := ptyCommand(ctx, os.Args[0], "-test.run=^TestPassphrasePTYHelper$")
 			cmd.Env = append(os.Environ(), "ENVCTL_TEST_PASSPHRASE_HELPER=1")
 			input, err := cmd.StdinPipe()
 			if err != nil {

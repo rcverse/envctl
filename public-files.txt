@@ -81,6 +81,7 @@ passphrase.go
 passphrase_test.go
 peek.go
 peek_test.go
+pty_test.go
 public-files.txt
 public_safety_test.go
 release_test.go

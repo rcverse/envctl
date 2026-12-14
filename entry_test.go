@@ -428,8 +428,7 @@ func checkEntryTTYByte(t *testing.T, key byte, want string) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "/usr/bin/script", "-q", "/dev/null", "/bin/zsh", "-c",
-		`/bin/stty ixon; exec /bin/zsh "$1"`, "entry-pty-test", script)
+	cmd := ptyCommand(ctx, "/bin/zsh", "-c", `/bin/stty ixon; exec /bin/zsh "$1"`, "entry-pty-test", script)
 	input, err := cmd.StdinPipe()
 	if err != nil {
 		t.Fatal(err)

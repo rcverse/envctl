@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -54,7 +53,7 @@ func runRestoreMenuPTY(t *testing.T, steps ...restoreMenuPTYStep) string {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "/usr/bin/script", "-q", "/dev/null", os.Args[0], "-test.run=^TestRestoreMenuPTYHelper$")
+	cmd := ptyCommand(ctx, os.Args[0], "-test.run=^TestRestoreMenuPTYHelper$")
 	cmd.Env = append(os.Environ(), "ENVCTL_TEST_RESTORE_MENU_HELPER=1")
 	input, err := cmd.StdinPipe()
 	if err != nil {

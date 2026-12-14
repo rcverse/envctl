@@ -2331,8 +2331,7 @@ func runArchiveBinaryPTY(t *testing.T, env []string, args []string, steps ...arc
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	command := append([]string{"-q", "/dev/null", acceptanceBin}, args...)
-	cmd := exec.CommandContext(ctx, "/usr/bin/script", command...)
+	cmd := ptyCommand(ctx, acceptanceBin, args...)
 	cmd.Env = append([]string{"HOME=" + os.Getenv("HOME")}, env...)
 	input, err := cmd.StdinPipe()
 	if err != nil {
