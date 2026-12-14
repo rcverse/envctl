@@ -106,7 +106,7 @@ real credential name into output, a record, or the public tree? · reviewer: —
   reports that the backup covers the current name-and-policy set — red on the doctor run before the
   Go backup, or, if the zsh-era stamp already reads as covering, on synthetic state whose stamp
   predates a policy change · venue: inline
-  status:
+  status: done · red: `envctl doctor` after the switch, before the Go backup → `no backup stamp` (Go keeps its own backup-stamp; the zsh backup-state does not count) · green: the owner's `envctl backup` in their own terminal → Backup created, 10 names, service envctl; `envctl doctor` → backup covers the current name-and-policy set, Keychain and index consistent (10 names) · files: the owner's archive in ~/Documents (UTC stamp 20261214-030413); ~/.config/envctl/backup-stamp · deviation: the Go backup wrote only backup-stamp — the index is still in the zsh format, byte-identical to the snapshot, so the first Go write to the index is still ahead; opening the backup window in Ghostty by AppleScript timed out (likely an unanswered macOS Automation prompt), so the owner ran it by hand
 - T8 operator skill — serves A7 · boundary: ~/.agents/skills/envctl and ~/.claude/skills/envctl
   (neither exists yet; chezmoi manages neither) · check: after `envctl skill --yes`, a second
   `envctl skill --dry-run` reports `source version: 0.4.0` and both targets `current` — red on the
