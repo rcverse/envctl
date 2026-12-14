@@ -8,8 +8,8 @@ inventory finds machine-shaped or misleading presentation. The plain machine con
 byte-stable.
 
 ## Depth
-Normal, pending owner confirmation. The commands share one presentation contract and can be
-accepted together.
+Normal, confirmed by the owner on 2026-12-14. The commands share one presentation contract and
+can be accepted together.
 
 ## Acceptance
 1. **Restore plan and choices.** A dry run says that no credentials changed, including when it
@@ -74,10 +74,10 @@ accepted together.
 - Truth files at close: `docs/design.md`, `docs/product.md` and `docs/deferrals.md`.
 
 ## Decisions
-1. **Lead with the outcome.** Give the reader the main fact first, then the names, paths or next
-   action under clear headings. Keep related credential names together and omit empty groups. Keep
-   technical terms where they identify something the user acts on, such as Keychain, `--force` or a
-   command the user can copy.
+1. **Lead with the outcome.** Use the approved outcome-first layout (preview Option A). Give the
+   reader the main fact first, then the names, paths or next action under clear headings. Keep
+   related credential names together and omit empty groups. Keep technical terms where they identify
+   something the user acts on, such as Keychain, `--force` or a command the user can copy.
 2. **The attended surface describes real effects.** Distinguish planned actions from completed work,
    credential changes from changes to the credential list, and complete success from partial
    success. Use the same delivery-setting terms in list, policy receipts and restore.
