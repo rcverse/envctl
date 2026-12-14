@@ -42,7 +42,9 @@ with selected values added. Missing selections are skipped with names-only warni
 read failure interrupts delivery before export output or child launch.
 
 `backup` encrypts a consistent full or selected snapshot with in-process age, using either a masked,
-double-confirmed passphrase or age recipients. It atomically writes a mode-0600 archive and stamps
+double-confirmed passphrase or age recipients, classic or post-quantum but one kind per archive. The
+masked prompt edits with the terminal's own keys exactly as `age`'s prompt does, so a passphrase made
+at one opens at the other. It atomically writes a mode-0600 archive and stamps
 its exact name-and-policy coverage. `restore` accepts Go v2 and zsh v1 archives, validates the whole
 archive before writes, prints a names-only plan and resolves value or policy conflicts through
 explicit selections or a keep-first attended menu. Per-item verified writes, never-delete behaviour
