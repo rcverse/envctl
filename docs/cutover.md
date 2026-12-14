@@ -1,6 +1,6 @@
 # Zsh cutover runbook
 
-This runbook guides replacing an installed zsh `envctl` with the Go version. Every step that touches real credentials, the installation or the zsh repository waits for **explicit owner approval**. The owner's own cutover is complete; [its record](#record-the-owners-cutover-2026-12-14) is at the end.
+This runbook guides replacing an installed zsh `envctl` with the Go version. It does not perform any step on its own: every step that touches real credentials, the installation or the zsh repository waits for **explicit owner approval**. The owner's own cutover is complete; [its record](#record-the-owners-cutover-2026-12-14) is at the end.
 
 ## Preconditions
 
