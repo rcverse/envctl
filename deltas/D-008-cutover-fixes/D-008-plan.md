@@ -70,7 +70,7 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
   0.4.1; a fresh login shell sets every credential (counts only); `envctl list` count equals the
   index; `envctl doctor` consistent with no hook warning — red on the state before (link → 0.4.0,
   doctor warns about the hook) · venue: inline, on the owner's go-ahead
-  status:
+  status: done · red: before → link to envctl-0.4.0, doctor `shell export hook is missing` · green: 0.4.1 copied beside 0.4.0, sha256 c42b0990… = the candidate; link moved atomically with no 0.4.0 process running → envctl-0.4.1, `envctl --version` → 0.4.1 (also in a fresh login shell); fresh login shell set=10 unset=0; `envctl list` → 10; `envctl doctor` → consistent (10), 0.4.1 on PATH, shell export hook present, backup covers, exit 0 · files: ~/.local/share/envctl/bin/envctl-0.4.1, ~/.local/bin/envctl (link)
 - T9 skill at 0.4.1 — serves A8 · boundary: the owner's `npx skills` install of envctl · check:
   after `npx skills add ~/Dev/envctl-go/operator-skill -g -s envctl -y`, the installed SKILL.md is
   byte-identical to the repository's 0.4.1 copy and `envctl skill --dry-run` reports the copy and the
