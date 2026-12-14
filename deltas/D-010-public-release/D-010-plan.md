@@ -91,7 +91,14 @@ and verification route work exactly as written? · reviewer: —
   'TestReleaseRunbooks|TestPublicSecurityDocumentation' ./...` passes and `grep -n -E 'Do not
   publish|0\.4\.1|unpublished'` over both guides finds nothing — red on the current release
   guide's prohibition line · venue: inline
-  status: open
+  status: done · red: `go test -count=1 -run 'TestReleaseRunbooks' ./...` → FAIL, the release guide
+  missing the reproduction, draft-release, tap, private-scan and never-replaced steps and the
+  rehearsal guide missing the virtual-machine and fixture-generator lines; the grep found the
+  "Do not publish", 0.4.1 and "unpublished" lines · green: `go test -count=1 -run
+  'TestReleaseRunbooks|TestPublicSecurityDocumentation|TestPublic' ./...` → ok; `go test -count=1
+  ./...` → ok; the grep → no match · files: docs/release.md, docs/linux-rehearsal.md,
+  documentation_test.go · deviation: the guides name the version as `X.Y.Z`, so they hold for the
+  next release unchanged
 
 ## Coverage
 Every criterion is served: A1 S1 · A2 S2 · A3 S2 · A4 S3 · A5 S2 (bytes, notes) and S3 (page) · A6 S3

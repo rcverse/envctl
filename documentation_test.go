@@ -159,6 +159,13 @@ func TestReleaseRunbooks(t *testing.T) {
 			"not accepted",
 			"publication",
 			"owner",
+			"## Reproduce a release",
+			"GOTOOLCHAIN=",
+			"gh release create",
+			"--draft",
+			"rcverse/homebrew-tap",
+			"private acceptance scan",
+			"never replaced",
 		},
 		"docs/cutover.md": {
 			"explicit owner approval",
@@ -174,6 +181,8 @@ func TestReleaseRunbooks(t *testing.T) {
 			"HIDDEN_TOKEN",
 			"write-back",
 			"Linux",
+			"virtual machine",
+			"go run ./internal/rehearsal -output",
 		},
 	}
 	for path, wants := range required {

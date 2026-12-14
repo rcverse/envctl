@@ -1,16 +1,25 @@
-# Release-candidate runbook
+# Release runbook
 
-This runbook verifies local, unpublished release candidates for development version **0.4.1**.
+This runbook checks, publishes and reproduces an envctl release. Version **0.5.0**, the first public
+release, followed it.
 
-**What is prohibited at this stage:** Do not publish, run `git push`, sign or configure distribution channels, rewrite git history, migrate real credentials, or replace an installed zsh `envctl`. Choosing the final release number, repository host, distribution route, signing method and publication date are separate **owner** decisions.
+The **owner** accepts every release, and every outward step—pushing to `github.com/rcverse/envctl`,
+changing its visibility, publishing a release and pushing the tap—waits for the owner's go-ahead.
+Releases are not Apple-notarised; the [security guide](security.md) explains what the checksums and
+the reproducible rebuild establish. A published release is never replaced: its files stay as
+published, its tag never moves, and a defect found after publication ships as a new patch release.
 
-The clean working repository began with one root commit containing only the approved files in `public-files.txt`. The earlier repository remains a private archive; its history, archived deltas and private audit are not release inputs. Development continues only in the clean working repository.
+Throughout, `X.Y.Z` is the version being released.
 
-## Release-candidate gates
+## Release gates
 
 Run every check from a clean, committed source tree using synthetic credentials and isolated state—never live Keychain data or live `~/.config/envctl` files.
 
-### 1. Code, conformance, documentation, and public-tree scans
+### 1. Prepare the release commit
+
+Set `X.Y.Z` in the version constant (`skill.go`), the operator skill's `envctl-version` metadata, `scripts/release-candidate`, `scripts/package-smoke` and the tests that pin the version. The README's install commands name the version too; its documentation test reads the binary's version, so it fails until they match. Commit, leaving a clean tree.
+
+### 2. Code, conformance, documentation, and public-tree scans
 
 ```sh
 go build ./...
@@ -22,43 +31,77 @@ go test -count=1 -run 'TestPublicFileManifest|TestPublicTreeScan|TestPublicScanC
 go test -count=1 -run 'TestReleaseCandidateReproductionAndPackageSmoke' ./...
 ```
 
-Keep two limits of `TestPublicTreeScan` in mind before any later publication:
+Keep two limits of `TestPublicTreeScan` in mind:
 
-- **Pattern scope:** The public tree and artifact scan checks three generic exposure classes (private-machine path shapes and common key or token formats), while the private acceptance scan covers all five classes, including known identifiers. Neither scan can catch arbitrary unknown personal credential names or unformatted secrets.
-- **Manifest coverage:** Every file copied into the clean repository is explicitly listed in `public-files.txt`, and every tracked file there is scanned, including harness and governance files. The migration checks reject unclassified files and verify that the repository's tracked paths exactly match the manifest. In the clean working repository every tracked file is public: new files, including delta and archive records, need a manifest entry, and `TestPublicTreeScan` scans every tracked file.
+- **Pattern scope:** The public tree and artifact scan checks three generic exposure classes (private-machine path shapes and common key or token formats), while the private acceptance scan (gate 5) covers all five classes, including known identifiers. Neither scan can catch arbitrary unknown personal credential names or unformatted secrets.
+- **Manifest coverage:** Every tracked file is explicitly listed in `public-files.txt`, and every tracked file there is scanned, including harness and governance files. New files, including delta and archive records, need a manifest entry, and `TestPublicTreeScan` scans every tracked file.
 
-### 2. Clean-repository provenance
+### 3. Clean-repository provenance
 
 The private `TestCleanRepositoryMigration` check verified the one-time migration boundary: explicit public attribution, a clean committed source, exact manifest copying, safe commit metadata, one root commit, no remotes or extra refs, and a fresh object store with no historical objects or alternates. Repeating the migration for the same source and attribution produced the same tracked tree. The migration tooling and its known-identifier patterns remain only in the private archive; the public repository's own scan covers generic private-path, key and token shapes without carrying those identifiers.
 
-The owner reviewed the complete public file list and final migration diff when accepting the clean repository. The private history audit and five-class acceptance scan remain only in the retained private archive. Pattern checks and owner review do not establish absolute absence of every possible secret or personal detail.
+The owner reviewed the complete public file list and final migration diff when accepting the clean repository. Pattern checks and owner review do not establish absolute absence of every possible secret or personal detail.
 
-### 3. Reproducible local build and package smoke
+### 4. Reproducible build and package smoke
 
-Build two independent local candidate sets from the same committed tree and verify they match byte for byte:
+Build two independent candidate sets from the release commit and verify they match byte for byte:
 
 ```sh
 scripts/release-candidate .harness/staging/candidate-a
 scripts/release-candidate .harness/staging/candidate-b
 diff -r .harness/staging/candidate-a .harness/staging/candidate-b
+go version
 ```
 
-Each directory holds four static binaries (`darwin` and `linux` for `amd64` and `arm64`) and `SHA256SUMS`. Checksums prove **artifact identity, not cryptographic authenticity**; signing and distribution remain outside the clean-repository migration. `TestReleaseCandidateReproductionAndPackageSmoke` also scans every generated binary for private material and verifies host package smoke (`--version`, root help, names-only operator output, and read-only `load` with hidden filtering and no write-back). Candidate construction refuses an uncommitted source tree and compiles an export of the committed `HEAD` tree, so ignored or untracked files cannot reach a candidate.
+Each directory holds four static binaries (`darwin` and `linux` for `amd64` and `arm64`) and `SHA256SUMS`. Record the `go version` output for the release notes: the same toolchain reproduces the files. Checksums prove **artifact identity, not who built the files**. `TestReleaseCandidateReproductionAndPackageSmoke` also scans every generated binary for private material and verifies host package smoke (`--version`, root help, names-only operator output, and read-only `load` with hidden filtering and no write-back). Candidate construction refuses an uncommitted source tree and compiles an export of the committed `HEAD` tree, so ignored or untracked files cannot reach a candidate.
 
-### 4. Real Linux headless-load rehearsal (mandatory)
+### 5. Private acceptance scan
 
-Follow [the Linux rehearsal guide](linux-rehearsal.md) on a real Linux machine with a disposable age identity and synthetic archive. *(Generating synthetic fixtures directly on the Linux box requires Go; otherwise pre-build the fixtures and pass their directory as the second argument.)*
+The owner's private acceptance scan checks the release commit's tree and the candidate directory for the five exposure classes, including the owner's known identifiers in exact, encoded and split forms. It lives outside this repository and is never published, because it carries those identifiers. A release does not proceed without its passing result.
 
-A Linux cross-build, local preparation, or macOS test is **not** Linux runtime evidence. The local `envctl_0.4.0_linux_arm64` candidate passed this rehearsal on Linux aarch64 on 2026-12-12 with SHA-256 `f2b4bebc6719b69541f2032daf7154f7f3c88b0aa0704ce8cffbefca885f85ae`. The clean migration preserves that evidence only when its binaries match the accepted candidates byte for byte; a differing Linux artifact requires a fresh rehearsal. Owner release acceptance remains separate.
+### 6. Real Linux headless-load rehearsal (mandatory)
 
-### 5. Owner review and acceptance
+Run the real Linux headless-load rehearsal from [the Linux rehearsal guide](linux-rehearsal.md) for **both** `linux_amd64` and `linux_arm64` candidates, with disposable age identities and synthetic archives. A Linux cross-build, local preparation, or macOS test is **not** Linux runtime evidence. Record each rehearsed binary's SHA-256; the release notes list them.
 
-The owner reviews the public [README](../README.md), [security guide](security.md), public file manifest and final migration diff, all mechanical gate outputs, and any accumulated walkthroughs. A candidate is **not accepted** until every mechanical gate, the required real Linux headless-load rehearsal, and explicit owner acceptance have passed.
+### 7. Owner acceptance
+
+The owner reviews the README, the [security guide](security.md), the public file manifest and the diff since the previous release, every gate's output, and the draft release notes. A candidate is **not accepted** until every mechanical gate, the private acceptance scan, both Linux rehearsals and explicit owner acceptance have passed.
+
+## Publication
+
+Each step below waits for the owner's go-ahead; one go-ahead may cover several steps named together.
+
+1. **Push and tag.** Push the release commit to `main` at `github.com/rcverse/envctl` and tag the commit the candidates were built from as `vX.Y.Z`. The `check` workflow must pass on it.
+2. **Stage the release.** Upload exactly the accepted `candidate-a` files as a draft:
+
+   ```sh
+   gh release create vX.Y.Z --draft --verify-tag --title "envctl X.Y.Z" --notes-file NOTES.md .harness/staging/candidate-a/*
+   ```
+
+   The notes state the platforms, that Linux is read-only, that the binaries are not Apple-notarised, how to verify `SHA256SUMS`, the `go version` that reproduces them and the Linux checksums rehearsed.
+3. **Publish.** After the owner has seen the draft, publish it with `gh release edit vX.Y.Z --draft=false`.
+4. **Update the tap.** In `rcverse/homebrew-tap`, set `Formula/envctl.rb` to the new version, with the `darwin_arm64` and `darwin_amd64` release URLs and their SHA-256 values from `SHA256SUMS`. Run `brew audit --strict --online rcverse/tap/envctl` before pushing.
+5. **Check the public routes.** On a Mac: `brew update`, `brew install rcverse/tap/envctl` (or `brew upgrade envctl`), `brew test envctl` and `envctl --version`. Also check `go install github.com/rcverse/envctl@vX.Y.Z`, `npx skills add rcverse/envctl` and a rebuild from the public tag as below.
+
+## Reproduce a release
+
+Anyone can rebuild a release from its tag and compare the result with the published checksums. Use the Go version named in the release notes; `GOTOOLCHAIN` fetches it if needed:
+
+```sh
+git clone https://github.com/rcverse/envctl.git
+cd envctl
+git checkout vX.Y.Z
+GOTOOLCHAIN=go1.27.5 scripts/release-candidate ../envctl-rebuild
+curl -fL -o ../published-SHA256SUMS https://github.com/rcverse/envctl/releases/download/vX.Y.Z/SHA256SUMS
+diff ../envctl-rebuild/SHA256SUMS ../published-SHA256SUMS
+```
+
+Replace `go1.27.5` with the version the release notes name. No output from `diff` means the rebuilt files are byte-identical to the published ones.
 
 ## Candidate handling and rollback
 
-- **Keep candidates local:** Do not publish or upload local candidate directories or `SHA256SUMS`.
+- **Keep candidates local until staging:** candidate directories and `SHA256SUMS` leave this machine only as the draft release in publication step 2.
 - **If a gate fails before acceptance:** A failed gate invalidates the candidate, not the git source history. Fix the cause in a new reviewed commit and rebuild fresh candidates from the new committed tree. Deleting a local candidate directory discards no credentials or installed product, though deletion still requires owner approval.
-- **If a future published release must roll back:** After acceptance and publication, rollback follows the chosen distribution channel's owner-approved procedure, using `SHA256SUMS` to identify the exact artifact set to withdraw or replace.
+- **If a published release is defective:** fix forward. Release `X.Y.(Z+1)` through every gate above and point the tap at it; the defective release's files and tag stay as published, with its notes marked to say which release replaces it.
 
-Replacing an existing zsh `envctl` installation is governed by [the zsh cutover runbook](cutover.md). The owner's installation was cut over to the 0.4.0 candidate on 2026-12-14, before publication, and upgraded the same day to 0.4.1 by its versioned link; the public release reaches it later as an ordinary upgrade.
+Replacing an existing zsh `envctl` installation is governed by [the zsh cutover runbook](cutover.md).

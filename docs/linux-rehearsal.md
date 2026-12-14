@@ -1,28 +1,37 @@
 # Real Linux headless-load rehearsal
 
-This is a release-candidate gate. The prepared Linux arm64 candidate passed it on 2026-12-12; owner
-acceptance and publication remain separate. Use a real Linux machine, a local candidate binary and the
-synthetic fixtures from this repository. Do not use real credentials, live envctl state or an installed
-operator skill.
+This is a release gate: every release's `linux_amd64` and `linux_arm64` binaries pass it before
+publication. Use real Linux—a physical machine or a local Linux virtual machine, which runs a real
+Linux kernel and so qualifies; an `amd64` virtual machine may run under emulation on an ARM host.
+Use the exact candidate binary to be published and the synthetic fixtures from this repository. Do
+not use real credentials, live envctl state or an installed operator skill.
 
 ## Prepare
 
-From the accepted source checkout, build local unpublished candidates:
+From the release commit's source checkout, build the candidates:
 
 ```sh
-scripts/release-candidate .harness/staging/linux-rehearsal-candidate
+scripts/release-candidate .harness/staging/candidate-a
 ```
 
 Copy the candidate directory and this source checkout's rehearsal files to the Linux machine through
-your chosen private local route. Select `envctl_0.4.1_linux_amd64` on x86-64 or
-`envctl_0.4.1_linux_arm64` on ARM64. No external `age` executable is needed.
+your chosen private local route. Select `envctl_X.Y.Z_linux_amd64` on x86-64 or
+`envctl_X.Y.Z_linux_arm64` on ARM64, where `X.Y.Z` is the version being released. No external `age`
+executable is needed.
+
+The rehearsal script generates its synthetic fixtures with Go. On a Linux machine without Go,
+generate them on the Mac instead and copy the directory across with the candidate:
+
+```sh
+go run ./internal/rehearsal -output FIXTURE_DIR
+```
 
 ## Run
 
 From the source checkout on Linux:
 
 ```sh
-scripts/linux-headless-rehearsal .harness/staging/linux-rehearsal-candidate/envctl_0.4.1_linux_arm64
+scripts/linux-headless-rehearsal .harness/staging/candidate-a/envctl_X.Y.Z_linux_arm64
 ```
 
 Use the amd64 binary instead when that matches the machine. The script generates a disposable age
@@ -50,7 +59,8 @@ argument; the script treats it as read-only.
 
 ## Record the result
 
-Report the machine architecture, candidate checksum and passed/failed outcome to the release review.
+Report the machine architecture, candidate checksum and passed/failed outcome to the release review;
+the release notes list each rehearsed checksum.
 Do not include identity material, archive contents or exported values. A successful result satisfies
 only the Linux runtime gate; the owner still decides release acceptance, publication and cutover.
 See [the release runbook](release.md) and [cutover runbook](cutover.md).
