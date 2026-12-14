@@ -904,9 +904,12 @@ func writeBundledSkill(t *testing.T, target string) {
 func TestSkillDryRunRelativeSymlink(t *testing.T) {
 	for _, tc := range []struct {
 		name, link, want string
+		hop              bool // the link passes through an intermediate symlink
 	}{
-		{"to the installed copy", "../../.agents/skills/envctl", "current symlink "},
-		{"elsewhere", "../../.agents/skills/other", "would_replace symlink "},
+		{"to the installed copy", "../../.agents/skills/envctl", "current symlink ", false},
+		{"elsewhere", "../../.agents/skills/other", "would_replace symlink ", false},
+		{"through a chain to the installed copy", "../../hop/envctl", "current symlink ", true},
+		{"text naming the copy but landing elsewhere", "../../hop/../.agents/skills/envctl", "would_replace symlink ", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			home := t.TempDir()
@@ -916,6 +919,21 @@ func TestSkillDryRunRelativeSymlink(t *testing.T) {
 			writeBundledSkill(t, shared)
 			if err := os.MkdirAll(filepath.Dir(claude), 0o755); err != nil {
 				t.Fatal(err)
+			}
+			if tc.hop {
+				// home/hop/envctl -> the installed copy; home/hop/.. lands in a foreign tree whose
+				// .agents/skills/envctl is not the installed copy.
+				foreign := filepath.Join(t.TempDir(), "foreign")
+				writeBundledSkill(t, filepath.Join(foreign, ".agents", "skills", "envctl"))
+				if err := os.MkdirAll(filepath.Join(foreign, "inner"), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(filepath.Join(foreign, "inner"), filepath.Join(home, "hop")); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(shared, filepath.Join(foreign, "inner", "envctl")); err != nil {
+					t.Fatal(err)
+				}
 			}
 			if err := os.Symlink(tc.link, claude); err != nil {
 				t.Fatal(err)

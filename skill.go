@@ -222,15 +222,11 @@ func inspectSkillTarget(target skillTarget) (string, string, error) {
 		if info.Mode()&os.ModeSymlink == 0 {
 			return "would_replace", fingerprint, nil
 		}
-		linkTo, err := os.Readlink(target.path)
-		if err != nil {
-			return "", "", failf(exitSystem, "cannot inspect skill target %s", target.path)
-		}
-		// A relative link, as `npx skills` makes it, is current when it resolves to the same copy.
-		if !filepath.IsAbs(linkTo) {
-			linkTo = filepath.Join(filepath.Dir(target.path), linkTo)
-		}
-		if filepath.Clean(linkTo) == filepath.Clean(target.linkTo) {
+		// A link is current when the directory the filesystem reaches through it, relative or
+		// absolute, chained or not, is the installed copy itself; a dangling link is not.
+		reached, reachedErr := os.Stat(target.path)
+		installed, installedErr := os.Stat(target.linkTo)
+		if reachedErr == nil && installedErr == nil && os.SameFile(reached, installed) {
 			return "current", fingerprint, nil
 		}
 		return "would_replace", fingerprint, nil
