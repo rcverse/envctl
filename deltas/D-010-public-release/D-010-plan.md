@@ -195,7 +195,13 @@ and verification route work exactly as written? · reviewer: —
   `rcverse/envctl`, private, and this checkout's `origin` remote · check: `gh repo view` reports it
   private; its `main` equals the local `D-010` head; it holds no other branch or tag; the `check`
   workflow passes on it — red on a remote `main` that differs from the local head · venue: inline
-  status: open
+  status: done-with-concerns · red: before creation, `gh repo view rcverse/envctl` resolved to the
+  archived zsh repository through GitHub's rename redirect; the only local checkout using it points
+  at `envctl-zsh` · green: `gh repo create … --private` → new, empty, private `rcverse/envctl`;
+  `git push origin D-010:refs/heads/main` → remote `main` 869e568 = local `D-010`; `git ls-remote`
+  → `HEAD` and `refs/heads/main` only · files: none in the tree; `origin` remote added · concern:
+  the first `check` run failed on Linux only (no zsh on GitHub's Ubuntu image) — T16 carries the
+  fix; the pushed tree equals the 114-file manifest
 - T16 Linux CI has zsh — serves A4 · boundary: `.github/workflows/check.yml` · check: `actionlint`
   passes and the `check` workflow passes on the pushed commit, its Linux unit job included — red on
   the first run, 49312545042, where every entry and `peek` test timed out on Ubuntu · venue: inline
