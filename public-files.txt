@@ -24,6 +24,10 @@ conformance/matrix.tsv
 conformance/source-inventory.tsv
 conformance_test.go
 delivery.go
+deltas/D-009-attended-output/D-009-intent.md
+deltas/D-009-attended-output/D-009-plan.md
+deltas/D-009-attended-output/D-009-spec.md
+deltas/D-009-attended-output/D-009-status.md
 docs/archive/D-007-cutover.md
 docs/archive/D-008-cutover-fixes.md
 docs/context.md
@@ -84,6 +88,7 @@ restore.go
 restore_menu.go
 restore_menu_test.go
 restore_test.go
+restore_view.go
 scripts/linux-headless-rehearsal
 scripts/package-smoke
 scripts/release-candidate

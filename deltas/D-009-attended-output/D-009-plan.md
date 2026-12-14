@@ -75,7 +75,9 @@ byte, stream, exit code or secret boundary, or report work the command did not c
   `public-files.txt` entries for files created by D-009 · check:
   `go test -count=1 -run '^(TestPublicFileManifest|TestPublicTreeScan|TestReleaseCandidate)' .` — red
   when a tracked file is unclassified or the source fixture cannot build · venue: inline
-  status: open
+  status: done · red: `go test -count=1 ./...` → unlisted delta records and restore view, missing
+  restore renderer in release fixtures · green: `go test -count=1 -run '^(TestPublicFileManifest|TestPublicTreeScan|TestReleaseCandidate)' .`
+  → manifest, scan and release-fixture checks pass · files: public-files.txt
 
 ## Coverage
 A1 and A2 belong to Restore. A3 through A6 belong to the other attended commands. A7 applies to
