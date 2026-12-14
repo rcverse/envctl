@@ -42,7 +42,7 @@ Keep the zsh checkout, prior binary, prior operator-skill targets, and recovery 
 If any live verification check fails:
 
 1. Stop all new mutations immediately.
-2. Restore the previous `PATH` entry and shell hook in `~/.zshrc`.
+2. Restore the previous `PATH` entry and shell hook in `~/.zshrc`, and in the same step restore the pre-switch names file. Once the Go version has written the names index, the zsh tool cannot read it and exports nothing, so a new shell would get no credentials from the `PATH` entry alone.
 3. Restore any previous operator-skill targets from their named recovery locations.
 4. Run a fresh `envctl restore ARCHIVE --dry-run` before attempting any credential recovery.
 5. Never delete old credentials, local state, or history to make an incomplete cutover look finished.

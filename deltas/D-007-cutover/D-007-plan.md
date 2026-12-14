@@ -145,7 +145,7 @@ real credential name into output, a record, or the public tree? · reviewer: —
   because the zsh tool cannot read the Go index, and names no path or credential — red on the current
   text (relink only) · venue: inline · note: the S2 review's must-fix 1; the rollback card it
   proposed is superseded by T10's live drill (owner, 2026-12-14)
-  status:
+  status: done · red: the Rollback section's names-file check on the old text → step 2 relinks only · green: step 2 restores the pre-switch names file in the same step and says why; the check passes; public and documentation tests ok · files: docs/cutover.md
 
 ## Coverage
 Every criterion is served: A1–A4 by S1, A4 (the live rollback) and A5–A8 by S2, A8–A10 by S3; every slice serves at least one.
