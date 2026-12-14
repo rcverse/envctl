@@ -15,7 +15,10 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
   its tests and the version metadata
   review: none — the milestone review covers it before acceptance
   tasks: T1, T2, T3, T4, T5, T6, T7
-  carry-forward: open
+  carry-forward: the candidate to install is .harness/staging/D-008/candidate-a/envctl_0.4.1_darwin_arm64, sha256
+  c42b0990f0cdb3a33da5f68174bb61c5986cf0d05e18a5a9eab6074f5a421b26; the owner's skill must be added again from
+  the local checkout, or it stays at 0.4.0; docs/product.md still says the owner runs "this 0.4.0 build" and
+  the Linux rehearsal sentence there refers to 0.4.0 — both settle with the upgrade
 - S2 upgrade and records — serves A8, A9 · slice check: `envctl` resolves to the 0.4.1 binary
   beside 0.4.0; a fresh shell gets every credential; `list` and `doctor` agree, with no hook warning;
   the skill reads 0.4.1 through `npx skills`; the deferrals and install records name what changed ·
@@ -23,9 +26,7 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
   poke: go-ahead for the upgrade · this needs your hands: type at the new passphrase prompt, using
   Ctrl-U and Ctrl-W, to make and open a throwaway backup
   review: none — the milestone review covers it
-  sketch: copy the accepted darwin binary beside 0.4.0, move the link, fresh-shell, list and doctor
-  checks; re-add the skill with `npx skills`; the owner's prompt check on a throwaway archive;
-  deferrals crossed off, install records updated
+  tasks: T8, T9, T10
   carry-forward: open
 
 ## Tasks — each slice's join here when it unfolds
@@ -61,6 +62,25 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
   candidates · check: `envctl --version` and the skill metadata read 0.4.1; the full trusted check
   passes; two `scripts/release-candidate` builds match byte for byte and the release-runbook gate
   commands pass — red on the tree before the bump (0.4.0) · venue: inline
+  status: done · red: `go run . --version` before the bump → envctl 0.4.0 · green: → envctl 0.4.1; skill metadata 0.4.1; `go test -count=1 ./...` and `-tags=acceptance` ok; build, vet, public documentation and security, conformance, manifest, tree scan, canary, reproduction and package smoke gates ok; two `scripts/release-candidate` builds identical, darwin arm64 sha256 c42b0990…, linux arm64 213d1a3a… · files: skill.go, operator-skill/SKILL.md, operator_test.go, release_test.go, skill_test.go, acceptance_test.go, scripts/release-candidate, scripts/package-smoke, README.md, docs/release.md, docs/product.md, docs/linux-rehearsal.md; .harness/staging/D-008/candidate-{a,b} · deviation: historical 0.4.0 mentions (the cutover record, the 0.4.0 Linux evidence) stay as they are
+
+- T8 upgrade — serves A8 · respects Decision 6 · boundary: ~/.local/share/envctl/bin (0.4.1 beside
+  0.4.0) and the ~/.local/bin/envctl link; the live store read only · check: the installed file's
+  sha256 equals the candidate's; the link resolves to envctl-0.4.1 and `envctl --version` reads
+  0.4.1; a fresh login shell sets every credential (counts only); `envctl list` count equals the
+  index; `envctl doctor` consistent with no hook warning — red on the state before (link → 0.4.0,
+  doctor warns about the hook) · venue: inline, on the owner's go-ahead
+  status:
+- T9 skill at 0.4.1 — serves A8 · boundary: the owner's `npx skills` install of envctl · check:
+  after `npx skills add ~/Dev/envctl-go/operator-skill -g -s envctl -y`, the installed SKILL.md is
+  byte-identical to the repository's 0.4.1 copy and `envctl skill --dry-run` reports the copy and the
+  link `current` — red before (the copy reads 0.4.0, `would_replace`) · venue: inline, on the owner's
+  go-ahead
+  status:
+- T10 records — serves A9 · boundary: docs/deferrals.md, docs/product.md, docs/cutover.md,
+  docs/release.md · check: the six settled items are gone from docs/deferrals.md; the docs naming the
+  owner's installed build name 0.4.1 and its checksum; the public-tree tests pass — red on the current
+  docs (deferrals list the six; product.md names the 0.4.0 build) · venue: inline
   status:
 
 ## Coverage
