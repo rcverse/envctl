@@ -20,7 +20,13 @@ and verification route work exactly as written? · reviewer: —
   review: none
   tasks: T1, T2, T3, T4 — the cutover runbook's record of the owner's installation moves to S3,
   written after the switch; the release notes move to S2, where their checksums exist
-  carry-forward: open
+  carry-forward: the version lives in seven places (version constant, skill metadata, both release
+  scripts, three test files) and the README test follows the binary's version · the release guide
+  and README link `docs/release.md#reproduce-a-release`, whose example names `go1.27.5`, this Mac's
+  toolchain; if the candidates are built with another version, that line and the notes change ·
+  only Go sources and the embedded operator skill reach the binaries, so records-only commits after
+  the release commit leave `SHA256SUMS` unchanged · settled in the guides and due for removal from
+  the deferrals list at close: Linux rehearsal host wording, Linux fixture preparation
 - S2 checked release files — serves A2, A3, A5, A7 · slice check: two candidate sets from the release
   commit match byte for byte; the private five-class scan passes on that tree and those files; the
   headless-load rehearsal passes on both Linux files in local Lima virtual machines (amd64 under
@@ -29,11 +35,7 @@ and verification route work exactly as written? · reviewer: —
   all outside the tracked tree
   review: a publication-security auditor — can any private identifier, path or secret reach the public
   repository or the release files, and are the files to ship exactly the files checked? · reviewer: —
-  sketch: port the private acceptance scan from the private archive into a private directory outside
-  both repositories (path recorded in `.harness/` only) · build candidates A and B from the release
-  commit · run every gate in `docs/release.md` · rehearse `linux_arm64` and `linux_amd64` in Lima ·
-  draft the formula in a local tap · finish the release notes with the rehearsed checksums and the Go
-  version
+  tasks: T5, T6, T7, T8
   carry-forward: open
 - S3 publication — serves A4, A5, A6, A7, A8, A9, A11 · slice check: the public repository, tag and
   release match the checked commit and files; a fresh clone of the tag reproduces `SHA256SUMS`;
@@ -100,6 +102,34 @@ and verification route work exactly as written? · reviewer: —
   documentation_test.go · deviation: the guides name the version as `X.Y.Z`, so they hold for the
   next release unchanged
 
+- T5 private acceptance scan — serves A2 · respects Decision 9 · boundary: a new private directory
+  outside both repositories, ported from the private archive's scan and its tests; its path
+  recorded in `.harness/` only · check: the scan run over a scratch copy of the tree with planted
+  canaries — each known identifier in exact, hex, base64 and split form, plus each generic class —
+  reports every plant, and run over the clean release tree reports nothing — red on any plant
+  passing · venue: inline
+  status: open
+- T6 release candidates and gates — serves A2, A5 · respects Decision 3 · boundary: candidate
+  directories under `.harness/staging/`, no tracked file · check: every command in the release
+  guide's gates 2 and 4 passes on the release commit, `diff -r` of candidates A and B is empty,
+  `ENVCTL_RELEASE_DIR=… go test -run TestPublicArtifactScan` passes, the T5 scan passes on the tree
+  and candidate A, and `go version` is recorded — red on `diff -r` against a copy of candidate A
+  with one altered byte · venue: inline
+  status: open
+- T7 Linux rehearsals — serves A3 · respects Decision 10 · boundary: two local Lima virtual
+  machines (arm64 native, amd64 emulated), synthetic fixtures under `.harness/staging/` · check:
+  `scripts/linux-headless-rehearsal` prints `Linux headless-load rehearsal passed` for candidate A's
+  `linux_arm64` in the arm64 machine and `linux_amd64` in the amd64 machine, each binary's SHA-256
+  matching candidate A's `SHA256SUMS` — red on the rehearsal handed the other architecture's binary
+  · venue: inline
+  status: open
+- T8 formula and release notes — serves A5, A7 · respects Decisions 2, 4, 5 · boundary: a scratch
+  local tap removed afterwards, and `.harness/staging/D-010/` for `envctl.rb` and `NOTES.md` ·
+  check: `brew audit --strict` and `brew style` pass on the formula, its two SHA-256 values equal
+  candidate A's `darwin_arm64` and `darwin_amd64` lines, and the notes name the platforms, Linux
+  read-only, not notarised, checksum verification, the `go version` and both rehearsed checksums —
+  red on a formula missing its `test do` block · venue: inline
+  status: open
 ## Coverage
 Every criterion is served: A1 S1 · A2 S2 · A3 S2 · A4 S3 · A5 S2 (bytes, notes) and S3 (page) · A6 S3
 · A7 S2 (formula, audit) and S3 (install, test, uninstall) · A8 S1 (module path) and S3 (go install,
