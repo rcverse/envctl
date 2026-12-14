@@ -14,15 +14,15 @@ scripts/release-candidate .harness/staging/linux-rehearsal-candidate
 ```
 
 Copy the candidate directory and this source checkout's rehearsal files to the Linux machine through
-your chosen private local route. Select `envctl_0.4.0_linux_amd64` on x86-64 or
-`envctl_0.4.0_linux_arm64` on ARM64. No external `age` executable is needed.
+your chosen private local route. Select `envctl_0.4.1_linux_amd64` on x86-64 or
+`envctl_0.4.1_linux_arm64` on ARM64. No external `age` executable is needed.
 
 ## Run
 
 From the source checkout on Linux:
 
 ```sh
-scripts/linux-headless-rehearsal .harness/staging/linux-rehearsal-candidate/envctl_0.4.0_linux_arm64
+scripts/linux-headless-rehearsal .harness/staging/linux-rehearsal-candidate/envctl_0.4.1_linux_arm64
 ```
 
 Use the amd64 binary instead when that matches the machine. The script generates a disposable age

@@ -11,7 +11,7 @@ func TestOperatorM3SkillProtocolAndVersion(t *testing.T) {
 		t.Fatalf("skill print: exit %d, stderr %q", code, stderr)
 	}
 	for _, want := range []string{
-		"envctl-version: 0.4.0",
+		"envctl-version: 0.4.1",
 		"envctl doctor",
 		"envctl manifest",
 		"envctl run --only API_TOKEN -- ./my-command",
@@ -27,7 +27,7 @@ func TestOperatorM3SkillProtocolAndVersion(t *testing.T) {
 			t.Errorf("operator skill missing %q", want)
 		}
 	}
-	if envctlVersion != "0.4.0" {
-		t.Errorf("binary version = %q, want 0.4.0", envctlVersion)
+	if envctlVersion != "0.4.1" {
+		t.Errorf("binary version = %q, want 0.4.1", envctlVersion)
 	}
 }

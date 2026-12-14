@@ -1,6 +1,6 @@
 # Release-candidate runbook
 
-This runbook verifies local, unpublished release candidates for development version **0.4.0**.
+This runbook verifies local, unpublished release candidates for development version **0.4.1**.
 
 **What is prohibited at this stage:** Do not publish, run `git push`, sign or configure distribution channels, rewrite git history, migrate real credentials, or replace an installed zsh `envctl`. Choosing the final release number, repository host, distribution route, signing method and publication date are separate **owner** decisions.
 

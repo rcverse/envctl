@@ -54,7 +54,7 @@ inventory. `load` reads an archive on macOS or Linux without Keychain or write-b
 export-visible records. Successful credential or policy mutations warn when an existing backup no
 longer covers the current name-and-policy set.
 
-Development version 0.4.0 carries a version-matched operator skill and public source-installation,
+Development version 0.4.1 carries a version-matched operator skill and public source-installation,
 lifecycle, recovery and security guides. Installation rechecks every skill target before replacement,
 stages replacements privately and preserves prior targets through failed replacement or rollback.
 Reproducible macOS/Linux candidates cover amd64 and arm64 with SHA-256 manifests. A real Linux arm64
