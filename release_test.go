@@ -72,7 +72,7 @@ func TestReleaseCandidateReproductionAndPackageSmoke(t *testing.T) {
 	if err := os.WriteFile(archivePath, ciphertext, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	binary := filepath.Join(first, "envctl_0.4.1_"+runtime.GOOS+"_"+runtime.GOARCH)
+	binary := filepath.Join(first, "envctl_0.5.0_"+runtime.GOOS+"_"+runtime.GOARCH)
 	stateDir := filepath.Join(fixtureDir, "state-must-not-exist")
 	command := exec.Command("scripts/package-smoke", binary, archivePath, identityPath, stateDir)
 	command.Env = append(os.Environ(), "HOME="+fixtureDir)
@@ -129,7 +129,7 @@ func TestReleaseCandidateBuildsOnlyCommittedSource(t *testing.T) {
 	if result, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("release candidate build: %v\n%s", err, result)
 	}
-	binary := filepath.Join(output, "envctl_0.4.1_"+runtime.GOOS+"_"+runtime.GOARCH)
+	binary := filepath.Join(output, "envctl_0.5.0_"+runtime.GOOS+"_"+runtime.GOARCH)
 	result, err := exec.Command(binary, "--version").CombinedOutput()
 	if err != nil {
 		t.Fatalf("run candidate: %v\n%s", err, result)

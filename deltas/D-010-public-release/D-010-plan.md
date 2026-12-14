@@ -57,7 +57,13 @@ and verification route work exactly as written? · reviewer: —
   `--version` prints `envctl 0.5.0`, then `go test -count=1 ./...` and `go test -tags=acceptance
   -count=1 ./...` pass (the operator tests compare skill metadata with the binary) — red on the
   build still printing `envctl 0.4.1` · venue: inline
-  status: open
+  status: done · red: fresh build `--version` → `envctl 0.4.1` · green: fresh build `--version` →
+  `envctl 0.5.0`, skill metadata `envctl-version: 0.5.0`; `go test -count=1 ./...` → ok;
+  `go test -tags=acceptance -count=1 ./...` → ok · files: skill.go, operator-skill/SKILL.md,
+  scripts/release-candidate, scripts/package-smoke, operator_test.go, skill_test.go,
+  acceptance_test.go, release_test.go, public-files.txt · deviation: the package smoke script also
+  pinned the version; `public-files.txt` gained this delta's four records, which the manifest test
+  requires of every tracked file (as in D-009)
 - T2 module path — serves A8 · respects Decision 6 · boundary: `go.mod` · check: `go list -m` prints
   `github.com/rcverse/envctl`, `go vet ./...` passes, and `go install .` into a scratch `GOBIN`
   yields an `envctl` that prints `envctl 0.5.0` — red on `go list -m` printing `envctl` · venue: inline

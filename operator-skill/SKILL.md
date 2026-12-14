@@ -2,7 +2,7 @@
 name: envctl
 description: Manage envctl credentials by name. Use to list names and delivery policy, check health and inventory, request fresh-terminal entry or rotation, run a user-requested command with selected credentials, or apply the user's requested policy change or removal.
 metadata:
-  envctl-version: 0.4.1
+  envctl-version: 0.5.0
 ---
 
 # envctl operator protocol

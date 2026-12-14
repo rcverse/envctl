@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-const envctlVersion = "0.4.1"
+const envctlVersion = "0.5.0"
 
 //go:embed operator-skill/SKILL.md
 var operatorSkill string
