@@ -1,6 +1,6 @@
 # Zsh cutover runbook
 
-This runbook **does not perform** cutover, migrate real credentials, replace an installed zsh `envctl`, rename or archive the zsh repository, or publish envctl. Every one of those steps waits for **explicit owner approval** after a release candidate is accepted.
+This runbook guides replacing an installed zsh `envctl` with the Go version. Every step that touches real credentials, the installation or the zsh repository waits for **explicit owner approval**. The owner's own cutover is complete; [its record](#record-the-owners-cutover-2026-12-14) is at the end.
 
 ## Preconditions
 
@@ -48,3 +48,14 @@ If any live verification check fails:
 5. Never delete old credentials, local state, or history to make an incomplete cutover look finished.
 
 Retiring the old zsh product is a separate owner decision made only after all release, Linux, and migration evidence is complete—not merely because a development build works.
+
+## Record: the owner's cutover, 2026-12-14
+
+- **Route:** the Go version adopted the live store in place — the same Keychain service `envctl` and state directory `~/.config/envctl` — so no value was copied or re-entered.
+- **Installed binary:** development version 0.4.0, `envctl_0.4.0_darwin_arm64`, SHA-256 `e0251d8cdf62cea3c424c3d31f8ccdf6d821063166bd0f8ab0d50c7202955bb8`, copied to `~/.local/share/envctl/bin/envctl-0.4.0`; `~/.local/bin/envctl` links to it. The `~/.zshrc` export line is unchanged.
+- **Before the switch:** a zsh backup of every live credential, a names-only Go dry run of it listing every name as identical, and a value-parity check reporting `same` for every name.
+- **After the switch:** a fresh login shell exports the same names; `list`, `doctor` and `run --only` pass; a Go backup covers every name; the version-matched operator skill is installed with `npx skills`.
+- **Everyday-use run and rollback drill:** on the live installation, one synthetic credential was entered in the fresh-terminal window, added and rotated by restore, hidden, shown again, delivered with `run --only` and `run`, backed up, dry-run restored and removed, with every check passing; a real rollback to the zsh tool and switch forward each left a fresh shell with every credential; the state and recovery files ended byte-identical to their state before the run.
+- **Retirement:** the zsh repository is renamed `envctl-zsh` and archived on GitHub, and the zsh checkout's remote follows it. The zsh tool, its checkout, the recovery snapshot in `~/.local/share/envctl/cutover-recovery` and the backup archives stay on disk.
+- **The way back:** point `~/.local/bin/envctl` at the zsh tool and, in the same step, copy `~/.local/share/envctl/cutover-recovery/names` over `~/.config/envctl/names`, with no envctl command running; then open a fresh shell. Credentials added through the Go version since the cutover stay in the Keychain and must be listed in that file again.
+

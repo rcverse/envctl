@@ -9,12 +9,16 @@ Each decision is parked deliberately and has a due moment.
 - **Arbitrary secret-value formats** — multiline, non-ASCII or binary values. Version 1 keeps the
   printable-ASCII, single-line rule, so `peek` measures its character boundary in bytes; out-of-band
   non-ASCII Keychain writes are outside that contract. Due: when a real credential violates that rule.
-- **Public brand and final name** — the working and publication name is `envctl`, after the zsh
-  repository frees it at cutover, unless a better name wins first. The repository name is chosen
+- **Public brand and final name** — the working and publication name is `envctl`, free on GitHub
+  since the zsh repository became `envctl-zsh` at cutover, unless a better name wins first. The repository name is chosen
   together with the repository host. Due: the publication commit.
 - **Release versioning and distribution route** — final release number, repository host, distribution
   channel, signing, publication and private-advisory enablement. The operator skill's binary-version
-  metadata and source-based installation are settled. Due: the first public release.
+  metadata and source-based installation are settled. The README offers `npx skills add` from the
+  public repository beside `envctl skill`, saying that `envctl skill` installs the copy matching the
+  installed binary and `npx skills` the repository's current one; the owner's skill, installed from
+  the local checkout, is then added again from GitHub so `npx skills update` tracks it. Due: the first
+  public release.
 - **Rotation of historical exposures** — the clean-repository migration neither inspects nor rotates
   real credentials and does not establish that any historical exposure is inactive. Due: before
   anyone treats a historical exposure as remediated.
@@ -36,10 +40,6 @@ Each decision is parked deliberately and has a due moment.
 - **Standing TUI browser (`envctl tui`)** — a persistent management view. Due: if the polished flows
   leave the owner wanting one.
 - **Palette and theme configurability** — Due: if the default palette reads poorly.
-- **Migration and replacement of the zsh product** — the zsh envctl remains installed and
-  authoritative. At cutover, its repository is renamed and archived, and the Go product takes the
-  public name. Due: when the Go build passes the ported acceptance contract and the owner elects
-  cutover.
 
 ## Review follow-ups
 
@@ -74,6 +74,27 @@ Each decision is parked deliberately and has a due moment.
 - **Restore selection and attended-plan expressiveness** — overwrite-all-except requires naming every
   other conflict, and the attended conflict menu does not print the full plan first. Due: the next
   restore selection or attended-plan refinement.
+
+### Cutover follow-ups
+
+- **Passphrase line editing** — the Go passphrase prompt reads keys raw, so Ctrl-U and Ctrl-W add
+  invisible bytes instead of erasing as at `age`'s own prompt; Delete and Ctrl-H work. Due: the next
+  passphrase-terminal repair, together with the signal restoration above.
+- **Post-quantum age recipients** — `backup --recipient` parses only X25519 recipients, while `age`
+  1.4's `age-keygen` makes post-quantum hybrid keys by default, so a fresh key is refused as invalid.
+  Due: before the first public release.
+- **Guarded shell hook in `doctor`** — the hook check matches only the bare `eval "$(envctl export)"`
+  line and warns on the guarded `command -v envctl … && eval …` form that works. Due: before the
+  first public release.
+- **Dry-run restore without interaction** — `restore --dry-run --no-interaction` demands `--yes`
+  although a dry run writes nothing. Due: the next restore usability refinement.
+- **Relative skill links** — `envctl skill --dry-run` reports a relative symlink to the same target,
+  as `npx skills` makes, as `would_replace`. Treat a link resolving to the target as current. Due: the
+  first public release, with the `npx skills` route.
+- **Rollback after Go changes** — a return to the zsh tool restores the pre-switch names file, so
+  credentials added since come back unlisted, hidden ones become exported again, removed ones warn in
+  every new shell, and Go (v2) archives cannot be read by the zsh `restore`; D-007's S2 review reply's
+  noted findings give the remedies. Due: before any return to the zsh tool.
 
 ### Installation safety
 

@@ -168,7 +168,7 @@ real credential name into output, a record, or the public tree? · reviewer: —
   with its moment; the public-tree tests pass and no record names a real credential or an absolute
   home path — red on the current docs (product.md says the zsh envctl stays authoritative until
   cutover) · venue: inline
-  status:
+  status: done · red: product.md said the zsh envctl stays authoritative until cutover; no installed checksum in cutover.md or product.md · green: cutover.md opens on the completed cutover and ends with its record (route, installed binary and full checksum, evidence, retirement, the way back); product.md names the 0.4.0 build as the owner's daily envctl and the zsh product as retired; release.md records the cutover before publication; deferrals.md drops the zsh-migration entry, updates the name and release entries (the `npx skills` README route) and gains six cutover follow-ups; public, manifest and documentation tests ok; no absolute home path · files: docs/cutover.md, docs/product.md, docs/release.md, docs/deferrals.md
 
 ## Coverage
 Every criterion is served: A1–A4 by S1, A4 (the live rollback) and A5–A8 by S2, A8–A10 by S3; every slice serves at least one.

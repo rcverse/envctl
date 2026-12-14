@@ -61,4 +61,4 @@ The owner reviews the public [README](../README.md), [security guide](security.m
 - **If a gate fails before acceptance:** A failed gate invalidates the candidate, not the git source history. Fix the cause in a new reviewed commit and rebuild fresh candidates from the new committed tree. Deleting a local candidate directory discards no credentials or installed product, though deletion still requires owner approval.
 - **If a future published release must roll back:** After acceptance and publication, rollback follows the chosen distribution channel's owner-approved procedure, using `SHA256SUMS` to identify the exact artifact set to withdraw or replace.
 
-Once a release candidate is accepted and publication decisions are settled, replacing an existing zsh `envctl` installation is governed separately by [the zsh cutover runbook](cutover.md).
+Replacing an existing zsh `envctl` installation is governed by [the zsh cutover runbook](cutover.md). The owner's installation was cut over to the 0.4.0 candidate on 2026-12-14, before publication; the public release reaches it later as an ordinary upgrade.
