@@ -6,3 +6,4 @@ D-009-attended-output · governed by: D-009-intent.md · depth: normal · opened
 - 2026-12-14 · preview ruled: Which layout makes it easiest to see what happened or what will happen, while keeping the names, paths and choices easy to find? → outcome-first and compact-row terminal mock-ups — owner chose Option A, outcome first with details beneath it
 - 2026-12-14 · render approved — depth normal, confirmed by the owner
 - 2026-12-14 · stops: as AGENTS.md, except plan approval is delegated (the owner, 2026-12-14)
+- 2026-12-14 · plan approved — delegated (stops line, 2026-12-14)

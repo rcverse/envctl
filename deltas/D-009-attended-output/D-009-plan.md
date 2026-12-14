@@ -1,0 +1,36 @@
+# D-009 — plan
+D-009-attended-output · governed by: D-009-spec.md · depth: normal · approved: 2026-12-14
+
+## Arrangement
+Linear. Prove the outcome-first layout through the restore flow, then apply its language and
+hierarchy to the remaining inventory. The direction is in Decision 1 and `docs/design.md`.
+Verified task commits go on `D-009`. Main receives the work after the owner's acceptance.
+Milestone review: the contract · compatibility critic — could a rendered change alter a plain
+byte, stream, exit code or secret boundary, or report work the command did not complete? · reviewer: —
+
+## Slices — one working set each
+- S1 Restore — serves A1, A2, A7 · slice check: synthetic dry runs, conflict-menu runs and apply
+  results show every outcome, including index-only work, partial failure and a missed coverage
+  stamp. The existing plain command and PTY checks preserve their output, choices and statuses.
+  Restore is one conversation from plan through application, with locked state shared by the views.
+  review: none
+  sketch: Render restore summaries, plan groups, current and archived delivery settings, choices,
+  resolved plan and actual results. Preserve the plain writer and the menu's input behaviour.
+  carry-forward: open
+- S2 Other attended commands — serves A3, A4, A5, A6, A7 · slice check: synthetic runs exercise
+  the reviewed command inventory, including failure and mixed-outcome paths. Compare exact plain
+  output, errors, exit status and explicit payloads with the baseline cases and run the trusted
+  suites. Check both no-colour and coloured attended presentation. Judge the live layout together
+  with Restore at acceptance, using output generated with synthetic state.
+  review: none
+  sketch: Render doctor, list, backup and skill. Update other receipts, warnings, errors and help
+  from the inventory, preserving the appearance and bytes of explicit payloads. Verify the boundary
+  end to end before offering the walkthrough.
+  carry-forward: open
+
+## Tasks — each slice's join here when it unfolds
+
+## Coverage
+A1 and A2 belong to Restore. A3 through A6 belong to the other attended commands. A7 applies to
+both slices and to the combined check against 0.4.1. Every slice serves the contract and keeps its
+checks within the synthetic-state and presentation boundary.
