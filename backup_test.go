@@ -295,3 +295,49 @@ func TestStoreSnapshotWaitsForWriter(t *testing.T) {
 		t.Errorf("snapshot after writer: %d records, %v", len(snapshot.records), snapshot.err)
 	}
 }
+
+// A post-quantum recipient from today's age-keygen backs up, and its identity file restores the
+// archive; naming both kinds in one backup is refused before anything is written.
+func TestBackupPostQuantumRecipient(t *testing.T) {
+	s, _ := newFakeStore(t)
+	if err := s.Set("ALPHA", "synthetic-alpha"); err != nil {
+		t.Fatal(err)
+	}
+	pq, err := age.GenerateHybridIdentity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	output := filepath.Join(dir, "pq.age")
+	code, _, stderr := runStoreCapture(s, "--no-interaction", "backup", "--output", output, "--recipient", pq.Recipient().String())
+	if code != exitOK || stderr != "" {
+		t.Fatalf("post-quantum backup: exit %d, stderr %q", code, stderr)
+	}
+	identityPath := filepath.Join(dir, "pq.key")
+	if err := os.WriteFile(identityPath, []byte(pq.String()+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, stdout, stderr := runStoreCapture(s, "--no-interaction", "restore", output, "--dry-run", "--identity", identityPath, "--yes")
+	if code != exitOK || !strings.Contains(stdout, "skip=1") {
+		t.Fatalf("post-quantum restore dry run: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+
+	classic, err := age.GenerateX25519Identity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	stamp := filepath.Join(s.Dir, "backup-stamp")
+	before, _ := os.ReadFile(stamp)
+	mixed := filepath.Join(dir, "mixed.age")
+	code, stdout, stderr = runStoreCapture(s, "--no-interaction", "backup", "--output", mixed,
+		"--recipient", pq.Recipient().String(), "--recipient", classic.Recipient().String())
+	if code != exitUsage || stdout != "" || !strings.Contains(stderr, "cannot be mixed") {
+		t.Errorf("mixed recipients: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	if _, err := os.Stat(mixed); !os.IsNotExist(err) {
+		t.Error("mixed recipients wrote an archive")
+	}
+	if after, _ := os.ReadFile(stamp); !bytes.Equal(before, after) {
+		t.Error("mixed recipients changed the backup stamp")
+	}
+}

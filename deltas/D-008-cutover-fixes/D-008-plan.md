@@ -42,7 +42,7 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
   and archive encryption · check: tests — an `age1pq1` recipient backs up and restores and loads with
   its identity; mixed kinds exit 1 with the mixing message and write no archive or stamp; classic
   round trips unchanged — red on 0.4.0 (`invalid age recipient`) · venue: inline
-  status:
+  status: done · red: TestBackupPostQuantumRecipient on the T2 tree → `invalid age recipient` · green: same test → a post-quantum backup restores (dry run skip=1) with its identity file; mixed kinds exit 1 `cannot be mixed`, no archive, stamp unchanged; backup, archive, restore and load tests ok · files: archive_crypt.go, backup_test.go, help.go (backup help names both kinds)
 - T4 guarded shell line in doctor — serves A4 · respects Decision 3 · boundary: doctor's hook check
   · check: tests — a guarded line reads present; a bare line present; a commented line missing — red
   on 0.4.0 (guarded line warns) · venue: inline

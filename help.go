@@ -302,8 +302,9 @@ a real terminal, with a five-minute limit. Use a strong generated passphrase
 from a password manager. Cancellation, mismatch, empty entry and timeout exit 1
 without creating or replacing an archive or changing the backup stamp.
 
---recipient selects recipient-only encryption and may be repeated. It does not
-ask for a passphrase and works with --no-interaction. --only selects a subset.
+--recipient selects recipient-only encryption and may be repeated, with classic
+(age1...) or post-quantum (age1pq1...) recipients, one kind per archive. It does
+not ask for a passphrase and works with --no-interaction. --only selects a subset.
 --output chooses the archive path; the default is
   ~/Documents/envctl-backup-YYYYMMDD-HHMMSS.age
 
