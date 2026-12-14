@@ -37,7 +37,7 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
 - T2 terminal restored on signals — serves A2 · boundary: the masked prompt · check: a PTY test
   sends SIGTERM, then SIGHUP, to the prompting process — it must report the entry interrupted and
   leave the terminal echoing — red on 0.4.0 (the process dies with the terminal raw) · venue: inline
-  status:
+  status: done · red: TestPassphraseSignalRestoresTerminal on the T1 tree → SIGTERM and SIGHUP each killed the prompt silently at `Passphrase:` · green: same test → ok, `passphrase entry interrupted` and `tty-echo-on`, partial entry never echoed; all TestPassphrase tests and vet ok · files: passphrase.go, passphrase_test.go
 - T3 post-quantum recipients — serves A3 · respects Decision 2 · boundary: backup recipient parsing
   and archive encryption · check: tests — an `age1pq1` recipient backs up and restores and loads with
   its identity; mixed kinds exit 1 with the mixing message and write no archive or stamp; classic

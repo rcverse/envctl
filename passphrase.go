@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -68,6 +70,10 @@ func readMaskedLine(command string, stdin *os.File, stdout io.Writer, prompt str
 		return "", failf(exitUsage, "cannot prepare terminal passphrase entry")
 	}
 	defer unix.FcntlInt(uintptr(fd), unix.F_SETFL, flags)
+	// SIGTERM or SIGHUP ends the entry through the deferred restores above, never with the terminal raw.
+	interrupted := make(chan os.Signal, 1)
+	signal.Notify(interrupted, syscall.SIGTERM, syscall.SIGHUP)
+	defer signal.Stop(interrupted)
 	if _, err := fmt.Fprint(stdout, prompt); err != nil {
 		return "", failf(exitSystem, "cannot display the passphrase prompt")
 	}
@@ -77,6 +83,12 @@ func readMaskedLine(command string, stdin *os.File, stdout io.Writer, prompt str
 		n, readErr := stdin.Read(one)
 		if readErr != nil && !errors.Is(readErr, unix.EAGAIN) && !errors.Is(readErr, unix.EWOULDBLOCK) {
 			return "", archivePassphraseFailure(command, "passphrase entry cancelled")
+		}
+		select {
+		case <-interrupted:
+			fmt.Fprint(stdout, "\r\n")
+			return "", archivePassphraseFailure(command, "passphrase entry interrupted")
+		default:
 		}
 		if time.Now().After(deadline) {
 			fmt.Fprint(stdout, "\r\n")

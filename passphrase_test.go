@@ -9,8 +9,11 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 type passphrasePTYStep struct {
@@ -35,9 +38,20 @@ func TestPassphrasePTYHelper(t *testing.T) {
 	if command == "" {
 		command = "backup"
 	}
+	reportTTY := os.Getenv("ENVCTL_TEST_PASSPHRASE_REPORT_TTY") == "1"
+	if reportTTY {
+		fmt.Fprintf(os.Stdout, "helper-pid=%d;", os.Getpid())
+	}
 	_, err := promptArchivePassphrase(command, "Encrypt a backup", confirm, os.Stdin, os.Stdout, renderState{enabled: true}, timeout)
 	if err != nil {
 		fmt.Fprintf(os.Stdout, "passphrase-error: %v\n", err)
+		if reportTTY {
+			if mode, ttyErr := unix.IoctlGetTermios(int(os.Stdin.Fd()), unix.TIOCGETA); ttyErr == nil && mode.Lflag&unix.ECHO != 0 {
+				fmt.Fprintln(os.Stdout, "tty-echo-on")
+			} else {
+				fmt.Fprintln(os.Stdout, "tty-echo-off")
+			}
+		}
 		os.Exit(1)
 	}
 	fmt.Fprintln(os.Stdout, "passphrase-ok")
@@ -227,4 +241,57 @@ func TestPassphraseLineEditingMatchesAgePrompt(t *testing.T) {
 func lastLine(output []byte) string {
 	lines := strings.Split(strings.TrimSpace(string(output)), "\n")
 	return strings.TrimSpace(lines[len(lines)-1])
+}
+
+// A prompt ended by SIGTERM or SIGHUP gives the terminal back in its normal, echoing mode.
+func TestPassphraseSignalRestoresTerminal(t *testing.T) {
+	for _, sig := range []syscall.Signal{syscall.SIGTERM, syscall.SIGHUP} {
+		t.Run(sig.String(), func(t *testing.T) {
+			t.Setenv("ENVCTL_TEST_PASSPHRASE_REPORT_TTY", "1")
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			cmd := exec.CommandContext(ctx, "/usr/bin/script", "-q", "/dev/null", os.Args[0], "-test.run=^TestPassphrasePTYHelper$")
+			cmd.Env = append(os.Environ(), "ENVCTL_TEST_PASSPHRASE_HELPER=1")
+			input, err := cmd.StdinPipe()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer input.Close()
+			output, err := cmd.StdoutPipe()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := cmd.Start(); err != nil {
+				t.Fatal(err)
+			}
+			reader := bufio.NewReader(output)
+			var captured bytes.Buffer
+			for !bytes.Contains(captured.Bytes(), []byte("Passphrase:")) {
+				chunk, err := reader.ReadString(':')
+				captured.WriteString(chunk)
+				if err != nil {
+					t.Fatalf("prompt not reached: %v", err)
+				}
+			}
+			var pid int
+			if _, err := fmt.Sscanf(captured.String()[strings.Index(captured.String(), "helper-pid="):], "helper-pid=%d;", &pid); err != nil {
+				t.Fatalf("helper pid not reported: %v", err)
+			}
+			io.WriteString(input, "synthetic-partial")
+			time.Sleep(50 * time.Millisecond)
+			if err := syscall.Kill(pid, sig); err != nil {
+				t.Fatal(err)
+			}
+			rest, _ := io.ReadAll(reader)
+			captured.Write(rest)
+			cmd.Wait()
+			out := captured.String()
+			if !strings.Contains(out, "passphrase entry interrupted") || !strings.Contains(out, "tty-echo-on") {
+				t.Errorf("after %v: want an interrupted entry and an echoing terminal, got %q", sig, lastLine(captured.Bytes()))
+			}
+			if strings.Contains(out, "synthetic-partial") {
+				t.Error("terminal output contains the partial passphrase")
+			}
+		})
+	}
 }
