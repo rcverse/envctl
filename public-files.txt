@@ -1,4 +1,5 @@
 .github/workflows/check.yml
+.github/workflows/release.yml
 .gitignore
 AGENTS.md
 CLAUDE.md
@@ -93,6 +94,7 @@ restore_view.go
 scripts/linux-headless-rehearsal
 scripts/package-smoke
 scripts/release-candidate
+scripts/release-guard
 scripts/set-version
 set_test.go
 skill.go

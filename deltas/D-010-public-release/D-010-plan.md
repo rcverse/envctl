@@ -143,7 +143,18 @@ and verification route work exactly as written? · reviewer: —
   environment without a required reviewer — red on a guard that lets a mismatched version through
   · venue: inline
   deviation: verification completes at S3's dry run, the first place the workflow can run
-  status: open
+  status: done-with-concerns · red: a copy of the guard with its tree comparison removed → passes
+  `0.5.1` against a 0.5.0 tree (exit 0); actionlint → SC2337, the existing-release check piped `gh
+  api` into `grep -q`, which under pipefail could read as "no release" · green: `actionlint` on
+  both workflows → clean; in a scratch clone with a local bare origin, `scripts/release-guard`
+  refuses `0.5` (format), `0.5.1` (tree at 0.5.0), `0.5.0` once tagged on origin, and a missing
+  origin, and passes `0.5.0` untagged; the approval-gate rule check refuses none, `wait_timer` and
+  `branch_policy` and passes any list holding `required_reviewers` · files:
+  .github/workflows/release.yml, scripts/release-guard, public-files.txt · deviation: the guard's
+  version and tag checks live in `scripts/release-guard` so they run locally; actionlint installed
+  from Homebrew with the owner's approval · concern: three GitHub behaviours are first exercised by
+  S3's dry and real runs — reading the environment's rules with the workflow token, staging a draft
+  whose tag is created only by publication, and downloading a draft's files by tag in `publish`
 - T8 formula script — serves A7 · respects Decisions 2, 4, 5 · boundary: a new
   `scripts/homebrew-formula` and the manifest; a scratch local tap removed afterwards · check: its
   output for 0.5.0 and a synthetic `SHA256SUMS` passes `brew audit --strict` and `brew style` in a
