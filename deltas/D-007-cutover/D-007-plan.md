@@ -3,7 +3,7 @@ D-007-cutover · governed by: D-007-spec.md · depth: normal · approved: 2026-1
 
 ## Arrangement
 Linear: each stage needs the one before it — nothing switches before the recovery point and parity
-hold, and nothing retires before the seven days of daily use. Commits on the delta branch `D-007`
+hold, and nothing retires before the everyday-use run, the rollback drill and the owner's acceptance. Commits on the delta branch `D-007`
 under this plan's standing permission; every step that reads or writes real credentials, writes
 outside this repository, or touches GitHub still waits for the owner's go-ahead (Decision 8,
 `docs/irreversibles.md`). Helper scripts that touch live state live under `.harness/staging/D-007/`
@@ -147,7 +147,7 @@ real credential name into output, a record, or the public tree? · reviewer: Cod
   and every created file is in the Trash — red on the synthetic-state run with one step planted
   wrong (the hidden name still exported; a stamp not put back) · venue: inline, live part on the
   owner's go-ahead given 2026-12-14
-  status: done · red: `FAULT=hide,stamp ./e2e synthetic` → exactly the 5 planted failures (hidden mark, fresh shell, default run, stamp, fingerprint) · green: `./e2e synthetic` → 31 ok, 0 failed, rehearsal folder, temp folder and synthetic Keychain items gone; `./e2e live` (script sha256 c026fef2…) → 0 failed: before, a fresh shell got all 10; one synthetic credential added and rotated (restore of throwaway-key archives), hidden (out of new shells and default `run`, still in `run --only`), shown again, backed up alone and dry-run restored (skip=1), removed (gone from list and Keychain); after each step doctor consistent and the 10 real credentials still set; rollback drill → zsh tool, fresh shell 10 of 10, second rollback `left as it is`, switch forward → Go, fresh shell 10 of 10; the state folder, the recovery folder and the link match the fingerprint from before; independently: index = snapshot, no synthetic name in Keychain or index, no temp files, doctor consistent with full coverage; value scan of all four logs → 0 · files: .harness/staging/D-007/e2e, evidence/e2e-{1-red,2,3,4-red,5-live}.log · deviation: add and rotate use `restore` (the same Keychain and index writes) because `set` takes typed entry in a terminal window that a script cannot drive; the rollback's kept Go index (names only) went to the Trash; finding for the deferrals list: `backup --recipient` rejects age 1.4's default post-quantum keys (`age-keygen` now makes them; only X25519 is parsed)
+  status: reset 2026-12-14 by the delta review — the earlier live run (evidence/e2e-5-live.log) did not observe a fresh shell, `list` and `doctor` after every step as A8 requires, and its cleanup trashed by pattern; the script now observes all three after every step with exit statuses and trashes only the copy its rollback names · red: `FAULT=hide,stamp ./e2e synthetic` → exactly the 5 planted failures · green so far: `./e2e synthetic` → 55 ok, 0 failed, nothing left · live re-run pending the owner's go-ahead
 - T11 rollback step in the runbook — serves A4 · boundary: the Rollback section of docs/cutover.md
   · check: the section says the pre-switch names file is restored in the same step as the PATH link,
   because the zsh tool cannot read the Go index, and names no path or credential — red on the current

@@ -9,11 +9,9 @@ Each decision is parked deliberately and has a due moment.
 - **Arbitrary secret-value formats** — multiline, non-ASCII or binary values. Version 1 keeps the
   printable-ASCII, single-line rule, so `peek` measures its character boundary in bytes; out-of-band
   non-ASCII Keychain writes are outside that contract. Due: when a real credential violates that rule.
-- **Public brand and final name** — the working and publication name is `envctl`, free on GitHub
-  since the zsh repository became `envctl-zsh` at cutover, unless a better name wins first. The repository name is chosen
-  together with the repository host. Due: the publication commit.
-- **Release versioning and distribution route** — final release number, repository host, distribution
-  channel, signing, publication and private-advisory enablement. The operator skill's binary-version
+- **Release versioning and distribution route** — final release number, distribution channel,
+  signing, publication and private-advisory enablement; the repository host (GitHub) and the name
+  `envctl`, free there since the zsh repository became `envctl-zsh`, are settled. The operator skill's binary-version
   metadata and source-based installation are settled. The README offers `npx skills add` from the
   public repository beside `envctl skill`, saying that `envctl skill` installs the copy matching the
   installed binary and `npx skills` the repository's current one; the owner's skill, installed from
@@ -94,7 +92,10 @@ Each decision is parked deliberately and has a due moment.
 - **Rollback after Go changes** — a return to the zsh tool restores the pre-switch names file, so
   credentials added since come back unlisted, hidden ones become exported again, removed ones warn in
   every new shell, and Go (v2) archives cannot be read by the zsh `restore`; D-007's S2 review reply's
-  noted findings give the remedies. Due: before any return to the zsh tool.
+  noted findings give the remedies. The rehearsed rollback helper lives only in the gitignored
+  `.harness/staging/D-007/` of the working checkout, and it trusts the inherited `HOME` and rehearsal
+  flag; give it a durable home and a minimal starting environment before relying on it. Due: before
+  any return to the zsh tool.
 
 ### Installation safety
 

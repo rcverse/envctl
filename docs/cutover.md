@@ -4,36 +4,39 @@ This runbook guides replacing an installed zsh `envctl` with the Go version. It 
 
 ## Preconditions
 
-Do not start cutover while any of these five conditions is unmet:
+Do not start cutover while any of these four conditions is unmet:
 
-1. The owner has accepted a release candidate after all gates in [the release runbook](release.md).
+1. The owner has accepted a release candidate after all gates in [the release runbook](release.md). The final release number, distribution channel and publication are not preconditions: a public release reaches the installation later as an ordinary upgrade.
 2. The real Linux headless-load rehearsal has passed on that candidate's exact `SHA256SUMS` checksum.
 3. The full conformance matrix (`conformance/matrix.tsv`), including every approved adaptation, has been reviewed.
-4. The clean-repository migration has been accepted, and separate owner decisions exist for the final release number, repository host and distribution channel.
-5. A current, human-created encrypted backup of live state exists and its coverage has been reviewed. **Warning:** the backup stamp checks only names and delivery policies—it does not prove that stored values match recent rotations.
+4. A current, human-created encrypted backup of live state exists, made with the zsh tool, and a names-only `envctl restore ARCHIVE --dry-run` with the candidate lists every live name as identical. **Warning:** the backup stamp checks only names and delivery policies—it does not prove that stored values match recent rotations.
 
 ## Ordered human decisions and steps
 
 1. **Approve the authoritative boundary.**
    Confirm which binary, shell hook, and operator skill will be authoritative. Keep the existing zsh installation intact and recoverable until live Go verification succeeds.
 2. **Rehearse end-to-end on synthetic state.**
-   Install the accepted candidate into a disposable `PATH` directory and disposable home (`ENVCTL_DIR`, `ENVCTL_SERVICE`). Verify `--version`, `--help`, `doctor`, operator-skill parity, `run --only`, `backup`, `restore`, and Linux `load`. Never point this rehearsal at the live Keychain service.
-3. **Approve and perform intentional real-credential migration (separate decision).**
-   Preview each intentionally imported zsh `envctl-backup v1` archive first:
+   Install the accepted candidate into a disposable `PATH` directory and disposable home (`ENVCTL_DIR`, `ENVCTL_SERVICE`). Verify `--version`, `--help`, `doctor`, operator-skill parity, `run --only`, `backup`, `restore`, Linux `load`, and the sequence switch → Go write → rollback. Never point this rehearsal at the live Keychain service.
+3. **Adopt the live store in place.**
+   The Go version reads the zsh tool's Keychain entries and names file directly, so no value is copied or re-entered. Before the switch, compare the value each version delivers for every name, printing only `same` or `different`, and save copies of the names file, the backup state and the `PATH` link target. The Go version's first write converts the names file to its versioned format, which the zsh tool cannot read; the saved copy is the way back.
+4. **Approve installation replacement.**
+   Copy the accepted binary to a versioned location and point the `PATH` entry at it. The shell line `eval "$(envctl export)"` works for both versions and stays as it is. Install the version-matched operator skill after showing its dry run (`envctl skill --dry-run`, or the preview of the skill manager in use). **Warning:** if foreign skill content exists at a target path, replacing it requires a fresh dry run and separate explicit `--force` approval.
+5. **Verify live operation with names only.**
+   Run `envctl --version`, `envctl list`, and `envctl doctor`, checking names and policies without printing secret values, and test one owner-selected child command with `envctl run --only NAME -- ...`. Then run everyday use with one synthetic credential—enter, rotate, hide, show again, back up, remove—checking a fresh shell, `list` and `doctor` after each step, and drill one real rollback and switch forward.
+6. **Record completion—or roll back.**
+   Record the accepted binary's `SHA256SUMS` checksum, installation paths, and outcome. Never declare cutover complete over failed or partially verified checks.
+7. **Retire the zsh repository after the owner accepts the live installation.**
+   Rename it first, then archive it, then point the zsh checkout's remote at the new name. Keep the zsh tool, its checkout and the recovery copies on disk.
 
-   ```sh
-   envctl restore ARCHIVE --dry-run
-   ```
+## Recovery route: deliberate real-credential migration from an archive
 
-   **Before applying:** zsh `v1` records have no Go delivery policy, so `restore` imports every record as **export-visible**. Review every imported name and run `envctl hide NAME` where shell export is too broad. Never paste values into chat, commands, or agent-visible terminals. This is manual, intentional import—not an automatic migration step.
-4. **Approve repository location and zsh retirement naming.**
-   Choose the new Go repository location and any rename or archive plan for the zsh repository. Record the chosen names and keep a recoverable zsh checkout before changing anything.
-5. **Approve installation replacement.**
-   Place the accepted binary in the chosen `PATH` directory, deliberately update the shell hook in `~/.zshrc`, and run `envctl skill --dry-run` before installing the version-matched operator skill. **Warning:** if foreign skill content exists at a target path, replacing it requires a fresh dry run and separate explicit `--force` approval.
-6. **Verify live operation with names only.**
-   Run `envctl --version`, `envctl list`, and `envctl doctor`, checking names and policies without printing secret values. Then test one owner-selected child command with `envctl run --only NAME -- ...`.
-7. **Record completion—or roll back.**
-   Record the accepted binary's `SHA256SUMS` checksum, installation paths, and migration outcome. Never declare cutover complete over failed or partially verified checks.
+On a machine without the live store, or after losing it, credentials come back by intentional import of an encrypted archive—a separate owner decision. Preview each archive first:
+
+```sh
+envctl restore ARCHIVE --dry-run
+```
+
+**Before applying:** zsh `v1` records have no Go delivery policy, so `restore` imports every record as **export-visible**. Review every imported name and run `envctl hide NAME` where shell export is too broad. Never paste values into chat, commands, or agent-visible terminals.
 
 ## Rollback
 
