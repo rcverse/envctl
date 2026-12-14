@@ -24,13 +24,8 @@ conformance/matrix.tsv
 conformance/source-inventory.tsv
 conformance_test.go
 delivery.go
-deltas/D-008-cutover-fixes/D-008-intent.md
-deltas/D-008-cutover-fixes/D-008-plan.md
-deltas/D-008-cutover-fixes/D-008-spec.md
-deltas/D-008-cutover-fixes/D-008-status.md
-deltas/D-008-cutover-fixes/reviews/delta-review-brief.md
-deltas/D-008-cutover-fixes/reviews/delta-review-reply.md
 docs/archive/D-007-cutover.md
+docs/archive/D-008-cutover-fixes.md
 docs/context.md
 docs/cutover.md
 docs/decisions/2026-11-07-memory-only-entry-transport.md
