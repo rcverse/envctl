@@ -14,8 +14,7 @@ byte, stream, exit code or secret boundary, or report work the command did not c
   stamp. The existing plain command and PTY checks preserve their output, choices and statuses.
   Restore is one conversation from plan through application, with locked state shared by the views.
   review: none
-  sketch: Render restore summaries, plan groups, current and archived delivery settings, choices,
-  resolved plan and actual results. Preserve the plain writer and the menu's input behaviour.
+  tasks: T1
   carry-forward: open
 - S2 Other attended commands — serves A3, A4, A5, A6, A7 · slice check: synthetic runs exercise
   the reviewed command inventory, including failure and mixed-outcome paths. Compare exact plain
@@ -29,6 +28,14 @@ byte, stream, exit code or secret boundary, or report work the command did not c
   carry-forward: open
 
 ## Tasks — each slice's join here when it unfolds
+
+- T1 Restore plan, choices and receipts · serves A1, A2, A7 · respects Decisions 1–3 ·
+  boundary: restore presentation and its tests, shared names for delivery settings ·
+  check: `go test -count=1 -run '^(Test(AttendedRestore|Restore|StoreRestore))' .` — red on
+  machine plan records, hidden index-only changes, or a conflict menu that omits the full plan and
+  choices. Plain output, exit status and menu input remain covered by the existing cases ·
+  venue: inline
+  status: open
 
 ## Coverage
 A1 and A2 belong to Restore. A3 through A6 belong to the other attended commands. A7 applies to
