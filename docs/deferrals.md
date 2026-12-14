@@ -73,6 +73,9 @@ Each decision is parked deliberately and has a due moment.
 
 ### Cutover follow-ups
 
+- **Read-only lock path for reads** — every Go read, a dry-run restore included, takes the index lock
+  and so can create the state directory and an empty `.index-lock`; a read on a machine without state
+  should create nothing. Due: the next store or restore change.
 - **Rollback after Go changes** — a return to the zsh tool restores the pre-switch names file, so
   credentials added since come back unlisted, hidden ones become exported again, removed ones warn in
   every new shell, and Go (v2) archives cannot be read by the zsh `restore`; D-007's S2 review reply (tag `archive/D-007`)
