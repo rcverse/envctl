@@ -161,7 +161,7 @@ real credential name into output, a record, or the public tree? · reviewer: —
   rcverse/envctl` → not found; `git -C ~/Dev/envctl remote get-url origin` names envctl-zsh — red on
   the current state (rcverse/envctl, not archived; remote names envctl) · venue: inline, on the
   owner's go-ahead
-  status:
+  status: done · red: rcverse/envctl not archived; rcverse/envctl-zsh not found; the checkout's origin → rcverse/envctl · green: `gh repo rename` and `gh repo archive` → exit 0; `gh repo view rcverse/envctl-zsh` → archived, private; the account's repository list holds envctl-zsh and no `envctl` (the old name only redirects); origin → git@github.com:rcverse/envctl-zsh.git, `ls-remote` reaches main; nothing on disk changed, the checkout's own uncommitted manifest.txt change left as it is · files: none in this repo
 - T13 records — serves A10 · boundary: docs/cutover.md, docs/product.md, docs/release.md,
   docs/deferrals.md · check: the docs describe the Go version as the owner's tool, with the installed
   checksum, and the cutover as done; docs/deferrals.md holds each finding the S2 carry-forward lists,
