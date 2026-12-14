@@ -29,6 +29,7 @@ deltas/D-008-cutover-fixes/D-008-plan.md
 deltas/D-008-cutover-fixes/D-008-spec.md
 deltas/D-008-cutover-fixes/D-008-status.md
 deltas/D-008-cutover-fixes/reviews/delta-review-brief.md
+deltas/D-008-cutover-fixes/reviews/delta-review-reply.md
 docs/archive/D-007-cutover.md
 docs/context.md
 docs/cutover.md
