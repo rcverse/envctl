@@ -113,7 +113,18 @@ and verification route work exactly as written? · reviewer: —
   canaries — each known identifier in exact, hex, base64 and split form, plus each generic class —
   reports every plant, and run over the clean release tree reports nothing — red on any plant
   passing · venue: inline
-  status: open
+  status: done · red: a scratch copy with hex detection disabled → 8 canary failures; the real scan
+  over the branch history → FAILED, 1 finding (an earlier version of the contract held a guarded
+  project name) · green: `go test -count=1 .` in the scan folder → ok (every identifier caught in
+  exact, upper-case, split, concatenated, hex and base64 forms; the generic classes caught; clean
+  synthetic content passes; source, release and history modes each catch a plant); the scan over
+  the tree and the whole `D-010` history → passed, 883 items, no findings · files: the private scan
+  folder (outside both repositories, no remote), `.harness/private-scan.md`; in this repository the
+  contract's Decision 15 wording · deviation: the scan also covers every commit to be pushed —
+  messages, authors and every historical file version — because history is published too; the
+  branch's own unpushed commits were rewritten to drop the name from that earlier contract version,
+  final tree unchanged, the previous branch kept as `backup/D-010-pre-scrub` (and git's own
+  `refs/original/`) until close; the identifier list adds the owner's email name
 - T6 version script — serves A12 · respects Decision 12 · boundary: a new `scripts/set-version`
   and the manifest · check: in a scratch clone, `scripts/set-version 9.9.9` leaves no `0.5.0`
   outside the docs and records, a fresh build prints `envctl 9.9.9`, and `go test -count=1 ./...`
