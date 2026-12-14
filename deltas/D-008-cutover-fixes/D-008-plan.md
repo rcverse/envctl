@@ -30,11 +30,13 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
   carry-forward: none — the milestone close follows
 
 ## Tasks — each slice's join here when it unfolds
-- T1 passphrase line editing — serves A1 · respects Decision 1 · boundary: the masked prompt
-  (passphrase.go) · check: `go test -run TestPassphraseLineEditingMatchesAgePrompt` — an entry edited
-  with Ctrl-U, Ctrl-W, or Delete/Ctrl-H after a multi-byte character must equal its plain confirmation
-  — red on 0.4.0 (the keys add bytes) · venue: inline
-  status: done · red: the test on 0.4.0 → all 5 cases `the two passphrases did not match` · green: same test → ok; all TestPassphrase tests ok · files: passphrase.go, passphrase_test.go
+- T1 passphrase line editing — serves A1 · respects Decision 1 · boundary: the masked prompt · check:
+  `go test -run TestPassphraseLineEditingMatchesAgePrompt` — with the terminal's default control
+  characters, an entry edited with Ctrl-U, Ctrl-W or Delete after a multi-byte character equals its
+  plain confirmation, Ctrl-H erases one byte; with the erase character set to Ctrl-H, Ctrl-H erases a
+  whole character and Delete is typed — red on 0.4.0 and on the first fix (Ctrl-H erased a whole
+  character; the terminal's settings were ignored) · venue: inline
+  status: reset by the A1 amendment, 2026-12-14
 - T2 terminal restored on signals — serves A2 · boundary: the masked prompt · check: a PTY test
   sends SIGTERM, then SIGHUP, to the prompting process — it must report the entry interrupted and
   leave the terminal echoing — red on 0.4.0 (the process dies with the terminal raw) · venue: inline
@@ -62,7 +64,7 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
   candidates · check: `envctl --version` and the skill metadata read 0.4.1; the full trusted check
   passes; two `scripts/release-candidate` builds match byte for byte and the release-runbook gate
   commands pass — red on the tree before the bump (0.4.0) · venue: inline
-  status: done · red: `go run . --version` before the bump → envctl 0.4.0 · green: → envctl 0.4.1; skill metadata 0.4.1; `go test -count=1 ./...` and `-tags=acceptance` ok; build, vet, public documentation and security, conformance, manifest, tree scan, canary, reproduction and package smoke gates ok; two `scripts/release-candidate` builds identical, darwin arm64 sha256 c42b0990…, linux arm64 213d1a3a… · files: skill.go, operator-skill/SKILL.md, operator_test.go, release_test.go, skill_test.go, acceptance_test.go, scripts/release-candidate, scripts/package-smoke, README.md, docs/release.md, docs/product.md, docs/linux-rehearsal.md; .harness/staging/D-008/candidate-{a,b} · deviation: historical 0.4.0 mentions (the cutover record, the 0.4.0 Linux evidence) stay as they are
+  status: reset by the delta review, 2026-12-14 — redone on the repaired tree
 
 - T8 upgrade — serves A8 · respects Decision 6 · boundary: ~/.local/share/envctl/bin (0.4.1 beside
   0.4.0) and the ~/.local/bin/envctl link; the live store read only · check: the installed file's
@@ -70,13 +72,13 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
   0.4.1; a fresh login shell sets every credential (counts only); `envctl list` count equals the
   index; `envctl doctor` consistent with no hook warning — red on the state before (link → 0.4.0,
   doctor warns about the hook) · venue: inline, on the owner's go-ahead
-  status: done · red: before → link to envctl-0.4.0, doctor `shell export hook is missing` · green: 0.4.1 copied beside 0.4.0, sha256 c42b0990… = the candidate; link moved atomically with no 0.4.0 process running → envctl-0.4.1, `envctl --version` → 0.4.1 (also in a fresh login shell); fresh login shell set=10 unset=0; `envctl list` → 10; `envctl doctor` → consistent (10), 0.4.1 on PATH, shell export hook present, backup covers, exit 0 · files: ~/.local/share/envctl/bin/envctl-0.4.1, ~/.local/bin/envctl (link)
+  status: reset by the delta review, 2026-12-14 — redone on the repaired tree
 - T9 skill at 0.4.1 — serves A8 · boundary: the owner's `npx skills` install of envctl · check:
   after `npx skills add ~/Dev/envctl-go/operator-skill -g -s envctl -y`, the installed SKILL.md is
   byte-identical to the repository's 0.4.1 copy and `envctl skill --dry-run` reports the copy and the
   link `current` — red before (the copy reads 0.4.0, `would_replace`) · venue: inline, on the owner's
   go-ahead
-  status: done · red: before the upgrade, `envctl skill --dry-run` → source version 0.4.0, the npx-skills relative link `would_replace` · green: `npx skills add ~/Dev/envctl-go/operator-skill -g -s envctl -y` (telemetry off) → installed; ~/.agents/skills/envctl/SKILL.md byte-identical to the repository's, envctl-version 0.4.1; `envctl skill --dry-run` → source version 0.4.1, copy `current`, symlink `current` · files: ~/.agents/skills/envctl/SKILL.md, ~/.agents/.skill-lock.json · deviation: the state between the binary upgrade and the re-add (copy at 0.4.0 under a 0.4.1 binary) was not captured; the red shown is the pre-upgrade link reading
+  status: reset by the delta review, 2026-12-14 — redone on the repaired tree
 - T10 records — serves A9 · boundary: docs/deferrals.md, docs/product.md, docs/cutover.md,
   docs/release.md · check: the six settled items are gone from docs/deferrals.md; the docs naming the
   owner's installed build name 0.4.1 and its checksum; the public-tree tests pass — red on the current

@@ -11,10 +11,11 @@ runs the resulting development version 0.4.1, reached by its versioned link.
 Normal — five small independent fixes and one upgrade; no stage needs its own contract. Owner confirmed normal, 2026-12-14.
 
 ## Acceptance
-1. **Passphrase editing.** At every masked passphrase prompt (`backup`, `restore`, `load`), Ctrl-U
-   clears what was typed, Ctrl-W erases the previous word, and Delete or Ctrl-H erases one whole
-   character, including a multi-byte one, so the same keystrokes give the same passphrase as at
-   `age`'s own prompt. Ctrl-C and Ctrl-D cancel as before.
+1. **Passphrase editing.** At every masked passphrase prompt (`backup`, `restore`, `load`), the
+   terminal's own line-kill, word-erase and erase characters — by default Ctrl-U, Ctrl-W and Delete —
+   clear what was typed, erase the previous word, and erase the last character (a whole multi-byte
+   character when the terminal reads UTF-8), and Ctrl-H erases the last byte, so the same keystrokes
+   give the same passphrase as at `age`'s own prompt. Ctrl-C and Ctrl-D cancel as before.
 2. **Terminal restored on signals.** When a passphrase prompt ends by SIGTERM or SIGHUP, the
    terminal is back in its normal mode, echo included, and nothing is written.
 3. **Post-quantum recipients.** `backup --recipient` accepts post-quantum (`age1pq1…`) recipients as
