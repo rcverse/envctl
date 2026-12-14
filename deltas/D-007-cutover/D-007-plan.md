@@ -50,7 +50,17 @@ real credential name into output, a record, or the public tree? · reviewer: —
   review: an operations engineer — after this slice, does the one-step rollback still bring every
   shell's exports back? · reviewer: cold helper · strong (Opus), owner-named
   tasks: T5, T6, T7, T8, T9, T10, T11
-  carry-forward: open
+  carry-forward: live state after S2: `envctl` → the Go 0.4.0 binary (sha256 e0251d8c…); the index
+  is still in the zsh format and equal to the snapshot (the drill restored it); the Go backup stamp
+  covers all 10 names; the envctl skill is installed with `npx skills` from the local repo (a local
+  source `npx skills update` skips — add it again from GitHub when going public). The zsh repository
+  is rcverse/envctl on GitHub, private, not archived; the zsh checkout's remote is
+  git@github.com:rcverse/envctl.git. Acceptance evidence is T10's live run; it did not exercise
+  `set`'s typed-entry window. For the deferrals list at close: the Go passphrase prompt ignores
+  Ctrl-U and Ctrl-W; `restore --dry-run --no-interaction` demands `--yes`; doctor's hook check
+  matches only the bare `eval "$(envctl export)"` line; `envctl skill` reads the relative link that
+  `npx skills` makes as `would_replace`; `backup --recipient` rejects age 1.4's default post-quantum
+  keys; the README's `npx skills` route (going public); the S2 review's noted 1–8 (reviews/S2-review-reply.md).
 - S3 acceptance, retirement and records — serves A8, A9, A10 · slice check: after the everyday-use
   run and the rollback drill the owner accepts the live installation; `gh` shows `envctl-zsh` archived and no `envctl` repository on
   the account; the local zsh checkout's remote names `envctl-zsh`; the product docs and runbooks
@@ -59,9 +69,7 @@ real credential name into output, a record, or the public tree? · reviewer: —
   poke: accept the live installation · go-ahead for the rename and archive · go-ahead
   to change the zsh checkout's remote
   review: none — the milestone review covers it
-  sketch: take the owner's acceptance, with the run's and the drill's evidence; rename the zsh repository to
-  `envctl-zsh`, archive it, update the checkout's remote; update cutover, release, product and
-  deferral docs with the outcome and checksum; run the public scans
+  tasks: T12, T13
   carry-forward: open
 
 ## Tasks — each slice's join here when it unfolds
@@ -146,6 +154,21 @@ real credential name into output, a record, or the public tree? · reviewer: —
   text (relink only) · venue: inline · note: the S2 review's must-fix 1; the rollback card it
   proposed is superseded by T10's live drill (owner, 2026-12-14)
   status: done · red: the Rollback section's names-file check on the old text → step 2 relinks only · green: step 2 restores the pre-switch names file in the same step and says why; the check passes; public and documentation tests ok · files: docs/cutover.md
+
+- T12 retire the zsh repository — serves A9 · respects Decision 7 · boundary: the GitHub
+  repository rcverse/envctl (rename, then archive, with `gh`) and the zsh checkout's `origin` remote;
+  nothing on disk is deleted · check: `gh repo view rcverse/envctl-zsh` → archived; `gh repo view
+  rcverse/envctl` → not found; `git -C ~/Dev/envctl remote get-url origin` names envctl-zsh — red on
+  the current state (rcverse/envctl, not archived; remote names envctl) · venue: inline, on the
+  owner's go-ahead
+  status:
+- T13 records — serves A10 · boundary: docs/cutover.md, docs/product.md, docs/release.md,
+  docs/deferrals.md · check: the docs describe the Go version as the owner's tool, with the installed
+  checksum, and the cutover as done; docs/deferrals.md holds each finding the S2 carry-forward lists,
+  with its moment; the public-tree tests pass and no record names a real credential or an absolute
+  home path — red on the current docs (product.md says the zsh envctl stays authoritative until
+  cutover) · venue: inline
+  status:
 
 ## Coverage
 Every criterion is served: A1–A4 by S1, A4 (the live rollback) and A5–A8 by S2, A8–A10 by S3; every slice serves at least one.
