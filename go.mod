@@ -1,4 +1,4 @@
-module envctl
+module github.com/rcverse/envctl
 
 go 1.27
 

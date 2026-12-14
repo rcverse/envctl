@@ -67,7 +67,9 @@ and verification route work exactly as written? · reviewer: —
 - T2 module path — serves A8 · respects Decision 6 · boundary: `go.mod` · check: `go list -m` prints
   `github.com/rcverse/envctl`, `go vet ./...` passes, and `go install .` into a scratch `GOBIN`
   yields an `envctl` that prints `envctl 0.5.0` — red on `go list -m` printing `envctl` · venue: inline
-  status: open
+  status: done · red: `go list -m` → `envctl` · green: `go list -m` → `github.com/rcverse/envctl`;
+  `go vet ./...` → clean; `go install .` into a scratch GOBIN → `envctl`, prints `envctl 0.5.0`;
+  `go test -count=1 ./...` → ok · files: go.mod
 - T3 user documents — serves A9, A10 · respects Decisions 2, 4, 5, 8, 11 · boundary: `README.md`,
   `SECURITY.md`, `docs/recovery.md`, `docs/security.md`, and the documentation tests that pin their
   release wording · check: `go test -count=1 -run 'TestPublic|TestReleaseRunbooks' ./...` passes with
