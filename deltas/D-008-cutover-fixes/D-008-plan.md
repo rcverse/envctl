@@ -47,7 +47,7 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
 - T4 guarded shell line in doctor — serves A4 · respects Decision 3 · boundary: doctor's hook check
   · check: tests — a guarded line reads present; a bare line present; a commented line missing — red
   on 0.4.0 (guarded line warns) · venue: inline
-  status: done · red: TestDoctorHookGuardedAndCommentedLines on the T3 tree → the guarded line warned `shell export hook is missing` · green: same test → guarded and bare lines present, commented and commented-guarded lines missing; all TestDoctor tests ok · files: doctor.go, doctor_test.go
+  status: done (redone after the delta review) · red: TestDoctorHookGuardedAndCommentedLines on 0.4.0 → the guarded line warned; with the review's cases on the first fix → a trailing comment (`: # eval …`) and quoted text (`echo 'eval …'`) read as present · green: a line matches only when it runs the export call, alone or after a guard ending in `&&`, optionally followed by a comment → guarded, bare and guarded-with-comment present; commented, commented-guarded, trailing-comment and quoted lines missing; all TestDoctor tests ok · files: doctor.go, doctor_test.go
 - T5 dry-run restore without interaction — serves A5 · respects Decision 4 · boundary: restore's
   option rules · check: tests — `--no-interaction restore --dry-run --identity` prints the plan
   without `--yes`; applying without `--yes` still exits 1 — red on 0.4.0 (`requires --yes`) · venue:
