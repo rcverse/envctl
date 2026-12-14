@@ -4,7 +4,7 @@ D-007-cutover · governed by: D-007-intent.md · depth: normal · 2026-12-13
 ## Delivers
 The owner's shells and agents use the accepted Go envctl binary against the credentials they already
 hold, with every value proven identical before the switch and a rehearsed one-step way back. After
-an agreed period of daily use and the owner's acceptance, the zsh repository is renamed
+a planned run of everyday use, a live rollback drill and the owner's acceptance, the zsh repository is renamed
 `envctl-zsh` and archived, leaving the name `envctl` free for the Go version.
 
 ## Depth
@@ -32,8 +32,14 @@ rollback design; no stage needs its own contract. Owner confirmed normal, 2026-1
 7. **Agent surface.** The version-matched operator skill is installed to the agent skill homes after
    a dry run the owner has seen, and a search of the owner's shell and agent configuration shows no
    remaining direct call to the zsh tool's path.
-8. **Daily use and acceptance.** The owner uses the Go version for seven days with the zsh
-   tool, its checkout and the recovery point kept intact, then accepts the live installation.
+8. **Everyday-use run, rollback drill and acceptance.** On the live installation, a planned run
+   exercises everyday use with synthetic names only: add, rotate, hide, show again and remove a
+   credential; deliver it with `run --only` and with `run`; back it up and dry-run its restore. After
+   each step a new shell, `envctl list` and `envctl doctor` show the expected result. A live rollback
+   then gives a new shell every pre-switch name from the zsh tool, and the switch forward gives them
+   back from the Go version. The run is reversible and leaves nothing behind: no synthetic name in the
+   Keychain or the index, the state and recovery files as they were before the run, and every file
+   it created moved to the Trash. The owner then accepts the live installation.
 9. **Retirement.** After that acceptance, the zsh GitHub repository is renamed `envctl-zsh` and
    archived, the local zsh checkout's remote follows the rename, and no repository named `envctl`
    remains on the owner's GitHub account. The zsh checkout, binary and archives stay on disk.
@@ -80,14 +86,18 @@ rollback design; no stage needs its own contract. Owner confirmed normal, 2026-1
    `envctl-zsh` for the zsh version. The release number and distribution channel move to the
    going-public delta; cutover runs the 0.4.0 candidate, and the public release is later an ordinary
    upgrade.
-7. **Retirement order.** Rename and archive only after the daily-use period and the owner's
-   acceptance; rename first, then archive, both with `gh`; then point the zsh checkout's remote at the
+7. **Retirement order.** Rename and archive only after the everyday-use run, the rollback drill and
+   the owner's acceptance; rename first, then archive, both with `gh`; then point the zsh checkout's remote at the
    new name, so no later push from it can reach a future `envctl` repository.
 8. **Hands on real credentials.** Every step that reads or writes real credentials is the owner's
    hands or runs on their explicit go-ahead; values never reach the agent's output, and records
    carry counts and outcomes, never real names.
 9. **Public records.** This delta's records are tracked public files: each is listed in the public
    file manifest and uses home-relative paths.
+10. **A planned run, not a waiting period.** The owner cannot promise regular use over a fixed
+    period, so a run of everyday use on the live installation, with synthetic names, and one real
+    rollback and switch forward stand in for daily use. The zsh tool, its checkout and the recovery
+    archives stay on disk after acceptance, so a later return stays possible.
 
 ## Deferrals
 - **Going public** (release number, distribution channel, the Go repository on GitHub, CI, signing,
