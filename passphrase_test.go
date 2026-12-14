@@ -199,3 +199,32 @@ func TestPassphraseRejectsNonTerminal(t *testing.T) {
 		t.Error("non-terminal refusal displayed a passphrase prompt")
 	}
 }
+
+// The first entry uses an editing key; the confirmation types the intended passphrase plainly, so the
+// two match only when the key edits as it does at age's own terminal prompt.
+func TestPassphraseLineEditingMatchesAgePrompt(t *testing.T) {
+	for _, tc := range []struct {
+		name, edited, plain string
+	}{
+		{"ctrl-u clears the line", "synthetic-wrong\x15synthetic-pass", "synthetic-pass"},
+		{"ctrl-w erases the previous word", "synthetic one\x17pass", "synthetic pass"},
+		{"ctrl-w erases trailing blanks and the word", "synthetic one  \x17pass", "synthetic pass"},
+		{"delete erases a whole multi-byte character", "synthetic-é\x7fe", "synthetic-e"},
+		{"ctrl-h erases a whole multi-byte character", "synthetic-é\x08e", "synthetic-e"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			output := runPassphrasePTY(t,
+				passphrasePTYStep{wait: "Passphrase:", input: tc.edited + "\r"},
+				passphrasePTYStep{wait: "Confirm passphrase:", input: tc.plain + "\r"},
+			)
+			if !bytes.Contains(output, []byte("passphrase-ok")) {
+				t.Errorf("edited entry did not match the plain one: %q", lastLine(output))
+			}
+		})
+	}
+}
+
+func lastLine(output []byte) string {
+	lines := strings.Split(strings.TrimSpace(string(output)), "\n")
+	return strings.TrimSpace(lines[len(lines)-1])
+}

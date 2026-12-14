@@ -14,10 +14,7 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
   builds match byte for byte with every mechanical gate passing · one working set: the Go source,
   its tests and the version metadata
   review: none — the milestone review covers it before acceptance
-  sketch: passphrase line editing and signal restoration in the masked prompt; post-quantum and
-  mixed-kind recipient handling in backup; the guarded hook match in doctor; the dry-run option rule
-  in restore; link resolution in skill-target inspection; version 0.4.1 in binary and skill; two
-  candidate builds and the release gates
+  tasks: T1, T2, T3, T4, T5, T6, T7
   carry-forward: open
 - S2 upgrade and records — serves A8, A9 · slice check: `envctl` resolves to the 0.4.1 binary
   beside 0.4.0; a fresh shell gets every credential; `list` and `doctor` agree, with no hook warning;
@@ -32,6 +29,39 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
   carry-forward: open
 
 ## Tasks — each slice's join here when it unfolds
+- T1 passphrase line editing — serves A1 · respects Decision 1 · boundary: the masked prompt
+  (passphrase.go) · check: `go test -run TestPassphraseLineEditingMatchesAgePrompt` — an entry edited
+  with Ctrl-U, Ctrl-W, or Delete/Ctrl-H after a multi-byte character must equal its plain confirmation
+  — red on 0.4.0 (the keys add bytes) · venue: inline
+  status: done · red: the test on 0.4.0 → all 5 cases `the two passphrases did not match` · green: same test → ok; all TestPassphrase tests ok · files: passphrase.go, passphrase_test.go
+- T2 terminal restored on signals — serves A2 · boundary: the masked prompt · check: a PTY test
+  sends SIGTERM, then SIGHUP, to the prompting process — it must report the entry interrupted and
+  leave the terminal echoing — red on 0.4.0 (the process dies with the terminal raw) · venue: inline
+  status:
+- T3 post-quantum recipients — serves A3 · respects Decision 2 · boundary: backup recipient parsing
+  and archive encryption · check: tests — an `age1pq1` recipient backs up and restores and loads with
+  its identity; mixed kinds exit 1 with the mixing message and write no archive or stamp; classic
+  round trips unchanged — red on 0.4.0 (`invalid age recipient`) · venue: inline
+  status:
+- T4 guarded shell line in doctor — serves A4 · respects Decision 3 · boundary: doctor's hook check
+  · check: tests — a guarded line reads present; a bare line present; a commented line missing — red
+  on 0.4.0 (guarded line warns) · venue: inline
+  status:
+- T5 dry-run restore without interaction — serves A5 · respects Decision 4 · boundary: restore's
+  option rules · check: tests — `--no-interaction restore --dry-run --identity` prints the plan
+  without `--yes`; applying without `--yes` still exits 1 — red on 0.4.0 (`requires --yes`) · venue:
+  inline
+  status:
+- T6 relative skill links — serves A6 · boundary: skill-target inspection · check: tests — a
+  relative link resolving to the installed copy reads `current`; a relative link elsewhere reads
+  `would_replace` — red on 0.4.0 (relative link reads `would_replace`) · venue: inline
+  status:
+- T7 version 0.4.1 and candidate — serves A7 · respects Decision 5 · boundary: version metadata in
+  the binary, the operator skill and the tests and docs that pin it; `.harness/staging/D-008/`
+  candidates · check: `envctl --version` and the skill metadata read 0.4.1; the full trusted check
+  passes; two `scripts/release-candidate` builds match byte for byte and the release-runbook gate
+  commands pass — red on the tree before the bump (0.4.0) · venue: inline
+  status:
 
 ## Coverage
 Every criterion is served: A1–A7 by S1, A8–A9 by S2; every slice serves at least one. No slice

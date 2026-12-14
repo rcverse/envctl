@@ -1,11 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"time"
+	"unicode/utf8"
 
 	"golang.org/x/sys/unix"
 	"golang.org/x/term"
@@ -91,10 +93,16 @@ func readMaskedLine(command string, stdin *os.File, stdout io.Writer, prompt str
 		case 0x03, 0x04:
 			fmt.Fprint(stdout, "\r\n")
 			return "", archivePassphraseFailure(command, "passphrase entry cancelled")
-		case 0x7f, 0x08:
+		case 0x7f, 0x08: // erase one character, as the terminal's line discipline does for age
 			if len(entered) > 0 {
-				entered = entered[:len(entered)-1]
+				_, size := utf8.DecodeLastRune(entered)
+				entered = entered[:len(entered)-size]
 			}
+		case 0x15: // Ctrl-U: erase the line
+			entered = entered[:0]
+		case 0x17: // Ctrl-W: erase trailing blanks, then the word before them
+			entered = bytes.TrimRight(entered, " \t")
+			entered = entered[:bytes.LastIndexAny(entered, " \t")+1]
 		default:
 			entered = append(entered, one[0])
 		}
