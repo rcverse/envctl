@@ -38,6 +38,23 @@ func TestPassphrasePTYHelper(t *testing.T) {
 	if command == "" {
 		command = "backup"
 	}
+	// The terminal settings a case asks for: UTF-8 input, and Ctrl-H as the erase character.
+	if mode := os.Getenv("ENVCTL_TEST_PASSPHRASE_TTY"); mode != "" {
+		settings, err := unix.IoctlGetTermios(int(os.Stdin.Fd()), ioctlGetTermios)
+		if err != nil {
+			os.Exit(2)
+		}
+		settings.Iflag &^= unix.IUTF8
+		if strings.Contains(mode, "utf8") {
+			settings.Iflag |= unix.IUTF8
+		}
+		if strings.Contains(mode, "erase-ctrl-h") {
+			settings.Cc[unix.VERASE] = 0x08
+		}
+		if err := unix.IoctlSetTermios(int(os.Stdin.Fd()), ioctlSetTermios, settings); err != nil {
+			os.Exit(2)
+		}
+	}
 	reportTTY := os.Getenv("ENVCTL_TEST_PASSPHRASE_REPORT_TTY") == "1"
 	if reportTTY {
 		fmt.Fprintf(os.Stdout, "helper-pid=%d;", os.Getpid())
@@ -214,25 +231,31 @@ func TestPassphraseRejectsNonTerminal(t *testing.T) {
 	}
 }
 
-// The first entry uses an editing key; the confirmation types the intended passphrase plainly, so the
-// two match only when the key edits as it does at age's own terminal prompt.
+// The first entry uses an editing key; the confirmation types its expected result plainly. The two
+// match only when the key edits as the terminal's line discipline and age's password reader do for
+// age's own prompt: the terminal's kill, word-erase and erase characters, and Ctrl-H as one byte.
 func TestPassphraseLineEditingMatchesAgePrompt(t *testing.T) {
 	for _, tc := range []struct {
-		name, edited, plain string
+		name, tty, edited, plain string
+		match                    bool
 	}{
-		{"ctrl-u clears the line", "synthetic-wrong\x15synthetic-pass", "synthetic-pass"},
-		{"ctrl-w erases the previous word", "synthetic one\x17pass", "synthetic pass"},
-		{"ctrl-w erases trailing blanks and the word", "synthetic one  \x17pass", "synthetic pass"},
-		{"delete erases a whole multi-byte character", "synthetic-é\x7fe", "synthetic-e"},
-		{"ctrl-h erases a whole multi-byte character", "synthetic-é\x08e", "synthetic-e"},
+		{"ctrl-u clears the line", "utf8", "synthetic-wrong\x15synthetic-pass", "synthetic-pass", true},
+		{"ctrl-w erases the previous word", "utf8", "synthetic one\x17pass", "synthetic pass", true},
+		{"ctrl-w erases trailing blanks and the word", "utf8", "synthetic one  \x17pass", "synthetic pass", true},
+		{"delete erases a whole character in UTF-8", "utf8", "synthetic-é\x7fe", "synthetic-e", true},
+		{"delete erases one byte without UTF-8", "plain", "synthetic-é\x7fe", "synthetic-\xc3e", true},
+		{"ctrl-h erases one byte", "utf8", "synthetic-é\x08e", "synthetic-\xc3e", true},
+		{"ctrl-h as the erase character erases a whole character", "utf8,erase-ctrl-h", "synthetic-é\x08e", "synthetic-e", true},
+		{"delete is typed when ctrl-h is the erase character", "utf8,erase-ctrl-h", "synthetic-ab\x7f", "synthetic-a", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("ENVCTL_TEST_PASSPHRASE_TTY", tc.tty)
 			output := runPassphrasePTY(t,
 				passphrasePTYStep{wait: "Passphrase:", input: tc.edited + "\r"},
 				passphrasePTYStep{wait: "Confirm passphrase:", input: tc.plain + "\r"},
 			)
-			if !bytes.Contains(output, []byte("passphrase-ok")) {
-				t.Errorf("edited entry did not match the plain one: %q", lastLine(output))
+			if matched := bytes.Contains(output, []byte("passphrase-ok")); matched != tc.match {
+				t.Errorf("entries matched = %v, want %v: %q", matched, tc.match, lastLine(output))
 			}
 		})
 	}

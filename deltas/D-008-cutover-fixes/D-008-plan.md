@@ -36,7 +36,7 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
   plain confirmation, Ctrl-H erases one byte; with the erase character set to Ctrl-H, Ctrl-H erases a
   whole character and Delete is typed — red on 0.4.0 and on the first fix (Ctrl-H erased a whole
   character; the terminal's settings were ignored) · venue: inline
-  status: reset by the A1 amendment, 2026-12-14
+  status: done (redone after the A1 amendment) · red: on 0.4.0 all editing cases mismatched; on the first fix the three cases where it differed from `age` (Delete without UTF-8, Ctrl-H as one byte, Delete typed when Ctrl-H is the erase character) · green: the prompt reads the terminal's erase, word-erase and kill characters and UTF-8 flag before raw mode and applies them, with Ctrl-H as one byte → all 8 cases ok; cross-check with `age` 1.4's own prompt under expect, the same edited keystrokes (Ctrl-U, Ctrl-W, Delete after é, Ctrl-H after é) made and opened the same archive → 4 of 4 same; `GOOS=linux go vet .` ok · files: passphrase.go, passphrase_test.go, terminal_darwin_test.go, terminal_linux_test.go
 - T2 terminal restored on signals — serves A2 · boundary: the masked prompt · check: a PTY test
   sends SIGTERM, then SIGHUP, to the prompting process — it must report the entry interrupted and
   leave the terminal echoing — red on 0.4.0 (the process dies with the terminal raw) · venue: inline

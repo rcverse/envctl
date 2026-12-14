@@ -63,6 +63,7 @@ func readMaskedLine(command string, stdin *os.File, stdout io.Writer, prompt str
 	interrupted := make(chan os.Signal, 1)
 	signal.Notify(interrupted, syscall.SIGTERM, syscall.SIGHUP)
 	defer signal.Stop(interrupted)
+	keys := terminalEditingKeys(fd)
 	oldState, err := term.MakeRaw(fd)
 	if err != nil {
 		return "", failf(exitUsage, "cannot prepare terminal passphrase entry")
@@ -76,7 +77,7 @@ func readMaskedLine(command string, stdin *os.File, stdout io.Writer, prompt str
 		term.Restore(fd, oldState)
 		return "", failf(exitUsage, "cannot prepare terminal passphrase entry")
 	}
-	entered, reason := readMaskedEntry(stdin, stdout, prompt, deadline, interrupted)
+	entered, reason := readMaskedEntry(stdin, stdout, prompt, deadline, interrupted, keys)
 	if reason == "" {
 		select {
 		case <-interrupted:
@@ -105,7 +106,7 @@ func readMaskedLine(command string, stdin *os.File, stdout io.Writer, prompt str
 
 // readMaskedEntry reads one masked line in raw mode. It returns the entry, or the reason the entry
 // ended without one. Bytes it discards are cleared at once.
-func readMaskedEntry(stdin *os.File, stdout io.Writer, prompt string, deadline time.Time, interrupted <-chan os.Signal) ([]byte, string) {
+func readMaskedEntry(stdin *os.File, stdout io.Writer, prompt string, deadline time.Time, interrupted <-chan os.Signal, keys editingKeys) ([]byte, string) {
 	if _, err := fmt.Fprint(stdout, prompt); err != nil {
 		return nil, "cannot display the passphrase prompt"
 	}
@@ -130,26 +131,36 @@ func readMaskedEntry(stdin *os.File, stdout io.Writer, prompt string, deadline t
 			time.Sleep(5 * time.Millisecond)
 			continue
 		}
-		switch one[0] {
-		case '\r', '\n':
+		// The same keystrokes give the same passphrase as at age's prompt, where the terminal's line
+		// discipline applies its erase, word-erase and kill characters and age's password reader
+		// (golang.org/x/term) drops one byte for a backspace that reaches it.
+		switch b := one[0]; {
+		case b == '\r' || b == '\n':
 			fmt.Fprint(stdout, "\r\n")
 			return entered, ""
-		case 0x03, 0x04:
+		case b == 0x03 || b == 0x04:
 			fmt.Fprint(stdout, "\r\n")
 			return entered, "passphrase entry cancelled"
-		case 0x7f, 0x08: // erase one character, as the terminal's line discipline does for age
+		case keys.is(b, keys.erase):
 			if len(entered) > 0 {
-				_, size := utf8.DecodeLastRune(entered)
+				size := 1
+				if keys.utf8 {
+					_, size = utf8.DecodeLastRune(entered)
+				}
 				entered = truncateWiped(entered, len(entered)-size)
 			}
-		case 0x15: // Ctrl-U: erase the line
+		case keys.is(b, keys.kill):
 			entered = truncateWiped(entered, 0)
-		case 0x17: // Ctrl-W: erase trailing blanks, then the word before them
+		case keys.is(b, keys.wordErase): // trailing blanks, then the word before them
 			keep := len(bytes.TrimRight(entered, " \t"))
 			keep = bytes.LastIndexAny(entered[:keep], " \t") + 1
 			entered = truncateWiped(entered, keep)
+		case b == '\b':
+			if len(entered) > 0 {
+				entered = truncateWiped(entered, len(entered)-1)
+			}
 		default:
-			entered = append(entered, one[0])
+			entered = append(entered, b)
 		}
 		one[0] = 0
 	}
@@ -159,4 +170,29 @@ func readMaskedEntry(stdin *os.File, stdout io.Writer, prompt string, deadline t
 func truncateWiped(b []byte, n int) []byte {
 	clear(b[n:])
 	return b[:n]
+}
+
+// editingKeys are the terminal's own line-editing characters, read before raw mode turns the
+// terminal's editing off, so the prompt can apply them as the terminal would for age.
+type editingKeys struct {
+	erase, kill, wordErase byte
+	utf8                   bool
+}
+
+// is reports whether b is the editing character key; a disabled character (0 or 0xff) matches nothing.
+func (editingKeys) is(b, key byte) bool {
+	return key != 0 && key != 0xff && b == key
+}
+
+func terminalEditingKeys(fd int) editingKeys {
+	settings, err := unix.IoctlGetTermios(fd, ioctlGetTermios)
+	if err != nil {
+		return editingKeys{erase: 0x7f, kill: 0x15, wordErase: 0x17, utf8: true}
+	}
+	return editingKeys{
+		erase:     settings.Cc[unix.VERASE],
+		kill:      settings.Cc[unix.VKILL],
+		wordErase: settings.Cc[unix.VWERASE],
+		utf8:      settings.Iflag&unix.IUTF8 != 0,
+	}
 }
