@@ -76,7 +76,7 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
   byte-identical to the repository's 0.4.1 copy and `envctl skill --dry-run` reports the copy and the
   link `current` — red before (the copy reads 0.4.0, `would_replace`) · venue: inline, on the owner's
   go-ahead
-  status:
+  status: done · red: before the upgrade, `envctl skill --dry-run` → source version 0.4.0, the npx-skills relative link `would_replace` · green: `npx skills add ~/Dev/envctl-go/operator-skill -g -s envctl -y` (telemetry off) → installed; ~/.agents/skills/envctl/SKILL.md byte-identical to the repository's, envctl-version 0.4.1; `envctl skill --dry-run` → source version 0.4.1, copy `current`, symlink `current` · files: ~/.agents/skills/envctl/SKILL.md, ~/.agents/.skill-lock.json · deviation: the state between the binary upgrade and the re-add (copy at 0.4.0 under a 0.4.1 binary) was not captured; the red shown is the pre-upgrade link reading
 - T10 records — serves A9 · boundary: docs/deferrals.md, docs/product.md, docs/cutover.md,
   docs/release.md · check: the six settled items are gone from docs/deferrals.md; the docs naming the
   owner's installed build name 0.4.1 and its checksum; the public-tree tests pass — red on the current
