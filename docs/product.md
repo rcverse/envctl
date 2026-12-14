@@ -42,7 +42,9 @@ with selected values added. Missing selections are skipped with names-only warni
 read failure interrupts delivery before export output or child launch.
 
 `backup` encrypts a consistent full or selected snapshot with in-process age, using either a masked,
-double-confirmed passphrase or age recipients. It atomically writes a mode-0600 archive and stamps
+double-confirmed passphrase or age recipients, classic or post-quantum but one kind per archive. The
+masked prompt edits with the terminal's own keys exactly as `age`'s prompt does, so a passphrase made
+at one opens at the other. It atomically writes a mode-0600 archive and stamps
 its exact name-and-policy coverage. `restore` accepts Go v2 and zsh v1 archives, validates the whole
 archive before writes, prints a names-only plan and resolves value or policy conflicts through
 explicit selections or a keep-first attended menu. Per-item verified writes, never-delete behaviour
@@ -54,12 +56,13 @@ inventory. `load` reads an archive on macOS or Linux without Keychain or write-b
 export-visible records. Successful credential or policy mutations warn when an existing backup no
 longer covers the current name-and-policy set.
 
-Development version 0.4.0 carries a version-matched operator skill and public source-installation,
+Development version 0.4.1 carries a version-matched operator skill and public source-installation,
 lifecycle, recovery and security guides. Installation rechecks every skill target before replacement,
 stages replacements privately and preserves prior targets through failed replacement or rollback.
 Reproducible macOS/Linux candidates cover amd64 and arm64 with SHA-256 manifests. A real Linux arm64
-headless-load rehearsal has passed with synthetic fixtures. Since the 2026-12-14 cutover, the owner's
-daily envctl is this 0.4.0 build; release acceptance and publication remain separate owner decisions.
+headless-load rehearsal passed with synthetic fixtures on the 0.4.0 candidate. Since the 2026-12-14
+cutover the owner's daily envctl is the Go version, upgraded the same day to this 0.4.1 build;
+release acceptance and publication remain separate owner decisions.
 
 Development uses a clean working repository formed from an explicit approved file set under one
 initial root commit. The earlier repository remains intact as a private archive, with no continuing

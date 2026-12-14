@@ -309,3 +309,30 @@ func TestDoctorEnvironmentHelp(t *testing.T) {
 		}
 	}
 }
+
+// doctor reads what a ~/.zshrc line runs: a guarded export call counts, a commented one does not.
+func TestDoctorHookGuardedAndCommentedLines(t *testing.T) {
+	for _, tc := range []struct {
+		name, zshrc, want string
+	}{
+		{"guarded line", "command -v envctl >/dev/null 2>&1 && eval \"$(envctl export)\"\n", "ok: shell export hook present"},
+		{"bare line", "  eval \"$(envctl export)\"\n", "ok: shell export hook present"},
+		{"commented line", "# eval \"$(envctl export)\"\n", "warn: shell export hook is missing"},
+		{"commented guarded line", "  # command -v envctl && eval \"$(envctl export)\"\n", "warn: shell export hook is missing"},
+		{"trailing comment", ": # eval \"$(envctl export)\"\n", "warn: shell export hook is missing"},
+		{"quoted text", "echo 'eval \"$(envctl export)\"'\n", "warn: shell export hook is missing"},
+		{"guarded line with a trailing comment", "command -v envctl >/dev/null 2>&1 && eval \"$(envctl export)\"  # keys\n", "ok: shell export hook present"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, _ := newFakeStore(t)
+			setupDoctorEnvironment(t)
+			if err := os.WriteFile(filepath.Join(os.Getenv("HOME"), ".zshrc"), []byte(tc.zshrc), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			code, stdout, stderr := runStoreCapture(s, "doctor")
+			if code != exitOK || !strings.Contains(stdout, tc.want) || stderr != "" {
+				t.Errorf("%s: exit %d, want %q in %q", tc.name, code, tc.want, stdout)
+			}
+		})
+	}
+}

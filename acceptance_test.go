@@ -728,7 +728,7 @@ func TestAcceptanceSkillPrintHelpAndUsage(t *testing.T) {
 		t.Error("skill --print must emit exactly the bundled SKILL.md")
 	}
 	for _, required := range []string{
-		"envctl-version: 0.4.0",
+		"envctl-version: 0.4.1",
 		"envctl list",
 		"envctl ask API_TOKEN",
 		"envctl ask API_TOKEN --hide",
@@ -803,7 +803,7 @@ func TestAcceptanceSkillInstallationLifecycle(t *testing.T) {
 		t.Fatalf("skill --yes: exit %d, want %d (stderr %q)", r.code, exitOK, r.stderr)
 	}
 	for _, required := range []string{
-		"source version: 0.4.0",
+		"source version: 0.4.1",
 		"installed copy " + shared,
 		"installed symlink " + claude + " -> " + shared,
 	} {
@@ -900,7 +900,7 @@ func TestAcceptanceSkillAgentSelection(t *testing.T) {
 				selected, other = claude, shared
 			}
 			r := runBinary(t, env, "", "skill", "--dry-run", "--agent", agent)
-			want := "source version: 0.4.0\ncreate copy " + selected + "\n"
+			want := "source version: 0.4.1\ncreate copy " + selected + "\n"
 			if r.code != exitOK || r.stdout != want {
 				t.Errorf("selected dry-run: exit %d, stdout:\n%s\nwant:\n%s", r.code, r.stdout, want)
 			}
@@ -945,7 +945,7 @@ func TestAcceptanceSkillDryRunUsesIsolatedHome(t *testing.T) {
 	if r.code != exitOK {
 		t.Fatalf("skill --dry-run: exit %d, want %d (stderr %q)", r.code, exitOK, r.stderr)
 	}
-	want := "source version: 0.4.0\n" +
+	want := "source version: 0.4.1\n" +
 		"create copy " + shared + "\n" +
 		"create symlink " + claude + " -> " + shared + "\n"
 	if r.stdout != want {
@@ -1148,7 +1148,7 @@ func TestAcceptanceDocumentedSourceInstallation(t *testing.T) {
 		}
 		return acceptanceRun{code: code, stdout: stdout.String(), stderr: stderr.String()}
 	}
-	if r := runInstalled("--version"); r.code != exitOK || r.stdout != "envctl 0.4.0\n" || r.stderr != "" {
+	if r := runInstalled("--version"); r.code != exitOK || r.stdout != "envctl 0.4.1\n" || r.stderr != "" {
 		t.Errorf("installed version: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 	}
 	if r := runInstalled("--help"); r.code != exitOK || !strings.Contains(r.stdout, "envctl skill --print") {
@@ -1156,7 +1156,7 @@ func TestAcceptanceDocumentedSourceInstallation(t *testing.T) {
 	}
 	shared := filepath.Join(home, ".agents", "skills", "envctl")
 	if r := runInstalled("skill", "--dry-run", "--agent", "agents"); r.code != exitOK ||
-		r.stdout != "source version: 0.4.0\ncreate copy "+shared+"\n" || r.stderr != "" {
+		r.stdout != "source version: 0.4.1\ncreate copy "+shared+"\n" || r.stderr != "" {
 		t.Errorf("documented selected dry run: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 	}
 	if r := runInstalled("skill", "--agent", "agents", "--yes"); r.code != exitOK || r.stderr != "" {
@@ -1177,7 +1177,7 @@ func TestAcceptanceDocumentedSourceInstallation(t *testing.T) {
 	if r := runInstalled("doctor"); r.code != exitOK || r.stderr != "" {
 		t.Errorf("documented health check: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 	} else {
-		assertSkillAcceptanceContains(t, r.stdout, "ok: envctl 0.4.0 on PATH", "ok: shell export hook present")
+		assertSkillAcceptanceContains(t, r.stdout, "ok: envctl 0.4.1 on PATH", "ok: shell export hook present")
 	}
 }
 
@@ -3019,7 +3019,7 @@ func TestAcceptanceInventoryAndOperator(t *testing.T) {
 		}
 	}
 	r = runBinary(t, env, "", "skill", "--print")
-	for _, want := range []string{"envctl-version: 0.4.0", "envctl doctor", "envctl manifest", "never executes backup, restore or load", "never reads, copies or transmits archive or identity files"} {
+	for _, want := range []string{"envctl-version: 0.4.1", "envctl doctor", "envctl manifest", "never executes backup, restore or load", "never reads, copies or transmits archive or identity files"} {
 		if !strings.Contains(r.stdout, want) {
 			t.Errorf("compiled operator skill missing %q", want)
 		}

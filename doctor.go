@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"syscall"
@@ -202,7 +203,7 @@ func (s *Store) doctorEnvironment(report doctorReport) (doctorReport, error) {
 	hookPresent := false
 	if err == nil {
 		for line := range strings.Lines(string(hook)) {
-			if strings.TrimSpace(line) == `eval "$(envctl export)"` {
+			if shellHookLine.MatchString(strings.TrimSpace(line)) {
 				hookPresent = true
 				break
 			}
@@ -256,6 +257,11 @@ func (s *Store) doctorEnvironment(report doctorReport) (doctorReport, error) {
 	}
 	return report, nil
 }
+
+// shellHookLine matches a ~/.zshrc line that runs the export call: alone, or after a guard ending in
+// `&&` such as `command -v envctl >/dev/null 2>&1 &&`, optionally followed by a comment. Text in a
+// comment or a quoted string runs nothing, so it does not count.
+var shellHookLine = regexp.MustCompile(`^(?:[^#'"]*&&\s*)?eval "\$\(envctl export\)"\s*(?:#.*)?$`)
 
 func writeDoctorFindings(w io.Writer, state renderState, findings []doctorFinding) {
 	if state.enabled {

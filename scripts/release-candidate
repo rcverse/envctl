@@ -7,7 +7,7 @@ if [ "$#" -ne 1 ]; then
 fi
 
 output=$1
-version=0.4.0
+version=0.4.1
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   printf '%s\n' 'release candidate requires a clean committed source tree' >&2
   exit 1

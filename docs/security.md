@@ -53,7 +53,7 @@ Full secret values leave envctl only through these four doors:
 
 - **macOS** is the management platform: Keychain storage, fresh-terminal entry and `peek`, policy changes, `backup`, and `restore`.
 - **Linux** is a read-only archive consumer through `load`: no Keychain dependency, no management backend, and no write-back to names, delivery policies, or backup stamps.
-- **Linux runtime evidence:** Cross-compiling a Linux binary is not runtime proof. The local arm64 candidate has passed the real Linux headless-load rehearsal with synthetic fixtures; see [the Linux rehearsal guide](linux-rehearsal.md). Owner release acceptance remains separate.
+- **Linux runtime evidence:** Cross-compiling a Linux binary is not runtime proof. The local 0.4.0 arm64 candidate passed the real Linux headless-load rehearsal with synthetic fixtures; a candidate with different Linux binaries, such as 0.4.1, needs a fresh rehearsal before release. See [the Linux rehearsal guide](linux-rehearsal.md). Owner release acceptance remains separate.
 
 ## Boundary summary
 

@@ -4,18 +4,34 @@ import (
 	"bytes"
 	"io"
 	"os"
+	"strings"
 
 	"filippo.io/age"
 )
 
+// parseArchiveRecipients accepts classic (age1…) and post-quantum (age1pq1…) recipients, one kind
+// per archive: age refuses the mix, because the classic key would leave the file open to a future
+// quantum attack.
 func parseArchiveRecipients(encoded []string) ([]age.Recipient, error) {
 	recipients := make([]age.Recipient, 0, len(encoded))
+	postQuantum, classic := false, false
 	for _, value := range encoded {
-		recipient, err := age.ParseX25519Recipient(value)
+		var recipient age.Recipient
+		var err error
+		if strings.HasPrefix(value, "age1pq1") {
+			recipient, err = age.ParseHybridRecipient(value)
+			postQuantum = true
+		} else {
+			recipient, err = age.ParseX25519Recipient(value)
+			classic = true
+		}
 		if err != nil {
 			return nil, failf(exitUsage, "invalid age recipient")
 		}
 		recipients = append(recipients, recipient)
+	}
+	if postQuantum && classic {
+		return nil, failf(exitUsage, "post-quantum and classic age recipients cannot be mixed in one archive; use one kind")
 	}
 	return recipients, nil
 }

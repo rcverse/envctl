@@ -2,7 +2,7 @@
 
 envctl is a single-user personal secrets CLI for developers who work with coding agents. Your agent can inspect credential names, toggle delivery policy, and launch commands with selected secrets, while typing and identifying secret values stay in a fresh terminal window that belongs only to you.
 
-**Development version: 0.4.0.** envctl is currently distributed from source; the final release number, repository host, and package-manager channel are not yet chosen.
+**Development version: 0.4.1.** envctl is currently distributed from source; the final release number, repository host, and package-manager channel are not yet chosen.
 
 ## What envctl protects—and what it does not
 

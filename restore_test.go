@@ -503,3 +503,20 @@ func TestRestoreApplyNoInteractionRequiresYes(t *testing.T) {
 		t.Errorf("unapproved restore: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }
+
+// A dry run writes nothing, so it needs no write confirmation; applying still does.
+func TestRestoreDryRunNoInteractionWithoutYes(t *testing.T) {
+	s, _ := newFakeStore(t)
+	identityPath, archivePath := writeRestoreArchive(t, []archiveRecord{{name: "ALPHA", policy: policyExport, value: "synthetic-alpha"}})
+	code, stdout, stderr := runStoreCapture(s, "--no-interaction", "restore", archivePath, "--dry-run", "--identity", identityPath)
+	if code != exitOK || !strings.Contains(stdout, "add=1 skip=0 overwrite=0 keep=0 conflict=0") || stderr != "" {
+		t.Errorf("dry run without --yes: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	if names, _ := s.Names(); len(names) != 0 {
+		t.Errorf("dry run wrote %d names", len(names))
+	}
+	code, _, stderr = runStoreCapture(s, "--no-interaction", "restore", archivePath, "--identity", identityPath)
+	if code != exitUsage || !strings.Contains(stderr, "requires --yes") {
+		t.Errorf("apply without --yes: exit %d, stderr %q", code, stderr)
+	}
+}

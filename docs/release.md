@@ -1,6 +1,6 @@
 # Release-candidate runbook
 
-This runbook verifies local, unpublished release candidates for development version **0.4.0**.
+This runbook verifies local, unpublished release candidates for development version **0.4.1**.
 
 **What is prohibited at this stage:** Do not publish, run `git push`, sign or configure distribution channels, rewrite git history, migrate real credentials, or replace an installed zsh `envctl`. Choosing the final release number, repository host, distribution route, signing method and publication date are separate **owner** decisions.
 
@@ -61,4 +61,4 @@ The owner reviews the public [README](../README.md), [security guide](security.m
 - **If a gate fails before acceptance:** A failed gate invalidates the candidate, not the git source history. Fix the cause in a new reviewed commit and rebuild fresh candidates from the new committed tree. Deleting a local candidate directory discards no credentials or installed product, though deletion still requires owner approval.
 - **If a future published release must roll back:** After acceptance and publication, rollback follows the chosen distribution channel's owner-approved procedure, using `SHA256SUMS` to identify the exact artifact set to withdraw or replace.
 
-Replacing an existing zsh `envctl` installation is governed by [the zsh cutover runbook](cutover.md). The owner's installation was cut over to the 0.4.0 candidate on 2026-12-14, before publication; the public release reaches it later as an ordinary upgrade.
+Replacing an existing zsh `envctl` installation is governed by [the zsh cutover runbook](cutover.md). The owner's installation was cut over to the 0.4.0 candidate on 2026-12-14, before publication, and upgraded the same day to 0.4.1 by its versioned link; the public release reaches it later as an ordinary upgrade.

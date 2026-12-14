@@ -302,8 +302,9 @@ a real terminal, with a five-minute limit. Use a strong generated passphrase
 from a password manager. Cancellation, mismatch, empty entry and timeout exit 1
 without creating or replacing an archive or changing the backup stamp.
 
---recipient selects recipient-only encryption and may be repeated. It does not
-ask for a passphrase and works with --no-interaction. --only selects a subset.
+--recipient selects recipient-only encryption and may be repeated, with classic
+(age1...) or post-quantum (age1pq1...) recipients, one kind per archive. It does
+not ask for a passphrase and works with --no-interaction. --only selects a subset.
 --output chooses the archive path; the default is
   ~/Documents/envctl-backup-YYYYMMDD-HHMMSS.age
 
@@ -355,8 +356,8 @@ for selected names, --keep for names to retain, or the attended keep-first menu.
 Contradictory or archive-absent selections exit 1 before writes. Unresolved
 conflicts print the full plan and exit 1, including with --dry-run.
 
-Application requires confirmation or --yes. --no-interaction requires --yes and
---identity. Identity decryption works headlessly; otherwise a real terminal asks
+Application requires confirmation or --yes. --no-interaction requires --identity,
+and --yes unless --dry-run. Identity decryption works headlessly; otherwise a real terminal asks
 for a masked passphrase once with a five-minute limit. Per-item verified writes
 finish with an added/skipped/overwritten/kept/failed report. Dry runs, conflict
 stops and partial failures leave the backup stamp unchanged.

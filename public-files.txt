@@ -24,11 +24,8 @@ conformance/matrix.tsv
 conformance/source-inventory.tsv
 conformance_test.go
 delivery.go
-deltas/D-008-cutover-fixes/D-008-intent.md
-deltas/D-008-cutover-fixes/D-008-plan.md
-deltas/D-008-cutover-fixes/D-008-spec.md
-deltas/D-008-cutover-fixes/D-008-status.md
 docs/archive/D-007-cutover.md
+docs/archive/D-008-cutover-fixes.md
 docs/context.md
 docs/cutover.md
 docs/decisions/2026-11-07-memory-only-entry-transport.md
@@ -96,6 +93,10 @@ skill_test.go
 source_fixture_test.go
 store.go
 store_test.go
+terminal_darwin.go
+terminal_darwin_test.go
+terminal_linux.go
+terminal_linux_test.go
 tui.go
 tui_test.go
 validate.go
