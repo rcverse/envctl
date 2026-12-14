@@ -2,13 +2,15 @@
 D-010-public-release · governed by: D-010-spec.md · depth: normal · approved: 2026-12-14 (delegated)
 
 ## Arrangement
-Linear — each slice consumes the one before: the release commit, then the checked bytes built from
-it, then their publication. Commits go on branch `D-010` under the standing permission; every GitHub
-action in S3 and the final push of `main` wait for the owner's go-ahead (`docs/irreversibles.md`).
-The tag sits on the commit the candidates were built from. Later records-only commits on the branch
-change no binary byte, so a rebuild from the pushed head still reproduces `SHA256SUMS`.
-Design: the faces this delta changes (README, release page, formula) are settled in the contract's
-words; the owner sees them rendered on the private repository before anything turns public.
+Linear — each slice consumes the one before: the release source, then the release machinery that
+checks and publishes it, then publication through that machinery. Commits go on branch `D-010`
+under the standing permission; every GitHub action in S3 and the final push of `main` wait for the
+owner's go-ahead (`docs/irreversibles.md`). The release workflow builds from `main` at the pushed
+branch head; only publication creates the tag. Records-only commits change no binary byte, so a
+rebuild from any later commit reproduces `SHA256SUMS`.
+Design: the faces this delta changes (README, release page, formula, the `/release` skill's
+messages) are settled in the contract's words; the owner sees the README rendered on the private
+repository before anything turns public and approves the release notes in the skill.
 milestone review: the contract · a first-time user on a fresh Mac — does every documented install
 and verification route work exactly as written? · reviewer: —
 
@@ -27,30 +29,38 @@ and verification route work exactly as written? · reviewer: —
   only Go sources and the embedded operator skill reach the binaries, so records-only commits after
   the release commit leave `SHA256SUMS` unchanged · settled in the guides and due for removal from
   the deferrals list at close: Linux rehearsal host wording, Linux fixture preparation
-- S2 checked release files — serves A2, A3, A5, A7 · slice check: two candidate sets from the release
-  commit match byte for byte; the private five-class scan passes on that tree and those files; the
-  headless-load rehearsal passes on both Linux files in local Lima virtual machines (amd64 under
-  emulation); the tap formula, pointing at the coming release URLs with these checksums, passes
-  `brew audit` in a local tap · one working set: the candidate files and everything that inspects them,
-  all outside the tracked tree
+- S2 release machinery — serves A2, A3, A5, A7, A10, A12, A13 · slice check: the private scan
+  catches every planted identifier and passes the clean tree; the version script moves every
+  version string in a scratch clone and that clone's suites pass; the release workflow passes
+  `actionlint`, and its guard steps, run locally, refuse a mismatched version and an existing tag;
+  the formula script's output passes `brew audit --strict` and `brew style` in a scratch tap; the
+  release skill names only workflow inputs, scripts and steps that exist; the release and rehearsal
+  guides describe the workflow and the skill · one working set: the release tooling, the skill and
+  the maintainer guides. The workflow's full proof is its first dry run, in S3
   review: waived by the owner, 2026-12-14 — the private scan with planted canaries, the public scans
-  and the owner's look at the private repository, file list included, stand in for it
-  tasks: T5, T6, T7, T8
+  and the owner's look at the private repository, file list included, stand in for it; the waiver
+  carries over to the re-cut slice, whose workflow publishes only behind the owner's approval in
+  GitHub after a dry run
+  tasks: T5, T6, T7, T8, T9, T4
   carry-forward: open
-- S3 publication — serves A4, A5, A6, A7, A8, A9, A11 · slice check: the public repository, tag and
-  release match the checked commit and files; a fresh clone of the tag reproduces `SHA256SUMS`;
-  `brew install rcverse/tap/envctl`, `brew test`, `brew uninstall` behave as promised; `go install
-  …@v0.5.0` and `npx skills add rcverse/envctl` work; private reporting is on · one working set: GitHub
-  and the owner's installation
-  poke: the private repository page, README as rendered, the draft release and the check evidence —
-  go public? · this needs your hands: switch your daily envctl to the Homebrew one with the commands
-  handed over, then open a fresh shell
-  review: none — S2's review stands before the first irreversible step
-  sketch: record the owner's Homebrew installation in `docs/cutover.md` after the switch · go-ahead 1 — create `rcverse/envctl` private, push the branch head as `main` and tag
-  `v0.5.0`, watch CI, stage the draft release with the checked files · the owner's look · go-ahead 2 —
-  make the repository public, enable private reporting, publish the release, create and push
-  `rcverse/homebrew-tap` · post-publication checks · the owner's switch · fixes after publication go
-  forward as v0.5.1
+- S3 publication — serves A2, A3, A4, A5, A6, A7, A8, A9, A11, A12, A13 · slice check: the public
+  repository holds the pushed tree; the workflow's dry run and real run pass every gate and both
+  rehearsals; the private scan and the local rebuild pass on the draft's files; the published
+  release is immutable and byte-identical to the draft; a fresh clone of the tag reproduces
+  `SHA256SUMS`; `brew install rcverse/tap/envctl`, `brew test` and `brew uninstall` behave as
+  promised; `go install …@v0.5.0` and `npx skills add rcverse/envctl` work; private reporting is
+  on · one working set: GitHub and the owner's installation
+  poke: the private repository page and the full public file list — go public? · the release notes
+  and version in `/release`, then the approval in GitHub · this needs your hands: switch your daily
+  envctl to the Homebrew one with the commands handed over, then open a fresh shell
+  review: none — the milestone review follows at close
+  sketch: go-ahead 1 — create `rcverse/envctl` private, push the branch head as `main`, watch CI ·
+  the owner's look · go-ahead 2 — make it public, turn on private reporting and immutable releases,
+  create the `release` environment with the owner as required reviewer · `/release` — notes and
+  version approved, dry run, real run to the draft, private scan and local rebuild on the draft,
+  the owner approves publication in GitHub · go-ahead 3 — create and push `rcverse/homebrew-tap`
+  through the skill · public-route checks · the owner's switch, then its record in
+  `docs/cutover.md` · fixes after publication go forward as v0.5.1
   carry-forward: open
 
 ## Tasks — each slice's join here when it unfolds
@@ -88,20 +98,15 @@ and verification route work exactly as written? · reviewer: —
   version bump fails it until the README follows; docs/security.md gained a release-binaries
   bullet (ad-hoc signature, not notarised, checksums and rebuild) for Decision 4; the README and
   security guide link `docs/release.md#reproduce-a-release`, which T4 creates
-- T4 maintainer documents — serves A10 · respects Decisions 3, 7, 9, 10 · boundary:
-  `docs/release.md`, `docs/linux-rehearsal.md`, and the runbook test · check: `go test -count=1 -run
-  'TestReleaseRunbooks|TestPublicSecurityDocumentation' ./...` passes and `grep -n -E 'Do not
-  publish|0\.4\.1|unpublished'` over both guides finds nothing — red on the current release
-  guide's prohibition line · venue: inline
-  status: done · red: `go test -count=1 -run 'TestReleaseRunbooks' ./...` → FAIL, the release guide
-  missing the reproduction, draft-release, tap, private-scan and never-replaced steps and the
-  rehearsal guide missing the virtual-machine and fixture-generator lines; the grep found the
-  "Do not publish", 0.4.1 and "unpublished" lines · green: `go test -count=1 -run
-  'TestReleaseRunbooks|TestPublicSecurityDocumentation|TestPublic' ./...` → ok; `go test -count=1
-  ./...` → ok; the grep → no match · files: docs/release.md, docs/linux-rehearsal.md,
-  documentation_test.go · deviation: the guides name the version as `X.Y.Z`, so they hold for the
-  next release unchanged
-
+- T4 maintainer documents — serves A10, A12, A13 · respects Decisions 3, 7, 8, 9, 10, 12–15 ·
+  boundary: `docs/release.md`, `docs/linux-rehearsal.md`, and the runbook test · check: `go test
+  -count=1 -run 'TestReleaseRunbooks|TestPublicSecurityDocumentation' ./...` passes with the runbook
+  test requiring the workflow, the `/release` skill, the version script, the `release` approval,
+  immutable releases and the local tap push, and `grep -n -E 'gh release create|candidate-a/\*'`
+  over the release guide finds nothing — red on the current guide's by-hand upload · venue: inline
+  deviation: moved from S1 into S2 and reset by the re-sync of 2026-12-14; its earlier evidence is
+  in git history (commit bc83ab2)
+  status: open
 - T5 private acceptance scan — serves A2 · respects Decision 9 · boundary: a new private directory
   outside both repositories, ported from the private archive's scan and its tests; its path
   recorded in `.harness/` only · check: the scan run over a scratch copy of the tree with planted
@@ -109,31 +114,36 @@ and verification route work exactly as written? · reviewer: —
   reports every plant, and run over the clean release tree reports nothing — red on any plant
   passing · venue: inline
   status: open
-- T6 release candidates and gates — serves A2, A5 · respects Decision 3 · boundary: candidate
-  directories under `.harness/staging/`, no tracked file · check: every command in the release
-  guide's gates 2 and 4 passes on the release commit, `diff -r` of candidates A and B is empty,
-  `ENVCTL_RELEASE_DIR=… go test -run TestPublicArtifactScan` passes, the T5 scan passes on the tree
-  and candidate A, and `go version` is recorded — red on `diff -r` against a copy of candidate A
-  with one altered byte · venue: inline
+- T6 version script — serves A12 · respects Decision 12 · boundary: a new `scripts/set-version`
+  and the manifest · check: in a scratch clone, `scripts/set-version 9.9.9` leaves no `0.5.0`
+  outside the docs and records, a fresh build prints `envctl 9.9.9`, and `go test -count=1 ./...`
+  passes there; `scripts/set-version 9.9` and `v9.9.9` are refused — red on a run that misses one
+  place, failing that clone's suite · venue: inline
   status: open
-- T7 Linux rehearsals — serves A3 · respects Decision 10 · boundary: two local Lima virtual
-  machines (arm64 native, amd64 emulated), synthetic fixtures under `.harness/staging/` · check:
-  `scripts/linux-headless-rehearsal` prints `Linux headless-load rehearsal passed` for candidate A's
-  `linux_arm64` in the arm64 machine and `linux_amd64` in the amd64 machine, each binary's SHA-256
-  matching candidate A's `SHA256SUMS` — red on the rehearsal handed the other architecture's binary
+- T7 release workflow — serves A2, A3, A5, A12 · respects Decisions 3, 8, 10, 12, 13 · boundary: a
+  new `.github/workflows/release.yml` and the manifest · check: `actionlint` passes; the guard
+  steps' shell, run locally, refuses a version that differs from the tree, an existing tag and an
+  environment without a required reviewer — red on a guard that lets a mismatched version through
   · venue: inline
+  deviation: verification completes at S3's dry run, the first place the workflow can run
   status: open
-- T8 formula and release notes — serves A5, A7 · respects Decisions 2, 4, 5 · boundary: a scratch
-  local tap removed afterwards, and `.harness/staging/D-010/` for `envctl.rb` and `NOTES.md` ·
-  check: `brew audit --strict` and `brew style` pass on the formula, its two SHA-256 values equal
-  candidate A's `darwin_arm64` and `darwin_amd64` lines, and the notes name the platforms, Linux
-  read-only, not notarised, checksum verification, the `go version` and both rehearsed checksums —
-  red on a formula missing its `test do` block · venue: inline
+- T8 formula script — serves A7 · respects Decisions 2, 4, 5 · boundary: a new
+  `scripts/homebrew-formula` and the manifest; a scratch local tap removed afterwards · check: its
+  output for 0.5.0 and a synthetic `SHA256SUMS` passes `brew audit --strict` and `brew style` in a
+  scratch tap and carries both darwin checksums from that file — red on a `SHA256SUMS` missing a
+  darwin line, which must refuse · venue: inline
   status: open
+- T9 release skill — serves A13 · respects Decisions 9, 14, 15 · boundary: a new
+  `.claude/skills/release/SKILL.md`, the documentation test that checks it, and the manifest ·
+  check: `go test -count=1 -run TestReleaseSkill ./...` passes, requiring owner-only invocation and
+  that every script, workflow input and document the skill names exists — red on the skill naming a
+  workflow input the workflow does not have · venue: inline
+  status: open
+
 ## Coverage
-Every criterion is served: A1 S1 · A2 S2 · A3 S2 · A4 S3 · A5 S2 (bytes, notes) and S3 (page) · A6 S3
-· A7 S2 (formula, audit) and S3 (install, test, uninstall) · A8 S1 (module path) and S3 (go install,
-npx skills) · A9 S1 (SECURITY.md) and S3 (enablement) · A10 S1 · A11 S3. Every slice serves at least
-one criterion. Non-goals hold: CI runs only the existing checks, the formula is macOS-only, and no CLI
-behaviour changes beyond the version and module path. Task-scale coverage is checked as each slice
-unfolds.
+Every criterion is served: A1 S1 · A2 S2 (T5, T7) and S3 · A3 S2 (T7) and S3 · A4 S3 · A5 S2 (T7)
+and S3 · A6 S3 · A7 S2 (T8) and S3 · A8 S1 and S3 · A9 S1 and S3 · A10 S1 and S2 (T4) · A11 S3 ·
+A12 S2 (T6, T7) and S3 · A13 S2 (T9) and S3. Every slice and every written task serves at least one
+criterion. Non-goals hold: the workflow builds, rehearses and stages but writes no attestation of
+its own and never pushes the tap; the formula is macOS-only; no CLI behaviour changes beyond the
+version and module path.
