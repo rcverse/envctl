@@ -28,6 +28,7 @@ type skillTarget struct {
 	linkTo      string
 	state       string
 	fingerprint string
+	replaced    bool
 }
 
 type skillOptions struct {
@@ -134,6 +135,16 @@ func cmdSkillRender(args []string, stdout io.Writer, state renderState, noIntera
 			return err
 		}
 	}
+	if err := applySkillPlan(targets); err != nil {
+		if state.enabled {
+			writePartialSkillOutcome(stdout, targets, state)
+		}
+		return err
+	}
+	return writeSkillOutcomesRender(stdout, targets, state)
+}
+
+func applySkillPlan(targets []skillTarget) error {
 	for i := range targets {
 		if err := skillBeforeTargetRecheck(targets[i]); err != nil {
 			return failf(exitSystem, "cannot recheck skill target %s", targets[i].path)
@@ -155,9 +166,10 @@ func cmdSkillRender(args []string, stdout io.Writer, state renderState, noIntera
 		if err := installSkillTarget(targets[i]); err != nil {
 			return err
 		}
+		targets[i].replaced = targets[i].state == "would_replace"
 		targets[i].state = "installed"
 	}
-	return writeSkillOutcomesRender(stdout, targets, state)
+	return nil
 }
 
 func confirmSkillInstallationRender(stdout io.Writer, state renderState) error {
@@ -374,43 +386,107 @@ func writeSkillPlanRender(stdout io.Writer, targets []skillTarget, state renderS
 		return writeSkillLines(stdout, targets)
 	}
 	r := newLineRenderer(stdout, state.colour)
-	r.header("skill", "Skill installation plan")
-	r.line(r.meta("source version: " + envctlVersion))
-	r.section("⇩", "Installation targets")
-	if err := writeSkillLines(stdout, targets); err != nil {
-		return err
-	}
+	title := "Skill installation plan"
 	if dryRun {
-		r.rule()
-		r.section("✧", "Result")
-		r.message(messageInfo, "Dry run complete", "no files changed")
+		title = "Preview skill installation"
 	}
-	return nil
+	r.header("skill", title)
+	r.message(messageInfo, "Bundled skill version: "+envctlVersion+".", "")
+	if dryRun {
+		r.line("  This dry run made no changes.")
+	}
+	r.rule()
+	r.section("⇩", "Installation targets")
+	return writeAttendedSkillTargets(r, targets)
 }
 
 func writeSkillOutcomesRender(stdout io.Writer, targets []skillTarget, state renderState) error {
 	if !state.enabled {
 		return writeSkillLines(stdout, targets)
 	}
-	current := true
+	changed := 0
 	for _, target := range targets {
-		if target.state != "current" {
-			current = false
-			break
+		if target.state == "installed" {
+			changed++
 		}
 	}
 	r := newLineRenderer(stdout, state.colour)
 	r.header("skill", "Skill installation result")
-	r.section("⇩", "Installation targets")
-	if err := writeSkillLines(stdout, targets); err != nil {
-		return err
+	current := len(targets) - changed
+	var summary string
+	if changed == 0 {
+		summary = counted(current, "target was already current", "targets were already current") + "."
+	} else {
+		summary = "Changed " + counted(changed, "target", "targets") + "."
+		if current > 0 {
+			summary += " " + counted(current, "was already current", "were already current") + "."
+		}
 	}
+	r.message(messageOK, summary, "")
+	r.rule()
+	r.section("⇩", "Installation targets")
+	return writeAttendedSkillTargets(r, targets)
+}
+
+func writePartialSkillOutcome(stdout io.Writer, targets []skillTarget, state renderState) {
+	var completed []skillTarget
+	for _, target := range targets {
+		if target.state == "installed" {
+			completed = append(completed, target)
+		}
+	}
+	if len(completed) == 0 {
+		return
+	}
+	r := newLineRenderer(stdout, state.colour)
 	r.rule()
 	r.section("✧", "Result")
-	if current {
-		r.message(messageOK, "Skill already current", "no files changed")
-	} else {
-		r.message(messageOK, "Skill installed", fmt.Sprintf("%d targets", len(targets)))
+	r.message(messageWarn, "Changed "+counted(len(completed), "target", "targets")+" before installation stopped.", "")
+	_ = writeAttendedSkillTargets(r, completed)
+}
+
+func writeAttendedSkillTargets(r lineRenderer, targets []skillTarget) error {
+	for _, target := range targets {
+		isLink := target.kind == "symlink"
+		item, label := "a skill copy", "Skill copy"
+		if isLink {
+			item, label = "a link to the shared skill", "Link"
+		}
+		var action, icon string
+		var colour string
+		switch target.state {
+		case "create":
+			action = "Would install a skill copy."
+			if isLink {
+				action = "Would create a link to the shared skill."
+			}
+			icon, colour = "•", r.p.meta
+		case "would_replace":
+			action = "Would replace the destination with " + item + "."
+			icon, colour = "⚠", r.p.warn
+		case "current":
+			action = label + " is already current."
+			icon, colour = "✓", r.p.ok
+		case "installed":
+			action = "Installed the " + strings.ToLower(label) + "."
+			if target.replaced {
+				action = "Replaced the destination with " + item + "."
+			}
+			icon, colour = "✓", r.p.ok
+		}
+		if _, err := fmt.Fprintf(r.w, "  %s %s\n    Destination: %s\n", r.paint(colour, icon), action, target.path); err != nil {
+			return err
+		}
+		if isLink {
+			if _, err := fmt.Fprintln(r.w, "    Link to: "+target.linkTo); err != nil {
+				return err
+			}
+		}
+		if target.state == "would_replace" {
+			if _, err := fmt.Fprintln(r.w, "    Replacement requires --force."); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }

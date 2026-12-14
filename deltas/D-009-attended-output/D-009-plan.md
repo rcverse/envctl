@@ -55,7 +55,9 @@ byte, stream, exit code or secret boundary, or report work the command did not c
   `go test -count=1 -run '^(Test(AttendedSkill|Skill|PlainSkillBytes|RenderedSkill))' .` — red on a
   current target counted as installed or an earlier success missing from a later failure ·
   venue: inline
-  status: open
+  status: done · red: `go test -count=1 -run '^(Test(AttendedSkill|Skill|PlainSkillBytes|RenderedSkill))' .`
+  → mixed count wrong and earlier success absent · green: same command → all pass, including
+  exact plain output on a later failure · files: skill.go, skill_test.go, acceptance_test.go
 
 - T4 Shared attended caller output · serves A4, A6, A7 · respects Decisions 1–3 ·
   boundary: list, manifest receipt, shared guidance, freshness and delivery warnings, caller

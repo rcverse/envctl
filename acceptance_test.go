@@ -395,7 +395,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered skill dry run: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / SKILL", "⇩  Installation targets", "create copy "+shared, "create symlink "+claude+" -> "+shared, "✧  Result", "• Dry run complete")
+		assertContains(t, r.stdout, "✦ ENVCTL / SKILL", "⇩  Installation targets", "Would install a skill copy.\n    Destination: "+shared, "Would create a link to the shared skill.\n    Destination: "+claude+"\n    Link to: "+shared, "This dry run made no changes.")
 
 		r = runBinary(t, env, "\n", "skill")
 		if r.code != exitUsage {
@@ -408,13 +408,13 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered skill installation: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "⇩  Installation targets", "installed copy "+shared, "installed symlink "+claude+" -> "+shared, "✧  Result", "✓ Skill installed")
+		assertContains(t, r.stdout, "⇩  Installation targets", "Installed the skill copy.\n    Destination: "+shared, "Installed the link.\n    Destination: "+claude+"\n    Link to: "+shared, "✓ Changed 2 targets.")
 
 		r = runBinary(t, env, "", "skill")
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered current skill: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / SKILL", "⇩  Installation targets", "current copy "+shared, "current symlink "+claude+" -> "+shared, "✧  Result", "✓ Skill already current")
+		assertContains(t, r.stdout, "✦ ENVCTL / SKILL", "⇩  Installation targets", "Skill copy is already current.\n    Destination: "+shared, "Link is already current.\n    Destination: "+claude+"\n    Link to: "+shared, "✓ 2 targets were already current.")
 
 		if err := os.WriteFile(filepath.Join(shared, "SKILL.md"), []byte("different\n"), 0o644); err != nil {
 			t.Fatalf("write differing skill: %v", err)
@@ -423,7 +423,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK {
 			t.Fatalf("rendered replacement dry run: exit %d", r.code)
 		}
-		assertContains(t, r.stdout, "would_replace copy "+shared, "current symlink "+claude+" -> "+shared)
+		assertContains(t, r.stdout, "Would replace the destination with a skill copy.\n    Destination: "+shared, "Link is already current.\n    Destination: "+claude+"\n    Link to: "+shared)
 
 		r = runBinary(t, env, "", "skill", "--yes")
 		if r.code != exitUsage || r.stdout != "" {
@@ -435,7 +435,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered forced installation: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "would_replace copy "+shared, "installed copy "+shared, "✓ Skill installed")
+		assertContains(t, r.stdout, "Would replace the destination with a skill copy.\n    Destination: "+shared, "Replaced the destination with a skill copy.\n    Destination: "+shared, "✓ Changed 1 target. 1 was already current.")
 
 		r = runBinary(t, env, "", "skill", "--print")
 		if r.code != exitOK || r.stdout != operatorSkill || r.stderr != "" {
