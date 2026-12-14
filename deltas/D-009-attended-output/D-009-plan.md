@@ -35,7 +35,10 @@ byte, stream, exit code or secret boundary, or report work the command did not c
   machine plan records, hidden index-only changes, or a conflict menu that omits the full plan and
   choices. Plain output, exit status and menu input remain covered by the existing cases ·
   venue: inline
-  status: open
+  status: done · red: `go test -count=1 -run '^(Test(AttendedRestore|Restore|StoreRestore))' .` →
+  missing full conflict plan, index-only detail and readable partial result · green: same command
+  → all pass, including plain output and menu choices · files: restore.go, restore_view.go,
+  restore_menu.go, restore_test.go, restore_menu_test.go, render.go
 
 ## Coverage
 A1 and A2 belong to Restore. A3 through A6 belong to the other attended commands. A7 applies to

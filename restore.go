@@ -33,6 +33,7 @@ type restoreItem struct {
 	exists        bool
 	indexed       bool
 	currentPolicy deliveryPolicy
+	valueMatches  bool
 }
 
 type restorePlan struct {
@@ -258,15 +259,6 @@ func writeRestoreReport(w io.Writer, service string, report restoreReport) {
 	}
 }
 
-func writeRestorePlanSurface(w io.Writer, plan *restorePlan, state renderState) {
-	if state.enabled {
-		r := newLineRenderer(w, state.colour)
-		r.header("restore", "Restore an archive")
-		r.section("▤", "Restore plan")
-	}
-	writeRestorePlan(w, plan)
-}
-
 func confirmRestore(stdin io.Reader, stdout io.Writer, state renderState, timeout time.Duration) error {
 	if state.enabled {
 		r := newLineRenderer(stdout, state.colour)
@@ -366,15 +358,18 @@ func cmdRestoreRender(s *Store, args []string, stdout, stderr io.Writer, state r
 		options.yes = true
 		menuResolved = true
 	} else if len(conflicts) > 0 {
-		writeRestorePlan(stderr, plan)
+		writeRestorePlanSurface(stderr, plan, state, options.dryRun)
+		if state.enabled {
+			return failf(exitUsage, "Choose how to handle the credentials that differ.\n  Use --keep NAME to keep the current credential.\n  Use --overwrite NAME to use the archive's credential.")
+		}
 		return failf(exitUsage, "unresolved restore conflicts: %s", strings.Join(conflicts, ", "))
 	}
 	if options.dryRun {
-		writeRestorePlanSurface(stdout, plan, state)
+		writeRestorePlanSurface(stdout, plan, state, true)
 		return nil
 	}
 	if !menuResolved {
-		writeRestorePlanSurface(stdout, plan, state)
+		writeRestorePlanSurface(stdout, plan, state, false)
 	}
 	if !options.yes {
 		if err := confirmRestore(os.Stdin, stdout, state, restorePromptTimeout); err != nil {
@@ -391,14 +386,20 @@ func cmdRestoreRender(s *Store, args []string, stdout, stderr io.Writer, state r
 		stampErr = writeAtomicPrivateFile(filepath.Join(s.Dir, "backup-stamp"), archiveStamp(records, plan.stampTime))
 	}
 	if state.enabled {
-		r := newLineRenderer(stdout, state.colour)
-		r.section("✧", "Result")
+		writeAttendedRestoreResult(newLineRenderer(stdout, state.colour), plan, report, stampErr)
+	} else {
+		writeRestoreReport(stdout, plan.service, report)
 	}
-	writeRestoreReport(stdout, plan.service, report)
 	if failed := report.names[restoreFailed]; len(failed) > 0 {
+		if state.enabled {
+			return failf(exitSystem, "A credential marked as failed may already have changed. Backup coverage for this run was not recorded.")
+		}
 		return failf(exitSystem, "restore finished with %d failed items; the backup stamp was not written", len(failed))
 	}
 	if stampErr != nil {
+		if state.enabled {
+			return failf(exitSystem, "Credential work completed, but envctl could not record backup coverage.")
+		}
 		return failf(exitSystem, "restored items were verified but the backup coverage stamp could not be written")
 	}
 	return nil
@@ -420,7 +421,8 @@ func (s *Store) planRestore(records []archiveRecord) (*restorePlan, error) {
 	})
 	plan := &restorePlan{service: s.Service, index: index, lock: lock}
 	for _, record := range records {
-		item := restoreItem{record: record}
+		policy, indexed := index[record.name]
+		item := restoreItem{record: record, currentPolicy: policy, indexed: indexed}
 		value, err := s.get(record.name)
 		if errors.Is(err, errNotFound) {
 			item.action = restoreAdd
@@ -429,8 +431,8 @@ func (s *Store) planRestore(records []archiveRecord) (*restorePlan, error) {
 			return nil, err
 		} else {
 			item.exists = true
-			item.currentPolicy, item.indexed = index[record.name]
-			if value == record.value && (!item.indexed || item.currentPolicy == record.policy) {
+			item.valueMatches = value == record.value
+			if item.valueMatches && (!item.indexed || item.currentPolicy == record.policy) {
 				item.action = restoreSkip
 			} else {
 				item.action = restoreConflict
