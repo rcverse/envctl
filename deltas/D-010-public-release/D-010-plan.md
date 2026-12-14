@@ -18,12 +18,8 @@ and verification route work exactly as written? · reviewer: —
   documentation, manifest and tree scans pass, and no public document says the release number, host
   or channel is undecided · one working set: the repository's source, tests and public documents
   review: none
-  sketch: version 0.5.0 in the version constant, skill metadata, candidate script and pinned tests ·
-  module path `github.com/rcverse/envctl` · README install section (Homebrew first, source build,
-  Linux download with checksum steps, both skill routes) · SECURITY.md to private reporting ·
-  `docs/release.md` rewritten as the release procedure · `docs/linux-rehearsal.md` (a virtual machine
-  qualifies; generator command beside the prepared-fixture route) · `docs/cutover.md` where it
-  describes the owner's installation · release notes drafted under `.harness/staging/D-010/`
+  tasks: T1, T2, T3, T4 — the cutover runbook's record of the owner's installation moves to S3,
+  written after the switch; the release notes move to S2, where their checksums exist
   carry-forward: open
 - S2 checked release files — serves A2, A3, A5, A7 · slice check: two candidate sets from the release
   commit match byte for byte; the private five-class scan passes on that tree and those files; the
@@ -48,7 +44,7 @@ and verification route work exactly as written? · reviewer: —
   go public? · this needs your hands: switch your daily envctl to the Homebrew one with the commands
   handed over, then open a fresh shell
   review: none — S2's review stands before the first irreversible step
-  sketch: go-ahead 1 — create `rcverse/envctl` private, push the branch head as `main` and tag
+  sketch: record the owner's Homebrew installation in `docs/cutover.md` after the switch · go-ahead 1 — create `rcverse/envctl` private, push the branch head as `main` and tag
   `v0.5.0`, watch CI, stage the draft release with the checked files · the owner's look · go-ahead 2 —
   make the repository public, enable private reporting, publish the release, create and push
   `rcverse/homebrew-tap` · post-publication checks · the owner's switch · fixes after publication go
@@ -56,6 +52,30 @@ and verification route work exactly as written? · reviewer: —
   carry-forward: open
 
 ## Tasks — each slice's join here when it unfolds
+- T1 version 0.5.0 — serves A1 · boundary: the version constant, the operator skill's metadata, the
+  candidate script's version, and the tests that pin the version · check: a fresh build's
+  `--version` prints `envctl 0.5.0`, then `go test -count=1 ./...` and `go test -tags=acceptance
+  -count=1 ./...` pass (the operator tests compare skill metadata with the binary) — red on the
+  build still printing `envctl 0.4.1` · venue: inline
+  status: open
+- T2 module path — serves A8 · respects Decision 6 · boundary: `go.mod` · check: `go list -m` prints
+  `github.com/rcverse/envctl`, `go vet ./...` passes, and `go install .` into a scratch `GOBIN`
+  yields an `envctl` that prints `envctl 0.5.0` — red on `go list -m` printing `envctl` · venue: inline
+  status: open
+- T3 user documents — serves A9, A10 · respects Decisions 2, 4, 5, 8, 11 · boundary: `README.md`,
+  `SECURITY.md`, `docs/recovery.md`, `docs/security.md`, and the documentation tests that pin their
+  release wording · check: `go test -count=1 -run 'TestPublic|TestReleaseRunbooks' ./...` passes with
+  the tests requiring the Homebrew command, the release download with checksum steps, both skill
+  routes and private reporting, and `grep -n -E 'not yet chosen|No repository host|remain
+  publication decisions|private advisories are not enabled'` over the user documents finds nothing —
+  red on the current README's "not yet chosen" line · venue: inline
+  status: open
+- T4 maintainer documents — serves A10 · respects Decisions 3, 7, 9, 10 · boundary:
+  `docs/release.md`, `docs/linux-rehearsal.md`, and the runbook test · check: `go test -count=1 -run
+  'TestReleaseRunbooks|TestPublicSecurityDocumentation' ./...` passes and `grep -n -E 'Do not
+  publish|0\.4\.1|unpublished'` over both guides finds nothing — red on the current release
+  guide's prohibition line · venue: inline
+  status: open
 
 ## Coverage
 Every criterion is served: A1 S1 · A2 S2 · A3 S2 · A4 S3 · A5 S2 (bytes, notes) and S3 (page) · A6 S3
