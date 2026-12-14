@@ -1,91 +1,141 @@
 # Release runbook
 
-This runbook checks, publishes and reproduces an envctl release. Version **0.5.0**, the first public
-release, followed it.
+This runbook describes how an envctl release is checked, published and reproduced. Version
+**0.5.0**, the first public release, followed it.
 
-The **owner** accepts every release, and every outward step—pushing to `github.com/rcverse/envctl`,
-changing its visibility, publishing a release and pushing the tap—waits for the owner's go-ahead.
-Releases are not Apple-notarised; the [security guide](security.md) explains what the checksums and
-the reproducible rebuild establish. A published release is never replaced: its files stay as
-published, its tag never moves, and a defect found after publication ships as a new patch release.
+A release has two halves. The release workflow, [`.github/workflows/release.yml`](../.github/workflows/release.yml),
+does the mechanics on GitHub's machines. The owner's `/release` skill,
+[`.claude/skills/release/SKILL.md`](../.claude/skills/release/SKILL.md), walks the owner through the
+judgement and the steps that run only on the owner's Mac: the private acceptance scan, the local
+rebuild and the Homebrew tap push.
+
+The **owner** accepts every release. Every outward step—pushing `main`, a real workflow run,
+approving publication and pushing the tap—waits for the owner. Releases are not Apple-notarised;
+the [security guide](security.md) explains what the checksums and the reproducible rebuild
+establish. A published release is never replaced: the repository has GitHub's immutable releases
+turned on, so a release's files and tag cannot change once published, and GitHub attaches a release
+attestation. A defect found after publication ships as a new patch release.
 
 Throughout, `X.Y.Z` is the version being released.
 
-## Release gates
+## Repository setup
 
-Run every check from a clean, committed source tree using synthetic credentials and isolated state—never live Keychain data or live `~/.config/envctl` files.
+The first release set these once on `github.com/rcverse/envctl`. Check them before a release:
 
-### 1. Prepare the release commit
+- **`release` environment** with the owner as required reviewer. The workflow refuses to start
+  without that rule, because GitHub creates a missing environment with no protection.
+- **Immutable releases** on.
+- **Private vulnerability reporting** on; [the security policy](../SECURITY.md) points to it.
 
-Set `X.Y.Z` in the version constant (`skill.go`), the operator skill's `envctl-version` metadata, `scripts/release-candidate`, `scripts/package-smoke` and the tests that pin the version. The README's install commands name the version too; its documentation test reads the binary's version, so it fails until they match. Commit, leaving a clean tree.
+## 1. Set the version
 
-### 2. Code, conformance, documentation, and public-tree scans
+The workflow releases what is on `main` and never writes to it. Set the version with an ordinary
+commit first:
 
 ```sh
-go build ./...
-go vet ./...
-go test -count=1 ./...
-go test -tags=acceptance -count=1 ./...
-go test -count=1 -run 'TestPublic(Documentation|Security)|TestConformance' ./...
-go test -count=1 -run 'TestPublicFileManifest|TestPublicTreeScan|TestPublicScanCanary' ./...
-go test -count=1 -run 'TestReleaseCandidateReproductionAndPackageSmoke' ./...
+scripts/set-version X.Y.Z
 ```
+
+The script writes the version everywhere it appears: the version constant, the operator skill's
+metadata, the release scripts, the README's install commands and the tests that pin it. It refuses
+a malformed version and an unclean tree. Run both trusted suites, commit `release: X.Y.Z` and push
+`main`.
+
+## 2. Gates, in the release workflow
+
+```sh
+gh workflow run release.yml -f version=X.Y.Z -f dry_run=true
+```
+
+Every run, dry or real, does the following:
+
+1. **Guard.** It refuses to run from anything but `main`. It refuses a `release` environment
+   without a required reviewer. Through `scripts/release-guard`, it refuses a malformed version,
+   a version that differs from the tree's, and a version already tagged.
+2. **Code, conformance, documentation and public-tree scans.** These run on GitHub's macOS machine
+   with the Go version pinned in the workflow:
+
+   ```sh
+   go vet ./...
+   go test -count=1 ./...
+   go test -tags=acceptance -count=1 ./...
+   go test -count=1 -run 'TestPublic(Documentation|Security)|TestConformance' ./...
+   go test -count=1 -run 'TestPublicFileManifest|TestPublicTreeScan|TestPublicScanCanary' ./...
+   go test -count=1 -run 'TestReleaseCandidateReproductionAndPackageSmoke' ./...
+   ```
+
+3. **Reproducible build.** `scripts/release-candidate` builds the release files twice, and
+   `diff -r` must find them identical. Each set holds four static binaries (`darwin` and `linux`
+   for `amd64` and `arm64`) and `SHA256SUMS`. Candidate construction refuses an uncommitted source
+   tree and compiles an export of the committed `HEAD` tree, so ignored or untracked files cannot
+   reach a release. `TestPublicArtifactScan` scans the built files.
+4. **Real Linux headless-load rehearsal (mandatory).** The real Linux headless-load rehearsal from
+   [the Linux rehearsal guide](linux-rehearsal.md) runs on GitHub's Linux machines, one `amd64` and
+   one `arm64`, against the exact files built in step 3. A Linux cross-build, local preparation or
+   macOS test is **not** Linux runtime evidence.
 
 Keep two limits of `TestPublicTreeScan` in mind:
 
-- **Pattern scope:** The public tree and artifact scan checks three generic exposure classes (private-machine path shapes and common key or token formats), while the private acceptance scan (gate 5) covers all five classes, including known identifiers. Neither scan can catch arbitrary unknown personal credential names or unformatted secrets.
-- **Manifest coverage:** Every tracked file is explicitly listed in `public-files.txt`, and every tracked file there is scanned, including harness and governance files. New files, including delta and archive records, need a manifest entry, and `TestPublicTreeScan` scans every tracked file.
+- **Pattern scope:** The public tree and artifact scan checks three generic exposure classes:
+  private-machine path shapes and common key or token formats. The private acceptance scan covers
+  all five classes, including known identifiers. Neither scan can catch arbitrary unknown personal
+  credential names or unformatted secrets.
+- **Manifest coverage:** Every tracked file is explicitly listed in `public-files.txt`, and every
+  tracked file there is scanned, including harness and governance files. New files, including
+  delta and archive records, need a manifest entry, and `TestPublicTreeScan` scans every tracked
+  file.
 
-### 3. Clean-repository provenance
+A dry run stops after the rehearsals and leaves nothing outside GitHub's runners.
 
-The private `TestCleanRepositoryMigration` check verified the one-time migration boundary: explicit public attribution, a clean committed source, exact manifest copying, safe commit metadata, one root commit, no remotes or extra refs, and a fresh object store with no historical objects or alternates. Repeating the migration for the same source and attribution produced the same tracked tree. The migration tooling and its known-identifier patterns remain only in the private archive; the public repository's own scan covers generic private-path, key and token shapes without carrying those identifiers.
-
-The owner reviewed the complete public file list and final migration diff when accepting the clean repository. Pattern checks and owner review do not establish absolute absence of every possible secret or personal detail.
-
-### 4. Reproducible build and package smoke
-
-Build two independent candidate sets from the release commit and verify they match byte for byte:
+## 3. Stage, confirm, publish
 
 ```sh
-scripts/release-candidate .harness/staging/candidate-a
-scripts/release-candidate .harness/staging/candidate-b
-diff -r .harness/staging/candidate-a .harness/staging/candidate-b
-go version
+gh workflow run release.yml -f version=X.Y.Z -f dry_run=false
 ```
 
-Each directory holds four static binaries (`darwin` and `linux` for `amd64` and `arm64`) and `SHA256SUMS`. Record the `go version` output for the release notes: the same toolchain reproduces the files. Checksums prove **artifact identity, not who built the files**. `TestReleaseCandidateReproductionAndPackageSmoke` also scans every generated binary for private material and verifies host package smoke (`--version`, root help, names-only operator output, and read-only `load` with hidden filtering and no write-back). Candidate construction refuses an uncommitted source tree and compiles an export of the committed `HEAD` tree, so ignored or untracked files cannot reach a candidate.
+A real run repeats every gate, then stages a draft release of exactly the files it built and
+rehearsed, with notes that state the platforms, that Linux is read-only, that the binaries are not
+Apple-notarised, how to verify `SHA256SUMS`, and the Go version that reproduces them. The draft has
+no tag yet.
 
-### 5. Private acceptance scan
+Before the owner approves, the `/release` skill confirms the draft on the owner's Mac:
 
-The owner's private acceptance scan checks the release commit's tree and the candidate directory for the five exposure classes, including the owner's known identifiers in exact, encoded and split forms. It lives outside this repository and is never published, because it carries those identifiers. A release does not proceed without its passing result.
+- **Private acceptance scan.** It checks the release commit's tree, every commit being published
+  (messages, authors and every historical file version) and the draft's files for the five exposure
+  classes, including the owner's known identifiers in exact, encoded and split forms. It lives
+  outside this repository and is never published, because it carries those identifiers.
+- **Local rebuild.** `scripts/release-candidate`, run with the workflow's Go version from the
+  release commit, must reproduce the draft's files byte for byte.
 
-### 6. Real Linux headless-load rehearsal (mandatory)
+The owner then approves the `release` environment's deployment in GitHub. The `publish` job checks
+the draft's files against the built ones and publishes the release, which creates the tag
+`vX.Y.Z` on the release commit. A release is **not accepted** until every gate, both rehearsals,
+the private acceptance scan, the local rebuild and the owner's approval have passed.
 
-Run the real Linux headless-load rehearsal from [the Linux rehearsal guide](linux-rehearsal.md) for **both** `linux_amd64` and `linux_arm64` candidates, with disposable age identities and synthetic archives. A Linux cross-build, local preparation, or macOS test is **not** Linux runtime evidence. Record each rehearsed binary's SHA-256; the release notes list them.
+## 4. Update the tap
 
-### 7. Owner acceptance
+The formula lives in `rcverse/homebrew-tap` as `Formula/envctl.rb`, and the skill writes it from the
+published checksums:
 
-The owner reviews the README, the [security guide](security.md), the public file manifest and the diff since the previous release, every gate's output, and the draft release notes. A candidate is **not accepted** until every mechanical gate, the private acceptance scan, both Linux rehearsals and explicit owner acceptance have passed.
+```sh
+scripts/homebrew-formula X.Y.Z SHA256SUMS > "$(brew --repository rcverse/tap)/Formula/envctl.rb"
+brew audit --strict --online rcverse/tap/envctl
+```
 
-## Publication
+The owner sees the formula's diff, and the push uses the owner's own GitHub login. No stored key
+can write the tap, because the formula runs as code on every user's Mac.
 
-Each step below waits for the owner's go-ahead; one go-ahead may cover several steps named together.
+## 5. Check the public routes
 
-1. **Push and tag.** Push the release commit to `main` at `github.com/rcverse/envctl` and tag the commit the candidates were built from as `vX.Y.Z`. The `check` workflow must pass on it.
-2. **Stage the release.** Upload exactly the accepted `candidate-a` files as a draft:
-
-   ```sh
-   gh release create vX.Y.Z --draft --verify-tag --title "envctl X.Y.Z" --notes-file NOTES.md .harness/staging/candidate-a/*
-   ```
-
-   The notes state the platforms, that Linux is read-only, that the binaries are not Apple-notarised, how to verify `SHA256SUMS`, the `go version` that reproduces them and the Linux checksums rehearsed.
-3. **Publish.** After the owner has seen the draft, publish it with `gh release edit vX.Y.Z --draft=false`.
-4. **Update the tap.** In `rcverse/homebrew-tap`, set `Formula/envctl.rb` to the new version, with the `darwin_arm64` and `darwin_amd64` release URLs and their SHA-256 values from `SHA256SUMS`. Run `brew audit --strict --online rcverse/tap/envctl` before pushing.
-5. **Check the public routes.** On a Mac: `brew update`, `brew install rcverse/tap/envctl` (or `brew upgrade envctl`), `brew test envctl` and `envctl --version`. Also check `go install github.com/rcverse/envctl@vX.Y.Z`, `npx skills add rcverse/envctl` and a rebuild from the public tag as below.
+Check each route on a Mac: `brew update`, then `brew install rcverse/tap/envctl` (or `brew upgrade
+envctl`), then `brew test envctl` and `envctl --version`. Also check `go install
+github.com/rcverse/envctl@vX.Y.Z`, `npx skills add rcverse/envctl --list`, and a rebuild from the
+public tag as below.
 
 ## Reproduce a release
 
-Anyone can rebuild a release from its tag and compare the result with the published checksums. Use the Go version named in the release notes; `GOTOOLCHAIN` fetches it if needed:
+Anyone can rebuild a release from its tag and compare the result with the published checksums. Use
+the Go version named in the release notes; `GOTOOLCHAIN` fetches it if needed:
 
 ```sh
 git clone https://github.com/rcverse/envctl.git
@@ -96,12 +146,35 @@ curl -fL -o ../published-SHA256SUMS https://github.com/rcverse/envctl/releases/d
 diff ../envctl-rebuild/SHA256SUMS ../published-SHA256SUMS
 ```
 
-Replace `go1.27.5` with the version the release notes name. No output from `diff` means the rebuilt files are byte-identical to the published ones.
+Replace `go1.27.5` with the version the release notes name. If `diff` prints nothing, the rebuilt
+files are byte-identical to the published ones.
 
-## Candidate handling and rollback
+## Clean-repository provenance
 
-- **Keep candidates local until staging:** candidate directories and `SHA256SUMS` leave this machine only as the draft release in publication step 2.
-- **If a gate fails before acceptance:** A failed gate invalidates the candidate, not the git source history. Fix the cause in a new reviewed commit and rebuild fresh candidates from the new committed tree. Deleting a local candidate directory discards no credentials or installed product, though deletion still requires owner approval.
-- **If a published release is defective:** fix forward. Release `X.Y.(Z+1)` through every gate above and point the tap at it; the defective release's files and tag stay as published, with its notes marked to say which release replaces it.
+The private `TestCleanRepositoryMigration` check verified the one-time migration boundary. It
+checked these points:
+
+- explicit public attribution;
+- a clean committed source and exact manifest copying;
+- safe commit metadata;
+- one root commit, with no remotes or extra refs;
+- a fresh object store with no historical objects or alternates.
+
+Repeating the migration for the same source and attribution produced the same tracked tree. The
+migration tooling and its known-identifier patterns remain only in the private archive; the public
+repository's own scan covers generic private-path, key and token shapes without carrying those
+identifiers. The owner reviewed the complete public file list and final migration diff when
+accepting the clean repository. Pattern checks and owner review do not establish absolute absence
+of every possible secret or personal detail.
+
+## When something fails
+
+- **Before staging:** nothing has left GitHub's runners. Fix the cause on `main` with a new
+  reviewed commit and run again.
+- **A staged draft the owner declines:** the draft stays a draft and no tag exists. Delete the
+  draft only with the owner's consent, then fix and run again.
+- **After publication:** fix forward. Release `X.Y.(Z+1)` through every step above and point the
+  tap at it. The defective release's files and tag stay as published, and its notes are edited to
+  say which release replaces it.
 
 Replacing an existing zsh `envctl` installation is governed by [the zsh cutover runbook](cutover.md).

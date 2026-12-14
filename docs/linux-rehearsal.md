@@ -1,10 +1,13 @@
 # Real Linux headless-load rehearsal
 
 This is a release gate: every release's `linux_amd64` and `linux_arm64` binaries pass it before
-publication. Use real Linux—a physical machine or a local Linux virtual machine, which runs a real
-Linux kernel and so qualifies; an `amd64` virtual machine may run under emulation on an ARM host.
-Use the exact candidate binary to be published and the synthetic fixtures from this repository. Do
-not use real credentials, live envctl state or an installed operator skill.
+publication. [The release workflow](release.md) runs it on GitHub's hosted Linux machines,
+`ubuntu-24.04` for `amd64` and `ubuntu-24.04-arm` for `arm64`, against the exact files it built.
+
+To run it by hand, use real Linux: a physical machine or a local Linux virtual machine, which runs a
+real Linux kernel and so qualifies; an `amd64` virtual machine may run under emulation on an ARM
+host. Use the exact candidate binary to be published and the synthetic fixtures from this
+repository. Do not use real credentials, live envctl state or an installed operator skill.
 
 ## Prepare
 

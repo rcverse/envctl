@@ -161,8 +161,12 @@ func TestReleaseRunbooks(t *testing.T) {
 			"owner",
 			"## Reproduce a release",
 			"GOTOOLCHAIN=",
-			"gh release create",
-			"--draft",
+			".github/workflows/release.yml",
+			"/release",
+			"scripts/set-version",
+			"scripts/homebrew-formula",
+			"`release` environment",
+			"immutable releases",
 			"rcverse/homebrew-tap",
 			"private acceptance scan",
 			"never replaced",
@@ -183,6 +187,7 @@ func TestReleaseRunbooks(t *testing.T) {
 			"Linux",
 			"virtual machine",
 			"go run ./internal/rehearsal -output",
+			"ubuntu-24.04-arm",
 		},
 	}
 	for path, wants := range required {

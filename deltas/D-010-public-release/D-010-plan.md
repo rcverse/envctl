@@ -106,7 +106,13 @@ and verification route work exactly as written? · reviewer: —
   over the release guide finds nothing — red on the current guide's by-hand upload · venue: inline
   deviation: moved from S1 into S2 and reset by the re-sync of 2026-12-14; its earlier evidence is
   in git history (commit bc83ab2)
-  status: open
+  status: done · red: `go test -count=1 -run TestReleaseRunbooks ./...` → FAIL, the release guide
+  missing the workflow, version script, formula script, `release` environment and immutable
+  releases, the rehearsal guide missing the hosted ARM machine; the grep found the by-hand `gh
+  release create` upload · green: `go test -count=1 -run
+  'TestReleaseRunbooks|TestPublicSecurityDocumentation|TestPublic|TestReleaseSkill' ./...` → ok;
+  the grep → no match; `go test -count=1 ./...` → ok · files: docs/release.md,
+  docs/linux-rehearsal.md, documentation_test.go
 - T5 private acceptance scan — serves A2 · respects Decision 9 · boundary: a new private directory
   outside both repositories, ported from the private archive's scan and its tests; its path
   recorded in `.harness/` only · check: the scan run over a scratch copy of the tree with planted
