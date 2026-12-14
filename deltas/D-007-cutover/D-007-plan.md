@@ -46,7 +46,7 @@ real credential name into output, a record, or the public tree? · reviewer: —
   poke: go-ahead for the switch · choose the `run --only` command · this needs your hands: make the
   Go backup · approve the skill install after its dry run
   review: an operations engineer — after this slice, does the one-step rollback still bring every
-  shell's exports back? · reviewer: —
+  shell's exports back? · reviewer: cold helper · strong (Opus), owner-named
   tasks: T5, T6, T7, T8, T9
   carry-forward: open
 - S3 daily use, retirement and records — serves A8, A9, A10 · slice check: after seven days the
