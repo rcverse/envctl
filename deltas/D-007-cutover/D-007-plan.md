@@ -90,7 +90,7 @@ real credential name into output, a record, or the public tree? · reviewer: —
   binary's sha256 is e0251d8c…; `cutover switch` → `switched:`; the link then resolves to the
   versioned binary and `envctl version` reports 0.4.0 — red on the pre-switch state (the link
   resolves to the zsh tool) · venue: inline, on the owner's go-ahead
-  status:
+  status: done · red: the link before the switch → the zsh tool's binary · green: fresh login shell from an empty environment → 10 set, 0 unset (the pre-switch list, kept in gitignored staging evidence); versioned binary sha256 e0251d8c… = accepted; `cutover switch` → `switched:`, exit 0; link → ~/.local/share/envctl/bin/envctl-0.4.0; `envctl --version` → envctl 0.4.0 · files: ~/.local/bin/envctl (link), .harness/staging/D-007/shell-names, evidence/S2-names-before.txt · deviation: the probe's first run printed nothing (a `#` pattern that needs extended_glob), fixed to a regex before the recorded run
 - T6 live checks after the switch — serves A5 · respects Decision 5, Decision 8 · boundary: reads
   only — a fresh shell, `envctl list`, `envctl doctor`, the owner's `run --only` command · check: the
   fresh-shell list equals T5's pre-switch list; `envctl list` shows exactly the snapshot names
