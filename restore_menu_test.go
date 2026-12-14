@@ -99,7 +99,7 @@ func TestRestoreMenuDefaultsKeepAndConfirms(t *testing.T) {
 		restoreMenuPTYStep{wait: "BETA:", input: "k"},
 		restoreMenuPTYStep{wait: "Apply restore plan:", input: "y"},
 	)
-	for _, want := range []string{"Needs a decision (2)", "Current: hidden from shell export", "Archive: included in shell export", "Current: no credential list entry", "Enter/k: keep current (default)", "o: use archive", "q: cancel", "Keep current (2)", "menu-action ALPHA keep", "menu-action BETA keep", "menu-confirmed"} {
+	for _, want := range []string{"Needs a decision (2)", "The stored value differs from the archive.", "Current: hidden from shell export", "Archive: included in shell export", "Current: no credential list entry", "Enter/k: keep current (default)", "o: use archive", "q: cancel", "Keep current (2)", "menu-action ALPHA keep", "menu-action BETA keep", "menu-confirmed"} {
 		if !strings.Contains(output, want) {
 			t.Errorf("menu output missing %q", want)
 		}

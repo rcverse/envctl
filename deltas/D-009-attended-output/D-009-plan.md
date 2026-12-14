@@ -39,6 +39,9 @@ byte, stream, exit code or secret boundary, or report work the command did not c
   missing full conflict plan, index-only detail and readable partial result · green: same command
   → all pass, including plain output and menu choices · files: restore.go, restore_view.go,
   restore_menu.go, restore_test.go, restore_menu_test.go, render.go
+  Re-verified after the compiled walkthrough exposed an unclear value-only conflict: red:
+  `go test -count=1 -run '^TestRestoreMenuDefaultsKeepAndConfirms$' .` → value difference missing ·
+  green: full T1 command → all pass · files: restore_view.go, restore_menu_test.go
 
 - T2 Doctor findings and backup coverage receipts · serves A3, A4, A7 · respects Decisions 1–3 ·
   boundary: doctor and backup rendering and tests · check:

@@ -98,9 +98,6 @@ func writeAttendedRestoreGroups(r lineRenderer, plan *restorePlan) {
 			r.line("  " + item.record.name)
 			switch group.action {
 			case restoreAdd, restoreConflict, restoreOverwrite, restoreListUpdate:
-				if item.exists && item.valueMatches {
-					r.line("    The stored value matches.")
-				}
 				writeRestoreSettings(r, item)
 			case restoreKeep:
 				if !item.indexed {
@@ -113,6 +110,13 @@ func writeAttendedRestoreGroups(r lineRenderer, plan *restorePlan) {
 }
 
 func writeRestoreSettings(r lineRenderer, item restoreItem) {
+	if item.exists {
+		if item.valueMatches {
+			r.line("    The stored value matches.")
+		} else {
+			r.line("    The stored value differs from the archive.")
+		}
+	}
 	current := "no credential list entry"
 	if item.indexed {
 		current = deliverySetting(item.currentPolicy)
