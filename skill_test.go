@@ -898,3 +898,32 @@ func writeBundledSkill(t *testing.T, target string) {
 		t.Fatalf("write skill fixture: %v", err)
 	}
 }
+
+// A relative link that resolves to the installed copy, as `npx skills` makes it, is current; a
+// relative link that resolves elsewhere is still replaced.
+func TestSkillDryRunRelativeSymlink(t *testing.T) {
+	for _, tc := range []struct {
+		name, link, want string
+	}{
+		{"to the installed copy", "../../.agents/skills/envctl", "current symlink "},
+		{"elsewhere", "../../.agents/skills/other", "would_replace symlink "},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			home := t.TempDir()
+			t.Setenv("HOME", home)
+			shared := filepath.Join(home, ".agents", "skills", "envctl")
+			claude := filepath.Join(home, ".claude", "skills", "envctl")
+			writeBundledSkill(t, shared)
+			if err := os.MkdirAll(filepath.Dir(claude), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(tc.link, claude); err != nil {
+				t.Fatal(err)
+			}
+			code, stdout, stderr := runCapture("skill", "--dry-run")
+			if code != exitOK || !strings.Contains(stdout, tc.want+claude+" -> "+shared+"\n") || stderr != "" {
+				t.Errorf("relative link %s: exit %d, stdout %q, stderr %q", tc.name, code, stdout, stderr)
+			}
+		})
+	}
+}

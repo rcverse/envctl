@@ -55,7 +55,7 @@ credential value reach output, disk or logs, or weaken an archive's encryption? 
 - T6 relative skill links — serves A6 · boundary: skill-target inspection · check: tests — a
   relative link resolving to the installed copy reads `current`; a relative link elsewhere reads
   `would_replace` — red on 0.4.0 (relative link reads `would_replace`) · venue: inline
-  status:
+  status: done · red: TestSkillDryRunRelativeSymlink on the T5 tree → a relative link to the installed copy read `would_replace` · green: same test → that link reads `current`, a relative link elsewhere `would_replace`; all TestSkill tests ok · files: skill.go, skill_test.go
 - T7 version 0.4.1 and candidate — serves A7 · respects Decision 5 · boundary: version metadata in
   the binary, the operator skill and the tests and docs that pin it; `.harness/staging/D-008/`
   candidates · check: `envctl --version` and the skill metadata read 0.4.1; the full trusted check

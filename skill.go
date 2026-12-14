@@ -226,7 +226,11 @@ func inspectSkillTarget(target skillTarget) (string, string, error) {
 		if err != nil {
 			return "", "", failf(exitSystem, "cannot inspect skill target %s", target.path)
 		}
-		if linkTo == target.linkTo {
+		// A relative link, as `npx skills` makes it, is current when it resolves to the same copy.
+		if !filepath.IsAbs(linkTo) {
+			linkTo = filepath.Join(filepath.Dir(target.path), linkTo)
+		}
+		if filepath.Clean(linkTo) == filepath.Clean(target.linkTo) {
 			return "current", fingerprint, nil
 		}
 		return "would_replace", fingerprint, nil
