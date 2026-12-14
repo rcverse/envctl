@@ -58,8 +58,8 @@ Development version 0.4.0 carries a version-matched operator skill and public so
 lifecycle, recovery and security guides. Installation rechecks every skill target before replacement,
 stages replacements privately and preserves prior targets through failed replacement or rollback.
 Reproducible macOS/Linux candidates cover amd64 and arm64 with SHA-256 manifests. A real Linux arm64
-headless-load rehearsal has passed with synthetic fixtures; release acceptance, publication and zsh
-cutover remain separate owner decisions.
+headless-load rehearsal has passed with synthetic fixtures. Since the 2026-12-14 cutover, the owner's
+daily envctl is this 0.4.0 build; release acceptance and publication remain separate owner decisions.
 
 Development uses a clean working repository formed from an explicit approved file set under one
 initial root commit. The earlier repository remains intact as a private archive, with no continuing
@@ -111,8 +111,8 @@ The wider workflow below is product direction; features not named as current rem
 - Not for SSH keys or file-shaped secrets. `ssh-agent` owns SSH keys.
 - No namespaces or groups.
 - Not a Linux or Windows management tool; Linux only consumes archives.
-- The zsh envctl remains installed and authoritative until the owner elects cutover. At cutover, the
-  zsh repository is renamed and archived.
+- No zsh envctl development. The zsh product is retired: its repository is archived as `envctl-zsh`,
+  and its tool and checkout stay on disk only as a way back.
 
 ## Stack
 

@@ -24,10 +24,7 @@ conformance/matrix.tsv
 conformance/source-inventory.tsv
 conformance_test.go
 delivery.go
-deltas/D-007-cutover/D-007-intent.md
-deltas/D-007-cutover/D-007-plan.md
-deltas/D-007-cutover/D-007-spec.md
-deltas/D-007-cutover/D-007-status.md
+docs/archive/D-007-cutover.md
 docs/context.md
 docs/cutover.md
 docs/decisions/2026-11-07-memory-only-entry-transport.md
@@ -37,6 +34,7 @@ docs/decisions/2026-11-13-operator-skill-targets.md
 docs/decisions/2026-12-10-versioned-names-and-policy-index.md
 docs/decisions/2026-12-12-clean-working-repository.md
 docs/decisions/2026-12-12-policy-aware-age-archives.md
+docs/decisions/2026-12-14-adopt-live-store-in-place.md
 docs/decisions/README.md
 docs/deferrals.md
 docs/design.md
