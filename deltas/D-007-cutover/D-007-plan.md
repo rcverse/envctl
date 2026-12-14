@@ -36,28 +36,30 @@ real credential name into output, a record, or the public tree? · reviewer: —
   with zsh globs or `/bin/ls`. The Go passphrase prompt reads keys raw, so Ctrl-U and Ctrl-W do not
   erase — say so before the owner's Go backup. Product quirks for the deferrals list at close: that
   prompt; `restore --dry-run --no-interaction` demands `--yes` although a dry run writes nothing.
-- S2 switch and agent surface — serves A5, A6, A7 · slice check: `envctl` resolves to the versioned
+- S2 switch, agent surface and everyday-use run — serves A4, A5, A6, A7, A8 · slice check: `envctl` resolves to the versioned
   Go binary; a new shell exports the same names as the pre-switch list (names-only comparison);
   `list` shows every live name; `doctor` reports no drift and, after the owner's Go backup, full
   coverage; the owner's chosen `run --only` command succeeds; the skill dry run was shown and the
   install matches the binary version; a search of shell and agent configuration finds no direct call
-  to the zsh tool's path · one working set: the owner's installation and live store from the switch
-  onward
+  to the zsh tool's path; the everyday-use run passes every step on synthetic names, the live
+  rollback drill gives a new shell every pre-switch name from the zsh tool and the switch forward
+  gives them back, and afterwards no synthetic name, file or state change remains · one working set:
+  the owner's installation and live store from the switch onward
   poke: go-ahead for the switch · choose the `run --only` command · this needs your hands: make the
   Go backup · approve the skill install after its dry run
   review: an operations engineer — after this slice, does the one-step rollback still bring every
   shell's exports back? · reviewer: cold helper · strong (Opus), owner-named
-  tasks: T5, T6, T7, T8, T9
+  tasks: T5, T6, T7, T8, T9, T10, T11
   carry-forward: open
-- S3 daily use, retirement and records — serves A8, A9, A10 · slice check: after seven days the
-  owner accepts the live installation; `gh` shows `envctl-zsh` archived and no `envctl` repository on
+- S3 acceptance, retirement and records — serves A8, A9, A10 · slice check: after the everyday-use
+  run and the rollback drill the owner accepts the live installation; `gh` shows `envctl-zsh` archived and no `envctl` repository on
   the account; the local zsh checkout's remote names `envctl-zsh`; the product docs and runbooks
   describe the Go version as the owner's tool with the installed checksum; the public-tree scans
   pass · one working set: GitHub, the zsh checkout's remote, and the truth files
-  poke: accept the live installation after seven days · go-ahead for the rename and archive · go-ahead
+  poke: accept the live installation · go-ahead for the rename and archive · go-ahead
   to change the zsh checkout's remote
   review: none — the milestone review covers it
-  sketch: on or after the seventh day, take the owner's acceptance; rename the zsh repository to
+  sketch: take the owner's acceptance, with the run's and the drill's evidence; rename the zsh repository to
   `envctl-zsh`, archive it, update the checkout's remote; update cutover, release, product and
   deferral docs with the outcome and checksum; run the public scans
   carry-forward: open
@@ -119,11 +121,33 @@ real credential name into output, a record, or the public tree? · reviewer: —
   agent homes (~/.claude without transcripts and caches, ~/.agents, ~/.codex) and the chezmoi
   source; a hit changes only through chezmoi, on the owner's go-ahead · check: a search for the zsh
   tool's path (`Dev/envctl/envctl`, `Dev/envctl/`) finds no file — red on the same search over a
-  scratch copy with one planted reference · venue: inline · note: the slice close logs the start of
-  the seven-day clock (A8)
+  scratch copy with one planted reference · venue: inline
   status: done · red: the search over a scratch copy of ~/.zshrc plus one planted alias to the zsh tool's path → finds the planted file · green: the same search over the shell start-up files, ~/.config, ~/.claude (without transcripts and caches), ~/.agents, ~/.codex and the chezmoi source, after the skill install → 0 files · files: none changed
 
+- T10 everyday-use run and rollback drill — serves A8, A4 · respects Decision 3, Decision 8,
+  Decision 10 · boundary: the live installation, with synthetic names only (`ENVCTL_E2E_*`) — the
+  Keychain service `envctl`, the state directory, the PATH link through `cutover rollback` and
+  `cutover switch`; files it creates go to the Trash · check: a script, first run whole on synthetic
+  state and a synthetic service, then live: before it starts, a fingerprint of the state directory
+  and the recovery folder (names, modes, sha256) and the fresh-shell list; then add, rotate, hide,
+  show again and remove a synthetic credential, deliver it with `run --only` and with `run`, back it
+  up alone to a throwaway key and dry-run its restore — after each step a fresh shell, `envctl list`
+  and `envctl doctor` show the expected result, and no synthetic value appears in any output; then
+  `cutover rollback` → a fresh shell gets every pre-switch name from the zsh tool, and `cutover
+  switch` → the same names from the Go version; at the end the fingerprint matches the one taken
+  before (the backup stamp saved and put back), no synthetic name is in the Keychain or the index,
+  and every created file is in the Trash — red on the synthetic-state run with one step planted
+  wrong (the hidden name still exported; a stamp not put back) · venue: inline, live part on the
+  owner's go-ahead given 2026-12-14
+  status:
+- T11 rollback step in the runbook — serves A4 · boundary: the Rollback section of docs/cutover.md
+  · check: the section says the pre-switch names file is restored in the same step as the PATH link,
+  because the zsh tool cannot read the Go index, and names no path or credential — red on the current
+  text (relink only) · venue: inline · note: the S2 review's must-fix 1; the rollback card it
+  proposed is superseded by T10's live drill (owner, 2026-12-14)
+  status:
+
 ## Coverage
-Every criterion is served: A1–A4 by S1, A5–A7 by S2, A8–A10 by S3; every slice serves at least one.
+Every criterion is served: A1–A4 by S1, A4 (the live rollback) and A5–A8 by S2, A8–A10 by S3; every slice serves at least one.
 No slice check reaches a non-goal: none creates the Go GitHub repository, pushes, copies values,
 rotates, changes the service name or state directory, or deletes anything from the zsh era.
