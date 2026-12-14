@@ -23,20 +23,19 @@ real credential name into output, a record, or the public tree? · reviewer: —
   review: a security auditor — can the parity, backup or rollback scripts let a secret value reach
   the terminal, disk, logs or the agent? · reviewer: cold helper · standard
   tasks: T1, T2, T3, T4
-  carry-forward: open — so far: T1–T4 verified; three security reviews (Sonnet, Kimi, an Opus
-  re-read of the final helper) triaged and every must-fix fixed in the cutover helper (sha256
-  251549d2…): strict non-executing export parser, index-driven parity that refuses an empty
-  comparison, guarded save/switch, locked rollback that refuses while any Go envctl process runs,
-  reports before it writes and never overwrites a kept copy; inherited settings count only in the
-  rehearsal. Rehearsal 5 on the final helper passed every case with no value in its output. Owner
-  walkthrough in progress (`.harness/staging/D-007/walkthrough-S1.md`): step 1 done by the agent on
-  the owner's go-ahead; steps 2–3 started in the owner's Terminal window; then save and parity. The
-  four counts must agree: the backup's `K of N` with K = N, the dry run's `skip=`, `saved:`,
-  `parity:`. Candidate acceptance still owed. For S2's rollback runbook: rollback refuses while any
-  Go envctl process runs, including `envctl run` wrappers and open entry windows, so stop those
-  first, then run rollback a second time to see `left as it is`. Accepted side effect: Go reads
-  create an empty `.index-lock` in the state folder. Product quirk for the deferrals list at close:
-  `restore --dry-run --no-interaction` demands `--yes` although a dry run writes nothing.
+  carry-forward: the accepted candidate (darwin arm64 0.4.0, sha256 e0251d8c…) is already at
+  ~/.local/share/envctl/bin/envctl-0.4.0, so S2 checks its checksum and does not copy again. Live
+  recovery point: zsh backup of 10 of 10 names (archive in ~/Documents, UTC stamp 20261214-013825);
+  `cutover save` snapshot in ~/.local/share/envctl/cutover-recovery, equal to the live index and
+  backup-state; parity 10 same; the PATH link still names the zsh tool. The cutover helper is the one
+  at sha256 251549d2…; `cutover switch` refuses when the link or the index changed since save — then
+  move the snapshot aside and save again. Rollback runbook: stop every Go envctl process first,
+  including `envctl run` wrappers and open entry windows (rollback refuses while one runs), then run
+  rollback a second time to see `left as it is`. Accepted side effect: Go reads create an empty
+  `.index-lock` in the state folder. The owner's `ls` is eza: commands handed to the owner pick files
+  with zsh globs or `/bin/ls`. The Go passphrase prompt reads keys raw, so Ctrl-U and Ctrl-W do not
+  erase — say so before the owner's Go backup. Product quirks for the deferrals list at close: that
+  prompt; `restore --dry-run --no-interaction` demands `--yes` although a dry run writes nothing.
 - S2 switch and agent surface — serves A5, A6, A7 · slice check: `envctl` resolves to the versioned
   Go binary; a new shell exports the same names as the pre-switch list (names-only comparison);
   `list` shows every live name; `doctor` reports no drift and, after the owner's Go backup, full
@@ -48,10 +47,7 @@ real credential name into output, a record, or the public tree? · reviewer: —
   Go backup · approve the skill install after its dry run
   review: an operations engineer — after this slice, does the one-step rollback still bring every
   shell's exports back? · reviewer: —
-  sketch: copy the accepted darwin binary to a versioned location, repoint the PATH link, open a
-  fresh shell and compare exported names; run list, doctor and the owner's `run --only`; owner makes
-  a Go backup and doctor confirms coverage; skill dry run, then install; search shell and agent
-  configuration for the zsh path; start the seven-day clock
+  tasks: T5, T6, T7, T8, T9
   carry-forward: open
 - S3 daily use, retirement and records — serves A8, A9, A10 · slice check: after seven days the
   owner accepts the live installation; `gh` shows `envctl-zsh` archived and no `envctl` repository on
@@ -87,6 +83,43 @@ real credential name into output, a record, or the public tree? · reviewer: —
   → Go policy write → rollback ends with the zsh tool listing and exporting every original name, and
   the rollback names a credential the restored index no longer lists · venue: inline
   status: done (redone 2026-12-14 after the Opus re-read) · red: rehearse with new cases on the reviewed helper (sha256 52eaa944…) → a Go command still running when rollback started wrote the Go index after `rolled back`, so zsh exported 0 names; a planted setting's value printed; switch accepted a directory; a bad saved target changed index and link; no report of a Go-removed name; a missing index not restored · green: rehearse on helper 251549d2… → rollback refuses while a Go envctl process runs, nothing changed; then reports SYNTH_NEW kept, SYNTH_D removed in Go, SYNTH_B and SYNTH_C hidden; zsh lists and exports all 5 original names; a missing index is restored; every earlier save, parity and switch case unchanged; value scan of the log → 0 · files: .harness/staging/D-007/cutover, rehearse, evidence/rehearsal-{4-red,5}.log · synthetic Keychain items deleted · deviation: the second Go-process check, after the link swap, is not rehearsed (its window is milliseconds); a disk failure partway through rollback can leave a temporary link or index copy, named in the error
+- T5 switch — serves A5 · respects Decision 4, Decision 8 · boundary: the PATH link
+  ~/.local/bin/envctl, changed only by `cutover switch`; the live store read only · check: before
+  the switch, a fresh `zsh -i` started from an empty environment (`env -i` with HOME, PATH and TERM)
+  prints `NAME set|unset` for each snapshot name, never a value — the pre-switch list; the versioned
+  binary's sha256 is e0251d8c…; `cutover switch` → `switched:`; the link then resolves to the
+  versioned binary and `envctl version` reports 0.4.0 — red on the pre-switch state (the link
+  resolves to the zsh tool) · venue: inline, on the owner's go-ahead
+  status:
+- T6 live checks after the switch — serves A5 · respects Decision 5, Decision 8 · boundary: reads
+  only — a fresh shell, `envctl list`, `envctl doctor`, the owner's `run --only` command · check: the
+  fresh-shell list equals T5's pre-switch list; `envctl list` shows exactly the snapshot names
+  (compared in the pipeline, printed as counts and any difference); `envctl doctor` reports no
+  Keychain/index drift; the owner's `envctl run --only NAME -- COMMAND`, started from an empty
+  environment, exits 0 — red on the list comparison with one planted extra name (reported missing),
+  and on the owner's command run from the same empty environment without `envctl run` · venue:
+  inline, on the owner's go-ahead
+  status:
+- T7 Go backup coverage — serves A6 · respects Decision 8 · boundary: the owner's Go backup (the
+  owner's hands, with their passphrase; the first Go write to live state, after which rollback
+  restores the snapshot index); the agent reads `envctl doctor` only · check: `envctl doctor`
+  reports that the backup covers the current name-and-policy set — red on the doctor run before the
+  Go backup, or, if the zsh-era stamp already reads as covering, on synthetic state whose stamp
+  predates a policy change · venue: inline
+  status:
+- T8 operator skill — serves A7 · boundary: ~/.agents/skills/envctl and ~/.claude/skills/envctl
+  (neither exists yet; chezmoi manages neither) · check: after `envctl skill --yes`, a second
+  `envctl skill --dry-run` reports `source version: 0.4.0` and both targets `current` — red on the
+  first dry run (both targets `create`), which the owner sees before the install · venue: inline,
+  after the owner approves the dry run
+  status:
+- T9 configuration search — serves A7 · boundary: reads the shell start-up files, ~/.config, the
+  agent homes (~/.claude without transcripts and caches, ~/.agents, ~/.codex) and the chezmoi
+  source; a hit changes only through chezmoi, on the owner's go-ahead · check: a search for the zsh
+  tool's path (`Dev/envctl/envctl`, `Dev/envctl/`) finds no file — red on the same search over a
+  scratch copy with one planted reference · venue: inline · note: the slice close logs the start of
+  the seven-day clock (A8)
+  status:
 
 ## Coverage
 Every criterion is served: A1–A4 by S1, A5–A7 by S2, A8–A10 by S3; every slice serves at least one.
