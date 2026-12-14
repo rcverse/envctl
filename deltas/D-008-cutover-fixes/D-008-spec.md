@@ -8,7 +8,7 @@ no `--yes`, and the skill installer accepts a relative link to the same copy. Th
 runs the resulting development version 0.4.1, reached by its versioned link.
 
 ## Depth
-Proposed: normal — five small independent fixes and one upgrade; no stage needs its own contract.
+Normal — five small independent fixes and one upgrade; no stage needs its own contract. Owner confirmed normal, 2026-12-14.
 
 ## Acceptance
 1. **Passphrase editing.** At every masked passphrase prompt (`backup`, `restore`, `load`), Ctrl-U
