@@ -46,7 +46,7 @@ func TestPassphrasePTYHelper(t *testing.T) {
 	if err != nil {
 		fmt.Fprintf(os.Stdout, "passphrase-error: %v\n", err)
 		if reportTTY {
-			if mode, ttyErr := unix.IoctlGetTermios(int(os.Stdin.Fd()), unix.TIOCGETA); ttyErr == nil && mode.Lflag&unix.ECHO != 0 {
+			if mode, ttyErr := unix.IoctlGetTermios(int(os.Stdin.Fd()), ioctlGetTermios); ttyErr == nil && mode.Lflag&unix.ECHO != 0 && mode.Lflag&unix.ICANON != 0 {
 				fmt.Fprintln(os.Stdout, "tty-echo-on")
 			} else {
 				fmt.Fprintln(os.Stdout, "tty-echo-off")
@@ -290,7 +290,7 @@ func TestPassphraseSignalRestoresTerminal(t *testing.T) {
 				t.Errorf("after %v: want an interrupted entry and an echoing terminal, got %q", sig, lastLine(captured.Bytes()))
 			}
 			if strings.Contains(out, "synthetic-partial") {
-				t.Error("terminal output contains the partial passphrase")
+				t.Error("terminal output contains synthetic passphrase input")
 			}
 		})
 	}
