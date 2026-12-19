@@ -21,6 +21,9 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 	required := map[string][]string{
 		"README.md": {
 			"# envctl",
+			"docs/images/shell.gif",
+			"docs/images/command.gif",
+			"https://github.com/rcverse/envctl/blob/main/docs/for-agents.md",
 			"macOS",
 			"Linux",
 			"Go 1.27",
@@ -35,7 +38,17 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 			"docs/troubleshooting.md",
 			"docs/security.md",
 		},
+		"docs/for-agents.md": {
+			"../operator-skill/SKILL.md",
+			"command -v envctl",
+			"brew install rcverse/tap/envctl",
+			"envctl skill --print",
+			"envctl skill --dry-run",
+			"envctl doctor",
+		},
 		"docs/usage.md": {
+			"envctl scope API_TOKEN command",
+			"envctl scope API_TOKEN shell",
 			"envctl set API_TOKEN",
 			"envctl ask API_TOKEN",
 			"envctl peek API_TOKEN",
@@ -84,11 +97,11 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 
 func TestPublicDocumentationLinksAndExamples(t *testing.T) {
 	commands := map[string]bool{
-		"set": true, "ask": true, "peek": true, "list": true, "hide": true,
+		"scope": true, "set": true, "ask": true, "peek": true, "list": true, "hide": true,
 		"unhide": true, "remove": true, "skill": true, "export": true, "run": true,
 		"backup": true, "load": true, "restore": true, "doctor": true, "manifest": true,
 	}
-	for _, path := range []string{"README.md", "SECURITY.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/release.md", "docs/cutover.md", "docs/linux-rehearsal.md"} {
+	for _, path := range []string{"README.md", "SECURITY.md", "docs/for-agents.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/release.md", "docs/cutover.md", "docs/linux-rehearsal.md"} {
 		t.Run(path, func(t *testing.T) {
 			content := readPublicDocument(t, path)
 			for _, match := range markdownLinkPattern.FindAllStringSubmatch(content, -1) {
@@ -115,6 +128,16 @@ func TestPublicDocumentationLinksAndExamples(t *testing.T) {
 				checkCommand(command[1])
 			}
 		})
+	}
+}
+
+func TestPublicDocumentationAgentInstruction(t *testing.T) {
+	readme := readPublicDocument(t, "README.md")
+	_, body, found := strings.Cut(readme, "```markdown\n")
+	snippet, _, closed := strings.Cut(body, "\n```")
+	if !found || !closed || !strings.Contains(snippet, "envctl ask NAME") ||
+		!strings.Contains(readPublicDocument(t, "operator-skill/SKILL.md"), snippet) {
+		t.Fatal("README and operator skill must offer the same standing instruction")
 	}
 }
 
@@ -278,7 +301,7 @@ func TestPublicSecurityDocumentation(t *testing.T) {
 			}
 		})
 	}
-	for _, path := range []string{"README.md", "SECURITY.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/release.md", "docs/cutover.md", "docs/linux-rehearsal.md"} {
+	for _, path := range []string{"README.md", "SECURITY.md", "docs/for-agents.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/release.md", "docs/cutover.md", "docs/linux-rehearsal.md"} {
 		content := readPublicDocument(t, path)
 		for _, forbidden := range []string{"/" + "Users" + "/", "BEGIN AGE " + "PRIVATE KEY", "AGE-SECRET-" + "KEY-"} {
 			if strings.Contains(content, forbidden) {

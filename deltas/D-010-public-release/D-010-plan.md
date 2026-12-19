@@ -378,7 +378,14 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   documentation checks and public manifest · check: render locally, check links, media, examples,
   install and instruction parity and both trusted suites — red on stale examples, missing media,
   undiscoverable agent guide or a mismatched snippet · venue: inline
-  status: open
+  status: done · red: TestPublicDocumentationCoverage and TestPublicDocumentationAgentInstruction
+  caught missing media, guide and snippet. The public scan flagged the generated agent install
+  anchor, resolved by shortening the heading. Green: go test -count=1 ./... and
+  go test -tags=acceptance -count=1 ./... passed. Private manifest scan passed 130 items.
+  Local render checked links and anchors. Inspected both clips and exercised the first-run
+  example using a synthetic PTY and test store, including confirmation and removal. Files:
+  README.md, docs/for-agents.md, docs/images/*.gif, docs/recovery.md, documentation test
+  and public-files.txt. Public Homebrew and remote installation remain S3 checks.
 ## Coverage
 Every criterion is served: A1 S1 · A2 S2 (T5, T7) and S3 · A3 S2 (T7) and S3 · A4 S3 · A5 S2 (T7)
 and S3 · A6 S3 · A7 S2 (T8) and S3 · A8 S1 and S3 · A9 S1 and S3 · A10 S1 and S2 (T4) · A11 S3 ·

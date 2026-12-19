@@ -29,6 +29,9 @@ docs/decisions/2026-12-14-adopt-live-store-in-place.md
 docs/decisions/README.md
 docs/deferrals.md
 docs/design.md
+docs/for-agents.md
+docs/images/command.gif
+docs/images/shell.gif
 docs/irreversibles.md
 docs/linux-rehearsal.md
 docs/product.md

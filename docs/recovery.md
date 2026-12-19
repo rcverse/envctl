@@ -79,7 +79,7 @@ old repository or replace an installed zsh envctl.
 
 Linux supports read-only archive consumption, not credential management. Download the release
 binary for the machine's architecture and verify it against the release's `SHA256SUMS`, as the
-[README](../README.md#1-install-the-binary) shows, or build envctl from source. No Keychain, envctl
+[README](../README.md#other-installation-options) shows, or build envctl from source. No Keychain, envctl
 configuration state or external `age` executable is needed for loading.
 
 Use a recipient-encrypted archive and its age identity file:
