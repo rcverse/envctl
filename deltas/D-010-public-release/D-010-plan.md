@@ -96,7 +96,11 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   poke: does the full README show both delivery choices and install routes clearly?
   review: waived by owner 2026-12-19 — consolidated review before acceptance
   tasks: T23, T24
-  carry-forward: open
+  carry-forward: readme-preview.html and agent-guide.html under .harness/staging/D-010
+  render the local documents. The sequence diagram uses a local illustration in the preview.
+  The published Markdown uses Mermaid. The paired clip combines the real entry program
+  with a scripted agent recommending Command. Verify the public routes and GitHub rendering
+  with the owner at S3. T16 still needs remote CI evidence.
 - S3 publication — serves A2, A3, A4, A5, A6, A7, A8, A9, A11, A12, A13 · slice check: the public
   repository holds the pushed tree; the workflow's dry run and real run pass every gate and both
   rehearsals; the private scan and the local rebuild pass on the draft's files; the published
