@@ -86,7 +86,10 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   poke: do the entry window, grouped list and diagnostic advice make both scopes clear?
   review: waived by owner 2026-12-19 — consolidated review before acceptance
   tasks: T20, T21
-  carry-forward: open
+  carry-forward: the working terminal walkthrough is .harness/staging/D-010/live.html.
+  Reuse live.gif and live-checkout.gif in S2d if the owner keeps this presentation.
+  The right panel is real, the left scripted. The original preview clips predate scope.
+  Align operator instructions and documentation with scope before publication.
 - S2d onboarding — serves A2, A9, A10, A15–18 · slice check: documentation and operator tests,
   install rehearsals with a disposable home, link and manifest checks, public scans, both
   trusted suites and visual inspection of both synthetic captures in the rendered README.
