@@ -680,3 +680,27 @@ func TestEntryDeliveredValueSurvivesExpiredReadDeadline(t *testing.T) {
 		t.Fatal("completed entry did not return its synthetic value")
 	}
 }
+
+func TestEntryScopeMenu(t *testing.T) {
+	t.Setenv("TERM", "xterm-256color")
+	for _, colour := range []bool{false, true} {
+		t.Setenv("NO_COLOR", "1")
+		marker := "> Shell     Include in envctl export and envctl run."
+		if colour {
+			t.Setenv("NO_COLOR", "")
+			marker = "\x1b[1m\x1b[38;5;153m> Shell     Include in \x1b[1;38;5;223menvctl export"
+		}
+		log := filepath.Join(t.TempDir(), "window.log")
+		launcher := &syntheticLauncher{stdin: "synthetic\nsynthetic\n", outLog: log}
+		if _, _, err := testEntry(launcher).Prompt("TEST_KEY", false, ""); err != nil {
+			t.Fatal(err)
+		}
+		view := readEntryTranscript(t, log)
+		if !strings.Contains(view, marker) || !strings.Contains(view, "    Command   Supply by name with ") || !strings.Contains(view, "envctl run --only") {
+			t.Error("scope marker and command examples must appear in the menu rows")
+		}
+		if !colour && strings.Contains(view, "\x1b[") {
+			t.Error("colour disabled but found ANSI styling")
+		}
+	}
+}

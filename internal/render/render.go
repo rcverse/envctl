@@ -3,6 +3,7 @@ package render
 import (
 	"fmt"
 	"io"
+	"regexp"
 	"strings"
 )
 
@@ -92,7 +93,22 @@ func (r Renderer) Section(emblem, title string) {
 	fmt.Fprintf(r.w, "%s  %s\n", r.accent(emblem), r.bold("", title))
 }
 
-func (r Renderer) Line(text string) { fmt.Fprintln(r.w, text) }
+// Style executable examples and remedies, leaving prose and version reports alone.
+var commandExample = regexp.MustCompile(
+	`eval "\$\(envctl [^\n]*\)"` +
+		`|envctl scope [A-Za-z_][A-Za-z_0-9]* (?:shell|command)\b` +
+		`|envctl (?:(?:set|ask|peek|list|scope|hide|unhide|remove|skill|export|run|backup|load|restore|doctor|manifest)\b|--|\[--)[^\n]*`)
+
+func (r Renderer) commands(text string) string {
+	if !r.p.enabled || !strings.Contains(text, "envctl ") {
+		return text
+	}
+	return commandExample.ReplaceAllStringFunc(text, func(command string) string {
+		return r.bold(r.p.heading, command)
+	})
+}
+
+func (r Renderer) Line(text string) { fmt.Fprintln(r.w, r.commands(text)) }
 
 func Counted(n int, singular, plural string) string {
 	if n == 1 {
@@ -125,7 +141,7 @@ func (r Renderer) messageStyle(kind MessageKind) (string, string) {
 
 func (r Renderer) Message(kind MessageKind, text, detail string) {
 	icon, role := r.messageStyle(kind)
-	fmt.Fprintf(r.w, "  %s %s", r.paint(role, icon), text)
+	fmt.Fprintf(r.w, "  %s %s", r.paint(role, icon), r.commands(text))
 	if detail != "" {
 		fmt.Fprint(r.w, " "+r.meta(detail))
 	}

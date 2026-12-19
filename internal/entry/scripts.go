@@ -126,26 +126,53 @@ print -r -- "  %s"
 print -r -- "  ${meta}%s${reset}"
 print
 scope=%s
-print -r -- "${accent}▤${reset}  ${bold}Delivery scope${reset}"
 if [[ -z $scope ]]; then
   scope=shell
-  print -r -- "  Shell     Include in export and ordinary envctl run."
-  print -r -- "            Automatic loading needs the shell startup hook."
-  print -r -- "  Command   Supply by name with envctl run --only."
+  print -r -- "${accent}▤${reset}  ${bold}Delivery scope${reset}   ${meta}↑↓ Choose   Enter Next   Ctrl-C Cancel${reset}"
+  scope_line() {
+    local option=$1 row=$2 marker='  ' style=
+    if [[ $option == $scope ]]; then
+      style="${bold}${accent}"
+      [[ $row == ' '* ]] || marker='> '
+    fi
+    # Count wrapped lines before adding colour sequences.
+    (( menu_height += 1 + (3 + ${#row}) / width ))
+    row=${row//envctl export/${heading_colour}envctl export${reset}${style}}
+    row=${row//envctl run --only/${heading_colour}envctl run --only${reset}${style}}
+    row=${row//envctl run./${heading_colour}envctl run${reset}${style}.}
+    print -r -- "  ${style}${marker}${row}${reset}"
+  }
+  draw_scope() {
+    menu_height=0
+    scope_line shell   'Shell     Include in envctl export and envctl run.'
+    scope_line shell   '          Automatic loading needs the shell startup hook.'
+    scope_line command 'Command   Supply by name with envctl run --only.'
+  }
+  width=80
   if [[ -t 0 ]]; then
-    print -r -- "  ${meta}↑ ↓ Choose   Enter Continue   Ctrl-C Cancel${reset}"
+    size=$(/bin/stty size <&0 2>/dev/null)
+    width=${size##* }
+    (( width > 0 )) || width=80
+  fi
+  draw_scope
+  if [[ -t 0 ]]; then
     while true; do
-      print -rn -- $'\r'"  ${accent}›${reset} ${bold}${(C)scope}${reset}  "
       IFS= read -rs -k 1 -u 0 key || fail_entry cancelled 'Entry cancelled'
       case $key in
-        ($'\n'|$'\r') print; break ;;
+        ($'\n'|$'\r') break ;;
         ($'\003'|$'\004') fail_entry cancelled 'Entry cancelled' ;;
         ($'\e')
           IFS= read -rs -k 1 -u 0 prefix || fail_entry cancelled 'Entry cancelled'
           [[ $prefix == '[' || $prefix == 'O' ]] || fail_entry cancelled 'Entry cancelled'
           IFS= read -rs -k 1 -u 0 arrow || fail_entry cancelled 'Entry cancelled'
           case $arrow in
-            (A|B) if [[ $scope == shell ]]; then scope=command; else scope=shell; fi ;;
+            (A|B)
+              if [[ $scope == shell ]]; then scope=command; else scope=shell; fi
+              if [[ ${TERM:-dumb} != dumb ]]; then
+                print -rn -- $'\033['"${menu_height}A"$'\r'
+              fi
+              draw_scope
+              ;;
             (*) fail_entry cancelled 'Entry cancelled' ;;
           esac
           ;;
@@ -154,6 +181,7 @@ if [[ -z $scope ]]; then
     done
   fi
 else
+  print -r -- "${accent}▤${reset}  ${bold}Delivery scope${reset}"
   print -r -- "  ${(C)scope}"
 fi
 print

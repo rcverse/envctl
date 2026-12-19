@@ -86,7 +86,7 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   poke: do the entry window, grouped list and diagnostic advice make both scopes clear?
   review: waived by owner 2026-12-19 — consolidated review before acceptance
   tasks: T20, T21, T22
-  carry-forward: open — so far: the working terminal walkthrough is .harness/staging/D-010/live.html.
+  carry-forward: the working terminal walkthrough is .harness/staging/D-010/live.html.
   Reuse live.gif and live-checkout.gif in S2d if the owner keeps this presentation.
   The right panel is real, the left scripted. The original preview clips predate scope.
   Align operator instructions and documentation with scope before publication.
@@ -359,7 +359,13 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   attended renderer, fresh entry script, presentation checks and staged captures · check:
   rendered command tests and compiled pseudo-terminal selection in both directions — red on
   a detached marker, missing command styling or changes to plain or JSON output · venue: inline
-  status: open
+  status: done · red: go test -run TestCommandEmphasis ./internal/render failed on missing
+  colour in command examples. Green: focused acceptance-tagged renderer, entry, doctor, scope
+  and caller checks passed. The staged style_test.py drove Down and Down/Up through a PTY.
+  Twenty-one comparisons matched plain, JSON and NO_COLOR bytes and exit codes. The VHS
+  overlay verified both selections. Shortened the shortcut hint after inspecting the paired
+  recording. Files: internal/entry/scripts.go, internal/render/render.go and its test,
+  internal/cli/entry_test.go, staged recordings and walkthrough.
 ## Coverage
 Every criterion is served: A1 S1 · A2 S2 (T5, T7) and S3 · A3 S2 (T7) and S3 · A4 S3 · A5 S2 (T7)
 and S3 · A6 S3 · A7 S2 (T8) and S3 · A8 S1 and S3 · A9 S1 and S3 · A10 S1 and S2 (T4) · A11 S3 ·

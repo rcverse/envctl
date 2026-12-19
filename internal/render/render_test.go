@@ -122,3 +122,24 @@ func TestRenderTaskLedFlowWithoutColour(t *testing.T) {
 		t.Errorf("rendered flow =\n%q\nwant\n%q", out.String(), want)
 	}
 }
+
+func TestCommandEmphasis(t *testing.T) {
+	const example = "envctl run --only API_TOKEN -- ./my-command"
+	const hook = "eval \"$(envctl export)\""
+	for _, tc := range []struct {
+		mode       ColourMode
+		start, end string
+	}{
+		{None, "", ""}, {Basic, "\x1b[1;33m", "\x1b[0m"}, {Colour256, "\x1b[1;38;5;223m", "\x1b[0m"},
+	} {
+		var out bytes.Buffer
+		r := New(&out, tc.mode)
+		r.Line("  " + example + "\n    " + hook)
+		r.Line("    Create a backup with: envctl backup")
+		r.Line("Your shell finds envctl 0.5.0.")
+		want := "  " + tc.start + example + tc.end + "\n    " + tc.start + hook + tc.end + "\n    Create a backup with: " + tc.start + "envctl backup" + tc.end + "\nYour shell finds envctl 0.5.0.\n"
+		if out.String() != want {
+			t.Errorf("mode %d: got %q, want %q", tc.mode, out.String(), want)
+		}
+	}
+}
