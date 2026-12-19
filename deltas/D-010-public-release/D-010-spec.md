@@ -7,7 +7,9 @@ reproducible macOS and Linux binaries and their checksums, and a Homebrew tap th
 installs it with `brew install rcverse/tap/envctl`. Releases run through a hand-started GitHub
 workflow and the owner's local release skill, v0.5.0 first. Before anything turns public, the source
 is reorganised into packages by product part with behaviour unchanged, and the README is rewritten
-for a reader who has never heard of envctl. The owner's own installation moves to that tap.
+for a reader who has never heard of envctl. A Mac user can install it directly or ask a coding
+agent to guide installation. People choose Shell or Command scope in the entry window and
+see those settings in the attended list and health check. The owner's own installation moves to that tap.
 
 ## Depth
 normal — one outcome reached through a fixed sequence of private preparation and gated publication
@@ -66,20 +68,70 @@ Owner's confirm: confirmed 2026-12-14.
 
 14. **Source layout.** The repository's top level holds `main.go` and the project's documents, with
     no other Go file; the logic lives in `internal/` packages, one per product part. Both trusted
-    suites pass, and compiled-binary comparisons against the build before the reorganisation match
+    suites pass. Before changing behaviour, compiled-binary comparisons across the move match
     stdout, stderr and exit status exactly for every command the comparison set covers. `go install
     github.com/rcverse/envctl@v0.5.0` still installs a binary named `envctl`.
-15. **README for a newcomer.** The README opens with what envctl is in one line and the problem it
-    solves, then shows envctl's two users — the person and their coding agent — and what each does,
-    with a diagram GitHub draws from text. It states envctl's position in product words: mostly
-    hands-free, because the agent operates envctl by name; values kept in Apple's own login Keychain;
-    encrypted backup and restore across machines; agents kept from scattering keys into files,
-    chats and commands; and values never handed to an agent, even with approval. Install, honest
-    limits and the rest follow.
+15. **README for a newcomer.** Lead with managing environment variables on macOS. The headline
+    and takeaways distinguish login Keychain storage, shell startup export, delivery to a single
+    command and agent operation by name. Cover encrypted backup and restore across Macs. Show
+    two realistic tasks before installation. In the first, the user asks to add an OpenAI key
+    for a meeting summariser. Explain the default Ghostty launch and built-in Terminal fallback.
+    Show Shell and masked double entry in VHS. In the second, synchronised VHS panels show the
+    agent waiting while the user selects Command for a Stripe test key, then resuming with
+    `run --only` after successful entry without another message. Explain why the key stays
+    out of shell export. Put the GitHub-rendered sequence diagram after installation. Keep
+    Linux download and checksum instructions under secondary options for read-only archive use.
 16. **Agent instruction snippet.** The README offers a short snippet for a user's global agent
     instructions telling agents to use envctl for secrets. The operator skill teaches the agent to
     offer that snippet when it sees secrets handled outside envctl, and to add it to an instruction
     file only after the user agrees, showing exactly what it adds.
+17. **Agent-led installation.** Alongside the Homebrew command, a copyable README prompt links
+    to `docs/for-agents.md`. The guide directs agents to read the operator skill before installing,
+    check macOS, an existing installation and Homebrew, explain the proposed changes and wait
+    for consent. Preserve existing installations and offer alternatives if Homebrew is absent.
+    Check the version, help and diagnostics, and follow the bundled skill for the installed
+    version. Offer the optional skill separately, preview its targets and require consent to
+    install it and separate consent to replace differing content. Report results without asking
+    for a credential. Explain the missing-hook warning and leave shell changes to the user.
+18. **Delivery guidance.** Show both terminal and agent use. Explain the two delivery choices,
+    optional startup hook, existing and future shells, `--scope`, `envctl scope`, plain `run` and
+    `run --only`. Explain that children inherit their parent’s environment, a program can expose
+    its keys, and an agent launched from an exported shell can inherit values. The operator skill
+    tells users they choose in the window. Agents specify scope only on explicit request and
+    follow the existing explicit-name rule for Command scope. Help and examples agree.
+19. **Entry.** For a new name, both `set` and `ask` show Shell initially selected
+    in the separate window. Up and Down switch choices. Enter confirms before masked double
+    entry. Explain that Shell includes the key in export and plain `run`, and
+    automatic loading requires shell setup. Command excludes the key from export, plain
+    `run` and archive `load`. Explicit `run --only NAME` can supply it. Both choices use Keychain
+    and encrypted backup preserves the setting. Neither choice modifies the calling shell.
+    An explicit scope skips the selector and displays the chosen scope. Rotation shows and preserves the
+    existing setting without a selector. The five-minute limit covers choice and entry together.
+    Cancellation, timeout, mismatch or invalid input leaves the key and policy unchanged.
+    Entry, verification and failure recovery retain the existing value protections. The agent
+    waits for verified storage. Plain receipts remain `NAME set` and, for an ask rotation,
+    `NAME rotated`. The agent receives no value or fragment.
+20. **List.** Attended `list` shows the total and sorted names grouped under Shell
+    and Command. Omit empty groups and retain the empty-list hint. Plain and JSON output
+    retain their exact formats, global sort order and existing meaning of `hidden`.
+21. **Doctor.** Attended `doctor` counts the two saved settings separately from detecting the
+    zsh startup hook. With a readable list and no shell keys (including an empty list), an
+    absent hook is healthy. With shell keys and no detected hook, warn and explain optional
+    setup. A detected hook is reported without claiming the current shell contains values.
+    An unreadable list remains a failure with no inferred counts or clean bill of health.
+    Keep installation, consistency and backup findings independent. Doctor never repairs state.
+    The sole plain diagnostic change is the missing-hook line for a readable list with zero
+    shell keys: `ok: no shell keys, no startup hook needed`. Preserve exit codes and every
+    other existing machine-facing result outside the agreed help and scope guidance. Check
+    both colour and uncoloured attended views.
+22. **Scope commands.** Both `envctl set NAME` and `envctl ask NAME` accept an optional
+    `--scope shell` or `--scope command` for creation. Reject invalid, repeated or conflicting
+    options before opening a window. For an existing name, reject explicit scope at entry
+    and direct the caller to `envctl scope NAME shell` or `envctl scope NAME command`.
+    This command changes the setting of a listed name without reading or changing its value.
+    Reject unknown names without writing. Plain success prints `NAME shell` or `NAME command`.
+    Keep `--hide`, `hide` and `unhide` working with their existing results for the installed
+    operator skill. Keep the index, backup format and JSON `hidden` field unchanged.
 
 ## Non-goals
 - Submission to Homebrew's main catalogue (homebrew-core).
@@ -87,21 +139,26 @@ Owner's confirm: confirmed 2026-12-14.
 - Per-binary build attestations beyond the release attestation GitHub generates; tap updates from
   GitHub Actions.
 - A Homebrew formula for Linux; packages for any other manager; Windows.
-- Any change to CLI behaviour beyond the version number and the Go module path; the reorganisation
-  moves code without changing what any command prints or does.
-- A recorded demonstration (screen recording or GIF) of the workflow.
+- CLI changes outside the release version, module path, scope commands, entry, list, doctor and related help.
+- Automatic shell configuration, migration of stored keys or settings, per-use approval prompts,
+  a third delivery policy or a change to the initial Shell selection.
+- A desktop recording showing the agent’s terminal and the entry window opening together.
 - Publishing or un-archiving `envctl-zsh`; rotating or assessing historical credential exposures.
 
 ## Touched seams
 - Source layout: every Go source and test file, `conformance/source-inventory.tsv` where it names
   files, and `AGENTS.md`'s commands where paths appear.
-- The README's opening and structure, and the operator skill's agent-instruction guidance.
+- Entry and delivery settings, attended list and doctor, the specified plain doctor finding,
+  CLI help, tests, conformance expectations and usage, security and troubleshooting guidance.
+- The README, both animations, `docs/for-agents.md`, the operator skill’s instruction guidance,
+  the installation link in `docs/recovery.md`, and documentation checks and public file lists
+  covering these materials.
 - Release tooling: the candidate builder, the version constant and skill metadata, the Go module
   path, and the tests that pin them; the release workflow, a version-setting script and the release
   skill.
 - Public documents: `README.md`, `SECURITY.md`, `docs/release.md`, `docs/linux-rehearsal.md`,
   `docs/cutover.md` where it describes the owner's installation.
-- Truth files: `docs/product.md`, `docs/deferrals.md`, `docs/decisions/`.
+- Truth files: `docs/product.md`, `docs/design.md`, `docs/deferrals.md`, `docs/decisions/`.
 - Outside this repository: the GitHub repository `rcverse/envctl` and its release, the tap
   repository `rcverse/homebrew-tap`, the private acceptance scan's directory, the repository's `release`
   environment and release settings, and the owner's installed envctl and operator skill.
@@ -170,20 +227,40 @@ Owner's confirm: confirmed 2026-12-14.
     the `go install` path; `internal/` keeps every package unimportable from outside, so the layout
     stays free to change. Behaviour is proven unchanged by comparison with the pre-reorganisation
     build, as D-009 did.
-17. **Position: values never reach an agent** — neighbouring tools hand an agent a value once the
-    user approves, or broker values through a server; envctl gives agents names only, puts values
-    into a program through `run --only`, and takes entry in a window on the user's own screen. The
-    README leads with this, in the owner's terms. *Owner's choice, 2026-12-14.*
+17. **Lead with environment variables on macOS** — the Keychain stores the value. Users decide
+    how it reaches their programs. Agent entry by name helps users avoid copying values into
+    chats, commands and project files. A names-only receipt does not isolate an unrestricted
+    agent from inherited variables or a program’s output.
 18. **The agent offers the instruction snippet; it does not edit instruction files on its own** —
     global agent instructions are the user's files, and editing them unasked is the overreach
     envctl exists to prevent.
-19. **The README draft is a preview** — how the README reads is a matter of taste, so the owner
-    reads the full draft before this change is approved.
+19. **Show the task before explaining the mechanism** — the owner reviews the full README preview
+    before approval. The examples show what the user types and when the agent continues. VHS
+    captures the actual entry program with synthetic input, isolated state and a throwaway Keychain
+    service for the first example. The second pairs the entry prompt with an illustrative agent
+    session and test result, labelled as such.
+20. **Two routes to one installation** — Homebrew leads. The agent guide gets users to the
+    version-matched operator skill, which governs everyday use. Installing the CLI, saving a
+    skill, editing global instructions and enabling shell export are separate choices.
+21. **Explain delivery before recommending a setup** — shell startup suits tools that expect
+    environment variables automatically. Selective delivery suits narrower access. A diagnostic
+    warning about a missing hook is information for the user, never permission to enable it.
+22. **The person entering the key decides** — show the choice once for a new key in either
+    workflow. Shell retains the familiar default. Rotation preserves intent and
+    an explicit scope lets users skip the selector.
+23. **Two names for two existing settings** — Shell maps to export-visible and
+    Command to hidden. Group names for people, preserve the machine interface and
+    stored formats. Command scope means explicit selection, with no extra authorisation per use.
+24. **Health follows the saved settings** — a Mac with no shell keys needs no export hook.
+    Report that consistently to humans and agents. Keep the layout comparison separate from
+    these intentional product changes so that it can detect accidental differences.
+25. **Use scope consistently** — one option at creation and one command afterwards use the
+    same two words as the entry window. Existing callers can upgrade the binary and skill
+    separately.
 
 ## Deferrals
-- **A recorded demonstration of the workflow** — a short screen recording of the agent's terminal
-  and the fresh entry window, made with a throwaway Keychain service on the owner's screen; a
-  terminal-only recorder cannot capture the second window. Due: after v0.5.0, as a README change.
+- **Desktop recording** — show the agent’s terminal and the separate window opening on the owner’s
+  screen with synthetic input and a throwaway Keychain service. Due after v0.5.0 as a README change.
 - **Per-binary build attestations** — if users or a supply-chain review ask for more than the release
   attestation.
 - **Apple Developer ID signing and notarisation** — if a direct-download or cask route needs
