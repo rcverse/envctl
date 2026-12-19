@@ -63,8 +63,7 @@ and verification route work exactly as written? · reviewer: —
   overlay with isolated names. Mixed and single scopes, sorting and empty state render correctly.
   Plain and JSON bytes match the baseline. Production source stays unchanged for A14.
   review: none
-  sketch: freeze the names-only renderer interface, dispatch one supervised pilot, verify its
-  return in isolation and in the integrated CLI. Retain the candidate for S2c.
+  tasks: T17
   carry-forward: open
 - S2b package layout — serves A1, A2, A8, A14 · slice check: root main.go only, scratch
   go install, both trusted suites, version script, manifest, public scans, vet and exact
@@ -288,6 +287,13 @@ and verification route work exactly as written? · reviewer: —
   `envctl --version` prints 0.5.0, `envctl doctor` passes, and the owner reports the same names in
   a fresh shell; the cutover runbook records it — red on `command -v envctl` still resolving to the
   versioned link · venue: inline (the owner's hands)
+  status: open
+- T17 grouped list pilot — serves A20 · respects Decision 23 · boundary: staged list renderer
+  and tests under .harness/staging/D-010/pilot, integrated via overlay only · check: run the
+  returned Go tests against the old and proposed renderer and compare real compiled list output
+  on synthetic mixed, single and empty inputs — red on a misplaced name, empty group or changed
+  plain or JSON bytes · venue: delegated — economy · DeepSeek Flash through Pi RPC, approved
+  2026-12-19. Codex runs red and green because the helper has no tools.
   status: open
 ## Coverage
 Every criterion is served: A1 S1 · A2 S2 (T5, T7) and S3 · A3 S2 (T7) and S3 · A4 S3 · A5 S2 (T7)
