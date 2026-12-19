@@ -264,6 +264,23 @@ func TestDoctorEnvironmentMissingHookWarns(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(os.Getenv("HOME"), ".zshrc"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
+	for _, name := range []string{"", "PRIVATE"} {
+		if name != "" {
+			if _, err := s.SetWithPolicy(name, "synthetic-private", store.Hidden); err != nil {
+				t.Fatal(err)
+			}
+		}
+		code, out, errs := runStoreCapture(s, "doctor")
+		if code != 0 || errs != "" || !strings.Contains(out, "ok: no shell keys, no startup hook needed") {
+			t.Errorf("empty or Command-only setup: %s", out)
+		}
+	}
+	setForListExport(t, s, "SHARED", "synthetic-shared")
+	t.Setenv("NO_COLOR", "1")
+	_, view, _ := runStoreCapture(s, "--tui", "doctor")
+	if !strings.Contains(view, "Shell     1") || !strings.Contains(view, "Command   1") {
+		t.Errorf("missing delivery counts: %s", view)
+	}
 	code, stdout, stderr := runStoreCapture(s, "doctor")
 	if code != exitOK || !strings.Contains(stdout, "warn: shell export hook is missing; add eval \"$(envctl export)\" to ~/.zshrc") || stderr != "" {
 		t.Errorf("missing hook: exit %d, stdout %q, stderr %q", code, stdout, stderr)
@@ -367,6 +384,7 @@ func TestDoctorHookGuardedAndCommentedLines(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s, _ := newFakeStore(t)
 			setupDoctorEnvironment(t)
+			setForListExport(t, s, "SHARED", "synthetic-shared")
 			if err := os.WriteFile(filepath.Join(os.Getenv("HOME"), ".zshrc"), []byte(tc.zshrc), 0o600); err != nil {
 				t.Fatal(err)
 			}

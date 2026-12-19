@@ -56,26 +56,9 @@ func cmdListRender(s *store.Store, args []string, stdout io.Writer, state render
 		return nil
 	}
 	if state.enabled {
-		r := render.New(stdout, state.colour)
-		if len(names) == 0 {
-			r.Header("list", "No stored credentials")
-			r.Message(render.Info, "Add a credential with: envctl set NAME", "")
-			return nil
-		}
-		r.Header("list", render.Counted(len(names), "stored credential", "stored credentials"))
-		r.Section("◇", "Credential names")
-		hasHidden := false
-		for _, n := range names {
-			if index[n] == store.Hidden {
-				hasHidden = true
-				n += " (hidden)"
-			}
-			r.Line("  " + n)
-		}
-		if hasHidden {
-			r.Rule()
-			r.Message(render.Info, "Hidden credentials stay out of shell exports.", "")
-		}
+		render.New(stdout, state.colour).CredentialList(names, func(name string) bool {
+			return index[name] == store.Hidden
+		})
 		return nil
 	}
 	for _, n := range names {

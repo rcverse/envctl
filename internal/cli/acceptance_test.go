@@ -1698,7 +1698,7 @@ func TestAcceptancePolicyWorkflow(t *testing.T) {
 		t.Errorf("policy list: exit %d, stdout %q", r.code, r.stdout)
 	}
 	r = runBinary(t, append(env, "NO_COLOR=1"), "", "--tui", "list")
-	if r.code != exitOK || !strings.Contains(r.stdout, "SET_PRIVATE (hidden)") || strings.Contains(r.stdout, "VISIBLE (hidden)") {
+	if r.code != exitOK || !strings.Contains(r.stdout, "◇  Shell\n  VISIBLE\n\n◇  Command\n  ASK_PRIVATE\n  SET_PRIVATE\n") {
 		t.Error("attended list did not mark only hidden credentials")
 	}
 	r = runBinary(t, env, "", "list")

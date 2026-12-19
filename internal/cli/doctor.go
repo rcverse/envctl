@@ -38,6 +38,7 @@ const (
 type doctorReport struct {
 	findings     []doctorFinding
 	healthFailed bool
+	shellCount   int
 	index        map[string]store.Policy
 }
 
@@ -235,12 +236,17 @@ func doctorEnvironment(s *store.Store, report doctorReport) (doctorReport, error
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return doctorReport{}, exit.New(exitSystem, "cannot read the shell export hook")
 	}
-	if doctor.HasHook(hook) {
-		report.record(doctorSetup, "ok", "shell export hook present", "Shell export is set up in ~/.zshrc.")
+	if report.index == nil {
+		report.shellCount = -1
 	} else {
-		report.record(doctorSetup, "warn", `shell export hook is missing; add eval "$(envctl export)" to ~/.zshrc`,
-			"Shell export is missing from ~/.zshrc.", "Add this line to ~/.zshrc:", `eval "$(envctl export)"`)
+		for _, policy := range report.index {
+			if policy == store.Export {
+				report.shellCount++
+			}
+		}
 	}
+	hookCheck := doctor.CheckHook(doctor.HasHook(hook), report.shellCount)
+	report.record(doctorSetup, hookCheck.Kind, hookCheck.Plain, hookCheck.Summary, hookCheck.Details...)
 	if report.index == nil {
 		report.record(doctorBackup, "warn", "backup coverage cannot be checked while the names index is unreadable",
 			"Envctl needs a readable credential list to check backup coverage.")
@@ -292,7 +298,8 @@ func doctorEnvironment(s *store.Store, report doctorReport) (doctorReport, error
 	return report, nil
 }
 
-func writeDoctorFindings(w io.Writer, state renderState, findings []doctorFinding) {
+func writeDoctorFindings(w io.Writer, state renderState, report doctorReport) {
+	findings := report.findings
 	if state.enabled {
 		r := render.New(w, state.colour)
 		r.Header("doctor", "Check envctl health")
@@ -325,6 +332,12 @@ func writeDoctorFindings(w io.Writer, state renderState, findings []doctorFindin
 		for _, finding := range findings {
 			if finding.section != section {
 				section = finding.section
+				if section == doctorSetup && report.index != nil {
+					r.Rule()
+					r.Section("▤", "Delivery")
+					r.Line(fmt.Sprintf("  Shell     %d", report.shellCount))
+					r.Line(fmt.Sprintf("  Command   %d", len(report.index)-report.shellCount))
+				}
 				emblem := "▤"
 				if section == doctorCredentials {
 					emblem = "◇"
@@ -365,7 +378,7 @@ func cmdDoctorRender(s *store.Store, args []string, stdout io.Writer, state rend
 	if err != nil {
 		return err
 	}
-	writeDoctorFindings(stdout, state, report.findings)
+	writeDoctorFindings(stdout, state, report)
 	if report.healthFailed {
 		return childExitCode(exitUsage)
 	}

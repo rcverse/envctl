@@ -102,11 +102,11 @@ func TestRenderedList(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Fatalf("rendered list: exit %d, stderr %q", code, stderr)
 	}
-	if !strings.Contains(stdout, "✦ ENVCTL / LIST\n2 stored credentials\n\n◇  Credential names\n") {
+	if !strings.Contains(stdout, "✦ ENVCTL / LIST\n2 stored credentials\n\n◇  Shell\n") {
 		t.Errorf("rendered list lacks shared hierarchy: %q", stdout)
 	}
-	if !strings.Contains(stdout, "  ALPHA\n  ZEBRA (hidden)\n") || !strings.Contains(stdout, "Hidden credentials stay out of shell exports.") {
-		t.Errorf("rendered list lacks names or an explanation of the marker: %q", stdout)
+	if !strings.Contains(stdout, "  ALPHA\n\n◇  Command\n  ZEBRA\n") {
+		t.Errorf("rendered list lacks scope groups: %q", stdout)
 	}
 	code, stdout, stderr = runStoreCapture(s, "list", "--json")
 	if code != exitOK || stdout != "{\"names\":[\"ALPHA\",\"ZEBRA\"],\"hidden\":[\"ZEBRA\"]}\n" || stderr != "" {

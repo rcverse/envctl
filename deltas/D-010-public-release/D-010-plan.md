@@ -332,7 +332,11 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   'List|Doctor|Hook|PolicyWorkflow' -tags=acceptance ./... and compiled synthetic cases —
   red on mixed grouping or false missing-hook warning · venue: delegated — economy · DeepSeek
   Flash candidates, Codex integration and tests
-  status: open
+  status: done · red: go test -run 'TestRenderedList|TestDoctorEnvironmentMissingHookWarns'
+  ./internal/cli failed on hidden markers, absent counts and false warnings. Green:
+  go test -count=1 -run 'List|Doctor|Hook|PolicyWorkflow' -tags=acceptance ./... passed,
+  plus 30 compiled list checks against the original binary. Files: internal/render/list,
+  internal/doctor/hook, CLI commands, doctor and acceptance tests and public manifest.
 - T21 delivery selection — serves A18–19, A22 · respects Decisions 21–23, 25 · boundary:
   command handling, entry program and transaction, CLI help, tests and manifest · check:
   targeted Go and PTY checks and both trusted suites — red on wrong scope, changing scope on

@@ -99,9 +99,12 @@ internal/cli/terminal_linux_test.go
 internal/cli/tui.go
 internal/cli/tui_test.go
 internal/doctor/hook.go
+internal/doctor/hook_test.go
 internal/entry/scripts.go
 internal/exit/exit.go
 internal/rehearsal/main.go
+internal/render/list.go
+internal/render/list_test.go
 internal/render/render.go
 internal/render/render_test.go
 internal/skill/install.go
