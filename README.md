@@ -24,9 +24,10 @@ coding agent, you can start in chat. This example uses an agent that supports th
 >
 > **Agent** I’d choose Shell for your three tools. With automatic loading set up, they’ll pick up the key when you start them in a fresh terminal. Other programs you launch there can get it too.
 >
-> I’ll open a separate terminal for OPENAI_API_KEY. Shell is already selected, so press Enter. Type the key at Value, press Enter, then repeat it at Confirm and press Enter again. You’ll see bullets as you type. I’ll let you know when it’s saved.
+> I’ll open a separate terminal for OPENAI_API_KEY. Shell is already selected, so press Enter. Type the key at Value, then again at Confirm, pressing Enter each time. You’ll see bullets as you type. Ctrl-C cancels. I’ll let you know when it’s saved.
 
-The agent runs `envctl ask OPENAI_API_KEY`. By default, envctl tries Ghostty first and falls
+The agent runs `envctl --no-tui ask OPENAI_API_KEY`. The flag gives the agent a plain text
+reply. You still get the interactive menu. By default, envctl tries Ghostty first and falls
 back to your Mac’s built-in Terminal app. Look for the `>` next to **Shell** under **Delivery scope**.
 
 ![Shell starts selected. Pressing Enter moves to the masked value and confirmation fields. The window then shows Entry complete.](docs/images/shell.gif)
@@ -42,17 +43,17 @@ test key. Even if you run that test every day, it’s the only program that need
 
 > **You** Run the checkout test with STRIPE_API_KEY and check that it retries just once.
 >
-> **Agent** The checkout test needs a Stripe key. I’d choose Command. Your Mac saves the key, but it won’t load in every terminal. I can pass it to the test by name.
+> **Agent** I’d choose Command because just the checkout test needs this key. Your Mac saves it for reuse. I can give it to the test by name without loading it in every terminal.
 >
-> I’ll open a separate terminal for STRIPE_API_KEY. You’ll see a menu with Shell selected. Press the down arrow once to highlight Command, then press Enter.
+> I’ll open a separate terminal for STRIPE_API_KEY. Under Delivery scope, the `>` starts beside Shell. Press the down arrow once to highlight Command, then Enter.
 >
-> Type the key at Value and again at Confirm. Press Enter each time. You’ll see bullets as you type. I’ll wait here and run the test once it’s saved.
+> Type the key at Value and press Enter. Type it again at Confirm and press Enter. You’ll see bullets as you type. Ctrl-C cancels. I’ll wait here and run the test once the save is confirmed.
 
 In the window on the right, **Command** is the second menu option. Watch the `>` move
 down from Shell. On the left, the agent waits for `STRIPE_API_KEY set` and then runs the
 test without another message from you.
 
-![The agent waits at envctl ask while you choose Command and confirm the key. After the save succeeds, the agent runs the checkout test with the named key.](docs/images/command.gif)
+![The agent waits while you choose Command and confirm the key. After the save succeeds, the agent runs the checkout test with the named key.](docs/images/command.gif)
 
 *The right panel shows envctl’s entry window with synthetic input. The agent conversation and test result on the left illustrate the workflow.*
 
@@ -205,7 +206,7 @@ sequenceDiagram
     participant W as Your terminal window
     participant K as macOS login Keychain
     participant T as Checkout test
-    A->>E: envctl ask STRIPE_API_KEY
+    A->>E: envctl --no-tui ask STRIPE_API_KEY
     E->>W: Open a separate window
     Note over W: Choose Command and enter the key twice
     W->>E: Send it over a private local socket
