@@ -17,11 +17,12 @@ workspace access for the pilot. Supply only the list interface, renderer and syn
 Check model and session before prompting. Drain events until settled, report progress, retries
 and usage without raw content. Codex inspects and runs the returned tests red and green.
 Only a scoped return passing independent checks without substantial repair qualifies for later
-work. Up to three concurrent workers on disjoint tasks after the layout move, with shared
+work. Up to three concurrent workers on disjoint staged candidates. Integrate features after the layout move, with shared
 files serialised. No worker uses Git, real credentials, private history or release services.
 Codex owns the package boundaries, entry transaction, integration, Git and final checks.
-milestone review: the contract · a first-time user on a fresh Mac — does every documented install
-and verification route work exactly as written? · reviewer: —
+milestone review: the contract · security and first-time installation — can a change expose values,
+alter stored settings or break installation, compatibility or release checks? · reviewer: fresh
+GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19.
 
 ## Slices — one working set each
 - S1 release source — serves A1, A8, A9, A10 · slice check: on the branch, `envctl --version` from a
@@ -74,16 +75,14 @@ and verification route work exactly as written? · reviewer: —
   stdout, stderr and status comparison of compiled binaries before and after the move for
   help, errors, names, delivery, diagnostics and synthetic entry. Require a known mismatch
   to fail the comparator. Public tag install remains T14.
-  review: a security reviewer — did a moved boundary change value handling or ship private files? · reviewer: —
-  sketch: capture the baseline, extract internal rendering, storage, entry, archives, skill,
-  doctor and command packages in buildable steps. Move tests with owners, adjust root-relative
-  fixtures, embedding, release scripts and inventories. Compare before any feature lands.
+  review: waived by owner 2026-12-19 — consolidated review before acceptance
+  tasks: T18, T19
   carry-forward: open
 - S2c scope and terminal behaviour — serves A18–22 · slice check: both trusted suites plus
   synthetic terminal runs verify both choices, aliases, unchanged machine bytes except A21
   and A22, no value leaks, failure atomicity and archive compatibility.
   poke: do the entry window, grouped list and diagnostic advice make both scopes clear?
-  review: a security reviewer — can a failure change scope, leak a value or mislead the agent about completion? · reviewer: —
+  review: waived by owner 2026-12-19 — consolidated review before acceptance
   sketch: integrate and retest the pilot or implement inline if unqualified. Add scope parsing,
   policy-only changes and aliases, interactive choice, rotation and failure handling, doctor
   and help. Check the existing entry deadline, IPC, names-only results and delivery paths.
@@ -92,7 +91,7 @@ and verification route work exactly as written? · reviewer: —
   install rehearsals with a disposable home, link and manifest checks, public scans, both
   trusted suites and visual inspection of both synthetic captures in the rendered README.
   poke: does the full README show both delivery choices and install routes clearly?
-  review: an agent operator — can setup change files or expose values without consent? · reviewer: —
+  review: waived by owner 2026-12-19 — consolidated review before acceptance
   sketch: update the operator skill and guides, release-facing README, recovery links,
   consent and compatibility examples. Capture both VHS examples from the integrated CLI.
   Recheck installation, versioning and public-file coverage before returning to T16.
@@ -306,6 +305,16 @@ and verification route work exactly as written? · reviewer: —
   Files: ignored pilot/list.go, list_test.go, commands.go adapter and local verification
   materials. No production changes. Deviation: tested the isolated renderer by overlay
   before the full package move so its intentional output cannot affect A14.
+- T18 renderer package — serves A14 · respects Decision 16 · boundary: internal/render, callers,
+  render tests and public manifest · check: Go renderer tests, list and help comparison against
+  baseline — red on any changed ANSI or text · venue: delegated — economy · DeepSeek Flash
+  renderer candidate, Codex integrates and runs checks
+  status: open
+- T19 product packages — serves A1, A2, A8, A14 · respects Decision 16 · boundary: remaining
+  Go source and tests, fixture paths, embedding, version script, inventories and release checks ·
+  check: S2b comparison and suites — red on root Go files beyond main.go, changed binary behaviour
+  or missing public files · venue: inline
+  status: open
 ## Coverage
 Every criterion is served: A1 S1 · A2 S2 (T5, T7) and S3 · A3 S2 (T7) and S3 · A4 S3 · A5 S2 (T7)
 and S3 · A6 S3 · A7 S2 (T8) and S3 · A8 S1 and S3 · A9 S1 and S3 · A10 S1 and S2 (T4) · A11 S3 ·
