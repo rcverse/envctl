@@ -2,15 +2,24 @@
 D-010-public-release · governed by: D-010-spec.md · depth: normal · approved: 2026-12-14 (delegated)
 
 ## Arrangement
-Linear — each slice consumes the one before: the release source, then the release machinery that
-checks and publishes it, then publication through that machinery. Commits go on branch `D-010`
+Staged — after S2 and the private repository setup, settle the list renderer interface
+and qualify the worker on an isolated candidate. Keep that candidate outside the tracked build
+until the structural comparison passes. Then integrate scopes, update onboarding and resume S3
+at T16. Commits go on branch `D-010`
 under the standing permission; every GitHub action in S3 and the final push of `main` wait for the
 owner's go-ahead (`docs/irreversibles.md`). The release workflow builds from `main` at the pushed
 branch head; only publication creates the tag. Records-only commits change no binary byte, so a
 rebuild from any later commit reproduces `SHA256SUMS`.
-Design: the faces this delta changes (README, release page, formula, the `/release` skill's
-messages) are settled in the contract's words; the owner sees the README rendered on the private
-repository before anything turns public and approves the release notes in the skill.
+Design: docs/design.md and Decisions 16–25 govern the attended views and README. The owner
+sees the private repository and public file list before publication and approves release notes.
+Delegation: one owner-approved paid DeepSeek Flash pilot via headless Pi RPC. No tools or
+workspace access for the pilot. Supply only the list interface, renderer and synthetic examples.
+Check model and session before prompting. Drain events until settled, report progress, retries
+and usage without raw content. Codex inspects and runs the returned tests red and green.
+Only a scoped return passing independent checks without substantial repair qualifies for later
+work. Up to three concurrent workers on disjoint tasks after the layout move, with shared
+files serialised. No worker uses Git, real credentials, private history or release services.
+Codex owns the package boundaries, entry transaction, integration, Git and final checks.
 milestone review: the contract · a first-time user on a fresh Mac — does every documented install
 and verification route work exactly as written? · reviewer: —
 
@@ -50,6 +59,41 @@ and verification route work exactly as written? · reviewer: —
   README says so · `npx skills` sees both repository skills, so the README names `--skill envctl` ·
   `backup/D-010-pre-scrub` and `refs/original/` hold the unscrubbed branch and must never be
   pushed; neither must the stray `refs/codex/…` checkpoint — push named refs only
+- S2a list pilot — serves A20 · slice check: run the candidate against the CLI through a Go
+  overlay with isolated names. Mixed and single scopes, sorting and empty state render correctly.
+  Plain and JSON bytes match the baseline. Production source stays unchanged for A14.
+  review: none
+  sketch: freeze the names-only renderer interface, dispatch one supervised pilot, verify its
+  return in isolation and in the integrated CLI. Retain the candidate for S2c.
+  carry-forward: open
+- S2b package layout — serves A1, A2, A8, A14 · slice check: root main.go only, scratch
+  go install, both trusted suites, version script, manifest, public scans, vet and exact
+  stdout, stderr and status comparison of compiled binaries before and after the move for
+  help, errors, names, delivery, diagnostics and synthetic entry. Require a known mismatch
+  to fail the comparator. Public tag install remains T14.
+  review: a security reviewer — did a moved boundary change value handling or ship private files? · reviewer: —
+  sketch: capture the baseline, extract internal rendering, storage, entry, archives, skill,
+  doctor and command packages in buildable steps. Move tests with owners, adjust root-relative
+  fixtures, embedding, release scripts and inventories. Compare before any feature lands.
+  carry-forward: open
+- S2c scope and terminal behaviour — serves A18–22 · slice check: both trusted suites plus
+  synthetic terminal runs verify both choices, aliases, unchanged machine bytes except A21
+  and A22, no value leaks, failure atomicity and archive compatibility.
+  poke: do the entry window, grouped list and diagnostic advice make both scopes clear?
+  review: a security reviewer — can a failure change scope, leak a value or mislead the agent about completion? · reviewer: —
+  sketch: integrate and retest the pilot or implement inline if unqualified. Add scope parsing,
+  policy-only changes and aliases, interactive choice, rotation and failure handling, doctor
+  and help. Check the existing entry deadline, IPC, names-only results and delivery paths.
+  carry-forward: open
+- S2d onboarding — serves A2, A9, A10, A15–18 · slice check: documentation and operator tests,
+  install rehearsals with a disposable home, link and manifest checks, public scans, both
+  trusted suites and visual inspection of both synthetic captures in the rendered README.
+  poke: does the full README show both delivery choices and install routes clearly?
+  review: an agent operator — can setup change files or expose values without consent? · reviewer: —
+  sketch: update the operator skill and guides, release-facing README, recovery links,
+  consent and compatibility examples. Capture both VHS examples from the integrated CLI.
+  Recheck installation, versioning and public-file coverage before returning to T16.
+  carry-forward: open
 - S3 publication — serves A2, A3, A4, A5, A6, A7, A8, A9, A11, A12, A13 · slice check: the public
   repository holds the pushed tree; the workflow's dry run and real run pass every gate and both
   rehearsals; the private scan and the local rebuild pass on the draft's files; the published
@@ -248,7 +292,8 @@ and verification route work exactly as written? · reviewer: —
 ## Coverage
 Every criterion is served: A1 S1 · A2 S2 (T5, T7) and S3 · A3 S2 (T7) and S3 · A4 S3 · A5 S2 (T7)
 and S3 · A6 S3 · A7 S2 (T8) and S3 · A8 S1 and S3 · A9 S1 and S3 · A10 S1 and S2 (T4) · A11 S3 ·
-A12 S2 (T6, T7) and S3 · A13 S2 (T9) and S3. Every slice and every written task serves at least one
-criterion. Non-goals hold: the workflow builds, rehearses and stages but writes no attestation of
-its own and never pushes the tap; the formula is macOS-only; no CLI behaviour changes beyond the
-version and module path.
+A12 S2 (T6, T7) and S3 · A13 S2 (T9) and S3. A14 S2b · A15–17 S2d ·
+A18 S2c and S2d · A19 S2c · A20 S2a and S2c · A21–22 S2c. A1, A2, A8–10 also receive
+regression checks in the inserted slices. All tasks serve a criterion. The package move
+preserves behaviour. Changes are confined to approved scope handling, terminal output, help
+and documentation. No credential migration, automatic shell setup or publication in S2a–d.
