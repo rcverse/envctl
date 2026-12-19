@@ -11,7 +11,7 @@ envctl backup --only API_TOKEN,DATABASE_URL
 envctl backup --output "$HOME/Documents/envctl-recovery.age"
 ```
 
-By default, backup reads every indexed credential, including hidden credentials, from one consistent
+By default, backup reads every indexed credential, including Command keys, from one consistent
 snapshot. It asks for a masked, matching passphrase twice in your real terminal. Use a strong
 generated passphrase from a password manager. Cancellation, mismatch, empty entry and timeout leave
 the previous output and backup stamp unchanged.
@@ -68,9 +68,9 @@ the old archive exactly as above:
 envctl restore ZSH_ARCHIVE --dry-run
 ```
 
-A zsh v1 record has no Go delivery policy, so restore imports it as export-visible. Review every
-name and use `envctl hide API_TOKEN` afterwards where that delivery is too broad. Go v2 archives
-preserve hidden and export-visible policy. New backups always use v2.
+A zsh v1 record has no Go delivery policy, so restore imports it with Shell scope. Review every
+name and use `envctl scope API_TOKEN command` afterwards where that delivery is too broad. Go v2 archives
+preserve both Shell and Command scopes. New backups always use v2.
 
 This is archive import, not zsh product cutover. It does not migrate live credentials, rename the
 old repository or replace an installed zsh envctl.
@@ -90,10 +90,10 @@ eval "$(envctl load --identity PATH ARCHIVE)"
 envctl load --identity PATH --only API_TOKEN ARCHIVE
 ```
 
-Load validates the whole archive before printing sorted, eval-safe exports. Only export-visible
-records enter stdout; hidden records never enter this boundary. Unknown or hidden explicit
-selections warn and are skipped. Corrupt input, a wrong identity and invalid records fail with empty
-stdout. Loading does not write back to macOS, the Keychain, the names index or the backup stamp.
+Load validates the whole archive before printing sorted, eval-safe exports. Only Shell keys
+appear in the output. If you explicitly select a Command key or an unknown name, envctl warns
+and skips it. Corrupt input, a wrong identity and invalid records fail with empty stdout.
+Loading does not write back to macOS, the Keychain, the names index or the backup stamp.
 
 Passphrase-protected archives can also be loaded with `envctl load ARCHIVE` in a real terminal. On
 headless Linux, use the identity form. Exported values are visible to the consuming shell and its

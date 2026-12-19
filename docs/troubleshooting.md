@@ -26,6 +26,11 @@ manual remedy before acting. Keep output names-only when sharing a diagnostic.
 
 ## Entry and identification problems
 
+- **The key already exists.** Use `envctl set API_TOKEN` without `--scope` to replace its value.
+  To change its scope alone, use `envctl scope API_TOKEN command` or `envctl scope API_TOKEN shell`.
+- **The scope changed during entry.** Check `envctl list` before trying again. Another process
+  may have removed the key or changed its scope while the window was open.
+
 - **No fresh terminal opens:** check Ghostty or Terminal.app and `ENVCTL_TERMINAL=auto|ghostty|terminal`.
   The command waits for the fresh terminal; do not create a separate polling workflow.
 - **Entry was cancelled, mismatched or timed out:** no verified storage receipt was produced. Run
@@ -37,14 +42,15 @@ manual remedy before acting. Keep output names-only when sharing a diagnostic.
 
 ## Export and child delivery
 
-- **A hidden name is missing:** this is deliberate. Hidden credentials never enter export or default
-  `run` delivery. Use `envctl run --only API_TOKEN -- ./my-command` only when that exact credential
-  is needed; hidden names cannot be exported.
+- **My program can’t find a key I just saved.** Check its name and scope with `envctl list`.
+  Saving a key leaves the current shell unchanged. For Command, run
+  `envctl run --only API_TOKEN -- ./my-command`. For Shell, that works too, or open a
+  fresh terminal if you have configured shell startup.
 - **An unknown or Keychain-missing selection was skipped:** inspect the names-only warning with
   `envctl list` and `envctl doctor`. A system read failure stops before export output or child launch.
 - **A child did not receive an inherited variable:** envctl does not scrub the parent environment;
   investigate the parent shell separately. Never print the credential-bearing environment to debug it.
-- **A shell does not have export-visible values:** add `eval "$(envctl export)"` to `~/.zshrc` only
+- **A fresh shell does not have Shell keys:** add `eval "$(envctl export)"` to `~/.zshrc` only
   if you accept that programs and agents in that shell can read them.
 
 ## Backup, restore and load
@@ -57,7 +63,7 @@ manual remedy before acting. Keep output names-only when sharing a diagnostic.
 - **A restore reports failed items:** it did not fully succeed. Review the per-item report, correct
   the cause and run a fresh dry run before retrying.
 - **Load rejects an archive or identity:** corrupt input, a wrong identity or invalid records produce
-  empty stdout. Hidden records are never printed. Linux loading is read-only and has no write-back.
+  empty stdout. Command keys stay out of the output. Linux loading is read-only and has no write-back.
 - **A passphrase prompt fails:** cancellation, mismatch, empty entry and timeout do not create or
   replace an archive and do not change state. Passphrases never belong in command arguments, chat or
   logs.
@@ -66,7 +72,7 @@ manual remedy before acting. Keep output names-only when sharing a diagnostic.
 
 - **Doctor reports a missing or mismatched binary:** check `envctl --version`, your selected PATH
   directory and the source-install steps in [the README](../README.md).
-- **The shell hook is missing:** add the documented export hook only if you want its value boundary.
+- **The shell hook is missing:** if you want automatic loading, follow [shell setup](usage.md#export-in-your-own-shell). You can leave it out when using `run --only`. A Mac with no Shell keys needs no hook.
 - **Skill installation says a target changed:** run `envctl skill --dry-run` again. Foreign content
   needs explicit `--force` after review; an earlier create, current or replacement decision does not
   authorise replacement.

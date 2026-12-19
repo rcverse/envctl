@@ -7,7 +7,7 @@ envctl is **not a sandbox**. Its purpose is narrower: a cooperating coding agent
 Before relying on envctl in daily work, check these five common traps:
 
 1. **"Using envctl stops my coding agent from reading my secrets."**
-   False if the agent runs inside a shell where you ran `eval "$(envctl export)"`, or has unrestricted local execution on your Mac (where same-user tools can query Keychain or read files on disk). Use `hide` and `run --only` to limit ambient exposure, not as a substitute for agent sandboxing.
+   False if the agent runs inside a shell where you ran `eval "$(envctl export)"`, or has unrestricted local execution on your Mac (where same-user tools can query Keychain or read files on disk). Choose Command scope and use `run --only` to limit which keys envctl adds. Restrict the agent’s execution separately.
 2. **"`envctl run --only` isolates the child command."**
    False. `run --only` controls only which envctl credentials are added to the child's process environment. The child still inherits your existing shell environment, can read any value it receives, and can print or transmit it. Process environments may also be visible to same-user inspection, crash reports, and debugging tools.
 3. **"A green `envctl doctor` check means my rotated secrets are backed up."**
@@ -22,7 +22,7 @@ Before relying on envctl in daily work, check these five common traps:
 ### Stored state and names-only metadata
 
 - **macOS Keychain (values):** Credential values are stored in the login Keychain under the selected service (`ENVCTL_SERVICE`, defaulting to `envctl`) and credential name. Keychain writes are read-back verified before the index changes.
-- **Local state (`~/.config/envctl` or `ENVCTL_DIR`):** The index stores only **names and delivery policies** (`export` or `hidden`), never values or redacted fragments. The backup stamp holds the archive timestamp and a fingerprint of that name-and-policy set. Keep test `ENVCTL_DIR` and `ENVCTL_SERVICE` values separate from live state, and treat names-only files (`index`, `manifest`, `doctor` output) as private because names alone can reveal infrastructure.
+- **Local state (`~/.config/envctl` or `ENVCTL_DIR`):** The index stores only **names and delivery policies** (`export` for Shell or `hidden` for Command), never values or redacted fragments. The backup stamp holds the archive timestamp and a fingerprint of that name-and-policy set. Keep test `ENVCTL_DIR` and `ENVCTL_SERVICE` values separate from live state, and treat names-only files (`index`, `manifest`, `doctor` output) as private because names alone can reveal infrastructure.
 - **Value constraints:** Values must be non-empty, single-line printable ASCII. envctl does not accept multiline, non-ASCII, binary, or file-shaped secrets, has no full-value display, and accepts no secret-bearing CLI flag, environment variable, or stdin mode.
 
 ### Fresh-terminal entry and `peek`
@@ -40,14 +40,14 @@ Full secret values leave envctl only through these four doors:
 3. The selected `run` child process environment.
 4. Age-encrypted `backup` archives.
 
-**Hidden credentials** never enter `export`, default `run` delivery, or archive `load` output. They remain available to `backup` and to `run --only` when you explicitly name them. Because `run` adds credentials without scrubbing inherited variables or restricting the child, choose the smallest `--only` set and use hidden policy wherever startup export is too broad.
+**Hidden credentials** (Command scope) never enter `export`, default `run` delivery, or archive `load` output. They remain available to `backup` and to `run --only` when you explicitly name them. Because `run` adds credentials without scrubbing inherited variables or restricting the child, choose the smallest `--only` set and choose Command when shell startup would reach too many programs. Switching scope cannot revoke values already inherited by running processes.
 
 ## Archive, passphrase, and identity custody
 
 - **In-process encryption:** `backup`, `restore`, and `load` use in-process `filippo.io/age`. No passphrase or external `age` binary crosses a process-command boundary. Passphrases are entered masked in the real calling terminal (twice for `backup`, once for `restore` and `load`).
 - **Archive custody:** `backup` writes archives atomically with `mode 0600`. `restore` and `load` validate the whole archive before any Keychain write or stdout output. Passphrase strength and recipient selection determine who can decrypt an archive; envctl cannot recover a forgotten passphrase or replace a lost recipient identity.
 - **Identity files:** Keep age identity files private with restricted permissions, separate from encrypted archives, and out of agent reach.
-- **Restore semantics:** `restore` never deletes Keychain or index entries absent from the archive and reports per-item write outcomes truthfully. Go `envctl-backup v2` archives preserve delivery policy; imported zsh `envctl-backup v1` records become export-visible and should be reviewed and hidden manually where needed.
+- **Restore semantics:** `restore` never deletes Keychain or index entries absent from the archive and reports per-item write outcomes truthfully. Go `envctl-backup v2` archives preserve delivery policy; imported zsh `envctl-backup v1` records start with Shell scope. Review their names and switch any that need narrower access to Command.
 
 ## Platform boundary: macOS vs Linux
 

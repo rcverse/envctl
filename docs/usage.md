@@ -1,29 +1,32 @@
 # Everyday use
 
-Envctl separates names-only management from the few boundaries that deliver a value. The examples
-use synthetic names and a synthetic `./my-command`; substitute your own names and trusted program.
+An app that asks for `API_TOKEN` expects an environment variable with that name. Save the
+value once in your Mac’s login Keychain, then decide which programs should receive it.
+Replace `API_TOKEN` with the name your app expects and `./my-command` with a program you trust.
 
 ## Enter or rotate a credential
 
 ```sh
 envctl set API_TOKEN
-envctl set API_TOKEN --hide
 ```
 
-A fresh terminal asks for masked, matching double entry. The value never appears in caller output.
-Use `--hide` when creating a credential to keep it out of export and default `run` delivery.
-Rotation preserves the existing delivery policy.
+A separate terminal opens. For a new key, use ↑ or ↓ to choose its **scope**, press Enter,
+then enter the key twice. Bullets mask what you type. You have five minutes for the whole
+interaction. Ctrl-C cancels it.
 
-An agent can request the same human entry with blocking `ask`:
+| Choose | When it fits | How a program gets the key |
+|---|---|---|
+| **Shell** | Several tools need the key and you want to start them normally. | Shell startup can load it automatically. Plain `envctl run` also supplies it. |
+| **Command** | A particular program needs the key, even if you run it every day. | Name it in `envctl run --only API_TOKEN -- ./my-command`. It stays out of shell export. |
 
-```sh
-envctl ask API_TOKEN
-envctl ask API_TOKEN --hide
-```
+Shell starts selected. To skip the menu for a new key, use `envctl set API_TOKEN --scope command`
+or `envctl set API_TOKEN --scope shell`. To replace a value, run `envctl set API_TOKEN` again
+without a scope. The window shows the existing scope and keeps it.
 
-Wait for the direct receipt: `API_TOKEN set` for a new credential or `API_TOKEN rotated` for an
-existing one. A missing name in a later list is not proof of rotation, and cancellation is not
-success. There is no separate polling workflow.
+A coding agent runs `envctl ask API_TOKEN` and waits while you use the same window. It can
+recommend a scope based on the task. In plain output, `API_TOKEN set` or `API_TOKEN rotated`
+with exit zero confirms that envctl verified the write. Seeing the name in a list cannot
+confirm a rotation.
 
 ## Identify a credential
 
@@ -45,33 +48,38 @@ envctl list
 envctl list --json
 ```
 
-Plain output contains one sorted name per line. JSON contains sorted `names` and `hidden` arrays;
-neither form contains values or fragments.
+In a terminal, `list` groups names under Shell and Command. Plain output sorts all names
+together. JSON lists all names in `names` and the Command subset in `hidden`. Neither
+contains values or fragments.
 
-Change policy without reading the value:
+To change how a saved key is delivered without entering it again, choose one of these commands.
 
-```sh
-envctl hide API_TOKEN
-envctl unhide API_TOKEN
-```
+| Goal | Command | Plain receipt |
+|---|---|---|
+| Keep the key out of future shell exports | `envctl scope API_TOKEN command` | `API_TOKEN command` |
+| Include it in future shell exports | `envctl scope API_TOKEN shell` | `API_TOKEN shell` |
 
-Expect `API_TOKEN hidden` or `API_TOKEN unhidden`. Hidden credentials remain available for backup
-and explicitly selected `run` delivery, but never enter export, archive `load` output or default
-`run` delivery.
+Changes affect future delivery. Programs already running may still have the old value.
+Command keys remain in encrypted backups but stay out of archive `load` output.
+
+Older scripts can use `envctl hide API_TOKEN` for Command and `envctl unhide API_TOKEN` for
+Shell. Their plain receipts are `API_TOKEN hidden` and `API_TOKEN unhidden`. At creation,
+`envctl set API_TOKEN --hide` and `envctl ask API_TOKEN --hide` select Command.
 
 ## Export in your own shell
 
+For zsh, put this line in your own `~/.zshrc` after envctl is on your `PATH` if every program
+and agent you start there may inherit your Shell keys. Open a fresh terminal to use it.
+
 ```sh
 eval "$(envctl export)"
-eval "$(envctl export --only API_TOKEN)"
 ```
 
-Export prints sorted, eval-safe assignments for export-visible credentials. `--only` selects a
-comma-separated subset. Hidden, unknown and Keychain-missing selections produce names-only warnings
-and are skipped. Exported values are visible to programs and agents running in that shell, so an
-agent with unrestricted local execution is outside the names-only isolation claim.
-
-An agent must hand this operation to you, not execute it or ask you to paste the assignments.
+To load one Shell key in the current session, run `eval "$(envctl export --only API_TOKEN)"`
+yourself. This leaves other variables already present in the session alone. Running
+`envctl export` by itself prints assignments containing values. Keep it out of transcripts
+and never ask an agent to run it. Command keys, unknown names and missing Keychain items
+are skipped with a warning when explicitly requested.
 
 ## Run a command with selected credentials
 
@@ -81,7 +89,7 @@ envctl run --only API_TOKEN,DATABASE_URL -- ./my-command --verbose
 ```
 
 The child inherits the existing environment plus the selected values. Without `--only`, envctl adds
-all export-visible credentials. A hidden credential is added only when its exact name appears in
+all Shell keys. A Command key is added only when its exact name appears in
 `--only`. Unknown and Keychain-missing names warn and are skipped; a system read failure stops
 before launch.
 
@@ -109,9 +117,9 @@ envctl manifest --output "$HOME/.config/envctl/manifest"
 ```
 
 Doctor checks Keychain/index consistency, the on-PATH binary and version, the shell export hook and
-backup-name-and-policy coverage. It never repairs state. Backup coverage does not compare values.
+which names and scopes your backup covers. If there are no Shell keys, a missing hook is healthy. It never repairs state. Backup coverage does not compare values.
 
-Manifest prints sorted `NAME=<configured>` lines, including hidden names. `--output` atomically
+Manifest prints sorted `NAME=<configured>` lines, including Command keys. `--output` atomically
 writes that names-only inventory to the chosen path.
 
 ## Operator skill and agent boundaries

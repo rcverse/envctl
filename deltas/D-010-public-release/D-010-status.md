@@ -51,3 +51,4 @@ pre-filled.
 - 2026-12-20 · poke offered: S2c T22 — updated .harness/staging/D-010/live.html shows the moving > marker, highlighted option text and command examples. All other presentation accepted. S2d onboarding, consolidated Sol review and publication gates remain.
 - 2026-12-20 · poke ruled: S2c T22 — owner approved the revised terminal presentation. Proceed with documentation from a newcomer’s perspective, using the recordings to illustrate the text.
 - 2026-12-20 · entry: resume — D-010 clean at 2c5b6f0. S2d uses the accepted recordings. Codex owns the integrated reader walkthrough and operator instructions.
+- 2026-12-20 · refinement: owner wants the skill to guide the user through scope selection. T23 and T24 give a reason based on use and exposure, leave the choice in the window and preserve the explicit-request rule for scope flags.

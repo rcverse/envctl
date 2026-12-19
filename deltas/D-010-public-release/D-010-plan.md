@@ -368,7 +368,11 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   boundary: operator skill, usage, troubleshooting, recovery and security guides, operator tests ·
   check: run the printed-skill tests and rehearse preview and install in a disposable home —
   red on missing scope, instruction consent or a mismatched installed copy · venue: inline
-  status: open
+  status: done · red: TestOperatorM3SkillProtocolAndVersion flagged missing scope and consent
+  guidance. Green: go test -count=1 -run 'TestOperator|TestSkillPrint|TestSkillInstallYes|TestSkillDryRunDefault|TestPublicSecurityDocumentation'
+  ./internal/cli passed. Compiled CLI rehearsal in a disposable home verified version, printed
+  skill, dry run without writes, installation, link, current state and no shell edits.
+  Files: operator skill, operator test, usage, troubleshooting, recovery and security guides.
 - T24 newcomer README and install routes — serves A2, A9, A10, A15–18 · respects Decisions
   17–25 · boundary: README, paired and single GIFs, docs/for-agents.md, usage backlinks,
   documentation checks and public manifest · check: render locally, check links, media, examples,
