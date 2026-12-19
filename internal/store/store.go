@@ -1,0 +1,349 @@
+package store
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"maps"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/rcverse/envctl/internal/exit"
+)
+
+// Store is the credential store, per Decisions 4 and 5: one generic-password
+// Keychain item per credential under the configured service, and a sorted
+// names index in the state directory. Keychain access runs through
+// /usr/bin/security; values travel through the `security -i` command stream,
+// never through argv. Messages are names-only and never carry a value.
+type Store struct {
+	Dir         string
+	Service     string
+	SecurityBin string
+}
+
+// ErrNotFound marks an indexed credential missing from the Keychain
+// (security exits 44): export warns and skips it, per A7 and Decision 7.
+var ErrNotFound = errors.New("not found in Keychain")
+
+// SecurityPath is the Keychain tool, per Decision 4. Acceptance builds
+// allow a test override through ENVCTL_TEST_SECURITY (acceptance.go) so
+// Keychain failures can be injected; the shipped binary always uses the
+// real tool.
+var SecurityPath = "/usr/bin/security"
+
+func New(cfg Config) *Store {
+	return &Store{Dir: cfg.Dir, Service: cfg.Service, SecurityBin: SecurityPath}
+}
+
+// kcTok escapes one field for the `security -i` command stream: double-quote
+// wrapped, backslash-escaping \ " $ ` — single-quote escaping does not work
+// there.
+func kcTok(s string) string {
+	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`, "`", "\\`").Replace(s) + `"`
+}
+
+func (s *Store) AddLocked(lock *os.File, name, value string) error {
+	// -U makes set add-or-replace: one item, the latest value wins.
+	stream := fmt.Sprintf("add-generic-password -a %s -s %s -w %s -U\n",
+		kcTok(name), kcTok(s.Service), kcTok(value))
+	cmd := exec.Command(s.SecurityBin, "-i")
+	// Keep the transaction locked if envctl dies while security is writing.
+	cmd.ExtraFiles = []*os.File{lock}
+	cmd.Stdin = strings.NewReader(stream)
+	cmd.Stdout = io.Discard
+	cmd.Stderr = io.Discard
+	if err := cmd.Run(); err != nil {
+		var ee *exec.ExitError
+		if errors.As(err, &ee) {
+			return exit.New(exit.System, "cannot store %s: security -i exited %d", name, ee.ExitCode())
+		}
+		return exit.New(exit.System, "cannot store %s: security -i failed", name)
+	}
+	return nil
+}
+
+// get reads one credential value. Item-not-found (exit 44) and system
+// failures are distinct outcomes for export, per Decision 7.
+func (s *Store) GetLocked(name string) (string, error) {
+	cmd := exec.Command(s.SecurityBin, "find-generic-password", "-a", name, "-s", s.Service, "-w")
+	var out bytes.Buffer
+	cmd.Stdout = &out
+	cmd.Stderr = io.Discard
+	if err := cmd.Run(); err != nil {
+		var ee *exec.ExitError
+		if errors.As(err, &ee) && ee.ExitCode() == 44 {
+			return "", fmt.Errorf("%s: %w", name, ErrNotFound)
+		}
+		return "", exit.New(exit.System, "cannot read %s from the Keychain", name)
+	}
+	return strings.TrimSuffix(out.String(), "\n"), nil
+}
+
+func (s *Store) Get(name string) (string, error) {
+	lock, err := s.LockIndex(syscall.LOCK_SH)
+	if err != nil {
+		return "", exit.New(exit.System, "cannot read %s: index lock unavailable", name)
+	}
+	defer lock.Close()
+	return s.GetLocked(name)
+}
+
+// kcDelete reports whether it removed an item. A missing item (exit 44)
+// already satisfies the intended end state.
+func (s *Store) kcDelete(lock *os.File, name string) (bool, error) {
+	cmd := exec.Command(s.SecurityBin, "delete-generic-password", "-a", name, "-s", s.Service)
+	cmd.ExtraFiles = []*os.File{lock}
+	cmd.Stdout = io.Discard
+	cmd.Stderr = io.Discard
+	err := cmd.Run()
+	if err == nil {
+		if _, err := s.GetLocked(name); errors.Is(err, ErrNotFound) {
+			return true, nil
+		}
+		return false, exit.New(exit.System, "cannot confirm removal of %s from the Keychain", name)
+	}
+	var ee *exec.ExitError
+	if errors.As(err, &ee) && ee.ExitCode() == 44 {
+		return false, nil
+	}
+	return false, exit.New(exit.System, "cannot delete %s from the Keychain", name)
+}
+
+func (s *Store) NamesPath() string { return filepath.Join(s.Dir, "names") }
+
+type Policy string
+
+const (
+	Export      Policy = "export"
+	Hidden      Policy = "hidden"
+	indexHeader        = "envctl-index v1"
+)
+
+// Names returns the sorted names in either supported index format.
+func (s *Store) Names() ([]string, error) {
+	index, err := s.ReadIndex()
+	if err != nil {
+		return nil, err
+	}
+	return slices.Sorted(maps.Keys(index)), nil
+}
+
+func (s *Store) ReadIndex() (map[string]Policy, error) {
+	index := make(map[string]Policy)
+	data, err := os.ReadFile(s.NamesPath())
+	if errors.Is(err, fs.ErrNotExist) {
+		return index, nil
+	}
+	if err != nil {
+		return nil, exit.New(exit.System, "cannot read the names index")
+	}
+	records := string(data)
+	first, rest, _ := strings.Cut(records, "\n")
+	versioned := first == indexHeader
+	lineNumber := 0
+	if versioned {
+		records = rest
+		lineNumber++
+	}
+	for line := range strings.Lines(records) {
+		lineNumber++
+		name := strings.TrimSuffix(line, "\n")
+		policy := Export
+		if versioned {
+			var flag string
+			name, flag, _ = strings.Cut(name, " ")
+			policy = Policy(flag)
+		}
+		if ValidateName(name) != nil || (policy != Export && policy != Hidden) {
+			return nil, exit.New(exit.System, "invalid names index record on line %d", lineNumber)
+		}
+		if _, found := index[name]; found {
+			return nil, exit.New(exit.System, "duplicate name in the names index on line %d", lineNumber)
+		}
+		index[name] = policy
+	}
+	return index, nil
+}
+
+// ensureDir guarantees the state directory exists with mode 0700 (Decision
+// 5), including when it pre-existed with a looser mode.
+func (s *Store) ensureDir() error {
+	if err := os.MkdirAll(s.Dir, 0o700); err != nil {
+		return exit.New(exit.System, "cannot create the state directory")
+	}
+	if err := os.Chmod(s.Dir, 0o700); err != nil {
+		return exit.New(exit.System, "cannot secure the state directory")
+	}
+	return nil
+}
+
+// writeIndex is called with the state lock held.
+func (s *Store) WriteIndex(index map[string]Policy) error {
+	tmp, err := os.CreateTemp(s.Dir, "names.tmp.*")
+	if err != nil {
+		return exit.New(exit.System, "cannot write the names index")
+	}
+	defer os.Remove(tmp.Name())
+	var b strings.Builder
+	b.WriteString(indexHeader + "\n")
+	for _, name := range slices.Sorted(maps.Keys(index)) {
+		fmt.Fprintf(&b, "%s %s\n", name, index[name])
+	}
+	if _, err := io.WriteString(tmp, b.String()); err != nil {
+		tmp.Close()
+		return exit.New(exit.System, "cannot write the names index")
+	}
+	if err := tmp.Close(); err != nil {
+		return exit.New(exit.System, "cannot write the names index")
+	}
+	if err := os.Rename(tmp.Name(), s.NamesPath()); err != nil {
+		return exit.New(exit.System, "cannot write the names index")
+	}
+	return nil
+}
+
+// Keep a stable inode for the advisory lock. The kernel releases ownership
+// on last close, including when a writer and its mutation subprocess exit.
+func (s *Store) LockIndex(operation int) (*os.File, error) {
+	if err := s.ensureDir(); err != nil {
+		return nil, err
+	}
+	file, err := os.OpenFile(filepath.Join(s.Dir, ".index-lock"), os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0o600)
+	if err != nil {
+		return nil, exit.New(exit.System, "index lock unavailable")
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		err := syscall.Flock(int(file.Fd()), operation|syscall.LOCK_NB)
+		if err == nil {
+			return file, nil
+		}
+		if (!errors.Is(err, syscall.EWOULDBLOCK) && !errors.Is(err, syscall.EINTR)) || time.Now().After(deadline) {
+			file.Close()
+			return nil, exit.New(exit.System, "index lock unavailable")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+// Set stores a credential: validate, Keychain write, verified read-back,
+// then the sorted index update, per A3 and A4. Invalid input exits 1 and
+// writes nothing; storage and index failures exit 2 naming the credential.
+func (s *Store) Set(name, value string) error {
+	_, err := s.SetWithPolicy(name, value, Export)
+	return err
+}
+
+func (s *Store) SetWithPolicy(name, value string, initialPolicy Policy) (bool, error) {
+	if err := ValidateName(name); err != nil {
+		return false, exit.New(exit.Usage, "%v", err)
+	}
+	if err := ValidateValue(value); err != nil {
+		return false, exit.New(exit.Usage, "%v", err)
+	}
+	lock, err := s.LockIndex(syscall.LOCK_EX)
+	if err != nil {
+		return false, exit.New(exit.System, "cannot store %s: %v", name, err)
+	}
+	defer lock.Close()
+	index, err := s.ReadIndex()
+	if err != nil {
+		return false, err
+	}
+	// Capture the previous state so a post-write index failure can attempt
+	// to restore it (Decision 4).
+	old, oldErr := s.GetLocked(name)
+	if oldErr != nil && !errors.Is(oldErr, ErrNotFound) {
+		return false, oldErr
+	}
+	_, indexed := index[name]
+	if initialPolicy == Hidden && (indexed || oldErr == nil) {
+		return false, exit.New(exit.Usage, "%s already exists; use envctl hide %s", name, name)
+	}
+	if err := s.AddLocked(lock, name, value); err != nil {
+		return false, err
+	}
+	// Read-back byte comparison is mandatory: security -i can exit 0 while
+	// corrupting a value, so an unverified write is never trusted.
+	rb, err := s.GetLocked(name)
+	if err != nil {
+		return false, s.rollbackSet(lock, name, old, oldErr, "read-back failed")
+	}
+	if rb != value {
+		return false, s.rollbackSet(lock, name, old, oldErr, "read-back mismatch")
+	}
+	if !indexed {
+		index[name] = initialPolicy
+	}
+	if err := s.WriteIndex(index); err != nil {
+		return false, s.rollbackSet(lock, name, old, oldErr, "index update failed")
+	}
+	return oldErr == nil, nil
+}
+
+func (s *Store) SetPolicy(name string, policy Policy) error {
+	lock, err := s.LockIndex(syscall.LOCK_EX)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	index, err := s.ReadIndex()
+	if err != nil {
+		return err
+	}
+	if _, exists := index[name]; !exists {
+		return exit.New(exit.Usage, "%s is not in the names index", name)
+	}
+	index[name] = policy
+	return s.WriteIndex(index)
+}
+
+func (s *Store) Remove(name string) error {
+	lock, err := s.LockIndex(syscall.LOCK_EX)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	index, err := s.ReadIndex()
+	if err != nil {
+		return err
+	}
+	_, indexed := index[name]
+	removed, err := s.kcDelete(lock, name)
+	if err != nil {
+		if indexed {
+			return exit.New(exit.System, "%s remains indexed; could not confirm Keychain removal", name)
+		}
+		return exit.New(exit.System, "%s has no index entry; could not confirm Keychain removal", name)
+	}
+	if indexed || removed {
+		delete(index, name)
+		if err := s.WriteIndex(index); err != nil {
+			return exit.New(exit.System, "%s is absent from the Keychain; could not update the names index", name)
+		}
+	}
+	return nil
+}
+
+// rollbackSet reports the failed transaction and the outcome of restoring
+// the previous Keychain state.
+func (s *Store) rollbackSet(lock *os.File, name, old string, oldErr error, reason string) error {
+	if oldErr != nil {
+		if _, err := s.kcDelete(lock, name); err == nil {
+			return exit.New(exit.System, "%s for %s; the new Keychain item was removed", reason, name)
+		}
+	} else if err := s.AddLocked(lock, name, old); err == nil {
+		if value, err := s.GetLocked(name); err == nil && value == old {
+			return exit.New(exit.System, "%s for %s; the previous Keychain value was restored", reason, name)
+		}
+	}
+	return exit.New(exit.System, "%s for %s and the Keychain restore also failed; the Keychain and the index might disagree", reason, name)
+}

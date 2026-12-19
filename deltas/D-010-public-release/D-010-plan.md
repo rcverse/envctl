@@ -77,7 +77,9 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   to fail the comparator. Public tag install remains T14.
   review: waived by owner 2026-12-19 — consolidated review before acceptance
   tasks: T18, T19
-  carry-forward: open
+  carry-forward: the embedded skill lives beside its Markdown. CLI fixtures run from the
+  module root, including re-executed helpers. The release scripts read internal/cli/skill.go.
+  Scope and hook candidates are staged under .harness/staging/D-010 for S2c.
 - S2c scope and terminal behaviour — serves A18–22 · slice check: both trusted suites plus
   synthetic terminal runs verify both choices, aliases, unchanged machine bytes except A21
   and A22, no value leaks, failure atomicity and archive compatibility.
@@ -319,7 +321,14 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   Go source and tests, fixture paths, embedding, version script, inventories and release checks ·
   check: S2b comparison and suites — red on root Go files beyond main.go, changed binary behaviour
   or missing public files · venue: inline
-  status: open
+  status: done · red: original root held Go files beyond main.go, acceptance caught helper
+  processes changing directory twice. Green: go vet ./..., go test -count=1 ./... and
+  go test -tags=acceptance -count=1 ./... passed, including manifest and public scans.
+  Corrected helper startup and reran the affected tests and acceptance suite. compare.py
+  confirmed 64 identical results plus 12 synthetic entry, policy, delivery and doctor cases.
+  TestMovedVersionScript via local overlay built and installed 9.9.9 in a scratch fixture.
+  Files: main.go, internal packages and tests, operator-skill/embed.go, release-guard,
+  set-version and public-files.txt. The zsh inventory contains no Go paths.
 ## Coverage
 Every criterion is served: A1 S1 · A2 S2 (T5, T7) and S3 · A3 S2 (T7) and S3 · A4 S3 · A5 S2 (T7)
 and S3 · A6 S3 · A7 S2 (T8) and S3 · A8 S1 and S3 · A9 S1 and S3 · A10 S1 and S2 (T4) · A11 S3 ·

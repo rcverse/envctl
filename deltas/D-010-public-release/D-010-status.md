@@ -44,3 +44,4 @@ pre-filled.
 - 2026-12-19 · S2a complete: reviewed the two returned Go files and verified four renderer cases and 30 independent CLI checks. Eligible for bounded delegation. S2b next, independent security reviewer selection pending at slice start. T16 Linux CI remains unverified on the remote.
 - 2026-12-19 · review: S2b, S2c, S2d — waived by owner in favour of one independent GPT-6.2-Sol high review before acceptance. Retain all implementation checks and publication decisions.
 - 2026-12-19 · entry: resume — clean D-010 after T17. Owner authorised supervised implementation. Stage disjoint renderer, scope and doctor candidates via Pi. Codex integrates rendering first, withholds behaviour changes until A14.
+- 2026-12-19 · S2b complete: 76 CLI comparisons matched before feature work. Renderer, doctor and scope RPC turns settled with estimated total USD 0.08823. Renderer integrated. Doctor and scope candidates require integration checks in S2c. No publication.

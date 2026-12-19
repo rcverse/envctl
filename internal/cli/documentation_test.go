@@ -1,0 +1,337 @@
+package cli
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/rcverse/envctl/internal/archive"
+	"github.com/rcverse/envctl/internal/store"
+)
+
+var markdownLinkPattern = regexp.MustCompile(`\[[^]]+\]\(([^)]+)\)`)
+var shellBlockPattern = regexp.MustCompile("(?s)```sh\\n(.*?)```")
+var shellCommandPattern = regexp.MustCompile(`(?m)^\s*envctl(?:\s+--no-interaction)?\s+([a-z]+)`)
+var inlineCommandPattern = regexp.MustCompile("`envctl(?: --no-interaction)? ([a-z]+)[^`]*`")
+
+func TestPublicDocumentationCoverage(t *testing.T) {
+	required := map[string][]string{
+		"README.md": {
+			"# envctl",
+			"macOS",
+			"Linux",
+			"Go 1.27",
+			`go build -trimpath -o "$HOME/.local/bin/envctl" .`,
+			`eval "$(envctl export)"`,
+			"envctl skill --dry-run",
+			"envctl skill --yes",
+			"## Update",
+			"## Uninstall",
+			"docs/usage.md",
+			"docs/recovery.md",
+			"docs/troubleshooting.md",
+			"docs/security.md",
+		},
+		"docs/usage.md": {
+			"envctl set API_TOKEN",
+			"envctl ask API_TOKEN",
+			"envctl peek API_TOKEN",
+			"envctl list --json",
+			"envctl hide API_TOKEN",
+			"envctl unhide API_TOKEN",
+			"envctl remove API_TOKEN --yes",
+			"envctl export --only API_TOKEN",
+			"envctl run --only API_TOKEN -- ./my-command",
+			"envctl doctor",
+			"envctl manifest",
+			"envctl skill --print",
+		},
+		"docs/recovery.md": {
+			"envctl backup",
+			"envctl restore ARCHIVE --dry-run",
+			"--overwrite API_TOKEN",
+			"--keep DATABASE_URL",
+			"envctl-backup v1",
+			"envctl load --identity PATH ARCHIVE",
+			"Linux",
+			"write-back",
+			"values are not checked",
+		},
+		"docs/troubleshooting.md": {
+			"envctl doctor",
+			"index lock unavailable",
+			"fresh terminal",
+			"passphrase",
+			"backup",
+			"never repairs",
+			"Exit codes",
+		},
+	}
+	for path, wants := range required {
+		t.Run(path, func(t *testing.T) {
+			content := readPublicDocument(t, path)
+			for _, want := range wants {
+				if !strings.Contains(content, want) {
+					t.Errorf("%s missing %q", path, want)
+				}
+			}
+		})
+	}
+}
+
+func TestPublicDocumentationLinksAndExamples(t *testing.T) {
+	commands := map[string]bool{
+		"set": true, "ask": true, "peek": true, "list": true, "hide": true,
+		"unhide": true, "remove": true, "skill": true, "export": true, "run": true,
+		"backup": true, "load": true, "restore": true, "doctor": true, "manifest": true,
+	}
+	for _, path := range []string{"README.md", "SECURITY.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/release.md", "docs/cutover.md", "docs/linux-rehearsal.md"} {
+		t.Run(path, func(t *testing.T) {
+			content := readPublicDocument(t, path)
+			for _, match := range markdownLinkPattern.FindAllStringSubmatch(content, -1) {
+				target := strings.Split(match[1], "#")[0]
+				if target == "" || strings.Contains(target, "://") || strings.HasPrefix(target, "mailto:") {
+					continue
+				}
+				resolved := filepath.Join(filepath.Dir(path), target)
+				if _, err := os.Stat(resolved); err != nil {
+					t.Errorf("link %q does not resolve: %v", match[1], err)
+				}
+			}
+			checkCommand := func(command string) {
+				if !commands[command] {
+					t.Errorf("unknown envctl command in example: %q", command)
+				}
+			}
+			for _, block := range shellBlockPattern.FindAllStringSubmatch(content, -1) {
+				for _, command := range shellCommandPattern.FindAllStringSubmatch(block[1], -1) {
+					checkCommand(command[1])
+				}
+			}
+			for _, command := range inlineCommandPattern.FindAllStringSubmatch(content, -1) {
+				checkCommand(command[1])
+			}
+		})
+	}
+}
+
+func TestPublicDocumentationSourceCommands(t *testing.T) {
+	readme := readPublicDocument(t, "README.md")
+	for _, want := range []string{
+		`go build -trimpath -o "$HOME/.local/bin/envctl" .`,
+		"git pull --ff-only",
+		`rm "$HOME/.local/bin/envctl"`,
+		`rm -rf "$HOME/.agents/skills/envctl"`,
+		`rm -f "$HOME/.claude/skills/envctl"`,
+		"does **not** delete credentials",
+		"git clone https://github.com/rcverse/envctl.git",
+		"brew install rcverse/tap/envctl",
+		"brew upgrade envctl",
+		"brew uninstall envctl",
+		"https://github.com/rcverse/envctl/releases/download/v" + envctlVersion + "/SHA256SUMS",
+		"envctl_" + envctlVersion + "_linux_amd64",
+		"sha256sum --ignore-missing -c SHA256SUMS",
+		"go install github.com/rcverse/envctl@v" + envctlVersion,
+		"npx skills add rcverse/envctl --skill envctl",
+		"not notarised",
+	} {
+		if !strings.Contains(readme, want) {
+			t.Errorf("README install lifecycle missing %q", want)
+		}
+	}
+	for _, forbidden := range []string{"curl -fsSL", "not yet chosen", "No repository host"} {
+		if strings.Contains(readme, forbidden) {
+			t.Errorf("README contains unpublished-release wording or a piped installer %q", forbidden)
+		}
+	}
+}
+
+func TestReleaseRunbooks(t *testing.T) {
+	required := map[string][]string{
+		"docs/release.md": {
+			"scripts/release-candidate",
+			"SHA256SUMS",
+			"go test -tags=acceptance -count=1 ./...",
+			"TestCleanRepositoryMigration",
+			"TestReleaseCandidateReproductionAndPackageSmoke",
+			"public-files.txt",
+			"real Linux headless-load rehearsal",
+			"not accepted",
+			"publication",
+			"owner",
+			"## Reproduce a release",
+			"GOTOOLCHAIN=",
+			".github/workflows/release.yml",
+			"/release",
+			"scripts/set-version",
+			"scripts/homebrew-formula",
+			"`release` environment",
+			"immutable releases",
+			"rcverse/homebrew-tap",
+			"private acceptance scan",
+			"never replaced",
+		},
+		"docs/cutover.md": {
+			"explicit owner approval",
+			"real-credential migration",
+			"rollback",
+			"zsh",
+			"does not perform",
+		},
+		"docs/linux-rehearsal.md": {
+			"scripts/linux-headless-rehearsal",
+			"wrong identity",
+			"corrupt",
+			"HIDDEN_TOKEN",
+			"write-back",
+			"Linux",
+			"virtual machine",
+			"go run ./internal/rehearsal -output",
+			"ubuntu-24.04-arm",
+		},
+	}
+	for path, wants := range required {
+		content := readPublicDocument(t, path)
+		for _, want := range wants {
+			if !strings.Contains(content, want) {
+				t.Errorf("%s missing %q", path, want)
+			}
+		}
+	}
+	fixtureDir := t.TempDir()
+	command := exec.Command("go", "run", "./internal/rehearsal", "-output", fixtureDir)
+	if output, err := command.CombinedOutput(); err != nil {
+		t.Fatalf("prepare synthetic Linux rehearsal: %v\n%s", err, output)
+	}
+	identities, err := archive.ReadIdentities(filepath.Join(fixtureDir, "identity.txt"))
+	if err != nil {
+		t.Fatalf("read synthetic rehearsal identity: %v", err)
+	}
+	ciphertext, err := os.ReadFile(filepath.Join(fixtureDir, "archive.age"))
+	if err != nil {
+		t.Fatalf("read synthetic rehearsal archive: %v", err)
+	}
+	plaintext, err := archive.Decrypt(ciphertext, identities...)
+	if err != nil {
+		t.Fatalf("decrypt synthetic rehearsal archive: %v", err)
+	}
+	archive, err := decodeArchive(plaintext)
+	if err != nil {
+		t.Fatalf("decode synthetic rehearsal archive: %v", err)
+	}
+	visible, hidden := false, false
+	for _, record := range archive.records {
+		if record.name == "SYNTHETIC_TOKEN" && record.value == "synthetic-linux-value" && record.policy == store.Export {
+			visible = true
+		}
+		if record.name == "HIDDEN_TOKEN" && record.policy == store.Hidden {
+			hidden = true
+		}
+	}
+	if len(archive.records) != 2 || !visible || !hidden {
+		t.Error("synthetic Linux fixture does not contain the required visible and hidden records")
+	}
+	for _, name := range []string{"wrong-identity.txt", "corrupt.age"} {
+		if _, err := os.Stat(filepath.Join(fixtureDir, name)); err != nil {
+			t.Errorf("synthetic Linux fixture missing %s: %v", name, err)
+		}
+	}
+}
+
+func TestPublicSecurityDocumentation(t *testing.T) {
+	required := map[string][]string{
+		"LICENSE": {"MIT License", "Copyright (c) 2026 envctl contributors", "Permission is hereby granted"},
+		"SECURITY.md": {
+			"private security advisory",
+			"Do not open a public issue",
+			"Do not include credentials",
+			"https://github.com/rcverse/envctl/security/advisories/new",
+		},
+		"docs/security.md": {
+			"names and delivery policies",
+			"Keychain",
+			"memory-only",
+			"mode 0600",
+			"Hidden credentials",
+			"run --only",
+			"process environment",
+			"terminal logging",
+			"values are not checked",
+			"passphrase",
+			"identity",
+			"macOS",
+			"Linux",
+			"unrestricted local execution",
+			"not a sandbox",
+		},
+	}
+	for path, wants := range required {
+		t.Run(path, func(t *testing.T) {
+			content := strings.Join(strings.Fields(readPublicDocument(t, path)), " ")
+			for _, want := range wants {
+				if !strings.Contains(content, want) {
+					t.Errorf("%s missing %q", path, want)
+				}
+			}
+		})
+	}
+	for _, path := range []string{"README.md", "SECURITY.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/release.md", "docs/cutover.md", "docs/linux-rehearsal.md"} {
+		content := readPublicDocument(t, path)
+		for _, forbidden := range []string{"/" + "Users" + "/", "BEGIN AGE " + "PRIVATE KEY", "AGE-SECRET-" + "KEY-"} {
+			if strings.Contains(content, forbidden) {
+				t.Errorf("%s contains private or non-synthetic material %q", path, forbidden)
+			}
+		}
+	}
+}
+
+func readPublicDocument(t *testing.T, path string) string {
+	t.Helper()
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read public document %s: %v", path, err)
+	}
+	return string(content)
+}
+
+var releaseSkillScriptPattern = regexp.MustCompile(`scripts/[a-z][a-z-]*`)
+var releaseSkillInputPattern = regexp.MustCompile(`-f ([a-z_]+)=`)
+var releaseSkillDocumentPattern = regexp.MustCompile(`(?:docs/[a-z-]+|README|SECURITY)\.md`)
+
+func TestReleaseSkill(t *testing.T) {
+	skill := readPublicDocument(t, ".claude/skills/release/SKILL.md")
+	workflow := readPublicDocument(t, ".github/workflows/release.yml")
+	front, _, ok := strings.Cut(strings.TrimPrefix(skill, "---\n"), "\n---\n")
+	if !strings.HasPrefix(skill, "---\n") || !ok {
+		t.Fatal("release skill has no frontmatter")
+	}
+	for _, want := range []string{"name: release", "disable-model-invocation: true"} {
+		if !strings.Contains(front, want) {
+			t.Errorf("release skill frontmatter missing %q", want)
+		}
+	}
+	for _, want := range []string{".github/workflows/release.yml", "`release` environment", "scripts/homebrew-formula", "rcverse/homebrew-tap", ".harness/private-scan.md"} {
+		if !strings.Contains(skill, want) {
+			t.Errorf("release skill missing %q", want)
+		}
+	}
+	for _, script := range releaseSkillScriptPattern.FindAllString(skill, -1) {
+		info, err := os.Stat(script)
+		if err != nil || info.Mode()&0o111 == 0 {
+			t.Errorf("release skill names %s, which is not an executable script", script)
+		}
+	}
+	for _, match := range releaseSkillInputPattern.FindAllStringSubmatch(skill, -1) {
+		if !strings.Contains(workflow, "\n      "+match[1]+":\n") {
+			t.Errorf("release skill passes input %q, which the release workflow does not declare", match[1])
+		}
+	}
+	for _, document := range releaseSkillDocumentPattern.FindAllString(skill, -1) {
+		if _, err := os.Stat(document); err != nil {
+			t.Errorf("release skill names %s, which does not exist", document)
+		}
+	}
+}

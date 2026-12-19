@@ -17,9 +17,9 @@ if [ -n "$(git status --porcelain)" ]; then
   printf '%s\n' 'set-version requires a clean committed source tree' >&2
   exit 1
 fi
-old=$(sed -n 's/^const envctlVersion = "\(.*\)"$/\1/p' skill.go)
+old=$(sed -n 's/^const envctlVersion = "\(.*\)"$/\1/p' internal/cli/skill.go)
 if [ -z "$old" ]; then
-  printf '%s\n' 'cannot read the current version from skill.go' >&2
+  printf '%s\n' 'cannot read the current version from internal/cli/skill.go' >&2
   exit 1
 fi
 if [ "$old" = "$new" ]; then
@@ -29,15 +29,15 @@ fi
 
 # Every file that writes the version. Each must hold the old version before and only the new
 # one after; a file without it means this list has drifted from the tree.
-files='skill.go
+files='internal/cli/skill.go
 operator-skill/SKILL.md
 scripts/release-candidate
 scripts/package-smoke
 README.md
-operator_test.go
-skill_test.go
-acceptance_test.go
-release_test.go'
+internal/cli/operator_test.go
+internal/cli/skill_test.go
+internal/cli/acceptance_test.go
+internal/cli/release_test.go'
 
 pattern=$(printf '%s' "$old" | sed 's/\./\\./g')
 for file in $files; do
