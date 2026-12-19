@@ -64,7 +64,11 @@ and verification route work exactly as written? · reviewer: —
   Plain and JSON bytes match the baseline. Production source stays unchanged for A14.
   review: none
   tasks: T17
-  carry-forward: open
+  carry-forward: qualified for bounded work. Keep the candidate outside the product during
+  S2b. In S2c port the renderer and tests from .harness/staging/D-010/pilot into the moved
+  rendering package, updating the attended expectations in TestRenderedList and
+  TestAcceptancePolicyWorkflow. Keep names globally sorted before grouping. The local RPC
+  session reference is in pilot/accepted. Replay checks against the pre-move tree only.
 - S2b package layout — serves A1, A2, A8, A14 · slice check: root main.go only, scratch
   go install, both trusted suites, version script, manifest, public scans, vet and exact
   stdout, stderr and status comparison of compiled binaries before and after the move for
@@ -294,7 +298,14 @@ and verification route work exactly as written? · reviewer: —
   on synthetic mixed, single and empty inputs — red on a misplaced name, empty group or changed
   plain or JSON bytes · venue: delegated — economy · DeepSeek Flash through Pi RPC, approved
   2026-12-19. Codex runs red and green because the helper has no tools.
-  status: open
+  status: done · red: python3 .harness/staging/D-010/pilot/check.py red → old renderer
+  failed mixed, Shell-only and Command-only headings and grouping, empty passed · green:
+  same script with green → all four passed. With cli → 30 compiled checks across six
+  synthetic lists, 12 attended colour/plain views and 18 byte comparisons for plain,
+  JSON and forced JSON, including exit codes and stderr. No code repair or gofmt changes.
+  Files: ignored pilot/list.go, list_test.go, commands.go adapter and local verification
+  materials. No production changes. Deviation: tested the isolated renderer by overlay
+  before the full package move so its intentional output cannot affect A14.
 ## Coverage
 Every criterion is served: A1 S1 · A2 S2 (T5, T7) and S3 · A3 S2 (T7) and S3 · A4 S3 · A5 S2 (T7)
 and S3 · A6 S3 · A7 S2 (T8) and S3 · A8 S1 and S3 · A9 S1 and S3 · A10 S1 and S2 (T4) · A11 S3 ·
