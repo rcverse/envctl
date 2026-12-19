@@ -85,9 +85,7 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   and A22, no value leaks, failure atomicity and archive compatibility.
   poke: do the entry window, grouped list and diagnostic advice make both scopes clear?
   review: waived by owner 2026-12-19 — consolidated review before acceptance
-  sketch: integrate and retest the pilot or implement inline if unqualified. Add scope parsing,
-  policy-only changes and aliases, interactive choice, rotation and failure handling, doctor
-  and help. Check the existing entry deadline, IPC, names-only results and delivery paths.
+  tasks: T20, T21
   carry-forward: open
 - S2d onboarding — serves A2, A9, A10, A15–18 · slice check: documentation and operator tests,
   install rehearsals with a disposable home, link and manifest checks, public scans, both
@@ -329,6 +327,18 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   TestMovedVersionScript via local overlay built and installed 9.9.9 in a scratch fixture.
   Files: main.go, internal packages and tests, operator-skill/embed.go, release-guard,
   set-version and public-files.txt. The zsh inventory contains no Go paths.
+- T20 list and health — serves A20–21 · respects Decisions 23–24 · boundary: list renderer,
+  hook diagnostics, attended views and tests, public manifest · check: go test -run
+  'List|Doctor|Hook|PolicyWorkflow' -tags=acceptance ./... and compiled synthetic cases —
+  red on mixed grouping or false missing-hook warning · venue: delegated — economy · DeepSeek
+  Flash candidates, Codex integration and tests
+  status: open
+- T21 delivery selection — serves A18–19, A22 · respects Decisions 21–23, 25 · boundary:
+  command handling, entry program and transaction, CLI help, tests and manifest · check:
+  targeted Go and PTY checks and both trusted suites — red on wrong scope, changing scope on
+  rotation, leaking a value or mutating on cancellation · venue: inline with staged DeepSeek
+  Flash parser candidate
+  status: open
 ## Coverage
 Every criterion is served: A1 S1 · A2 S2 (T5, T7) and S3 · A3 S2 (T7) and S3 · A4 S3 · A5 S2 (T7)
 and S3 · A6 S3 · A7 S2 (T8) and S3 · A8 S1 and S3 · A9 S1 and S3 · A10 S1 and S2 (T4) · A11 S3 ·
