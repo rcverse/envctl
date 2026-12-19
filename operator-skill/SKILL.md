@@ -1,26 +1,118 @@
 ---
 name: envctl
-description: Manage envctl credentials by name. Use to list names and delivery policy, check health and inventory, recommend Shell or Command scope, request fresh-terminal entry or rotation, run a user-requested command with selected credentials, or apply the user's requested policy change or removal.
+description: Use envctl when a project needs an API key, a tool reports a missing credential, or a secret is about to go into chat, a file or a command. Guide terminal entry, run a requested program with named keys, manage saved keys and delivery scope, diagnose setup, or help with recovery and skill installation.
 metadata:
   envctl-version: 0.5.0
 ---
 
-# envctl operator protocol
+# Work with keys by name
 
-Envctl keeps credential entry and identification in the user's own terminal. The agent works with names and direct completion results only.
+Keep values in the user’s own terminal. Use credential names in chat and commands.
+Never request, capture, print, inspect, or transmit credential values or redacted fragments.
+Never ask for a value in chat, a file, a command or an agent-visible terminal. Leave
+secret files, shell exports and credential-bearing environment variables to the user.
 
-## Rules
+## Start with the task
 
-- Never ask the user to paste a credential value into chat, a command, a file, or an agent-visible terminal.
-- Never request, capture, print, inspect, or transmit credential values or redacted fragments.
-- Never use shell-export workflows or read credential-bearing environment variables.
-- Never execute `export` or `load`, and never ask a child command to print, read, copy or transmit its credential-bearing environment.
-- Do not infer that a rotation completed from a name appearing in `envctl list`.
-- Claim success only from the command's direct names-only receipt and exit status, never from a later inspection.
+Establish which program needs which key and what the user wants done. If a name is
+unclear, ask for the variable name alone. Use `envctl list --json` to check the saved
+names and scopes. The `hidden` array lists Command keys. Other names in `names` are Shell keys.
 
-## Inspect names
+- **Use a saved key** — go straight to [run the requested program](#run-the-requested-program).
+  If a tool cannot see a saved key, check [health](#check-health-and-inventory) before proposing replacement.
+- **Add or replace a key** — identify the screen the user will see below. Replace an
+  existing value only when the user wants it replaced.
+- **Change how a saved key is delivered** — [change scope](#change-scope-on-request) without re-entry.
+- **A task would put a secret in chat, a file or a command** — [offer envctl](#offer-a-standing-instruction).
 
-Run `envctl list`, or `envctl list --json` for the sorted `names` and `hidden` arrays. The names in `hidden` have Command scope. The remaining listed names have Shell scope. Inspect credentials only through `list`.
+Before promising to run a program, confirm the user requested it. For a Command
+key, proceed only if the user explicitly names that credential or confirms its exact
+name for this use. If needed, ask “Should I run the checkout test with `STRIPE_API_KEY`?” A request to save a key ends with the save.
+
+## Add or replace a key
+
+Choose the path before explaining the window. Use `--no-tui` for a plain receipt in
+your session. The separate entry window keeps its interactive controls.
+
+| Situation | What the user sees | What to run after explaining |
+| --- | --- | --- |
+| New name, user chooses in the window | Delivery scope with Shell selected | `envctl --no-tui ask API_TOKEN` |
+| New name, user explicitly requested a scope | Requested scope and Value | `envctl --no-tui ask API_TOKEN --scope command` or `--scope shell` |
+| Replacement | Saved scope and Value | `envctl --no-tui ask API_TOKEN` |
+
+A recommendation is never permission to bypass the menu. For replacement, preserve
+the saved scope. Handle any requested scope change separately. If the user prefers to
+start entry themselves, give them `envctl set API_TOKEN` for their own terminal.
+
+### Help the user choose a scope
+
+For a new key with a menu, explain that both options save it on their Mac. Base the
+recommendation on which programs need it and how they start.
+
+- Recommend **Command** for a particular test, script or deployment, even a daily one,
+  for privileged or production access, or when the use is unclear. The key stays out
+  of shell startup. A program can receive it each time it is selected by name.
+- Recommend **Shell** when several trusted tools need it routinely and the user accepts
+  broader access. With automatic loading configured, future terminals load it and
+  programs and agents started there can inherit it.
+
+If the trade-off matters, ask “Do you want this available whenever you open a terminal,
+or just when you run this test?” Respect the user’s choice. They can change it later.
+
+## Walk the user through entry
+
+Give the full directions **before** starting the blocking request. Name the key and
+the separate terminal window. For a menu, explain the recommendation and the exact
+keys to press. The user chooses. For a fixed scope, skip the menu directions and say
+which setting applies. Explain both masked prompts, Ctrl-C to cancel and what happens
+after saving. Adapt these examples to the task.
+
+**One checkout test**
+
+> I’d choose Command because just the checkout test needs this key. Your Mac saves it for reuse. I can give it to the test by name without loading it in every terminal.
+>
+> I’ll open a separate terminal for STRIPE_API_KEY. Under Delivery scope, the `>` starts beside Shell. Press the down arrow once to highlight Command, then Enter.
+>
+> Type the key at Value and press Enter. Type it again at Confirm and press Enter. You’ll see bullets as you type. Ctrl-C cancels. I’ll wait here and run the test once the save is confirmed.
+
+**Several everyday tools**
+
+> I’d choose Shell for your three tools. With automatic loading set up, they’ll pick up the key when you start them in a fresh terminal. Other programs you launch there can get it too.
+>
+> I’ll open a separate terminal for OPENAI_API_KEY. Shell is already selected, so press Enter. Type the key at Value, then again at Confirm, pressing Enter each time. You’ll see bullets as you type. Ctrl-C cancels. I’ll let you know when it’s saved.
+
+**Replacement**
+
+> I’ll open a separate terminal to replace STRIPE_API_KEY. It keeps its Command setting, so you’ll go straight to Value. Type the replacement there and again at Confirm, pressing Enter each time. You’ll see bullets as you type. Ctrl-C cancels. I’ll wait for confirmation.
+
+### Verify the save
+
+Run the selected request once and wait for it to finish. Keep the request open and
+do not poll. Require exit zero and the direct receipt for the expected name and action,
+such as `API_TOKEN set` or `API_TOKEN rotated`. The window’s **Entry complete** means
+typing is finished. The receipt confirms verified storage and the index update.
+A name in `envctl list` cannot prove replacement.
+
+On cancellation, timeout, error or unexpected receipt, pause the task. Report what
+happened and retry only on request. On success, tell the user they can close the
+window. Check the actual scope with `envctl list --json` if it affects the next step.
+Resume authorised work or explain how to use the saved key. A Shell key may need a
+fresh terminal with automatic loading configured. Either scope works immediately
+with explicit selection.
+
+## Run the requested program
+
+Select the smallest set of keys the user authorised. Put the exact names
+in `--only`.
+
+```sh
+envctl run --only API_TOKEN -- ./my-command
+```
+
+For several names, use `envctl run --only API_TOKEN,DATABASE_URL -- ./my-command --verbose`.
+Without `--only`, envctl adds every Shell key. The program also inherits the existing
+environment and can expose its keys. Never run a command designed to reveal them.
+Report the program’s exit status and the result relevant to the user’s request.
 
 ## Check health and inventory
 
@@ -33,112 +125,6 @@ shell. Never enable export for them.
 Run `envctl manifest` for a sorted names-only inventory. It contains `NAME=<configured>` lines, never
 values or fragments. Use `--output PATH` only when the user asks for that file.
 
-## Help the user choose a scope
-
-Before opening the window, explain what the person will be deciding. Both choices save the
-key on the Mac. The menu asks how their programs should get it. Start with the task and explain
-the label they will see on screen in terms of what happens to their key.
-The same provider’s key could fit either scope. Never inspect values or search secret files
-to decide.
-
-- Recommend **Command** for a particular test, script or deployment, for production or
-  privileged access, or when other programs and agents in the shell should not inherit the key.
-  The program gets it when selected by name with `run --only`. The user can reuse it later.
-- Recommend **Shell** when several trusted tools need the key routinely, the user wants them
-  to work when launched normally and broader inheritance is acceptable. Explain that the
-  startup hook loads it into future shells and programs started there can inherit it.
-- If the use is unclear, lean towards Command and mention that the scope can change later.
-  A daily deployment still has a narrow use. When the user has already chosen, respect their
-  choice. Ask a short question only if an unresolved trade-off affects the requested task.
-
-## Walk the user through entry
-
-Give the directions **before** running `envctl ask`. The command waits while the person is
-in the other window. They should be able to finish without coming back to chat for help.
-
-1. Tell them a separate terminal will open on their Mac. Name the key they should see.
-   The first screen says **Delivery scope**. Shell and Command are menu options. The
-   `>` marker shows which one is selected.
-2. Explain the exact action for the recommendation. For **Shell**, press Enter to keep the
-   initial selection. For **Command**, press ↓ once to move the marker from Shell to Command,
-   then press Enter. Leave the final choice to the user.
-3. Tell them to type the key in that window at **Value**, press Enter, repeat it at
-   **Confirm** and press Enter again. Bullets mask the characters. Ctrl-C cancels.
-4. Say what you’ll do once envctl confirms the save. If a requested task is waiting,
-   explain that it will resume without a reply in chat. Otherwise, confirm the save and stop.
-
-Adapt the explanation to what the person already knows. For a first checkout test, you might say
-
-> The checkout test needs a Stripe key. I’d choose Command. Your Mac saves the key, but it won’t load in every terminal. I can pass it to the test by name.
->
-> I’ll open a separate terminal for STRIPE_API_KEY. You’ll see a menu with Shell selected. Press the down arrow once to highlight Command, then press Enter.
->
-> Type the key at Value and again at Confirm. Press Enter each time. You’ll see bullets as you type. I’ll wait here and run the test once it’s saved.
-
-When several trusted tools need the key, you might say
-
-> I’d choose Shell for your three tools. With automatic loading set up, they’ll pick up the key when you start them in a fresh terminal. Other programs you launch there can get it too.
->
-> I’ll open a separate terminal for OPENAI_API_KEY. Shell is already selected, so press Enter. Type the key at Value, press Enter, then repeat it at Confirm and press Enter again. You’ll see bullets as you type. I’ll let you know when it’s saved.
-
-## Request entry or rotation
-
-Check whether this is a new name or a replacement using `envctl list --json` when needed.
-For **rotation** or a **scope the user explicitly specified**, the window shows the saved
-or requested choice and goes straight to Value. Skip the arrow-key directions. For a
-replacement, identify the key before opening the window.
-
-> I’ll open a window to replace STRIPE_API_KEY. It’ll keep its current setting. Enter the new key at Value and again at Confirm, pressing Enter each time. I’ll wait for the save confirmation.
-
-Run the blocking request after giving the directions.
-
-```sh
-envctl ask API_TOKEN
-```
-
-Use `envctl ask API_TOKEN --scope command` or `envctl ask API_TOKEN --scope shell` only when
-the user explicitly requests that scope for a new key. A recommendation is never permission
-to bypass the menu. For rotation use plain `envctl ask API_TOKEN`. It preserves the current
-scope and skips the choice. If the user prefers to enter it directly, give them
-`envctl set API_TOKEN` for their own terminal. Never ask what they entered.
-
-Wait for the command to finish. Do not start a separate wait workflow and do not poll.
-Check the exit status and the direct plain receipt. A new credential prints exactly
-`API_TOKEN set`. An existing credential prints exactly `API_TOKEN rotated`. These mean
-the Keychain write was verified and the names index updated. A cancellation, timeout or
-failed write ends this attempt. Say what happened, leave the task paused and retry only
-when the user asks.
-
-After success, tell the user they can close the entry window. Continue the already requested
-command if authorised. If the scope matters,
-`envctl list --json` shows the user’s actual choice. Never infer it from your recommendation.
-If adding the key was the entire request, confirm the name and how to use it next. A Shell
-key may need a fresh terminal. An existing session can use `run --only` immediately.
-
-## Request identification
-
-The agent never asks for or receives an identification fragment. Hand the user the exact command
-`envctl peek API_TOKEN` to run in their own terminal. The fresh terminal shows only the permitted
-fragment; do not ask what it showed. A short value, cancellation or timeout is not successful
-identification.
-
-## Run a selected child command
-
-Use `run` only for the command the user requested, and select the smallest necessary set:
-
-```sh
-envctl run --only API_TOKEN -- ./my-command
-```
-
-For several names, use `envctl run --only API_TOKEN,DATABASE_URL -- ./my-command --verbose`. For a
-Command key, proceed only when the user explicitly names that credential and its exact name
-appears in `--only`. If needed, ask the user which key name to use for this command. Never
-request the value. Without `--only`, envctl adds every Shell key.
-
-The child inherits the existing environment plus the selected credentials; envctl does not scrub
-inherited values. Never choose a command or arguments intended to expose those values. Report the
-child's exit status without claiming that envctl made the child safe.
-
 ## Change scope on request
 
 To keep an existing key out of shell export, use `envctl scope API_TOKEN command`. To include
@@ -149,6 +135,33 @@ Older commands remain valid. For creation, `envctl ask API_TOKEN --hide` and the
 `envctl set API_TOKEN --hide` select Command. For an existing key,
 `envctl --no-interaction hide API_TOKEN` and `envctl --no-interaction unhide API_TOKEN`
 report `API_TOKEN hidden` and `API_TOKEN unhidden` respectively.
+
+## Remove a credential
+
+After the user explicitly approves deletion of that name from the Keychain and index, run
+`envctl --no-interaction remove API_TOKEN --yes`. Expect `API_TOKEN removed`.
+If removal fails, report the names-only error so the user can see which state still needs attention.
+
+## Request identification
+
+The agent never asks for or receives an identification fragment. Hand the user the exact command
+`envctl peek API_TOKEN` to run in their own terminal. The fresh terminal shows only the permitted
+fragment; do not ask what it showed. A short value, cancellation or timeout is not successful
+identification.
+
+## Hand export to the user
+
+The agent never executes `envctl export`, `eval` or a shell-export workflow. When the user requests an
+export, hand them `eval "$(envctl export --only API_TOKEN)"` to run in their own terminal. For all
+Shell keys, hand them `eval "$(envctl export)"`. Command keys stay out of export.
+Never ask the user to paste the resulting assignments or environment.
+
+## Human-operated archive commands
+
+The agent never executes backup, restore or load, and never reads, copies or transmits archive or identity files.
+When the user wants one of these operations, hand them the exact command to run in their own terminal:
+`envctl backup`, `envctl restore ARCHIVE --dry-run`, or `envctl load --identity PATH ARCHIVE`.
+Recipient and identity modes are human non-interactive paths, not agent exceptions.
 
 ## Offer a standing instruction
 
@@ -167,26 +180,6 @@ for success before running my requested command with
 Show the user the file path and exact edit before changing anything. Wait for explicit approval
 of that edit, even if they already approved skill installation. If they decline, continue
 the task without editing their instructions.
-
-## Remove a credential
-
-After the user explicitly approves deletion of that name from the Keychain and index, run
-`envctl --no-interaction remove API_TOKEN --yes`. Expect `API_TOKEN removed`.
-If removal fails, report the names-only error so the user can see which state still needs attention.
-
-## Hand export to the user
-
-The agent never executes `envctl export`, `eval` or a shell-export workflow. When the user requests an
-export, hand them `eval "$(envctl export --only API_TOKEN)"` to run in their own terminal. For every
-export-visible credential, hand them `eval "$(envctl export)"`. Hidden credentials never enter export.
-Never ask the user to paste the resulting assignments or environment.
-
-## Human-operated archive commands
-
-The agent never executes backup, restore or load, and never reads, copies or transmits archive or identity files.
-When the user wants one of these operations, hand them the exact command to run in their own terminal:
-`envctl backup`, `envctl restore ARCHIVE --dry-run`, or `envctl load --identity PATH ARCHIVE`.
-Recipient and identity modes are human non-interactive paths, not agent exceptions.
 
 ## Print, preview or install this skill
 

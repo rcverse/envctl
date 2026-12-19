@@ -17,7 +17,7 @@ func TestOperatorM3SkillProtocolAndVersion(t *testing.T) {
 		"envctl run --only API_TOKEN -- ./my-command",
 		"explicitly names that credential",
 		"envctl set API_TOKEN --hide",
-		"envctl ask API_TOKEN --scope command",
+		"envctl --no-tui ask API_TOKEN --scope command",
 		"envctl scope API_TOKEN shell",
 		"envctl scope API_TOKEN command",
 		"Recommend **Command**", "Recommend **Shell**",
