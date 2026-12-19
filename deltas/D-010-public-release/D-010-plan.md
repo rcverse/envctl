@@ -342,7 +342,16 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   targeted Go and PTY checks and both trusted suites — red on wrong scope, changing scope on
   rotation, leaking a value or mutating on cancellation · venue: inline with staged DeepSeek
   Flash parser candidate
-  status: open
+  status: done · red: TestScopeEntryAndRotation rejected Command creation. The existing
+  concurrent ask test caught an incorrect refusal. TestCommandRotationCannotBecomeShellDuringEntry
+  reproduced a removed Command key being recreated as Shell. Green: all three passed, then
+  go vet ./..., go test -count=1 ./... and go test -tags=acceptance -count=1 ./... passed.
+  terminal_check.py drove the compiled test CLI with a pseudo-terminal and isolated store:
+  Down + Enter selected Command, Enter selected Shell, cancellation left no name, rotation
+  preserved Command, export excluded it, run --only delivered it and doctor reflected both
+  states. VHS captured real entry with synthetic input. Files: CLI scope, commands, entry,
+  run, help and tests, entry script, store transaction, public manifest. Deviation: simplified
+  the worker’s option loop to fixed accepted forms and condensed the test cases.
 ## Coverage
 Every criterion is served: A1 S1 · A2 S2 (T5, T7) and S3 · A3 S2 (T7) and S3 · A4 S3 · A5 S2 (T7)
 and S3 · A6 S3 · A7 S2 (T8) and S3 · A8 S1 and S3 · A9 S1 and S3 · A10 S1 and S2 (T4) · A11 S3 ·

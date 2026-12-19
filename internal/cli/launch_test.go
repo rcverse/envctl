@@ -56,7 +56,7 @@ func promptThroughFakeOpen(t *testing.T, l *macLauncher) (error, []string) {
 	t.Helper()
 	bin, log := newFakeOpen(t)
 	l.openBin = bin
-	_, err := testEntry(l).Prompt("MY_TOKEN", false)
+	_, _, err := testEntry(l).Prompt("MY_TOKEN", false, "")
 	if err == nil || !strings.Contains(err.Error(), "cancelled") {
 		t.Fatalf("Prompt error = %v, want the cancellation the fake window reports", err)
 	}
@@ -101,7 +101,7 @@ func TestLaunchTerminalOverrideSkipsGhostty(t *testing.T) {
 
 func TestLaunchInvalidPreferenceFails(t *testing.T) {
 	l := &macLauncher{prefer: "iterm"}
-	_, err := testEntry(l).Prompt("MY_TOKEN", false)
+	_, _, err := testEntry(l).Prompt("MY_TOKEN", false, "")
 	ce := entryError(t, err, "MY_TOKEN")
 	if !strings.Contains(ce.Message, "ENVCTL_TERMINAL") {
 		t.Errorf("error must name the offending setting, got %q", ce.Message)
@@ -113,7 +113,7 @@ func TestLaunchTotalFailureNamesCredential(t *testing.T) {
 	l := &macLauncher{}
 	bin, _ := newFakeOpen(t)
 	l.openBin = bin
-	_, err := testEntry(l).Prompt("MY_TOKEN", false)
+	_, _, err := testEntry(l).Prompt("MY_TOKEN", false, "")
 	ce := entryError(t, err, "MY_TOKEN")
 	if !strings.Contains(ce.Message, "terminal window") {
 		t.Errorf("error must report that no entry terminal opened, got %q", ce.Message)

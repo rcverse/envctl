@@ -92,19 +92,6 @@ func cmdSetRender(s *store.Store, e *Entry, args []string, stdout io.Writer, sta
 	return nil
 }
 
-func entryArgs(command string, args []string) (string, store.Policy, error) {
-	policy := store.Export
-	if len(args) == 2 && args[1] == "--hide" {
-		args = args[:1]
-		policy = store.Hidden
-	}
-	if len(args) != 1 {
-		return "", policy, exit.New(exitUsage, "%s expects exactly one credential name and optional --hide\n  envctl %s API_TOKEN", command, command)
-	}
-	name, err := commandName(command, args)
-	return name, policy, err
-}
-
 func commandName(command string, args []string) (string, error) {
 	if len(args) != 1 {
 		return "", exit.New(exitUsage, "%s expects exactly one credential name\n  envctl %s API_TOKEN", command, command)
@@ -157,29 +144,43 @@ func entryReceipt(name string, rotated bool) string {
 // The first Keychain lookup determines the prompt. The verified write
 // determines whether ask reports new entry or rotation.
 func enterAndStore(s *store.Store, e *Entry, name string, policy store.Policy) (bool, error) {
-	if policy == store.Hidden {
-		index, err := s.ReadIndex()
-		if err != nil {
-			return false, err
-		}
-		if _, exists := index[name]; exists {
-			return false, exit.New(exitUsage, "%s already exists; use envctl hide %s", name, name)
-		}
-	}
-	overwrite := false
-	if _, err := s.Get(name); err == nil {
-		if policy == store.Hidden {
-			return false, exit.New(exitUsage, "%s already exists; use envctl hide %s", name, name)
-		}
-		overwrite = true
-	} else if !errors.Is(err, store.ErrNotFound) {
-		return false, err
-	}
-	value, err := e.Prompt(name, overwrite)
+	index, err := s.ReadIndex()
 	if err != nil {
 		return false, err
 	}
-	return s.SetWithPolicy(name, value, policy)
+	previous, listed := index[name]
+	if listed && policy != "" {
+		return false, exit.New(exitUsage, "%s already exists; use envctl scope %s %s", name, name, policy.Scope())
+	}
+	_, err = s.Get(name)
+	overwrite := err == nil
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		return false, err
+	}
+	existing := listed || overwrite
+	if existing {
+		if policy != "" {
+			return false, exit.New(exitUsage, "%s already exists; use envctl scope %s %s", name, name, policy.Scope())
+		}
+		policy = previous
+		if !listed {
+			policy = store.Export
+		}
+	}
+	value, selected, err := e.Prompt(name, overwrite, policy)
+	if err != nil {
+		return false, err
+	}
+	if listed {
+		return s.Replace(name, value, previous)
+	}
+	// An ordinary Shell entry may have become a rotation during the prompt.
+	// Preserve the current policy in that case. Never silently turn a new
+	// Command selection into a Shell key after a concurrent creation.
+	if existing || (policy == "" && selected == store.Export) {
+		selected = ""
+	}
+	return s.SetWithPolicy(name, value, selected)
 }
 
 func cmdPeekRender(s *store.Store, e *Entry, args []string, stdout io.Writer, state renderState) error {

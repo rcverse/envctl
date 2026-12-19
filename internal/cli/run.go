@@ -147,6 +147,8 @@ func runErr(s *store.Store, e *Entry, args []string, stdout, stderr io.Writer, s
 		return cmdSkillRender(args[1:], stdout, state, noInteraction)
 	case "list":
 		return cmdListRender(s, args[1:], stdout, state)
+	case "scope":
+		return mutationFreshnessResult(s, stderr, state, cmdScope(s, args[1:], stdout, state))
 	case "hide", "unhide":
 		return mutationFreshnessResult(s, stderr, state, cmdPolicy(s, args[0], args[1:], stdout, state))
 	case "remove":

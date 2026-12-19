@@ -330,7 +330,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered list: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / LIST", "1 stored credential", "◇  Credential names", "  CALLER_CRED\n")
+		assertContains(t, r.stdout, "✦ ENVCTL / LIST", "1 stored credential", "◇  Shell", "  CALLER_CRED\n")
 		if strings.Contains(r.stdout, "\x1b[") {
 			t.Error("NO_COLOR rendered list contains ANSI colour")
 		}

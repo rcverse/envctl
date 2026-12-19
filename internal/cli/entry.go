@@ -40,18 +40,22 @@ type valueResult struct {
 // Prompt asks for name's value, distinguishing a new credential from an
 // overwrite, and blocks until entry completes, is cancelled or times out.
 // Every failure is a names-only exit-1 error, per A3.
-func (e *Entry) Prompt(name string, overwrite bool) (string, error) {
+func (e *Entry) Prompt(name string, overwrite bool, policy store.Policy) (string, store.Policy, error) {
 	if err := store.ValidateName(name); err != nil {
-		return "", exit.New(exitUsage, "%v", err)
+		return "", "", exit.New(exitUsage, "%v", err)
 	}
 	dir, err := os.MkdirTemp("", "envctl-entry-")
 	if err != nil {
-		return "", exit.New(exitSystem, "cannot prepare entry for %s", name)
+		return "", "", exit.New(exitSystem, "cannot prepare entry for %s", name)
 	}
 	defer os.RemoveAll(dir)
+	scope := ""
+	if policy != "" {
+		scope = policy.Scope()
+	}
 	script := filepath.Join(dir, "entry.command")
-	if err := os.WriteFile(script, []byte(entry.Script(dir, name, overwrite, e.timeout)), 0o700); err != nil {
-		return "", exit.New(exitSystem, "cannot prepare entry for %s", name)
+	if err := os.WriteFile(script, []byte(entry.Script(dir, name, overwrite, e.timeout, scope)), 0o700); err != nil {
+		return "", "", exit.New(exitSystem, "cannot prepare entry for %s", name)
 	}
 	// The value returns over an in-memory unix socket connection; the
 	// socket path is only a rendezvous point and holds nothing. The
@@ -59,7 +63,7 @@ func (e *Entry) Prompt(name string, overwrite bool) (string, error) {
 	// however entry resolves; listener.Close unblocks it on every exit.
 	listener, err := net.Listen("unix", filepath.Join(dir, "value.sock"))
 	if err != nil {
-		return "", exit.New(exitSystem, "cannot prepare entry for %s", name)
+		return "", "", exit.New(exitSystem, "cannot prepare entry for %s", name)
 	}
 	defer listener.Close()
 	deadline := time.Now().Add(e.timeout)
@@ -75,38 +79,39 @@ func (e *Entry) Prompt(name string, overwrite bool) (string, error) {
 		valueCh <- valueResult{value: string(data), err: err}
 	}()
 	if err := e.launcher.Launch(script); err != nil {
-		return "", exit.New(exitUsage, "cannot open a terminal window to enter %s: %v", name, err)
+		return "", "", exit.New(exitUsage, "cannot open a terminal window to enter %s: %v", name, err)
 	}
 	status, err := e.wait(dir, deadline)
 	if status == "timeout" || errors.Is(err, errEntryTimeout) {
-		return "", exit.New(exitUsage, "timed out waiting for entry of %s; nothing was stored", name)
+		return "", "", exit.New(exitUsage, "timed out waiting for entry of %s; nothing was stored", name)
 	}
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if status == "mismatch" {
-		return "", exit.New(exitUsage, "the two entries did not match for %s; nothing was stored", name)
+		return "", "", exit.New(exitUsage, "the two entries did not match for %s; nothing was stored", name)
 	}
 	if status == "cancelled" {
-		return "", exit.New(exitUsage, "entry cancelled for %s; nothing was stored", name)
+		return "", "", exit.New(exitUsage, "entry cancelled for %s; nothing was stored", name)
 	}
 	if status == "invalid" {
-		return "", exit.New(exitUsage, "invalid value for %s: use printable ASCII; nothing was stored", name)
+		return "", "", exit.New(exitUsage, "invalid value for %s: use printable ASCII; nothing was stored", name)
 	}
-	if status != "ok" {
-		return "", exit.New(exitUsage, "entry for %s did not complete", name)
+	selected := parseScope(status)
+	if selected == "" || (policy != "" && selected != policy) {
+		return "", "", exit.New(exitUsage, "entry for %s did not complete", name)
 	}
 	res, err := waitEntryValue(valueCh, deadline)
 	if errors.Is(err, errEntryTimeout) {
-		return "", exit.New(exitUsage, "timed out waiting for entry of %s; nothing was stored", name)
+		return "", "", exit.New(exitUsage, "timed out waiting for entry of %s; nothing was stored", name)
 	}
 	if res.err != nil {
-		return "", exit.New(exitUsage, "entry for %s did not complete", name)
+		return "", "", exit.New(exitUsage, "entry for %s did not complete", name)
 	}
 	if err := store.ValidateValue(res.value); err != nil {
-		return "", exit.New(exitUsage, "%s: %v", name, err)
+		return "", "", exit.New(exitUsage, "%s: %v", name, err)
 	}
-	return res.value, nil
+	return res.value, selected, nil
 }
 
 func waitEntryValue(valueCh <-chan valueResult, deadline time.Time) (valueResult, error) {

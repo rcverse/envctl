@@ -238,11 +238,30 @@ func (s *Store) LockIndex(operation int) (*os.File, error) {
 // then the sorted index update, per A3 and A4. Invalid input exits 1 and
 // writes nothing; storage and index failures exit 2 naming the credential.
 func (s *Store) Set(name, value string) error {
-	_, err := s.SetWithPolicy(name, value, Export)
+	_, err := s.SetWithPolicy(name, value, "")
 	return err
 }
 
+func (p Policy) Scope() string {
+	if p == Hidden {
+		return "command"
+	}
+	return "shell"
+}
+
+// An explicit policy is for creation only. Recheck under the write lock
+// because another process can add the name while the window is open.
+// An empty policy preserves the indexed setting or defaults to Shell.
 func (s *Store) SetWithPolicy(name, value string, initialPolicy Policy) (bool, error) {
+	return s.save(name, value, initialPolicy, "")
+}
+
+// Replace checks that the user’s displayed scope still applies before writing.
+func (s *Store) Replace(name, value string, expected Policy) (bool, error) {
+	return s.save(name, value, "", expected)
+}
+
+func (s *Store) save(name, value string, initialPolicy, expected Policy) (bool, error) {
 	if err := ValidateName(name); err != nil {
 		return false, exit.New(exit.Usage, "%v", err)
 	}
@@ -258,6 +277,9 @@ func (s *Store) SetWithPolicy(name, value string, initialPolicy Policy) (bool, e
 	if err != nil {
 		return false, err
 	}
+	if expected != "" && index[name] != expected {
+		return false, exit.New(exit.Usage, "%s was removed or its scope changed during entry; try again", name)
+	}
 	// Capture the previous state so a post-write index failure can attempt
 	// to restore it (Decision 4).
 	old, oldErr := s.GetLocked(name)
@@ -265,8 +287,11 @@ func (s *Store) SetWithPolicy(name, value string, initialPolicy Policy) (bool, e
 		return false, oldErr
 	}
 	_, indexed := index[name]
-	if initialPolicy == Hidden && (indexed || oldErr == nil) {
-		return false, exit.New(exit.Usage, "%s already exists; use envctl hide %s", name, name)
+	if initialPolicy != "" && (indexed || oldErr == nil) {
+		return false, exit.New(exit.Usage, "%s already exists; use envctl scope %s %s", name, name, initialPolicy.Scope())
+	}
+	if initialPolicy == "" {
+		initialPolicy = Export
 	}
 	if err := s.AddLocked(lock, name, value); err != nil {
 		return false, err

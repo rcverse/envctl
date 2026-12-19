@@ -18,6 +18,7 @@ import (
 
 	"github.com/rcverse/envctl/internal/entry"
 	"github.com/rcverse/envctl/internal/exit"
+	"github.com/rcverse/envctl/internal/store"
 )
 
 // entryError asserts a names-only exit-1 error naming the expected credential or command.
@@ -121,7 +122,7 @@ func entryDir(t *testing.T, l *syntheticLauncher) string {
 
 func TestEntryMatchingEntriesReturnValue(t *testing.T) {
 	l := &syntheticLauncher{stdin: "synthetic-value-one\nsynthetic-value-one\n"}
-	value, err := testEntry(l).Prompt("MY_TOKEN", false)
+	value, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export)
 	if err != nil {
 		t.Fatalf("Prompt: %v", err)
 	}
@@ -144,7 +145,7 @@ func TestEntryPromptNamesCredentialAndKind(t *testing.T) {
 			stdin:  "synthetic-value-two\nsynthetic-value-two\n",
 			outLog: log,
 		}
-		if _, err := testEntry(l).Prompt("MY_TOKEN", tc.overwrite); err != nil {
+		if _, _, err := testEntry(l).Prompt("MY_TOKEN", tc.overwrite, store.Export); err != nil {
 			t.Fatalf("%s: Prompt: %v", label, err)
 		}
 		transcript := readEntryTranscript(t, log)
@@ -174,7 +175,7 @@ func TestEntryRenderedPresentation(t *testing.T) {
 				stdin:  "synthetic-value-two\nsynthetic-value-two\n",
 				outLog: log,
 			}
-			if _, err := testEntry(l).Prompt("MY_TOKEN", tc.overwrite); err != nil {
+			if _, _, err := testEntry(l).Prompt("MY_TOKEN", tc.overwrite, store.Export); err != nil {
 				t.Fatalf("Prompt: %v", err)
 			}
 			transcript := readEntryTranscript(t, log)
@@ -216,7 +217,7 @@ func TestEntryRenderedColour(t *testing.T) {
 				stdin:  "synthetic-value-two\nsynthetic-value-two\n",
 				outLog: log,
 			}
-			if _, err := testEntry(l).Prompt("MY_TOKEN", false); err != nil {
+			if _, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export); err != nil {
 				t.Fatalf("Prompt: %v", err)
 			}
 			if transcript := readEntryTranscript(t, log); !strings.Contains(transcript, tc.want) {
@@ -230,7 +231,7 @@ func TestEntryMaskedEditing(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	log := filepath.Join(t.TempDir(), "window.log")
 	l := &syntheticLauncher{stdin: "abc\x7fdef\nabc\x7fdef\n", outLog: log}
-	value, err := testEntry(l).Prompt("MY_TOKEN", false)
+	value, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export)
 	if err != nil {
 		t.Fatalf("Prompt: %v", err)
 	}
@@ -251,7 +252,7 @@ func TestEntryReportsOnlyCharacterCount(t *testing.T) {
 	log := filepath.Join(t.TempDir(), "window.log")
 	marker := "synthetic-value-two"
 	l := &syntheticLauncher{stdin: marker + "\n" + marker + "\n", outLog: log}
-	if _, err := testEntry(l).Prompt("MY_TOKEN", false); err != nil {
+	if _, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export); err != nil {
 		t.Fatalf("Prompt: %v", err)
 	}
 	transcript := readEntryTranscript(t, log)
@@ -265,7 +266,7 @@ func TestEntryReportsOnlyCharacterCount(t *testing.T) {
 
 func TestEntryMismatchFailsNamesOnly(t *testing.T) {
 	l := &syntheticLauncher{stdin: "first-marker-value\nsecond-marker-value\n"}
-	_, err := testEntry(l).Prompt("MY_TOKEN", false)
+	_, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export)
 	ce := entryError(t, err, "MY_TOKEN")
 	if !strings.Contains(ce.Message, "did not match") {
 		t.Errorf("error must report the mismatch, got %q", ce.Message)
@@ -281,7 +282,7 @@ func TestEntryRenderedMismatch(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	log := filepath.Join(t.TempDir(), "window.log")
 	l := &syntheticLauncher{stdin: "first-marker-value\nsecond-marker-value\n", outLog: log}
-	if _, err := testEntry(l).Prompt("MY_TOKEN", false); err == nil {
+	if _, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export); err == nil {
 		t.Fatal("Prompt succeeded on mismatch")
 	}
 	transcript := readEntryFailureTranscript(t, log, "Nothing was stored")
@@ -301,7 +302,7 @@ func TestEntryCancellationFails(t *testing.T) {
 	// No keystrokes at all: the window's input went away, as Ctrl-C or a
 	// closed window resolves in the real flow.
 	l := &syntheticLauncher{stdin: ""}
-	_, err := testEntry(l).Prompt("MY_TOKEN", false)
+	_, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export)
 	ce := entryError(t, err, "MY_TOKEN")
 	if !strings.Contains(ce.Message, "cancelled") {
 		t.Errorf("error must report the cancellation, got %q", ce.Message)
@@ -312,7 +313,7 @@ func TestEntryRenderedCancellation(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	log := filepath.Join(t.TempDir(), "window.log")
 	l := &syntheticLauncher{outLog: log}
-	if _, err := testEntry(l).Prompt("MY_TOKEN", false); err == nil {
+	if _, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export); err == nil {
 		t.Fatal("Prompt succeeded on cancellation")
 	}
 	data, err := os.ReadFile(log)
@@ -333,7 +334,7 @@ func TestEntryTimeoutFails(t *testing.T) {
 	l := &syntheticLauncher{silent: true}
 	e := &Entry{launcher: l, timeout: 150 * time.Millisecond, poll: 10 * time.Millisecond}
 	start := time.Now()
-	_, err := e.Prompt("MY_TOKEN", false)
+	_, _, err := e.Prompt("MY_TOKEN", false, store.Export)
 	ce := entryError(t, err, "MY_TOKEN")
 	if !strings.Contains(ce.Message, "timed out") {
 		t.Errorf("error must report the timeout, got %q", ce.Message)
@@ -346,7 +347,7 @@ func TestEntryTimeoutFails(t *testing.T) {
 func TestEntryWindowTimesOutWithoutCaller(t *testing.T) {
 	dir := t.TempDir()
 	script := filepath.Join(dir, "entry.command")
-	if err := os.WriteFile(script, []byte(entry.Script(dir, "MY_TOKEN", false, 150*time.Millisecond)), 0o700); err != nil {
+	if err := os.WriteFile(script, []byte(entry.Script(dir, "MY_TOKEN", false, 150*time.Millisecond, "shell")), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	reader, writer, err := os.Pipe()
@@ -375,7 +376,7 @@ func TestAttendedEntryWindowReturnFailure(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	dir := t.TempDir()
 	script := filepath.Join(dir, "entry.command")
-	if err := os.WriteFile(script, []byte(entry.Script(dir, "MY_TOKEN", false, 2*time.Second)), 0o700); err != nil {
+	if err := os.WriteFile(script, []byte(entry.Script(dir, "MY_TOKEN", false, 2*time.Second, "shell")), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	cmd := exec.Command("/bin/zsh", script)
@@ -393,7 +394,7 @@ func TestEntryRejectsUnsupportedByteInCLocale(t *testing.T) {
 	t.Setenv("LC_ALL", "C")
 	log := filepath.Join(t.TempDir(), "window.log")
 	l := &syntheticLauncher{stdin: "A\xffB\nAB\n", outLog: log}
-	_, err := testEntry(l).Prompt("MY_TOKEN", false)
+	_, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export)
 	ce := entryError(t, err, "MY_TOKEN")
 	if !strings.Contains(ce.Message, "printable ASCII") {
 		t.Errorf("unsupported input must be reported: %v", err)
@@ -426,7 +427,7 @@ func checkEntryTTYByte(t *testing.T, key byte, want string) {
 	t.Helper()
 	dir := t.TempDir()
 	script := filepath.Join(dir, "entry.command")
-	if err := os.WriteFile(script, []byte(entry.Script(dir, "MY_TOKEN", false, 500*time.Millisecond)), 0o700); err != nil {
+	if err := os.WriteFile(script, []byte(entry.Script(dir, "MY_TOKEN", false, 500*time.Millisecond, "shell")), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -466,7 +467,7 @@ func checkEntryTTYByte(t *testing.T, key byte, want string) {
 
 func TestEntryLaunchFailureFails(t *testing.T) {
 	l := &syntheticLauncher{fail: errors.New("synthetic launch failure")}
-	_, err := testEntry(l).Prompt("MY_TOKEN", false)
+	_, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export)
 	ce := entryError(t, err, "MY_TOKEN")
 	if !strings.Contains(ce.Message, "terminal window") {
 		t.Errorf("error must report that the entry terminal did not open, got %q", ce.Message)
@@ -480,7 +481,7 @@ func TestEntryInvalidValueFails(t *testing.T) {
 	// Two matching empty entries: a value must be non-empty printable
 	// ASCII (A3), so this is invalid input, not a successful entry.
 	l := &syntheticLauncher{stdin: "\n\n"}
-	_, err := testEntry(l).Prompt("MY_TOKEN", false)
+	_, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export)
 	ce := entryError(t, err, "MY_TOKEN")
 	if !strings.Contains(ce.Message, "value") {
 		t.Errorf("error must report the invalid value, got %q", ce.Message)
@@ -491,7 +492,7 @@ func TestEntryPreservesWhitespace(t *testing.T) {
 	// Spaces are printable ASCII (A3): entry must not strip them.
 	want := " synthetic value with spaces "
 	l := &syntheticLauncher{stdin: want + "\n" + want + "\n"}
-	value, err := testEntry(l).Prompt("MY_TOKEN", false)
+	value, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export)
 	if err != nil {
 		t.Fatalf("Prompt: %v", err)
 	}
@@ -509,7 +510,7 @@ func TestEntryValueNeverTouchesARegularFile(t *testing.T) {
 	}
 	done := make(chan outcome, 1)
 	go func() {
-		v, err := testEntry(l).Prompt("MY_TOKEN", false)
+		v, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export)
 		done <- outcome{v, err}
 	}()
 	<-l.ready
@@ -578,7 +579,7 @@ func TestEntryValueNeverLeaks(t *testing.T) {
 	marker := "synthetic-marker-9f8e7d6c"
 	log := filepath.Join(t.TempDir(), "window.log")
 	l := &syntheticLauncher{stdin: marker + "\n" + marker + "\n", outLog: log}
-	value, err := testEntry(l).Prompt("MY_TOKEN", false)
+	value, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export)
 	if err != nil {
 		t.Fatalf("Prompt: %v", err)
 	}
@@ -601,7 +602,7 @@ func TestEntryValueNeverLeaks(t *testing.T) {
 
 func TestEntryFailureRemovesWorkspace(t *testing.T) {
 	l := &syntheticLauncher{stdin: "first-marker\nsecond-marker\n"}
-	if _, err := testEntry(l).Prompt("MY_TOKEN", false); err == nil {
+	if _, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export); err == nil {
 		t.Fatal("Prompt succeeded on a mismatch, want an entry failure")
 	}
 	if _, err := os.Stat(entryDir(t, l)); !errors.Is(err, fs.ErrNotExist) {
@@ -671,7 +672,7 @@ func TestEntryDeliveredValueSurvivesExpiredReadDeadline(t *testing.T) {
 	marker := "synthetic-entry-delivered-before-observation"
 	l := &synchronousEntryLauncher{stdin: marker + "\n" + marker + "\n"}
 	e := &Entry{launcher: l, timeout: time.Nanosecond, poll: time.Millisecond}
-	value, err := e.Prompt("MY_TOKEN", false)
+	value, _, err := e.Prompt("MY_TOKEN", false, store.Export)
 	if err != nil {
 		t.Fatalf("completed entry failed when observed after its deadline: %v", err)
 	}

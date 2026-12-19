@@ -15,7 +15,7 @@ func ShellQuote(s string) string {
 // prompt names the credential and identifies new versus overwrite (A2).
 // The script, its argv and the status file are names-only; the entered
 // value leaves the window only through the in-memory unix socket.
-func Script(dir, name string, overwrite bool, timeout time.Duration) string {
+func Script(dir, name string, overwrite bool, timeout time.Duration, scope string) string {
 	kind := "New credential"
 	heading := "Store a credential"
 	if overwrite {
@@ -125,6 +125,38 @@ print -r -- "${accent}◇${reset}  ${bold}Credential${reset}"
 print -r -- "  %s"
 print -r -- "  ${meta}%s${reset}"
 print
+scope=%s
+print -r -- "${accent}▤${reset}  ${bold}Delivery scope${reset}"
+if [[ -z $scope ]]; then
+  scope=shell
+  print -r -- "  Shell     Include in export and ordinary envctl run."
+  print -r -- "            Automatic loading needs the shell startup hook."
+  print -r -- "  Command   Supply by name with envctl run --only."
+  if [[ -t 0 ]]; then
+    print -r -- "  ${meta}↑ ↓ Choose   Enter Continue   Ctrl-C Cancel${reset}"
+    while true; do
+      print -rn -- $'\r'"  ${accent}›${reset} ${bold}${(C)scope}${reset}  "
+      IFS= read -rs -k 1 -u 0 key || fail_entry cancelled 'Entry cancelled'
+      case $key in
+        ($'\n'|$'\r') print; break ;;
+        ($'\003'|$'\004') fail_entry cancelled 'Entry cancelled' ;;
+        ($'\e')
+          IFS= read -rs -k 1 -u 0 prefix || fail_entry cancelled 'Entry cancelled'
+          [[ $prefix == '[' || $prefix == 'O' ]] || fail_entry cancelled 'Entry cancelled'
+          IFS= read -rs -k 1 -u 0 arrow || fail_entry cancelled 'Entry cancelled'
+          case $arrow in
+            (A|B) if [[ $scope == shell ]]; then scope=command; else scope=shell; fi ;;
+            (*) fail_entry cancelled 'Entry cancelled' ;;
+          esac
+          ;;
+        (*) fail_entry cancelled 'Choose a scope before entering a value' ;;
+      esac
+    done
+  fi
+else
+  print -r -- "  ${(C)scope}"
+fi
+print
 print -r -- "${accent}✎${reset}  ${bold}Value${reset}"
 print -r -- '  One bullet per character; backspace erases. Ctrl-C cancels.'
 print -rn -- '  Value: '
@@ -145,10 +177,10 @@ fi
 print -rn -- "$first" >&$REPLY
 print
 print -r -- "${accent}✧${reset}  ${bold}Result${reset}"
-print -r -- ok > "$entry_dir/status"
+print -r -- "$scope" > "$entry_dir/status"
 print -r -- "  ${ok_colour}✓${reset} Entry complete — ${#first} characters"
 print -r -- "  ${meta}You can close this window.${reset}"
-`, ShellQuote(dir), max(1, (timeout+10*time.Millisecond-1)/(10*time.Millisecond)), heading, name, kind)
+`, ShellQuote(dir), max(1, (timeout+10*time.Millisecond-1)/(10*time.Millisecond)), heading, name, kind, ShellQuote(scope))
 }
 
 func PeekScript(dir, name string, safe bool, timeout time.Duration) string {

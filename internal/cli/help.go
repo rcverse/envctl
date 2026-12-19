@@ -15,16 +15,18 @@ Usage:
   envctl --version
 
 Commands:
-  set NAME [--hide]
+  set NAME [--scope shell|command | --hide]
                  Enter and store one credential's value in a fresh
                  terminal window; the value is never printed.
-  ask NAME [--hide]
+  ask NAME [--scope shell|command | --hide]
                  Request new entry or rotation in a fresh terminal window;
                  print only NAME set or NAME rotated after verified storage.
   peek NAME      Identify in a fresh terminal: show the first four and
                  last four characters; shorter values are too short to peek safely.
                  Print only NAME peeked after successful acknowledgement.
   list [--json]  Print credential names, one per line (never values).
+  scope NAME shell|command
+                 Change delivery without replacing the value.
   hide NAME      Keep a credential out of export and default run delivery.
   unhide NAME    Restore export and default run delivery for a credential.
   remove NAME [--yes]
@@ -88,6 +90,7 @@ Options:
   --json   Print one JSON object with sorted names and hidden names.
            For example: {"names":["NAME_A","NAME_B"],"hidden":["NAME_B"]}
 
+Attended output groups names by Shell and Command. JSON hidden names have Command scope.
 Values never appear in list output.
 
 Examples:
@@ -167,7 +170,7 @@ Examples:
 const setHelp = `envctl set — enter and store one credential's value.
 
 Usage:
-  envctl set NAME [--hide]
+  envctl set NAME [--scope shell|command | --hide]
 
 Opens a fresh terminal window (Ghostty when available, otherwise
 Terminal.app) and waits for masked, matching double entry. The window
@@ -177,8 +180,11 @@ five-minute limit applies; Ctrl-C cancels.
 The value is never printed: this command reports only the credential's
 name. Re-setting a name replaces its value without duplicating the
 Keychain item or the index entry.
-Use --hide when creating a credential to keep it out of export and default
-run delivery. For an existing name, use envctl hide NAME to change policy.
+Choose Shell or Command in the window for a new key, or pass --scope.
+Shell includes the key in export and default run. Automatic loading
+requires the shell hook. Command requires explicit run --only selection.
+--hide selects Command. Rotation preserves scope. To change it, use
+envctl scope NAME shell or envctl scope NAME command.
 
 Examples:
   envctl set API_TOKEN
@@ -227,12 +233,16 @@ Examples:
 const askHelp = `envctl ask — request new entry or rotation of one credential's value.
 
 Usage:
-  envctl ask NAME [--hide]
+  envctl ask NAME [--scope shell|command | --hide]
 
 Opens a fresh, frontmost terminal window (Ghostty when available, otherwise
 Terminal.app) and waits for masked, matching double entry. A five-minute
 limit applies; Ctrl-C or end-of-input cancels.
-Use --hide for a new credential. Rotation preserves its delivery policy.
+Choose Shell or Command in the window for a new key, or pass --scope.
+Shell includes the key in export and default run. Automatic loading
+requires the shell hook. Command requires explicit run --only selection.
+--hide selects Command. Rotation preserves scope. To change it, use
+envctl scope NAME shell or envctl scope NAME command.
 
 After the verified Keychain write and index update, a new credential prints
 exactly NAME set; an existing credential prints exactly NAME rotated. No
@@ -249,6 +259,20 @@ Examples:
   envctl ask API_TOKEN
   envctl ask DATABASE_URL
   envctl ask API_TOKEN --hide
+`
+
+const scopeHelp = `envctl scope — change delivery without reading the stored value.
+
+Usage:
+  envctl scope NAME shell|command
+
+Shell includes a key in export and default run. Command keeps it out of
+both and permits explicit run --only selection. Existing processes keep
+their environments. A program can expose its keys to its caller.
+
+Examples:
+  envctl scope API_TOKEN command
+  envctl scope API_TOKEN shell
 `
 
 const hideHelp = `envctl hide — keep a credential out of default delivery.
@@ -386,7 +410,7 @@ remedies and their effects. Drift, an inaccessible Keychain, a malformed index,
 and missing or mismatched installation are health failures with exit 1.
 
 Doctor also checks the on-PATH binary version and the shell export hook. A
-missing hook is a warning. Backup coverage compares the stamp's name-and-policy
+missing hook is healthy when the readable list has no Shell keys. Otherwise it is a warning. Backup coverage compares the stamp's name-and-policy
 fingerprint with the complete current index; a subset, added or removed name,
 or changed policy is stale. Matching coverage values are not checked. Missing,
 stale, subset, malformed or unreadable backup coverage is a warning with exit 0.
@@ -426,6 +450,8 @@ func commandHelp(command string) (string, bool) {
 		return peekHelp, true
 	case "list":
 		return listHelp, true
+	case "scope":
+		return scopeHelp, true
 	case "hide":
 		return hideHelp, true
 	case "unhide":
