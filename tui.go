@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/rcverse/envctl/internal/render"
+
 	"io"
 	"os"
 	"strings"
@@ -30,7 +32,7 @@ const (
 
 type renderState struct {
 	enabled             bool
-	colour              colourMode
+	colour              render.ColourMode
 	preserveDiagnostics bool // JSON invocations retain their diagnostics in both modes.
 }
 
@@ -85,12 +87,12 @@ func resolveRender(mode renderMode, inputTerminal, outputTerminal bool, lookupEn
 	case renderAuto:
 		enabled = inputTerminal && outputTerminal && term != "dumb" && !ci
 	}
-	colour := colourBasic
+	colour := render.Basic
 	if strings.Contains(term, "256color") {
-		colour = colour256
+		colour = render.Colour256
 	}
 	if !enabled || term == "dumb" || noColour {
-		colour = colourNone
+		colour = render.None
 	}
 	return renderState{enabled: enabled, colour: colour}
 }

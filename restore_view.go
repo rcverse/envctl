@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/rcverse/envctl/internal/render"
+
 	"fmt"
 	"io"
 	"strings"
@@ -36,12 +38,12 @@ func writeRestorePlanSurface(w io.Writer, plan *restorePlan, state renderState, 
 		writeRestorePlan(w, plan)
 		return
 	}
-	r := newLineRenderer(w, state.colour)
+	r := render.New(w, state.colour)
 	title := "Restore an archive"
 	if dryRun {
 		title = "Preview a restore"
 	}
-	r.header("restore", title)
+	r.Header("restore", title)
 	changes, decisions, matches := 0, 0, 0
 	for _, item := range plan.items {
 		switch attendedRestoreAction(item, item.action) {
@@ -64,10 +66,10 @@ func writeRestorePlanSurface(w io.Writer, plan *restorePlan, state renderState, 
 		summary = append(summary, fmt.Sprintf("All %d credentials already match the archive.", matches))
 	} else {
 		if changes > 0 {
-			summary = append(summary, counted(changes, "credential to update", "credentials to update")+".")
+			summary = append(summary, render.Counted(changes, "credential to update", "credentials to update")+".")
 		}
 		if decisions > 0 {
-			summary = append(summary, counted(decisions, "credential needs a decision", "credentials need a decision")+".")
+			summary = append(summary, render.Counted(decisions, "credential needs a decision", "credentials need a decision")+".")
 		}
 		if len(summary) == 0 {
 			summary = append(summary, "The plan keeps the current credentials.")
@@ -76,12 +78,12 @@ func writeRestorePlanSurface(w io.Writer, plan *restorePlan, state renderState, 
 	if dryRun {
 		summary = append(summary, "This dry run made no credential changes.")
 	}
-	r.message(messageInfo, strings.Join(summary, " "), "")
-	r.line("  Destination Keychain service: " + plan.service)
+	r.Message(render.Info, strings.Join(summary, " "), "")
+	r.Line("  Destination Keychain service: " + plan.service)
 	writeAttendedRestoreGroups(r, plan)
 }
 
-func writeAttendedRestoreGroups(r lineRenderer, plan *restorePlan) {
+func writeAttendedRestoreGroups(r render.Renderer, plan *restorePlan) {
 	groups := make(map[restoreAction][]restoreItem)
 	for _, item := range plan.items {
 		action := attendedRestoreAction(item, item.action)
@@ -92,16 +94,16 @@ func writeAttendedRestoreGroups(r lineRenderer, plan *restorePlan) {
 		if len(items) == 0 {
 			continue
 		}
-		r.rule()
-		r.section("▤", fmt.Sprintf("%s (%d)", group.plan, len(items)))
+		r.Rule()
+		r.Section("▤", fmt.Sprintf("%s (%d)", group.plan, len(items)))
 		for _, item := range items {
-			r.line("  " + item.record.name)
+			r.Line("  " + item.record.name)
 			switch group.action {
 			case restoreAdd, restoreConflict, restoreOverwrite, restoreListUpdate:
 				writeRestoreSettings(r, item)
 			case restoreKeep:
 				if !item.indexed {
-					r.line("    Keep the stored value and add its archived delivery setting to the credential list.")
+					r.Line("    Keep the stored value and add its archived delivery setting to the credential list.")
 					writeRestoreSettings(r, item)
 				}
 			}
@@ -109,12 +111,12 @@ func writeAttendedRestoreGroups(r lineRenderer, plan *restorePlan) {
 	}
 }
 
-func writeRestoreSettings(r lineRenderer, item restoreItem) {
+func writeRestoreSettings(r render.Renderer, item restoreItem) {
 	if item.exists {
 		if item.valueMatches {
-			r.line("    The stored value matches.")
+			r.Line("    The stored value matches.")
 		} else {
-			r.line("    The stored value differs from the archive.")
+			r.Line("    The stored value differs from the archive.")
 		}
 	}
 	current := "no credential list entry"
@@ -124,19 +126,19 @@ func writeRestoreSettings(r lineRenderer, item restoreItem) {
 	if !item.exists {
 		current += " (Keychain value missing)"
 	}
-	r.line("    Current: " + current)
-	r.line("    Archive: " + deliverySetting(item.record.policy))
+	r.Line("    Current: " + current)
+	r.Line("    Archive: " + deliverySetting(item.record.policy))
 }
 
-func writeAttendedRestoreResult(r lineRenderer, plan *restorePlan, report restoreReport, stampErr error) {
-	r.rule()
-	r.section("✧", "Result")
+func writeAttendedRestoreResult(r render.Renderer, plan *restorePlan, report restoreReport, stampErr error) {
+	r.Rule()
+	r.Section("✧", "Result")
 	if len(report.names[restoreFailed]) > 0 {
-		r.message(messageFail, "Restore finished with failures.", "")
+		r.Message(render.Fail, "Restore finished with failures.", "")
 	} else if stampErr != nil {
-		r.message(messageWarn, "Credential work completed. Backup coverage could not be recorded.", "")
+		r.Message(render.Warn, "Credential work completed. Backup coverage could not be recorded.", "")
 	} else {
-		r.message(messageOK, "Restore complete.", "")
+		r.Message(render.OK, "Restore complete.", "")
 	}
 	byName := make(map[string]restoreItem, len(plan.items))
 	for _, item := range plan.items {
@@ -155,12 +157,12 @@ func writeAttendedRestoreResult(r lineRenderer, plan *restorePlan, report restor
 		if len(items) == 0 {
 			continue
 		}
-		r.rule()
-		r.section("◇", fmt.Sprintf("%s (%d)", group.result, len(items)))
+		r.Rule()
+		r.Section("◇", fmt.Sprintf("%s (%d)", group.result, len(items)))
 		for _, item := range items {
-			r.line("  " + item.record.name)
+			r.Line("  " + item.record.name)
 			if group.action == restoreKeep && !item.indexed {
-				r.line("    Added to the credential list. The stored value was kept.")
+				r.Line("    Added to the credential list. The stored value was kept.")
 			}
 		}
 	}

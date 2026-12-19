@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/rcverse/envctl/internal/render"
+
 	"bufio"
 	"crypto/sha256"
 	_ "embed"
@@ -174,9 +176,9 @@ func applySkillPlan(targets []skillTarget) error {
 
 func confirmSkillInstallationRender(stdout io.Writer, state renderState) error {
 	if state.enabled {
-		r := newLineRenderer(stdout, state.colour)
-		r.rule()
-		r.section("↻", "Confirmation")
+		r := render.New(stdout, state.colour)
+		r.Rule()
+		r.Section("↻", "Confirmation")
 	}
 	if _, err := io.WriteString(stdout, "Install these targets? [y/N] "); err != nil {
 		return err
@@ -385,18 +387,18 @@ func writeSkillPlanRender(stdout io.Writer, targets []skillTarget, state renderS
 		}
 		return writeSkillLines(stdout, targets)
 	}
-	r := newLineRenderer(stdout, state.colour)
+	r := render.New(stdout, state.colour)
 	title := "Skill installation plan"
 	if dryRun {
 		title = "Preview skill installation"
 	}
-	r.header("skill", title)
-	r.message(messageInfo, "Bundled skill version: "+envctlVersion+".", "")
+	r.Header("skill", title)
+	r.Message(render.Info, "Bundled skill version: "+envctlVersion+".", "")
 	if dryRun {
-		r.line("  This dry run made no changes.")
+		r.Line("  This dry run made no changes.")
 	}
-	r.rule()
-	r.section("⇩", "Installation targets")
+	r.Rule()
+	r.Section("⇩", "Installation targets")
 	return writeAttendedSkillTargets(r, targets)
 }
 
@@ -410,21 +412,21 @@ func writeSkillOutcomesRender(stdout io.Writer, targets []skillTarget, state ren
 			changed++
 		}
 	}
-	r := newLineRenderer(stdout, state.colour)
-	r.header("skill", "Skill installation result")
+	r := render.New(stdout, state.colour)
+	r.Header("skill", "Skill installation result")
 	current := len(targets) - changed
 	var summary string
 	if changed == 0 {
-		summary = counted(current, "target was already current", "targets were already current") + "."
+		summary = render.Counted(current, "target was already current", "targets were already current") + "."
 	} else {
-		summary = "Changed " + counted(changed, "target", "targets") + "."
+		summary = "Changed " + render.Counted(changed, "target", "targets") + "."
 		if current > 0 {
-			summary += " " + counted(current, "was already current", "were already current") + "."
+			summary += " " + render.Counted(current, "was already current", "were already current") + "."
 		}
 	}
-	r.message(messageOK, summary, "")
-	r.rule()
-	r.section("⇩", "Installation targets")
+	r.Message(render.OK, summary, "")
+	r.Rule()
+	r.Section("⇩", "Installation targets")
 	return writeAttendedSkillTargets(r, targets)
 }
 
@@ -438,54 +440,44 @@ func writePartialSkillOutcome(stdout io.Writer, targets []skillTarget, state ren
 	if len(completed) == 0 {
 		return
 	}
-	r := newLineRenderer(stdout, state.colour)
-	r.rule()
-	r.section("✧", "Result")
-	r.message(messageWarn, "Changed "+counted(len(completed), "target", "targets")+" before installation stopped.", "")
+	r := render.New(stdout, state.colour)
+	r.Rule()
+	r.Section("✧", "Result")
+	r.Message(render.Warn, "Changed "+render.Counted(len(completed), "target", "targets")+" before installation stopped.", "")
 	_ = writeAttendedSkillTargets(r, completed)
 }
 
-func writeAttendedSkillTargets(r lineRenderer, targets []skillTarget) error {
+func writeAttendedSkillTargets(r render.Renderer, targets []skillTarget) error {
 	for _, target := range targets {
 		isLink := target.kind == "symlink"
 		item, label := "a skill copy", "Skill copy"
 		if isLink {
 			item, label = "a link to the shared skill", "Link"
 		}
-		var action, icon string
-		var colour string
+		var action string
+		var kind render.MessageKind
 		switch target.state {
 		case "create":
 			action = "Would install a skill copy."
 			if isLink {
 				action = "Would create a link to the shared skill."
 			}
-			icon, colour = "•", r.p.meta
+			kind = render.Info
 		case "would_replace":
 			action = "Would replace the destination with " + item + "."
-			icon, colour = "⚠", r.p.warn
+			kind = render.Warn
 		case "current":
 			action = label + " is already current."
-			icon, colour = "✓", r.p.ok
+			kind = render.OK
 		case "installed":
 			action = "Installed the " + strings.ToLower(label) + "."
 			if target.replaced {
 				action = "Replaced the destination with " + item + "."
 			}
-			icon, colour = "✓", r.p.ok
+			kind = render.OK
 		}
-		if _, err := fmt.Fprintf(r.w, "  %s %s\n    Destination: %s\n", r.paint(colour, icon), action, target.path); err != nil {
+		if err := r.Target(kind, action, target.path, target.linkTo, target.state == "would_replace"); err != nil {
 			return err
-		}
-		if isLink {
-			if _, err := fmt.Fprintln(r.w, "    Link to: "+target.linkTo); err != nil {
-				return err
-			}
-		}
-		if target.state == "would_replace" {
-			if _, err := fmt.Fprintln(r.w, "    Replacement requires --force."); err != nil {
-				return err
-			}
 		}
 	}
 	return nil

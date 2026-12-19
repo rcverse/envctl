@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/rcverse/envctl/internal/render"
+
 	"bufio"
 	"cmp"
 	"errors"
@@ -261,8 +263,8 @@ func writeRestoreReport(w io.Writer, service string, report restoreReport) {
 
 func confirmRestore(stdin io.Reader, stdout io.Writer, state renderState, timeout time.Duration) error {
 	if state.enabled {
-		r := newLineRenderer(stdout, state.colour)
-		r.section("↻", "Confirmation")
+		r := render.New(stdout, state.colour)
+		r.Section("↻", "Confirmation")
 	}
 	if _, err := fmt.Fprint(stdout, "Apply restore plan? [y/N] "); err != nil {
 		return failf(exitSystem, "cannot display restore confirmation")
@@ -386,7 +388,7 @@ func cmdRestoreRender(s *Store, args []string, stdout, stderr io.Writer, state r
 		stampErr = writeAtomicPrivateFile(filepath.Join(s.Dir, "backup-stamp"), archiveStamp(records, plan.stampTime))
 	}
 	if state.enabled {
-		writeAttendedRestoreResult(newLineRenderer(stdout, state.colour), plan, report, stampErr)
+		writeAttendedRestoreResult(render.New(stdout, state.colour), plan, report, stampErr)
 	} else {
 		writeRestoreReport(stdout, plan.service, report)
 	}

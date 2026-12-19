@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/rcverse/envctl/internal/render"
+
 	"bufio"
 	"fmt"
 	"io"
@@ -35,9 +37,9 @@ func cmdRemove(s *Store, args []string, stdout io.Writer, state renderState, noI
 
 func confirmRemoval(stdin io.Reader, stdout io.Writer, state renderState, name string, timeout time.Duration) error {
 	if state.enabled {
-		r := newLineRenderer(stdout, state.colour)
-		r.header("remove", "Remove a credential")
-		r.section("↻", "Confirmation")
+		r := render.New(stdout, state.colour)
+		r.Header("remove", "Remove a credential")
+		r.Section("↻", "Confirmation")
 	}
 	if _, err := fmt.Fprintf(stdout, "Remove %s from the Keychain and index? [y/N] ", name); err != nil {
 		return failf(exitSystem, "cannot display removal confirmation for %s", name)

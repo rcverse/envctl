@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/rcverse/envctl/internal/render"
+
 	"errors"
 	"fmt"
 	"io"
@@ -94,10 +96,10 @@ func writeDeliveryWarnings(stderr io.Writer, state renderState, command, title s
 		return
 	}
 	if state.enabled {
-		r := newLineRenderer(stderr, state.colour)
-		r.header(command, title)
+		r := render.New(stderr, state.colour)
+		r.Header(command, title)
 		for _, warning := range warnings {
-			r.message(messageWarn, "Skipped "+warning.name+". "+warning.explanation, "")
+			r.Message(render.Warn, "Skipped "+warning.name+". "+warning.explanation, "")
 		}
 		return
 	}
@@ -159,4 +161,11 @@ func cmdRun(s *Store, args []string, stdout, stderr io.Writer, state renderState
 		return failf(exitSystem, "cannot start the child command; check the executable path")
 	}
 	return nil
+}
+
+func deliverySetting(policy deliveryPolicy) string {
+	if policy == policyHidden {
+		return "hidden from shell export"
+	}
+	return "included in shell export"
 }

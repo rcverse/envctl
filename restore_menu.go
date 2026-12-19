@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/rcverse/envctl/internal/render"
+
 	"errors"
 	"fmt"
 	"io"
@@ -65,9 +67,9 @@ func resolveRestoreMenu(plan *restorePlan, stdin *os.File, stdout io.Writer, sta
 		return false, failf(exitUsage, "restore conflicts require a real terminal or explicit --overwrite/--keep")
 	}
 	if state.enabled {
-		r := newLineRenderer(stdout, state.colour)
-		r.rule()
-		r.section("↻", "Conflict choices")
+		r := render.New(stdout, state.colour)
+		r.Rule()
+		r.Section("↻", "Conflict choices")
 	}
 	deadline := time.Now().Add(timeout)
 	for i := range plan.items {
@@ -76,7 +78,7 @@ func resolveRestoreMenu(plan *restorePlan, stdin *os.File, stdout io.Writer, sta
 			continue
 		}
 		if state.enabled {
-			writeRestoreSettings(newLineRenderer(stdout, state.colour), *item)
+			writeRestoreSettings(render.New(stdout, state.colour), *item)
 		}
 		for {
 			prompt := fmt.Sprintf("%s: archived policy %s; keep current (default) [k] / overwrite archived [o]? ", item.record.name, item.record.policy)
@@ -102,7 +104,7 @@ func resolveRestoreMenu(plan *restorePlan, stdin *os.File, stdout io.Writer, sta
 				if item.action == restoreOverwrite {
 					choice = "Use the archived credential"
 				}
-				newLineRenderer(stdout, state.colour).message(messageInfo, choice+" for "+item.record.name+".", "")
+				render.New(stdout, state.colour).Message(render.Info, choice+" for "+item.record.name+".", "")
 			} else {
 				fmt.Fprintf(stdout, "%s: %s\n", item.record.name, item.action)
 			}
@@ -110,9 +112,9 @@ func resolveRestoreMenu(plan *restorePlan, stdin *os.File, stdout io.Writer, sta
 		}
 	}
 	if state.enabled {
-		r := newLineRenderer(stdout, state.colour)
-		r.rule()
-		r.section("▤", "Resolved plan")
+		r := render.New(stdout, state.colour)
+		r.Rule()
+		r.Section("▤", "Resolved plan")
 		writeAttendedRestoreGroups(r, plan)
 	} else {
 		writeRestorePlan(stdout, plan)

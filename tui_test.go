@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/rcverse/envctl/internal/render"
+
 	"os"
 	"reflect"
 	"strings"
@@ -109,11 +111,11 @@ func TestColourCapabilityAndNoColour(t *testing.T) {
 		name   string
 		mode   renderMode
 		env    map[string]string
-		colour colourMode
+		colour render.ColourMode
 	}{
-		{name: "basic fallback", mode: renderAuto, env: map[string]string{"TERM": "xterm"}, colour: colourBasic},
-		{name: "NO_COLOR suppresses auto colour", mode: renderAuto, env: map[string]string{"TERM": "xterm-256color", "NO_COLOR": ""}, colour: colourNone},
-		{name: "NO_COLOR suppresses forced colour", mode: renderAlways, env: map[string]string{"TERM": "xterm-256color", "NO_COLOR": "1"}, colour: colourNone},
+		{name: "basic fallback", mode: renderAuto, env: map[string]string{"TERM": "xterm"}, colour: render.Basic},
+		{name: "NO_COLOR suppresses auto colour", mode: renderAuto, env: map[string]string{"TERM": "xterm-256color", "NO_COLOR": ""}, colour: render.None},
+		{name: "NO_COLOR suppresses forced colour", mode: renderAlways, env: map[string]string{"TERM": "xterm-256color", "NO_COLOR": "1"}, colour: render.None},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			got := resolveRender(tt.mode, true, true, lookupFrom(tt.env))
@@ -134,14 +136,14 @@ func TestRenderModeOverridesAndSuppression(t *testing.T) {
 		env     map[string]string
 		enabled bool
 
-		colour colourMode
+		colour render.ColourMode
 	}{
 		{name: "auto suppresses dumb terminal", mode: renderAuto, env: map[string]string{"TERM": "dumb"}},
 		{name: "auto suppresses CI", mode: renderAuto, env: map[string]string{"TERM": "xterm-256color", "CI": ""}},
 		{name: "never suppresses", mode: renderNever, env: map[string]string{"TERM": "xterm-256color"}},
-		{name: "always forces structure without input", mode: renderAlways, env: map[string]string{"TERM": "xterm-256color"}, enabled: true, colour: colour256},
-		{name: "always ignores CI", mode: renderAlways, env: map[string]string{"TERM": "xterm-256color", "CI": "1"}, enabled: true, colour: colour256},
-		{name: "forced dumb terminal keeps structure without colour", mode: renderAlways, env: map[string]string{"TERM": "dumb"}, enabled: true, colour: colourNone},
+		{name: "always forces structure without input", mode: renderAlways, env: map[string]string{"TERM": "xterm-256color"}, enabled: true, colour: render.Colour256},
+		{name: "always ignores CI", mode: renderAlways, env: map[string]string{"TERM": "xterm-256color", "CI": "1"}, enabled: true, colour: render.Colour256},
+		{name: "forced dumb terminal keeps structure without colour", mode: renderAlways, env: map[string]string{"TERM": "dumb"}, enabled: true, colour: render.None},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			got := resolveRender(tt.mode, false, false, lookupFrom(tt.env))
@@ -159,12 +161,12 @@ func TestRenderModeAutoRequiresBothTerminals(t *testing.T) {
 		output  bool
 		enabled bool
 
-		colour colourMode
+		colour render.ColourMode
 	}{
-		{name: "both", input: true, output: true, enabled: true, colour: colour256},
-		{name: "input only", input: true, output: false, enabled: false, colour: colourNone},
-		{name: "output only", input: false, output: true, enabled: false, colour: colourNone},
-		{name: "neither", input: false, output: false, enabled: false, colour: colourNone},
+		{name: "both", input: true, output: true, enabled: true, colour: render.Colour256},
+		{name: "input only", input: true, output: false, enabled: false, colour: render.None},
+		{name: "output only", input: false, output: true, enabled: false, colour: render.None},
+		{name: "neither", input: false, output: false, enabled: false, colour: render.None},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			got := resolveRender(renderAuto, tt.input, tt.output, lookupFrom(map[string]string{"TERM": "xterm-256color"}))

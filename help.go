@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/rcverse/envctl/internal/render"
+
 	"io"
 	"strings"
 )
@@ -465,14 +467,14 @@ setting differs from the archive. Credentials outside the archive stay in place.
 	case "manifest":
 		text = strings.Replace(text, manifestWriteHelp, `--output atomically replaces PATH with the inventory. The receipt shows where the file was saved and how many credentials it lists.`, 1)
 	}
-	r := newLineRenderer(w, state.colour)
+	r := render.New(w, state.colour)
 	title := "envctl help"
 	if command != "" {
 		title = "envctl " + command + " help"
 	}
-	r.header("help", title)
-	r.section("▤", "Command reference")
-	r.line(strings.TrimSuffix(text, "\n"))
-	r.rule()
-	r.message(messageInfo, "Need plain output?", "add --no-tui")
+	r.Header("help", title)
+	r.Section("▤", "Command reference")
+	r.Line(strings.TrimSuffix(text, "\n"))
+	r.Rule()
+	r.Message(render.Info, "Need plain output?", "add --no-tui")
 }

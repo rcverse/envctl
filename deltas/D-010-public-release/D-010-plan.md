@@ -309,7 +309,12 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   render tests and public manifest · check: Go renderer tests, list and help comparison against
   baseline — red on any changed ANSI or text · venue: delegated — economy · DeepSeek Flash
   renderer candidate, Codex integrates and runs checks
-  status: open
+  status: done · red: compare.py with a changed list byte → mismatch list. Initial manifest
+  check also caught the unstaged old paths. Green: go test -count=1 -run
+  'TestPalette|TestRender|TestList|TestAttendedList|TestPublicFileManifest' ./... passed.
+  python3 .harness/staging/D-010/compare.py → 64 exact matches. Files: internal/render,
+  former root render files, renderer callers and tests, public-files.txt. Skill links have a
+  nonempty shared target by construction.
 - T19 product packages — serves A1, A2, A8, A14 · respects Decision 16 · boundary: remaining
   Go source and tests, fixture paths, embedding, version script, inventories and release checks ·
   check: S2b comparison and suites — red on root Go files beyond main.go, changed binary behaviour

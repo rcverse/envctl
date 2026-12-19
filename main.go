@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/rcverse/envctl/internal/render"
+
 	"fmt"
 	"io"
 	"os"
@@ -101,22 +103,22 @@ func exitErrRender(err error, stderr io.Writer, state renderState) int {
 }
 
 func writeError(w io.Writer, state renderState, message string) {
-	r := newLineRenderer(w, state.colour)
-	r.header("error", "Command failed")
-	r.section("✧", "Result")
+	r := render.New(w, state.colour)
+	r.Header("error", "Command failed")
+	r.Section("✧", "Result")
 	lines := strings.Split(message, "\n")
 	lines[0] = strings.TrimPrefix(lines[0], "envctl: ")
 	for i := 1; i < len(lines); i++ {
 		lines[i] = strings.TrimSpace(lines[i])
 	}
 	if state.preserveDiagnostics {
-		r.message(messageFail, lines[0], strings.Join(lines[1:], " "))
+		r.Message(render.Fail, lines[0], strings.Join(lines[1:], " "))
 		return
 	}
-	r.message(messageFail, lines[0], "")
+	r.Message(render.Fail, lines[0], "")
 	for _, line := range lines[1:] {
 		if line != "" {
-			r.line("    " + line)
+			r.Line("    " + line)
 		}
 	}
 }

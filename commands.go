@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/rcverse/envctl/internal/render"
+
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -52,25 +54,25 @@ func cmdListRender(s *Store, args []string, stdout io.Writer, state renderState)
 		return nil
 	}
 	if state.enabled {
-		r := newLineRenderer(stdout, state.colour)
+		r := render.New(stdout, state.colour)
 		if len(names) == 0 {
-			r.header("list", "No stored credentials")
-			r.message(messageInfo, "Add a credential with: envctl set NAME", "")
+			r.Header("list", "No stored credentials")
+			r.Message(render.Info, "Add a credential with: envctl set NAME", "")
 			return nil
 		}
-		r.header("list", counted(len(names), "stored credential", "stored credentials"))
-		r.section("◇", "Credential names")
+		r.Header("list", render.Counted(len(names), "stored credential", "stored credentials"))
+		r.Section("◇", "Credential names")
 		hasHidden := false
 		for _, n := range names {
 			if index[n] == policyHidden {
 				hasHidden = true
 				n += " (hidden)"
 			}
-			r.line("  " + n)
+			r.Line("  " + n)
 		}
 		if hasHidden {
-			r.rule()
-			r.message(messageInfo, "Hidden credentials stay out of shell exports.", "")
+			r.Rule()
+			r.Message(render.Info, "Hidden credentials stay out of shell exports.", "")
 		}
 		return nil
 	}
@@ -153,10 +155,10 @@ func writeReceipt(stdout io.Writer, state renderState, command, title, name, act
 		fmt.Fprintf(stdout, "%s %s\n", name, action)
 		return
 	}
-	r := newLineRenderer(stdout, state.colour)
-	r.header(command, title)
-	r.section("✧", "Result")
-	r.message(messageOK, summary, "")
+	r := render.New(stdout, state.colour)
+	r.Header(command, title)
+	r.Section("✧", "Result")
+	r.Message(render.OK, summary, "")
 }
 
 func entryReceipt(name string, rotated bool) string {

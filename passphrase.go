@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/rcverse/envctl/internal/render"
+
 	"bytes"
 	"errors"
 	"fmt"
@@ -20,9 +22,9 @@ func promptArchivePassphrase(command, title string, confirm bool, stdin *os.File
 		return "", failf(exitUsage, "%s requires a real terminal for passphrase entry", command)
 	}
 	if state.enabled {
-		r := newLineRenderer(stdout, state.colour)
-		r.header(command, title)
-		r.section("✎", "Passphrase")
+		r := render.New(stdout, state.colour)
+		r.Header(command, title)
+		r.Section("✎", "Passphrase")
 	}
 	deadline := time.Now().Add(timeout)
 	passphrase, err := readMaskedLine(command, stdin, stdout, "Passphrase: ", deadline)

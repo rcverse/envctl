@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/rcverse/envctl/internal/render"
+
 	"fmt"
 	"io"
 	"maps"
@@ -40,11 +42,11 @@ func cmdManifestRender(s *Store, args []string, stdout io.Writer, state renderSt
 		return failf(exitSystem, "cannot write manifest; the previous output was left unchanged")
 	}
 	if state.enabled {
-		r := newLineRenderer(stdout, state.colour)
-		r.header("manifest", "Write a credential manifest")
-		r.section("✧", "Result")
-		r.message(messageOK, "Saved a manifest of "+counted(len(index), "credential", "credentials")+".", "")
-		r.line("  Path: " + output)
+		r := render.New(stdout, state.colour)
+		r.Header("manifest", "Write a credential manifest")
+		r.Section("✧", "Result")
+		r.Message(render.OK, "Saved a manifest of "+render.Counted(len(index), "credential", "credentials")+".", "")
+		r.Line("  Path: " + output)
 		return nil
 	}
 	fmt.Fprintf(stdout, "manifest: %d names -> %s\n", len(index), output)

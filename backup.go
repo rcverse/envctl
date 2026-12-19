@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/rcverse/envctl/internal/render"
+
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -178,8 +180,8 @@ func cmdBackupRender(s *Store, args []string, stdout io.Writer, state renderStat
 		}
 		recipients = []age.Recipient{recipient}
 	} else if state.enabled {
-		r := newLineRenderer(stdout, state.colour)
-		r.header("backup", "Create an encrypted backup")
+		r := render.New(stdout, state.colour)
+		r.Header("backup", "Create an encrypted backup")
 	}
 	if defaultOutput {
 		if err := os.MkdirAll(filepath.Dir(output), 0o700); err != nil {
@@ -204,15 +206,15 @@ func cmdBackupRender(s *Store, args []string, stdout io.Writer, state renderStat
 		return failf(exitSystem, "backup archive completed at %s but its coverage stamp could not be written", output)
 	}
 	if state.enabled {
-		r := newLineRenderer(stdout, state.colour)
-		r.section("✧", "Result")
-		summary := "Saved a full encrypted backup of " + counted(len(records), "credential", "credentials")
+		r := render.New(stdout, state.colour)
+		r.Section("✧", "Result")
+		summary := "Saved a full encrypted backup of " + render.Counted(len(records), "credential", "credentials")
 		if options.only != nil {
-			summary = "Saved an encrypted backup of " + counted(len(records), "selected credential", "selected credentials")
+			summary = "Saved an encrypted backup of " + render.Counted(len(records), "selected credential", "selected credentials")
 		}
-		r.message(messageOK, summary+".", "")
-		r.line("  Archive: " + output)
-		r.line("  Source Keychain service: " + s.Service)
+		r.Message(render.OK, summary+".", "")
+		r.Line("  Archive: " + output)
+		r.Line("  Source Keychain service: " + s.Service)
 		return nil
 	}
 	fmt.Fprintf(stdout, "backup: %s (%d names, service: %s)\n", output, len(records), s.Service)

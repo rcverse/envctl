@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/rcverse/envctl/internal/render"
+
 	"encoding/hex"
 	"fmt"
 	"io"
@@ -49,9 +51,9 @@ func mutationFreshnessResult(s *Store, stderr io.Writer, state renderState, err 
 	}
 	if backupCoverageStale(s) {
 		if state.enabled {
-			r := newLineRenderer(stderr, state.colour)
-			r.message(messageWarn, "Backup coverage differs from the current credential list or its shell-export settings.", "")
-			r.line("    Create a backup with: envctl backup")
+			r := render.New(stderr, state.colour)
+			r.Message(render.Warn, "Backup coverage differs from the current credential list or its shell-export settings.", "")
+			r.Line("    Create a backup with: envctl backup")
 		} else {
 			fmt.Fprintln(stderr, "note: backup does not cover the current name-and-policy set — run: envctl backup")
 		}

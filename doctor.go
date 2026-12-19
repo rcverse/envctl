@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/rcverse/envctl/internal/render"
+
 	"bytes"
 	"encoding/hex"
 	"errors"
@@ -196,7 +198,7 @@ func (s *Store) doctorStorage() (doctorReport, error) {
 	}
 	if !report.healthFailed {
 		report.record(doctorCredentials, "ok", fmt.Sprintf("Keychain and index are consistent (%d names)", len(index)),
-			"The Keychain and credential list agree ("+counted(len(index), "credential", "credentials")+").")
+			"The Keychain and credential list agree ("+render.Counted(len(index), "credential", "credentials")+").")
 	}
 	return report, nil
 }
@@ -304,8 +306,8 @@ var shellHookLine = regexp.MustCompile(`^(?:[^#'"]*&&\s*)?eval "\$\(envctl expor
 
 func writeDoctorFindings(w io.Writer, state renderState, findings []doctorFinding) {
 	if state.enabled {
-		r := newLineRenderer(w, state.colour)
-		r.header("doctor", "Check envctl health")
+		r := render.New(w, state.colour)
+		r.Header("doctor", "Check envctl health")
 		var failed, warnings int
 		for _, finding := range findings {
 			switch finding.kind {
@@ -316,20 +318,20 @@ func writeDoctorFindings(w io.Writer, state renderState, findings []doctorFindin
 			}
 		}
 		if failed+warnings == 0 {
-			r.message(messageOK, "All checks passed.", "")
+			r.Message(render.OK, "All checks passed.", "")
 		} else {
 			var summary []string
 			if failed > 0 {
-				summary = append(summary, counted(failed, "failed check", "failed checks"))
+				summary = append(summary, render.Counted(failed, "failed check", "failed checks"))
 			}
 			if warnings > 0 {
-				summary = append(summary, counted(warnings, "warning", "warnings"))
+				summary = append(summary, render.Counted(warnings, "warning", "warnings"))
 			}
-			kind := messageWarn
+			kind := render.Warn
 			if failed > 0 {
-				kind = messageFail
+				kind = render.Fail
 			}
-			r.message(kind, strings.Join(summary, " and ")+".", "")
+			r.Message(kind, strings.Join(summary, " and ")+".", "")
 		}
 		section := ""
 		for _, finding := range findings {
@@ -339,21 +341,21 @@ func writeDoctorFindings(w io.Writer, state renderState, findings []doctorFindin
 				if section == doctorCredentials {
 					emblem = "◇"
 				}
-				r.rule()
-				r.section(emblem, section)
+				r.Rule()
+				r.Section(emblem, section)
 			}
-			kind := messageInfo
+			kind := render.Info
 			switch finding.kind {
 			case "ok":
-				kind = messageOK
+				kind = render.OK
 			case "warn":
-				kind = messageWarn
+				kind = render.Warn
 			case "FAIL":
-				kind = messageFail
+				kind = render.Fail
 			}
-			r.message(kind, finding.summary, "")
+			r.Message(kind, finding.summary, "")
 			for _, detail := range finding.details {
-				r.line("    " + detail)
+				r.Line("    " + detail)
 			}
 		}
 		return

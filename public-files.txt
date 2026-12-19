@@ -67,6 +67,8 @@ guard/hooks/check_guard.py
 guard/kimi.plugin.json
 help.go
 internal/rehearsal/main.go
+internal/render/render.go
+internal/render/render_test.go
 launch.go
 launch_test.go
 load.go
@@ -86,8 +88,6 @@ public-files.txt
 public_safety_test.go
 release_test.go
 remove.go
-render.go
-render_test.go
 restore.go
 restore_menu.go
 restore_menu_test.go
