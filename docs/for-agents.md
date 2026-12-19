@@ -62,8 +62,15 @@ If a key is missing, use the operator skill’s scope guidance. Tell the user wh
 needs the key and recommend a scope in the same message that introduces the window.
 A single test usually points to Command. Several routinely used tools may justify Shell
 if broader inheritance is acceptable. Leave the selection to the user unless they explicitly
-requested a scope. Run `envctl ask NAME` and wait for verified success. Respect the scope the
-user chose and resume only the work they requested. Never ask what they typed.
+requested a scope.
+
+Before running `envctl ask NAME`, follow the [entry walkthrough](../operator-skill/SKILL.md#walk-the-user-through-entry).
+Name the key in the separate terminal. Explain that Shell is initially selected and pressing
+↓ once moves the marker to Command. Tell the user which to choose and why, how to confirm
+with Enter and how to complete the masked Value and Confirm prompts. Skip the menu directions
+when replacing a key or using an explicitly requested scope. Wait for verified success,
+tell the user they can close the window and resume only the work they requested. Never ask
+what they typed.
 
 The [README exercise](../README.md#try-it-in-your-terminal) is for the user to try in their own
 terminal. Do not run the environment check on their behalf.

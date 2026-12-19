@@ -55,3 +55,4 @@ pre-filled.
 - 2026-12-20 · poke offered: S2d A15–18 — open .harness/staging/D-010/readme-preview.html and agent-guide.html. Does a newcomer understand why to choose Shell or Command, what the agent recommends and how to start? No remote changes. The consolidated Sol review remains due before acceptance.
 - 2026-12-20 · poke ruled: S2d A15–18 — revise. Explain Command in everyday terms before the window opens, tell the user what to expect and press, and demonstrate realistic agent dialogue in VHS.
 - 2026-12-20 · refinement: agent guidance and synchronised example → T25. Keep the CLI and approved menu unchanged.
+- 2026-12-20 · poke offered: S2d T25 — .harness/staging/D-010/readme-preview.html shows what the agent says before asking for a key and the terminal steps through verified completion. Entry uses the actual prompt with synthetic input. Agent and test are illustrative. Awaiting the owner’s look before the consolidated Sol review.

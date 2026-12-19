@@ -22,13 +22,12 @@ coding agent, you can start in chat. This example uses an agent that supports th
 
 > **You** /envctl I need to add an OpenAI key. I’ll use it for the summariser and my other terminal tools.
 >
-> **Agent** I’d choose Shell so all three tools can pick it up when you start them. Other programs in that terminal can inherit it too. I’ll open a window for you to enter the key.
+> **Agent** I’d choose Shell for your three tools. With automatic loading set up, they’ll pick up the key when you start them in a fresh terminal. Other programs you launch there can get it too.
+>
+> I’ll open a separate terminal for OPENAI_API_KEY. Shell is already selected, so press Enter. Type the key at Value, press Enter, then repeat it at Confirm and press Enter again. You’ll see bullets as you type. I’ll let you know when it’s saved.
 
 The agent runs `envctl ask OPENAI_API_KEY`. By default, envctl tries Ghostty first and falls
-back to your Mac’s built-in Terminal app. Both routes open the same prompt.
-
-**Press Enter to keep Shell**, then enter the key twice. The bullets in the recording show
-what you’ll see as you type.
+back to your Mac’s built-in Terminal app. Look for the `>` next to **Shell** under **Delivery scope**.
 
 ![Shell starts selected. Pressing Enter moves to the masked value and confirmation fields. The window then shows Entry complete.](docs/images/shell.gif)
 
@@ -43,11 +42,15 @@ test key. Even if you run that test every day, it’s the only program that need
 
 > **You** Run the checkout test with STRIPE_API_KEY and check that it retries just once.
 >
-> **Agent** I don’t see STRIPE_API_KEY in envctl. I’d choose Command so the test can use it without loading it into every terminal. I’ll open a window and wait for you.
+> **Agent** The checkout test needs a Stripe key. I’d choose Command. Your Mac saves the key, but it won’t load in every terminal. I can pass it to the test by name.
+>
+> I’ll open a separate terminal for STRIPE_API_KEY. You’ll see a menu with Shell selected. Press the down arrow once to highlight Command, then press Enter.
+>
+> Type the key at Value and again at Confirm. Press Enter each time. You’ll see bullets as you type. I’ll wait here and run the test once it’s saved.
 
-**Press ↓ to select Command, then Enter.** Enter the test key twice. Watch the left side
-while you finish on the right. As soon as the agent receives `STRIPE_API_KEY set`, it can
-continue without another message from you.
+In the window on the right, **Command** is the second menu option. Watch the `>` move
+down from Shell. On the left, the agent waits for `STRIPE_API_KEY set` and then runs the
+test without another message from you.
 
 ![The agent waits at envctl ask while you choose Command and confirm the key. After the save succeeds, the agent runs the checkout test with the named key.](docs/images/command.gif)
 
@@ -100,8 +103,9 @@ is already listed, choose another unused name throughout this example.
 envctl set ENVCTL_DEMO
 ```
 
-Choose **Command**, press Enter and type the same made-up word twice. In your original
-terminal, run these commands yourself.
+In the separate window, press ↓ once to move the `>` from **Shell** to **Command**, then
+press Enter. Type a made-up word at **Value** and press Enter. Type it again at **Confirm**
+and press Enter. Once the save succeeds, run these commands in your original terminal.
 
 ```sh
 envctl list
@@ -182,9 +186,10 @@ tells it to offer this wording and wait for your approval of the exact edit.
 
 ```markdown
 Use envctl for secrets. Work by name and never ask me to paste a value into chat,
-a file or a command. Recommend a scope for the task, then use `envctl ask NAME`
-and let me choose in the window. Wait for success before running my requested
-command with `envctl run --only NAME -- COMMAND`. Never inspect or print values.
+a file or a command. Recommend a scope, explain what it means and tell me what
+to press before you run `envctl ask NAME`. Let me choose in the window. Wait
+for success before running my requested command with
+`envctl run --only NAME -- COMMAND`. Never inspect or print values.
 ```
 
 ## How the key reaches your program

@@ -96,7 +96,7 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   poke: does the full README show both delivery choices and install routes clearly?
   review: waived by owner 2026-12-19 — consolidated review before acceptance
   tasks: T23, T24, T25
-  carry-forward: open — so far: readme-preview.html and agent-guide.html under .harness/staging/D-010
+  carry-forward: readme-preview.html and agent-guide.html under .harness/staging/D-010
   render the local documents. The sequence diagram uses a local illustration in the preview.
   The published Markdown uses Mermaid. The paired clip combines the real entry program
   with a scripted agent recommending Command. Verify the public routes and GitHub rendering
@@ -395,7 +395,12 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   and rotation prompts, inspect timed frames and test installation in a disposable home —
   red if the agent names a menu choice without explaining its effect and keystrokes or
   claims completion before the verified receipt · venue: inline
-  status: open
+  status: done · red: the previous skill lacked first-use directions and the first VHS pass
+  dropped the arrow glyph. Green: printed and installed skill matched the checked-in copy,
+  all three checkout paragraphs matched the README and tape, focused acceptance-tagged
+  operator, public, installation and entry tests passed. Inspected selection, masked entry,
+  completion and resumption frames. Files: operator-skill/SKILL.md, README.md,
+  docs/for-agents.md and docs/images/command.gif.
 ## Coverage
 Every criterion is served: A1 S1 · A2 S2 (T5, T7) and S3 · A3 S2 (T7) and S3 · A4 S3 · A5 S2 (T7)
 and S3 · A6 S3 · A7 S2 (T8) and S3 · A8 S1 and S3 · A9 S1 and S3 · A10 S1 and S2 (T4) · A11 S3 ·

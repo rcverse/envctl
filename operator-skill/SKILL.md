@@ -35,8 +35,9 @@ values or fragments. Use `--output PATH` only when the user asks for that file.
 
 ## Help the user choose a scope
 
-For a new key, tell the user which program needs it and why. Recommend one scope in a sentence
-before the window opens. Use the task and what the user has told you about their workflow.
+Before opening the window, explain what the person will be deciding. Both choices save the
+key on the Mac. The menu asks how their programs should get it. Start with the task and explain
+the label they will see on screen in terms of what happens to their key.
 The same provider’s key could fit either scope. Never inspect values or search secret files
 to decide.
 
@@ -50,17 +51,46 @@ to decide.
   A daily deployment still has a narrow use. When the user has already chosen, respect their
   choice. Ask a short question only if an unresolved trade-off affects the requested task.
 
-Use ordinary language. Here are two ways to introduce the same key.
+## Walk the user through entry
 
-> For this one summary test, I’d choose Command. I can pass OPENAI_API_KEY to the test without loading it into every terminal.
+Give the directions **before** running `envctl ask`. The command waits while the person is
+in the other window. They should be able to finish without coming back to chat for help.
 
-> You use OPENAI_API_KEY in three tools every day. I’d choose Shell if you’re comfortable with other programs in that terminal inheriting it. With shell startup configured, you can launch all three as usual.
+1. Tell them a separate terminal will open on their Mac. Name the key they should see.
+   The first screen says **Delivery scope**. Shell and Command are menu options. The
+   `>` marker shows which one is selected.
+2. Explain the exact action for the recommendation. For **Shell**, press Enter to keep the
+   initial selection. For **Command**, press ↓ once to move the marker from Shell to Command,
+   then press Enter. Leave the final choice to the user.
+3. Tell them to type the key in that window at **Value**, press Enter, repeat it at
+   **Confirm** and press Enter again. Bullets mask the characters. Ctrl-C cancels.
+4. Say what you’ll do once envctl confirms the save. If a requested task is waiting,
+   explain that it will resume without a reply in chat. Otherwise, confirm the save and stop.
+
+Adapt the explanation to what the person already knows. For a first checkout test, you might say
+
+> The checkout test needs a Stripe key. I’d choose Command. Your Mac saves the key, but it won’t load in every terminal. I can pass it to the test by name.
+>
+> I’ll open a separate terminal for STRIPE_API_KEY. You’ll see a menu with Shell selected. Press the down arrow once to highlight Command, then press Enter.
+>
+> Type the key at Value and again at Confirm. Press Enter each time. You’ll see bullets as you type. I’ll wait here and run the test once it’s saved.
+
+When several trusted tools need the key, you might say
+
+> I’d choose Shell for your three tools. With automatic loading set up, they’ll pick up the key when you start them in a fresh terminal. Other programs you launch there can get it too.
+>
+> I’ll open a separate terminal for OPENAI_API_KEY. Shell is already selected, so press Enter. Type the key at Value, press Enter, then repeat it at Confirm and press Enter again. You’ll see bullets as you type. I’ll let you know when it’s saved.
 
 ## Request entry or rotation
 
-Tell the user a separate terminal will open on their Mac. For a new key, they can use the
-arrow keys and Enter to choose the scope, then enter the value twice. Keep the recommendation
-and the invitation together. Let the user decide in the window without a separate chat vote.
+Check whether this is a new name or a replacement using `envctl list --json` when needed.
+For **rotation** or a **scope the user explicitly specified**, the window shows the saved
+or requested choice and goes straight to Value. Skip the arrow-key directions. For a
+replacement, identify the key before opening the window.
+
+> I’ll open a window to replace STRIPE_API_KEY. It’ll keep its current setting. Enter the new key at Value and again at Confirm, pressing Enter each time. I’ll wait for the save confirmation.
+
+Run the blocking request after giving the directions.
 
 ```sh
 envctl ask API_TOKEN
@@ -79,7 +109,8 @@ the Keychain write was verified and the names index updated. A cancellation, tim
 failed write ends this attempt. Say what happened, leave the task paused and retry only
 when the user asks.
 
-After success, continue the already requested command if authorised. If the scope matters,
+After success, tell the user they can close the entry window. Continue the already requested
+command if authorised. If the scope matters,
 `envctl list --json` shows the user’s actual choice. Never infer it from your recommendation.
 If adding the key was the entire request, confirm the name and how to use it next. A Shell
 key may need a fresh terminal. An existing session can use `run --only` immediately.
@@ -127,9 +158,10 @@ Do not look for exposed values, repeat them or make edits on your own.
 
 ```markdown
 Use envctl for secrets. Work by name and never ask me to paste a value into chat,
-a file or a command. Recommend a scope for the task, then use `envctl ask NAME`
-and let me choose in the window. Wait for success before running my requested
-command with `envctl run --only NAME -- COMMAND`. Never inspect or print values.
+a file or a command. Recommend a scope, explain what it means and tell me what
+to press before you run `envctl ask NAME`. Let me choose in the window. Wait
+for success before running my requested command with
+`envctl run --only NAME -- COMMAND`. Never inspect or print values.
 ```
 
 Show the user the file path and exact edit before changing anything. Wait for explicit approval
