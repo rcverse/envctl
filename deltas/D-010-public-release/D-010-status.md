@@ -46,3 +46,5 @@ pre-filled.
 - 2026-12-19 · entry: resume — clean D-010 after T17. Owner authorised supervised implementation. Stage disjoint renderer, scope and doctor candidates via Pi. Codex integrates rendering first, withholds behaviour changes until A14.
 - 2026-12-19 · S2b complete: 76 CLI comparisons matched before feature work. Renderer, doctor and scope RPC turns settled with estimated total USD 0.08823. Renderer integrated. Doctor and scope candidates require integration checks in S2c. No publication.
 - 2026-12-19 · poke offered: S2c A19–21 — open .harness/staging/D-010/live.html to see both entry choices, grouped list and doctor with and without Shell keys. Await owner judgement on presentation. S2d follows, then consolidated review before acceptance. No push or installation.
+- 2026-12-20 · poke ruled: S2c A19–21 — owner likes the remaining presentation and requests command highlighting and a vertical scope menu with a moving > marker and highlighted option text.
+- 2026-12-20 · refinement: highlight complete selected scope row and command examples → T22, refreshed recordings. T20 and T21 retain their behaviour checks.

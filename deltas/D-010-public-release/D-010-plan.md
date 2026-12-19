@@ -85,8 +85,8 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   and A22, no value leaks, failure atomicity and archive compatibility.
   poke: do the entry window, grouped list and diagnostic advice make both scopes clear?
   review: waived by owner 2026-12-19 — consolidated review before acceptance
-  tasks: T20, T21
-  carry-forward: the working terminal walkthrough is .harness/staging/D-010/live.html.
+  tasks: T20, T21, T22
+  carry-forward: open — so far: the working terminal walkthrough is .harness/staging/D-010/live.html.
   Reuse live.gif and live-checkout.gif in S2d if the owner keeps this presentation.
   The right panel is real, the left scripted. The original preview clips predate scope.
   Align operator instructions and documentation with scope before publication.
@@ -355,6 +355,11 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   states. VHS captured real entry with synthetic input. Files: CLI scope, commands, entry,
   run, help and tests, entry script, store transaction, public manifest. Deviation: simplified
   the worker’s option loop to fixed accepted forms and condensed the test cases.
+- T22 scope menu and command emphasis — serves A18–21 · respects Decisions 22–24 · boundary:
+  attended renderer, fresh entry script, presentation checks and staged captures · check:
+  rendered command tests and compiled pseudo-terminal selection in both directions — red on
+  a detached marker, missing command styling or changes to plain or JSON output · venue: inline
+  status: open
 ## Coverage
 Every criterion is served: A1 S1 · A2 S2 (T5, T7) and S3 · A3 S2 (T7) and S3 · A4 S3 · A5 S2 (T7)
 and S3 · A6 S3 · A7 S2 (T8) and S3 · A8 S1 and S3 · A9 S1 and S3 · A10 S1 and S2 (T4) · A11 S3 ·
