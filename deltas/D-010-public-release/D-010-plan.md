@@ -95,9 +95,7 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   trusted suites and visual inspection of both synthetic captures in the rendered README.
   poke: does the full README show both delivery choices and install routes clearly?
   review: waived by owner 2026-12-19 — consolidated review before acceptance
-  sketch: update the operator skill and guides, release-facing README, recovery links,
-  consent and compatibility examples. Capture both VHS examples from the integrated CLI.
-  Recheck installation, versioning and public-file coverage before returning to T16.
+  tasks: T23, T24
   carry-forward: open
 - S3 publication — serves A2, A3, A4, A5, A6, A7, A8, A9, A11, A12, A13 · slice check: the public
   repository holds the pushed tree; the workflow's dry run and real run pass every gate and both
@@ -366,6 +364,17 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   overlay verified both selections. Shortened the shortcut hint after inspecting the paired
   recording. Files: internal/entry/scripts.go, internal/render/render.go and its test,
   internal/cli/entry_test.go, staged recordings and walkthrough.
+- T23 guided setup and everyday use — serves A16–18 · respects Decisions 17, 18, 20–25 ·
+  boundary: operator skill, usage, troubleshooting, recovery and security guides, operator tests ·
+  check: run the printed-skill tests and rehearse preview and install in a disposable home —
+  red on missing scope, instruction consent or a mismatched installed copy · venue: inline
+  status: open
+- T24 newcomer README and install routes — serves A2, A9, A10, A15–18 · respects Decisions
+  17–25 · boundary: README, paired and single GIFs, docs/for-agents.md, usage backlinks,
+  documentation checks and public manifest · check: render locally, check links, media, examples,
+  install and instruction parity and both trusted suites — red on stale examples, missing media,
+  undiscoverable agent guide or a mismatched snippet · venue: inline
+  status: open
 ## Coverage
 Every criterion is served: A1 S1 · A2 S2 (T5, T7) and S3 · A3 S2 (T7) and S3 · A4 S3 · A5 S2 (T7)
 and S3 · A6 S3 · A7 S2 (T8) and S3 · A8 S1 and S3 · A9 S1 and S3 · A10 S1 and S2 (T4) · A11 S3 ·
