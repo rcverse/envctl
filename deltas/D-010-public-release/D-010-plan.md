@@ -290,9 +290,12 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   --list` lists `envctl`; a fresh clone of the tag rebuilds `SHA256SUMS` exactly; `brew uninstall`
   on a synthetic state directory leaves it untouched — red on any route reporting another version
   · venue: inline
-  status: in progress · a separate Homebrew prefix and home installed rcverse/tap/envctl,
-  passed brew test and reported envctl 0.5.0. Intel/Rosetta, isolated uninstall and remaining
-  public routes still open.
+  status: in progress · isolated Homebrew install and test passed at 0.5.0. The Cellar package
+  and bin link were removed by uninstall, with exact preservation of synthetic config and a
+  uniquely scoped Keychain item, which was cleaned up after verification. Public Go install
+  reports 0.5.0, npx skill discovery lists envctl, and a fresh v0.5.0 tag rebuild with Go 1.27.5
+  matches all published files. Intel URL, checksum and Mach-O architecture verified. Intel
+  runtime verification remains open because this Apple silicon Mac lacks working Rosetta.
 - T15 the owner's switch — serves A11 · boundary: the owner's installation (their hands) and
   `docs/cutover.md` · check: after the owner's steps, `command -v envctl` resolves to Homebrew's,
   `envctl --version` prints 0.5.0, `envctl doctor` passes, and the owner reports the same names in
