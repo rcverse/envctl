@@ -62,8 +62,9 @@ gh workflow run release.yml -f version=X.Y.Z -f dry_run=true
 gh run watch RUN --exit-status
 ```
 
-Done when: every job of the dry run succeeded. A failure here leaves nothing outside GitHub's
-runners: fix it on `main` through step 3 and run again.
+Done when: every job of the dry run succeeded. The workflow reports checksums and
+keeps binaries on the build and rehearsal runners. Fix a failure on `main` through
+step 3 and run again.
 
 ## 5. Real run, to the draft
 

@@ -85,7 +85,9 @@ Keep two limits of `TestPublicTreeScan` in mind:
   delta and archive records, need a manifest entry, and `TestPublicTreeScan` scans every tracked
   file.
 
-A dry run stops after the rehearsals and leaves nothing outside GitHub's runners.
+The jobs exchange the digest of `SHA256SUMS` through the workflow. Each Linux runner rebuilds
+from the same commit and verifies its files against that digest before rehearsal. A dry run
+stops after the rehearsals. Build logs and checksums are visible in the workflow output.
 
 ## 3. Stage, confirm, publish
 
@@ -93,8 +95,9 @@ A dry run stops after the rehearsals and leaves nothing outside GitHub's runners
 gh workflow run release.yml -f version=X.Y.Z -f dry_run=false
 ```
 
-A real run repeats every gate, then stages a draft release of exactly the files it built and
-rehearsed, with notes that state the platforms, that Linux is read-only, that the binaries are not
+A real run repeats every gate, then rebuilds and checks the files against the original digest.
+It stages the verified files as a draft release with notes that state the platforms, that
+Linux is read-only, that the binaries are not
 Apple-notarised, how to verify `SHA256SUMS`, and the Go version that reproduces them. The draft has
 no tag yet.
 

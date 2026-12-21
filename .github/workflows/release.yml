@@ -69,6 +69,8 @@ jobs:
   gates:
     needs: guard
     runs-on: macos-latest
+    outputs:
+      manifest_sha256: ${{ steps.manifest.outputs.sha256 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -89,11 +91,11 @@ jobs:
           cat "$RUNNER_TEMP/candidate-a/SHA256SUMS"
       - name: Scan the release files
         run: ENVCTL_RELEASE_DIR="$RUNNER_TEMP/candidate-a" go test -count=1 -run TestPublicArtifactScan ./...
-      - uses: actions/upload-artifact@v7
-        with:
-          name: release-files
-          path: ${{ runner.temp }}/candidate-a/
-          if-no-files-found: error
+      - name: Record the checksum manifest digest
+        id: manifest
+        run: |
+          digest=$(shasum -a 256 "$RUNNER_TEMP/candidate-a/SHA256SUMS" | cut -d ' ' -f 1)
+          echo "sha256=$digest" >> "$GITHUB_OUTPUT"
 
   rehearse:
     needs: gates
@@ -111,18 +113,18 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ env.GO_VERSION }}
-      - uses: actions/download-artifact@v8
-        with:
-          name: release-files
-          path: ${{ runner.temp }}/release-files
-      - name: Rehearse headless load on real Linux
+      - name: Rebuild, verify and rehearse headless load on real Linux
+        shell: bash
         env:
           VERSION: ${{ inputs.version }}
           ARCH: ${{ matrix.arch }}
+          MANIFEST_SHA256: ${{ needs.gates.outputs.manifest_sha256 }}
         run: |
+          scripts/release-candidate "$RUNNER_TEMP/release-files"
           cd "$RUNNER_TEMP/release-files"
+          printf '%s  SHA256SUMS\n' "$MANIFEST_SHA256" | sha256sum --strict -c -
+          sha256sum --strict -c SHA256SUMS
           binary="envctl_${VERSION}_linux_${ARCH}"
-          sha256sum --ignore-missing -c SHA256SUMS
           chmod +x "$binary"
           cd "$GITHUB_WORKSPACE"
           scripts/linux-headless-rehearsal "$RUNNER_TEMP/release-files/$binary" | tee "$RUNNER_TEMP/rehearsal.txt"
@@ -130,16 +132,26 @@ jobs:
           echo "$(uname -m): $(sha256sum "$RUNNER_TEMP/release-files/$binary")" >> "$GITHUB_STEP_SUMMARY"
 
   stage:
-    needs: rehearse
+    needs: [gates, rehearse]
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@v4
         with:
-          name: release-files
-          path: release-files
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Rebuild and verify the draft files
+        env:
+          MANIFEST_SHA256: ${{ needs.gates.outputs.manifest_sha256 }}
+        run: |
+          scripts/release-candidate "$RUNNER_TEMP/release-files"
+          cd "$RUNNER_TEMP/release-files"
+          printf '%s  SHA256SUMS\n' "$MANIFEST_SHA256" | sha256sum --strict -c -
+          sha256sum --strict -c SHA256SUMS
       - name: Stage the draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -160,15 +172,15 @@ jobs:
             echo "Both Linux binaries passed the headless-load rehearsal on GitHub-hosted Linux before staging."
             echo
             echo '```'
-            cat release-files/SHA256SUMS
+            cat "$RUNNER_TEMP/release-files/SHA256SUMS"
             echo '```'
           } > notes.md
-          gh release create "v$VERSION" release-files/* --repo "$GITHUB_REPOSITORY" --draft \
+          gh release create "v$VERSION" "$RUNNER_TEMP/release-files/"* --repo "$GITHUB_REPOSITORY" --draft \
             --target "$GITHUB_SHA" --title "envctl $VERSION" --notes-file notes.md
 
-  # Runs no project code: it re-checks the draft's files against the built ones and publishes.
+  # Runs no project code: it verifies the draft against the original build digest.
   publish:
-    needs: stage
+    needs: [gates, stage]
     runs-on: ubuntu-latest
     environment:
       name: release
@@ -176,16 +188,23 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: release-files
-          path: release-files
       - name: Publish the draft after checking its files
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
+          MANIFEST_SHA256: ${{ needs.gates.outputs.manifest_sha256 }}
         run: |
+          gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json isDraft,targetCommitish |
+            jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha' > /dev/null
           mkdir draft
           gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --dir draft
-          diff -r release-files draft
+          (
+            cd draft
+            shopt -s dotglob nullglob
+            files=(*)
+            test "${#files[@]}" -eq 5
+            printf '%s  SHA256SUMS\n' "$MANIFEST_SHA256" | sha256sum --strict -c -
+            sha256sum --strict -c SHA256SUMS
+          )
           gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false
