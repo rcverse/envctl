@@ -290,7 +290,7 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   --list` lists `envctl`; a fresh clone of the tag rebuilds `SHA256SUMS` exactly; `brew uninstall`
   on a synthetic state directory leaves it untouched — red on any route reporting another version
   · venue: inline
-  status: in progress · isolated Homebrew install and test passed at 0.5.0. The Cellar package
+  status: done-with-concerns · isolated Homebrew install and test passed at 0.5.0. The Cellar package
   and bin link were removed by uninstall, with exact preservation of synthetic config and a
   uniquely scoped Keychain item, which was cleaned up after verification. Public Go install
   reports 0.5.0, npx skill discovery lists envctl, and a fresh v0.5.0 tag rebuild with Go 1.27.5
