@@ -156,7 +156,7 @@ func TestPublicDocumentationSourceCommands(t *testing.T) {
 		"brew uninstall envctl",
 		"https://github.com/rcverse/envctl/releases/download/v" + envctlVersion + "/SHA256SUMS",
 		"envctl_" + envctlVersion + "_linux_amd64",
-		"sha256sum --ignore-missing -c SHA256SUMS",
+		"sha256sum -c -",
 		"go install github.com/rcverse/envctl@v" + envctlVersion,
 		"npx skills add rcverse/envctl --skill envctl",
 		"not notarised",

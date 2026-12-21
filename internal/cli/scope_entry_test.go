@@ -82,3 +82,34 @@ func TestCommandRotationCannotBecomeShellDuringEntry(t *testing.T) {
 		t.Fatal("rotation recreated removed credential")
 	}
 }
+
+func TestShellEntryRejectsConcurrentCommandCreation(t *testing.T) {
+	s, _ := newFakeStore(t)
+	const name = "CONCURRENT_SCOPE"
+	launcher := &blockingLauncher{ready: make(chan struct{})}
+	var stdout, stderr strings.Builder
+	done := make(chan int, 1)
+	go func() {
+		done <- runStoreEntry(s, testEntry(launcher), []string{"ask", name}, &stdout, &stderr)
+	}()
+	select {
+	case <-launcher.ready:
+	case <-time.After(3 * time.Second):
+		t.Fatal("ask did not reach the entry window")
+	}
+	defer launcher.stdin.Close()
+	if _, err := s.SetWithPolicy(name, "synthetic-command", store.Hidden); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.WriteString(launcher.stdin, "synthetic-shell\nsynthetic-shell\n"); err != nil {
+		t.Fatal(err)
+	}
+	launcher.stdin.Close()
+	if code := <-done; code != exitUsage || stdout.Len() != 0 || !strings.Contains(stderr.String(), "scope changed") {
+		t.Fatalf("concurrent ask: exit %d, stdout %q, stderr %q", code, stdout.String(), stderr.String())
+	}
+	value, err := s.Get(name)
+	if err != nil || value != "synthetic-command" {
+		t.Fatal("concurrent entry changed the existing Command value")
+	}
+}

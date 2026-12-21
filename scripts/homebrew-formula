@@ -30,7 +30,7 @@ base="https://github.com/rcverse/envctl/releases/download/v$version"
 
 cat <<EOF
 class Envctl < Formula
-  desc "Secrets CLI that coding agents can operate but never read"
+  desc "macOS secrets CLI with names-only workflows for coding agents"
   homepage "https://github.com/rcverse/envctl"
   license "MIT"
 

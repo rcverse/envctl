@@ -46,19 +46,20 @@ jobs:
           fi
       # GitHub creates a missing environment with no protection when a job names it, so the
       # publish job would then run without the owner's approval.
-      - name: Refuse unless the release environment requires a reviewer
+      - name: Require the repository owner as the sole release reviewer
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_OWNER: ${{ github.repository_owner }}
         run: |
-          rules="$(gh api "repos/$GITHUB_REPOSITORY/environments/release" \
-            --jq '[.protection_rules[].type] | join(",")')" || rules=""
-          case ",$rules," in
-            *,required_reviewers,*) ;;
-            *)
-              echo "::error::The release environment must require a reviewer; found rules: ${rules:-none}"
-              exit 1
-              ;;
-          esac
+          if ! gh api "repos/$GITHUB_REPOSITORY/environments/release" |
+            jq -e --arg owner "$RELEASE_OWNER" '
+              [.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]]
+              | length == 1 and .[0].type == "User"
+                and (.[0].reviewer.login | ascii_downcase) == ($owner | ascii_downcase)
+            ' > /dev/null; then
+            echo "::error::The release environment must require the repository owner as its sole reviewer"
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - name: Refuse a malformed, mismatched or tagged version
         env:

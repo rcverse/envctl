@@ -174,11 +174,10 @@ func enterAndStore(s *store.Store, e *Entry, name string, policy store.Policy) (
 	if listed {
 		return s.Replace(name, value, previous)
 	}
-	// An ordinary Shell entry may have become a rotation during the prompt.
-	// Preserve the current policy in that case. Never silently turn a new
-	// Command selection into a Shell key after a concurrent creation.
-	if existing || (policy == "" && selected == store.Export) {
+	if existing {
 		selected = ""
+	} else if policy == "" && selected == store.Export {
+		return s.SaveShellEntry(name, value)
 	}
 	return s.SetWithPolicy(name, value, selected)
 }

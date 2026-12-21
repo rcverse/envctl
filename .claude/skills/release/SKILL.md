@@ -25,8 +25,8 @@ the first release) and list the commits on `origin/main` since it. Read `docs/de
 items due at a release.
 
 Done when: the local `main` is clean and equal to `origin/main`, the `check` workflow is green on
-that commit (`gh run list --branch main --workflow check.yml --limit 1`), and you hold the commit
-list since the tag.
+that commit (`gh run list --workflow check.yml --commit "$(git rev-parse origin/main)"`),
+and you hold the commit list since the tag.
 
 ## 2. Classify and propose the version
 
@@ -109,6 +109,11 @@ Done when: `rcverse/homebrew-tap` holds the new formula and its audit passed.
 
 - `brew update`, then `brew upgrade envctl` (or `brew install rcverse/tap/envctl`), `brew test
   envctl` and `envctl --version`.
+- Verify the formula’s Intel URL and checksum against the published `darwin_amd64` file,
+  and run that file’s `--version` under Rosetta on Apple silicon.
+- Check `brew uninstall envctl` on a disposable Mac installation. Compare the binary,
+  config and synthetic Keychain item before and after. Uninstall removes the binary
+  and preserves the config and the item. Leave the owner’s installation for their cutover.
 - `go install github.com/rcverse/envctl@vX.Y.Z` into a scratch `GOBIN`, then its `--version`.
 - `npx skills add rcverse/envctl --list` lists the `envctl` operator skill.
 - A fresh clone of the tag rebuilds `SHA256SUMS` exactly, as [the runbook](../../../docs/release.md#reproduce-a-release) shows.

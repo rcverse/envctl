@@ -22,7 +22,7 @@ Throughout, `X.Y.Z` is the version being released.
 
 The first release set these once on `github.com/rcverse/envctl`. Check them before a release:
 
-- **`release` environment** with the owner as required reviewer. The workflow refuses to start
+- **`release` environment** with the repository owner as its sole required reviewer. The workflow refuses to start
   without that rule, because GitHub creates a missing environment with no protection.
 - **Immutable releases** on.
 - **Private vulnerability reporting** on; [the security policy](../SECURITY.md) points to it.
@@ -50,7 +50,7 @@ gh workflow run release.yml -f version=X.Y.Z -f dry_run=true
 Every run, dry or real, does the following:
 
 1. **Guard.** It refuses to run from anything but `main`. It refuses a `release` environment
-   without a required reviewer. Through `scripts/release-guard`, it refuses a malformed version,
+   without the repository owner as the sole reviewer. Through `scripts/release-guard`, it refuses a malformed version,
    a version that differs from the tree's, and a version already tagged.
 2. **Code, conformance, documentation and public-tree scans.** These run on GitHub's macOS machine
    with the Go version pinned in the workflow:
@@ -130,7 +130,10 @@ can write the tap, because the formula runs as code on every user's Mac.
 Check each route on a Mac: `brew update`, then `brew install rcverse/tap/envctl` (or `brew upgrade
 envctl`), then `brew test envctl` and `envctl --version`. Also check `go install
 github.com/rcverse/envctl@vX.Y.Z`, `npx skills add rcverse/envctl --list`, and a rebuild from the
-public tag as below.
+public tag as below. Verify the Intel URL and checksum against the published
+`darwin_amd64` file and run its `--version` under Rosetta. In a disposable installation,
+verify that `brew uninstall envctl` removes the binary and preserves the config and a
+synthetic Keychain item. The owner’s cutover is a separate step.
 
 ## Reproduce a release
 

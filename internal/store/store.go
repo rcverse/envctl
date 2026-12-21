@@ -261,6 +261,12 @@ func (s *Store) Replace(name, value string, expected Policy) (bool, error) {
 	return s.save(name, value, "", expected)
 }
 
+// SaveShellEntry allows a concurrent Shell creation to become a rotation.
+// The write must still honour the scope confirmed in the entry window.
+func (s *Store) SaveShellEntry(name, value string) (bool, error) {
+	return s.save(name, value, Export, Export)
+}
+
 func (s *Store) save(name, value string, initialPolicy, expected Policy) (bool, error) {
 	if err := ValidateName(name); err != nil {
 		return false, exit.New(exit.Usage, "%v", err)
@@ -277,7 +283,8 @@ func (s *Store) save(name, value string, initialPolicy, expected Policy) (bool, 
 	if err != nil {
 		return false, err
 	}
-	if expected != "" && index[name] != expected {
+	current, indexed := index[name]
+	if expected != "" && current != expected && (indexed || initialPolicy == "") {
 		return false, exit.New(exit.Usage, "%s was removed or its scope changed during entry; try again", name)
 	}
 	// Capture the previous state so a post-write index failure can attempt
@@ -286,8 +293,7 @@ func (s *Store) save(name, value string, initialPolicy, expected Policy) (bool, 
 	if oldErr != nil && !errors.Is(oldErr, ErrNotFound) {
 		return false, oldErr
 	}
-	_, indexed := index[name]
-	if initialPolicy != "" && (indexed || oldErr == nil) {
+	if initialPolicy != "" && expected == "" && (indexed || oldErr == nil) {
 		return false, exit.New(exit.Usage, "%s already exists; use envctl scope %s %s", name, name, initialPolicy.Scope())
 	}
 	if initialPolicy == "" {

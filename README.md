@@ -266,14 +266,23 @@ Check the build with `envctl --version` and `envctl --help`.
 
 Manage your keys on a Mac. On a Linux server or in a container, `envctl load` can read an encrypted backup without writing changes back. See [loading a backup on Linux](docs/recovery.md#load-on-linux-without-write-back).
 
-Download the binary and checksums from the [v0.5.0 release](https://github.com/rcverse/envctl/releases/tag/v0.5.0). These commands install the AMD64 build.
+These commands download the AMD64 binary and [release checksums](https://github.com/rcverse/envctl/releases/download/v0.5.0/SHA256SUMS), then install the verified binary.
 
 ```sh
-curl -fLO https://github.com/rcverse/envctl/releases/download/v0.5.0/envctl_0.5.0_linux_amd64
-curl -fLO https://github.com/rcverse/envctl/releases/download/v0.5.0/SHA256SUMS
-sha256sum --ignore-missing -c SHA256SUMS
-mkdir -p "$HOME/.local/bin"
-install -m 0755 envctl_0.5.0_linux_amd64 "$HOME/.local/bin/envctl"
+(
+  set -e
+  download_dir=$(mktemp -d)
+  cd "$download_dir"
+  release=https://github.com/rcverse/envctl/releases/download/v0.5.0
+  binary=envctl_0.5.0_linux_amd64
+  curl -fLO "$release/$binary"
+  curl -fLO "$release/SHA256SUMS"
+  checksum=$(awk -v binary="$binary" '$2 == binary { line = $0; count++ }
+    END { if (count != 1) exit 1; print line }' SHA256SUMS)
+  printf '%s\n' "$checksum" | sha256sum -c -
+  mkdir -p "$HOME/.local/bin"
+  install -m 0755 "$binary" "$HOME/.local/bin/envctl"
+)
 ```
 
 On ARM64, use `envctl_0.5.0_linux_arm64` instead.
