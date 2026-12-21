@@ -298,10 +298,11 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   `envctl --version` prints 0.5.0, `envctl doctor` passes, and the owner reports the same names in
   a fresh shell; the cutover runbook records it — red on `command -v envctl` still resolving to the
   versioned link · venue: inline (the owner's hands)
-  status: in progress · owner authorised the daily binary switch. Fresh login zsh resolves to
+  status: done · owner authorised the daily binary and skill switch. Fresh login zsh resolves to
   Homebrew envctl 0.5.0, with the same ten loaded names and unchanged names and delivery scopes.
   Doctor returned 0 with four healthy checks and no warnings. The previous symlink is preserved
-  as envctl.pre-homebrew. The separately controlled operator skill switch remains open.
+  as envctl.pre-homebrew. Codex and Claude resolve to the published operator skill, byte-identical
+  to Homebrew’s bundled copy, and npx skills update envctl --global reports it up to date.
 - T17 grouped list pilot — serves A20 · respects Decision 23 · boundary: staged list renderer
   and tests under .harness/staging/D-010/pilot, integrated via overlay only · check: run the
   returned Go tests against the old and proposed renderer and compare real compiled list output
