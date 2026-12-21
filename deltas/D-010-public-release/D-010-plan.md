@@ -281,9 +281,8 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   `rcverse/homebrew-tap` and its `Formula/envctl.rb` · check: `brew audit --strict --online
   rcverse/tap/envctl` passes, and the formula's two checksums equal the published darwin lines in
   `SHA256SUMS` — red on a formula checksum that differs · venue: inline
-  status: in progress · prepared Formula/envctl.rb from the published SHA256SUMS in a local
-  tap. Ruby syntax and strict online audit passed in an isolated Homebrew checkout. Await
-  the owner's review before creating and pushing the public tap.
+  status: done · published the owner's approved formula at 048e134 in rcverse/homebrew-tap.
+  Strict online audit passed on the exact formula. A fresh isolated tap cloned it from GitHub.
 - T14 public routes — serves A5, A6, A7, A8 · boundary: scratch directories, and Homebrew's
   install of envctl on this Mac · check: `brew install rcverse/tap/envctl` installs 0.5.0 and `brew
   test envctl` passes; the published `darwin_amd64` file prints `envctl 0.5.0` under Rosetta; `go
@@ -291,7 +290,9 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   --list` lists `envctl`; a fresh clone of the tag rebuilds `SHA256SUMS` exactly; `brew uninstall`
   on a synthetic state directory leaves it untouched — red on any route reporting another version
   · venue: inline
-  status: open
+  status: in progress · a separate Homebrew prefix and home installed rcverse/tap/envctl,
+  passed brew test and reported envctl 0.5.0. Intel/Rosetta, isolated uninstall and remaining
+  public routes still open.
 - T15 the owner's switch — serves A11 · boundary: the owner's installation (their hands) and
   `docs/cutover.md` · check: after the owner's steps, `command -v envctl` resolves to Homebrew's,
   `envctl --version` prints 0.5.0, `envctl doctor` passes, and the owner reports the same names in
