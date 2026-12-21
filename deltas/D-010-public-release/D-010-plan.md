@@ -258,12 +258,9 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   the first run, 49312545042, where every entry and `peek` test timed out on Ubuntu · venue: inline
   deviation: added by the re-sync of 2026-12-14 — GitHub's Ubuntu 24.04 image has no zsh, which the
   entry tests run; this workflow had never run before the first push
-  status: in progress · so far: zsh installed on the Linux runner (run 49317189723: the entry and
-  `peek` tests pass on Linux); that run exposed a second Linux-only gap — every pseudo-terminal test
-  calls macOS's `script -q /dev/null CMD`, which util-linux's `script` rejects — so the tests share
-  a `ptyCommand` helper that uses `script -q -e -c` on Linux; macOS `go test -count=1 ./...` → ok
-  and acceptance → ok; the Linux result waits for the next push, held while the owner's layout and
-  README asks reshape the contract
+  status: done · red: Linux run 49312545042 lacked zsh; run 49317189723 exposed the macOS-only
+  pseudo-terminal command. Green: check run 50742115832 on private main at 1e9c00b passed
+  Ubuntu unit, macOS unit, macOS acceptance and release reproduction.
 - T11 going public — serves A4, A9, A12 · respects Decisions 7, 8, 11, 13 · boundary: the
   repository's visibility and settings · check: `gh api` reports the repository public, private
   vulnerability reporting enabled, immutable releases enabled, and the `release` environment's
