@@ -274,14 +274,16 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   after the owner's approval `gh release view v0.5.0` shows it published and immutable, its files
   identical to the draft's, and the tag on the release commit — red on any difference between the
   draft's files and the local rebuild · venue: inline
-  status: in progress · dry run 50742682359 on 1e9c00b passed the guard, macOS gates,
-  and both native Linux checksum and headless-load rehearsals. Stage and publish skipped.
-  The owner requested a pause here. The real run, draft review and publication remain open.
+  status: done · dry run 50742682359 and real run 50743732405 passed on 1e9c00b.
+  Owner approved deployment in GitHub. GitHub reports v0.5.0 published and immutable, its tag
+  resolves to 1e9c00b and all five published downloads match the verified draft byte for byte.
 - T13 the tap — serves A7 · respects Decisions 2, 5, 14 · boundary: the new GitHub repository
   `rcverse/homebrew-tap` and its `Formula/envctl.rb` · check: `brew audit --strict --online
   rcverse/tap/envctl` passes, and the formula's two checksums equal the published darwin lines in
   `SHA256SUMS` — red on a formula checksum that differs · venue: inline
-  status: open
+  status: in progress · prepared Formula/envctl.rb from the published SHA256SUMS in a local
+  tap. Ruby syntax and strict online audit passed in an isolated Homebrew checkout. Await
+  the owner's review before creating and pushing the public tap.
 - T14 public routes — serves A5, A6, A7, A8 · boundary: scratch directories, and Homebrew's
   install of envctl on this Mac · check: `brew install rcverse/tap/envctl` installs 0.5.0 and `brew
   test envctl` passes; the published `darwin_amd64` file prints `envctl 0.5.0` under Rosetta; `go
