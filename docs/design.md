@@ -40,9 +40,9 @@ entry and identification, and the plain printed output consumed by agents and pi
 A small standard-library line renderer composes caller output. The fresh-terminal scripts use the
 same grammar and palette, and always render structure because they are themselves human terminals.
 
-The attended list leads with the count and explains that `(hidden)` keeps a credential out of
-shell exports. Doctor groups findings by Keychain and credential list, installation and shell setup,
-and backup coverage. Delivery warnings give the name and reason on stderr so shell assignments and
+The attended list leads with the count and groups names under Shell and Command, omitting empty
+groups. Doctor separates scope counts from startup-hook detection and groups findings by Keychain
+and credential list, installation and shell setup, and backup coverage. Delivery warnings give the name and reason on stderr so shell assignments and
 child output retain their own streams. Removal names the credential and both stores in the caller's
 confirmation prompt. Success gets a separate receipt after reconciliation. `--no-interaction`
 suppresses prompts, and supported operations can proceed with explicit `--yes`.
@@ -51,7 +51,10 @@ suppresses prompts, and supported operations can proceed with explicit `--yes`.
 
 The freshly spawned terminal window is the trust signal. It is visibly the user's own terminal,
 frontmost and running only the entry or identification prompt. Entry is masked, and the prompt names
-its subject. The entry window resolves independently after five minutes and rejects unsupported
+its subject. First entry begins at a vertical Delivery scope menu with Shell selected. The
+`>` marker and highlight move together across the selected row, and command examples use an
+accent colour. An explicit scope or rotation goes directly to the value prompt with the scope
+displayed. The entry window resolves independently after five minutes and rejects unsupported
 input without echoing it. `set`, `ask` and `peek` prefer Ghostty and fall back to Terminal.app;
 `ENVCTL_TERMINAL=ghostty` or `terminal` selects either explicitly without storing a preference. Entry
 values and identification fragments travel through a private, memory-only Unix socket, never a
@@ -79,7 +82,9 @@ user receives a clear receipt of what changed. The agent relies on the direct `N
 `NAME rotated` result rather than watching the names index or polling a separate workflow.
 
 The bundled operator skill is version-matched to the CLI. It teaches names-only management and
-human-entry requests, and never returns values or redacted fragments. Agents may run `doctor` and
+human-entry requests. Before opening the entry window, the agent recommends a scope from the
+user’s task, explains what the labels mean and says what to press. It leaves the choice to the user
+and resumes only after verified storage. Agents may run `doctor` and
 `manifest`; archive creation, restoration and loading remain human-operated, including recipient and
 identity modes.
 
@@ -95,8 +100,9 @@ exported shell can read exported values.
 
 ## Public documentation
 
-The README moves from the protection boundary to requirements, installation, delivery choices and the
-everyday workflow, with warnings beside the action they govern. The security guide opens with dangerous
+The README leads with the Keychain and delivery choices, followed by two scenarios. The Shell clip
+shows masked entry and the paired Command clip shows the agent waiting and resuming. Installation
+offers direct and agent-led routes. A later diagram explains how the saved key reaches a programme. The security guide opens with dangerous
 misunderstandings before explaining storage, value boundaries and custody. Release and cutover runbooks
 separate evidence gates, ordered human steps, rollback and owner decisions so preparation never reads as
 permission to publish or replace the installed product.

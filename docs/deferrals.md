@@ -9,15 +9,6 @@ Each decision is parked deliberately and has a due moment.
 - **Arbitrary secret-value formats** — multiline, non-ASCII or binary values. Version 1 keeps the
   printable-ASCII, single-line rule, so `peek` measures its character boundary in bytes; out-of-band
   non-ASCII Keychain writes are outside that contract. Due: when a real credential violates that rule.
-- **Release versioning and distribution route** — final release number, distribution channel,
-  signing, publication and private-advisory enablement; the repository host (GitHub) and the name
-  `envctl`, free there since the zsh repository became `envctl-zsh`, are settled. The operator skill's binary-version
-  metadata and source-based installation are settled. The README offers `npx skills add` from the
-  public repository beside `envctl skill`, saying that `envctl skill` installs the copy matching the
-  installed binary and `npx skills` the repository's current one; the owner's skill, installed from
-  the local checkout, is then added again from GitHub so `npx skills update` tracks it. The Linux
-  headless-load rehearsal re-runs on the published candidate, since 0.4.1 changed the Linux binaries.
-  Due: the first public release.
 - **Rotation of historical exposures** — the clean-repository migration neither inspects nor rotates
   real credentials and does not establish that any historical exposure is inactive. Due: before
   anyone treats a historical exposure as remediated.
@@ -111,20 +102,21 @@ Each decision is parked deliberately and has a due moment.
   tool hold matching lists of private-only paths because the public repository cannot import the
   private scanner. Keep them in step when classifications change. Due: the next public-file
   classification change or migration-tool reuse.
-- **Linux fixture preparation** — the release guide states the Go prerequisite; add the generator
-  command `go run ./internal/rehearsal -output FIXTURE_DIR` beside the prepared-fixture route so a
-  Go-less Linux machine needs no script-source inspection. Due: the next Linux rehearsal documentation
-  refinement.
-- **Private acceptance scan home** — the five-class tree and artifact scans that know the owner's
-  identifiers ran from the private archive's tests and cannot live in this repository. Keep them as a
-  private script outside both repositories that takes a source directory and a release directory, and
-  let it check encoded and split forms of each identifier beyond the exact hex encoding. Due: before
-  the first public release.
-- **Linux rehearsal host wording** — the rehearsal guide asks for a real Linux machine; the accepted
-  rehearsal ran in a local Linux virtual machine. State plainly whether a virtual machine qualifies.
-  Due: the next Linux rehearsal documentation refinement.
 - **Public scan unknown-name blind spot** — the public scan covers three generic classes and the
   private acceptance scan covers five including known identifiers, with synthetic canaries and an
   owner file-list/diff review. An arbitrary personal credential name can still pass both scans.
   Strengthen detection only if the publication threat model needs more than this explicit limit. Due:
   the first publication-security review that requires broader detection.
+
+
+### After v0.5.0
+
+- **Desktop recording** — capture the entry window opening on a real desktop with synthetic input.
+  Due: the next README refinement that needs to show desktop behaviour.
+- **Per-binary build attestations** — due when a supply-chain review or users request them.
+- **Apple Developer ID signing and notarisation** — due when a direct-download or cask route needs
+  Gatekeeper approval, or users report being blocked.
+- **Homebrew core submission** — due once envctl meets the notability rules and users request it.
+- **Homebrew on Linux** — due if Linux archive consumers request that install route.
+- **cc-watch tap migration** — move to the shared tap with migration for existing installs before
+  archiving the old tap. Due: the next cc-watch release that adopts the shared tap.

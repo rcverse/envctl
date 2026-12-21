@@ -27,6 +27,8 @@ docs/decisions/2026-12-10-versioned-names-and-policy-index.md
 docs/decisions/2026-12-12-clean-working-repository.md
 docs/decisions/2026-12-12-policy-aware-age-archives.md
 docs/decisions/2026-12-14-adopt-live-store-in-place.md
+docs/decisions/2026-12-21-delivery-scopes.md
+docs/decisions/2026-12-21-release-candidate-custody.md
 docs/decisions/README.md
 docs/deferrals.md
 docs/design.md

@@ -7,10 +7,10 @@ increasingly operate in the credential loop, so envctl gives them a management w
 giving them secret values.
 
 The primary user is an individual developer who works with coding agents daily. The product is
-public, but single-user rather than a team vault. Agents are operators, never readers. Headless
+public and built for individual use. The agent workflow handles credential names. Headless
 Linux machines, VMs and containers are read-only consumers.
 
-The core bet is: **the secrets CLI your agent can operate but never read**. Human secret entry in
+**Manage keys with your agent by name.** Human secret entry in
 the user's own terminal is a first-class primitive. The product differentiates through its complete
 entry, management, delivery and recovery workflow with clear defaults; it does not claim that this
 feature combination is unique.
@@ -22,22 +22,23 @@ values directly to a vault or agent.
 
 The Go binary provides credential entry, identification, policy changes, removal and selective
 delivery on macOS. `set NAME` and `ask NAME` collect masked, matching entry in a fresh Ghostty
-window, with Terminal.app as fallback. Either command can create a hidden credential with
-`--hide`. Rotation preserves its delivery policy. `ask` blocks until verified storage, then
+window, with Terminal.app as fallback. For a first entry, the user chooses Shell or Command
+in the window. An explicit `--scope` chooses the setting before entry. Rotation preserves it. `ask` blocks until verified storage, then
 prints `NAME set` or `NAME rotated` in plain mode. `peek NAME` shows only the first and last four
 characters of values at least 12 characters long and clears the window on acknowledgement,
 cancellation or timeout. Successful acknowledgement prints `NAME peeked` to the caller in plain mode.
 
-`list` prints sorted names, and `list --json` includes a sorted `hidden` array. `hide NAME` and
-`unhide NAME` change delivery policy without reading the value. `remove NAME` reconciles the
+Attended `list` groups names by scope. Plain `list` prints sorted names, and the sorted
+`hidden` array in `list --json` identifies Command keys. `scope NAME shell|command` changes
+the setting without reading the value. The `hide` and `unhide` commands remain available. `remove NAME` reconciles the
 Keychain and index after confirmation or explicit `--yes`. `skill` prints, previews or installs
 the bundled operator skill. Installation requires confirmation or `--yes` when there are changes,
 and replacing a differing copy also requires `--force`. `--version` reports the binary's version,
 which matches the skill metadata. `--no-interaction` refuses commands that would prompt.
 
-`export` prints sorted, eval-safe assignments for export-visible credentials. `--only` restricts
-the selection. `run` delivers export-visible credentials to a child command by default and can
-deliver hidden credentials through explicit `--only` selection. The child inherits its environment
+`export` prints sorted, eval-safe assignments for Shell keys. `--only` restricts the selection.
+Plain `run` delivers Shell keys to a child command. `run --only` selects keys of either scope
+by name. The child inherits its environment
 with selected values added. Missing selections are skipped with names-only warnings, and a system
 read failure interrupts delivery before export output or child launch.
 
@@ -56,19 +57,18 @@ inventory. `load` reads an archive on macOS or Linux without Keychain or write-b
 export-visible records. Successful credential or policy mutations warn when an existing backup no
 longer covers the current name-and-policy set.
 
-Development version 0.4.1 carries a version-matched operator skill and public source-installation,
-lifecycle, recovery and security guides. Installation rechecks every skill target before replacement,
-stages replacements privately and preserves prior targets through failed replacement or rollback.
-Reproducible macOS/Linux candidates cover amd64 and arm64 with SHA-256 manifests. A real Linux arm64
-headless-load rehearsal passed with synthetic fixtures on the 0.4.0 candidate. Since the 2026-12-14
-cutover the owner's daily envctl is the Go version, upgraded the same day to this 0.4.1 build;
-release acceptance and publication remain separate owner decisions.
+The first public release, v0.5.0, is published at [rcverse/envctl](https://github.com/rcverse/envctl).
+Mac users install it with `brew install rcverse/tap/envctl` or build from source. The owner’s
+daily installation uses Homebrew. `envctl skill` supplies the copy bundled with the binary,
+and `npx skills` follows the published repository. The source starts at `main.go`, with product
+logic organised by responsibility under `internal/`.
 
-Development uses a clean working repository formed from an explicit approved file set under one
-initial root commit. The earlier repository remains intact as a private archive, with no continuing
-synchronisation. The public repository carries generic private-path, key and token scans; the private
-migration and acceptance checks additionally cover known personal and historical identifiers without
-shipping their literal or encoded forms. No remote, push or publication has occurred.
+The public repository has an independent Git root. The private development archive is kept
+separately. The release workflow checks and reproduces candidates, then stages a draft for
+the owner’s approval. Native Linux rehearsals exercise the verified bytes on amd64 and arm64.
+The private acceptance scan checks known identifiers alongside the public generic scans.
+See the [release runbook](release.md) for the gates and [cutover record](cutover.md) for the
+owner’s installation.
 
 Attended output leads with the outcome and groups names, paths and next steps. Restore presents
 the full plan before asking about conflicts and separates credential-list updates from changes to
@@ -97,8 +97,8 @@ The wider workflow below is product direction; features not named as current rem
 - Agent-operable, names-only management, with blocking `ask` and a bundled, version-matched operator
   skill. The CLI can print the skill, preview installation, install it to an agent's skill home and
   replace a differing copy only on explicit force.
-- Shell startup export by default, a per-key hide-from-export flag and least-exposure injection
-  through `run --only`.
+- Shell scope for startup export when configured, Command scope for delivery by name, and
+  explicit selection through `run --only`.
 - Human-only `peek NAME`: a short prefix and suffix in a freshly spawned user terminal, so the user
   can identify a credential. The caller receives only completion or cancellation. Redacted fragments
   stay out of caller output, JSON, logs and the operator skill. There is no full-value `peek` mode.
@@ -112,7 +112,7 @@ The wider workflow below is product direction; features not named as current rem
 - No `get`, `reveal` or full-value display. No values or redacted fragments in JSON. No flag or
   environment variable accepts a secret value. No value-brokering MCP server.
 - Not a sandbox. An agent launched from an exported shell inherits exported values; `run --only`
-  reduces exposure at use time, and hidden names never enter startup export.
+  selects which saved keys to add, and Command keys stay out of startup export.
 - Not for SSH keys or file-shaped secrets. `ssh-agent` owns SSH keys.
 - No namespaces or groups.
 - Not a Linux or Windows management tool; Linux only consumes archives.
@@ -149,9 +149,9 @@ passphrases happen only in the user's real terminal. Archives are validated whol
 
 ## Core entities
 
-- **Credential:** a named secret whose value lives only in the Keychain. Its delivery flag controls
-  startup export and can change at any time. A hidden credential remains available to explicit
-  `run --only NAME` injection.
+- **Credential:** a named secret whose value lives only in the Keychain. Its delivery scope controls
+  shell export and default command delivery. Either scope supports explicit selection through
+  `run --only NAME`.
 - **Names/policy index:** names and delivery flags, never values; it provides the enumeration that
   `security` cannot provide.
 - **Backup archive:** one age-encrypted file covering a full or selected name set.
