@@ -266,14 +266,17 @@ GPT-6.2-Sol high, one consolidated review before acceptance, approved 2026-12-19
   vulnerability reporting enabled, immutable releases enabled, and the `release` environment's
   rules holding `required_reviewers` with the owner — red on the environment lacking that rule ·
   venue: inline
-  status: open
+  status: done · GitHub reports public, main at 1e9c00b, private reporting and immutable
+  releases enabled, and rcverse as sole required reviewer.
 - T12 v0.5.0 through `/release` — serves A2, A3, A5, A12, A13 · respects Decisions 3, 8, 9, 10, 12–15
   · boundary: the release workflow's runs, the draft and the published release · check: the dry run
   and the real run pass every job; the private scan and the local rebuild pass on the draft's files;
   after the owner's approval `gh release view v0.5.0` shows it published and immutable, its files
   identical to the draft's, and the tag on the release commit — red on any difference between the
   draft's files and the local rebuild · venue: inline
-  status: open
+  status: in progress · dry run 50742682359 on 1e9c00b passed the guard, macOS gates,
+  and both native Linux checksum and headless-load rehearsals. Stage and publish skipped.
+  The owner requested a pause here. The real run, draft review and publication remain open.
 - T13 the tap — serves A7 · respects Decisions 2, 5, 14 · boundary: the new GitHub repository
   `rcverse/homebrew-tap` and its `Formula/envctl.rb` · check: `brew audit --strict --online
   rcverse/tap/envctl` passes, and the formula's two checksums equal the published darwin lines in
