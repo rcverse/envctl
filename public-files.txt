@@ -9,14 +9,10 @@ README.md
 SECURITY.md
 conformance/matrix.tsv
 conformance/source-inventory.tsv
-deltas/D-010-public-release/D-010-intent.md
-deltas/D-010-public-release/D-010-plan.md
-deltas/D-010-public-release/D-010-spec.md
-deltas/D-010-public-release/D-010-status.md
-deltas/D-010-public-release/reviews/delta-review-reply.md
 docs/archive/D-007-cutover.md
 docs/archive/D-008-cutover-fixes.md
 docs/archive/D-009-attended-output.md
+docs/archive/D-010-public-release.md
 docs/context.md
 docs/cutover.md
 docs/decisions/2026-11-07-memory-only-entry-transport.md
