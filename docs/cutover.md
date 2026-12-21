@@ -63,3 +63,9 @@ Retiring the old zsh product is a separate owner decision made only after all re
 - **Retirement:** the zsh repository is renamed `envctl-zsh` and archived on GitHub, and the zsh checkout's remote follows it. The zsh tool, its checkout, the recovery snapshot in `~/.local/share/envctl/cutover-recovery` and the backup archives stay on disk.
 - **The way back:** point `~/.local/bin/envctl` at the zsh tool and, in the same step, copy `~/.local/share/envctl/cutover-recovery/names` over `~/.config/envctl/names`, with no envctl command running; then open a fresh shell. Credentials added through the Go version since the cutover stay in the Keychain and must be listed in that file again.
 
+
+## Record: the owner’s Homebrew upgrade, 2026-12-21
+
+- **Installed binary** — Homebrew envctl 0.5.0, resolved through `/opt/homebrew/bin/envctl` in a fresh login zsh. The installed binary matches the published Apple silicon SHA-256.
+- **Verification** — Comparison of fresh login shells before and after found the same ten loaded credential names and identical saved names and delivery scopes. `envctl doctor` exited zero with four healthy checks and no warnings. The startup hook, store and operator skill were untouched.
+- **Rollback** — The old 0.4.1 link is saved as `~/.local/bin/envctl.pre-homebrew`. Move it back to `~/.local/bin/envctl` and open a fresh shell to use the previous binary again.
