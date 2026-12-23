@@ -34,6 +34,7 @@ operator-skill/SKILL.md
 scripts/release-candidate
 scripts/package-smoke
 README.md
+docs/install.md
 internal/cli/operator_test.go
 internal/cli/skill_test.go
 internal/cli/acceptance_test.go

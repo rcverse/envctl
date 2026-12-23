@@ -1,0 +1,85 @@
+# Set up your coding agent
+
+Your agent can ask for keys by name, wait while you type them, and run your programs with them. It learns
+how from envctl’s skill, a short set of instructions that agents such as Claude Code can load. You can use
+envctl without it.
+
+[Install envctl](install.md) first. If you’d rather have your agent do all of this, paste this message:
+
+> Read https://github.com/rcverse/envctl/blob/main/docs/for-agents.md and help me install envctl on this Mac. Show me what you’ll change before you install anything.
+
+## Install the skill
+
+See where it would go, and read it if you like. Neither command changes anything.
+
+```sh
+envctl skill --dry-run
+envctl skill --print
+```
+
+By default, envctl copies the skill to `~/.agents/skills/envctl` and links `~/.claude/skills/envctl` to that
+copy. If those paths look right, run:
+
+```sh
+envctl skill --yes
+```
+
+For one tool, add `--agent agents` or `--agent claude` to both the preview and the install. If a different
+copy is already there, envctl stops. Review the difference before you use `--force` to replace it.
+
+This copy always matches the envctl you have installed. After you update envctl, [review the skill too](install.md#update).
+
+### With npx skills
+
+```sh
+npx skills add rcverse/envctl --skill envctl
+```
+
+This takes the skill from the repository, so it can be ahead of your installed envctl. Use `npx skills update`
+to update it. Pick one of the two routes for each destination.
+
+## Give your agent a standing instruction
+
+Add this to your global instructions, such as `~/.claude/CLAUDE.md` or your agent’s `AGENTS.md`. It reminds
+the agent in every project, before it has loaded the skill.
+
+```markdown
+Use envctl for secrets. Work by name and never ask me to paste a value into chat,
+a file or a command. Recommend a scope, explain what it means and tell me what
+to press before you run `envctl ask NAME`. Let me choose in the window. Wait
+for success before running my requested command with
+`envctl run --only NAME -- COMMAND`. Never inspect or print values.
+```
+
+If your agent notices a task about to put a key in a file or chat, the skill tells it to offer you this
+wording, and to wait for your approval of the exact edit.
+
+## Ask for what you need
+
+Name the key and the task. If your agent supports the skill as a slash command, you can start with that.
+
+> **You** /envctl I need to add an OpenAI key. I’ll use it for the summariser and my other terminal tools.
+>
+> **Agent** I’d choose Shell for your three tools. With automatic loading set up, they’ll pick up the key when you start them in a fresh terminal. Other programs you launch there can get it too.
+>
+> I’ll open a separate terminal for OPENAI_API_KEY. Shell is already selected, so press Enter. Type the key at Value, then again at Confirm, pressing Enter each time. You’ll see bullets as you type. Ctrl-C cancels. I’ll let you know when it’s saved.
+
+The agent runs `envctl --no-tui ask OPENAI_API_KEY`. The flag gives the agent a plain text reply, and you
+still get the menu in your window. Once envctl has checked the saved key, the agent sees `OPENAI_API_KEY set`,
+or `OPENAI_API_KEY rotated` if you replaced one. [Everyday use](usage.md#add-a-key) shows the window.
+
+## What the skill tells your agent
+
+| Your agent may | It leaves to you |
+|---|---|
+| List key names and scopes, and run `doctor` and `manifest` | Typing a key, and checking one with `peek` |
+| Ask for a new or replacement key with `ask` | Choosing the scope in the window |
+| Change a scope when you ask | Running `envctl export`, or adding it to `~/.zshrc` |
+| Remove a key once you’ve approved that name | `backup`, `restore` and `load`, in every form |
+| Run a program you asked for, with the keys you named | Your backup files, identity files and passphrases |
+
+It’s also told to wait for envctl’s confirmation before it carries on, and never to ask for a key in chat.
+
+**The skill is guidance, not a lock.** An agent that ignores it, or that may run any command on your Mac, can
+go further. If you run an unrestricted agent, keep keys on Command, leave the automatic loading line out, and
+limit what the agent may run. [What envctl protects, and what it doesn’t](security.md) explains why.

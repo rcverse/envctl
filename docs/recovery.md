@@ -1,48 +1,85 @@
-# Backup, recovery and Linux consumption
+# Back up and move your keys
 
-Archives are the human-operated recovery and portability boundary. Agents never execute these
-commands or read, copy or transmit archive and identity files. Use synthetic values when rehearsing.
+A backup is one encrypted `.age` file holding your keys and their scopes (envctl's commands and
+messages call it an "archive"). Use it to protect your keys, move them to another Mac or load them
+on Linux.
 
-## Create an encrypted backup
+**Run `backup`, `restore` and `load` yourself.** Never have a coding agent run them, or read, copy or
+send a backup file or an identity file (the private key file that can open one). If you practise these
+steps, use made-up values.
+
+## Move your keys to another Mac
+
+### 1. Back up on this Mac
+
+In your own terminal:
 
 ```sh
-envctl backup
-envctl backup --only API_TOKEN,DATABASE_URL
 envctl backup --output "$HOME/Documents/envctl-recovery.age"
 ```
 
-By default, backup reads every indexed credential, including Command keys, from one consistent
-snapshot. It asks for a masked, matching passphrase twice in your real terminal. Use a strong
-generated passphrase from a password manager. Cancellation, mismatch, empty entry and timeout leave
-the previous output and backup stamp unchanged.
+envctl asks for a passphrase twice, without showing it, and allows five minutes. Use a strong
+generated passphrase from a password manager. You will see:
 
-For recipient-only encryption without a passphrase prompt:
-
-```sh
-envctl backup --output "$HOME/Documents/envctl-recovery.age" --recipient "$AGE_RECIPIENT"
+```text
+✧  Result
+  ✓ Saved a full encrypted backup of 4 credentials.
+  Archive: $HOME/Documents/envctl-recovery.age
 ```
 
-Repeat `--recipient` for multiple recipients. Recipient mode works with `--no-interaction`; it does
-not make the operation agent-safe. Envctl uses in-process age encryption and writes the archive
-atomically with mode 0600. No external `age` executable is required.
+### 2. Preview on the other Mac
 
-A successful backup records its archive time and exact name-and-policy coverage. Backup coverage
-values are not checked: rotating a value without changing its name or policy does not make the stamp
-stale, so use archive dates and your own recovery rehearsal to judge value freshness.
-
-## Preview and apply a restore
-
-Always start with a dry run:
+[Install envctl](install.md) there, copy the file across, and always preview first:
 
 ```sh
 envctl restore ARCHIVE --dry-run
 ```
 
-The names-only plan classifies each record as add, skip or conflict. Restore never deletes
-credentials or index entries absent from the archive. Unresolved conflicts print the full plan and
-stop before writes, including during a dry run.
+`ARCHIVE` is the path to your backup file. After the passphrase, the preview lists only names and
+scopes. Each key is marked add, skip (already the same) or conflict (the value or scope differs).
 
-Resolve conflicts deliberately:
+```text
+  • 4 credentials to update. This dry run made no credential changes.
+```
+
+```text
+▤  Will add (4)
+  DEPLOY_TOKEN
+    Current: no credential list entry (Keychain value missing)
+    Archive: hidden from shell export
+  GITHUB_TOKEN
+    Current: no credential list entry (Keychain value missing)
+    Archive: included in shell export
+```
+
+"Credential" means a key. "Hidden from shell export" is **Command** scope, and "included in shell
+export" is **Shell** scope.
+
+### 3. Restore
+
+```sh
+envctl restore ARCHIVE
+```
+
+Check the plan, then answer `y`:
+
+```text
+↻  Confirmation
+Apply restore plan? [y/N] y
+
+✧  Result
+  ✓ Restore complete.
+```
+
+envctl checks the whole file before it writes anything, verifies each write and reports what it
+added, skipped, overwrote, kept and failed. **If any item failed, the restore did not succeed.**
+Run the preview again before you retry. Restore never deletes keys, or entries in envctl's list of
+names (the names index), that are absent from the backup.
+
+## Choose what happens to conflicts
+
+A conflict means this Mac and the backup differ. A preview with an unresolved conflict prints the
+full plan and stops. Nothing is written. Say what to do for each name, preview, then apply:
 
 ```sh
 envctl restore ARCHIVE --dry-run --overwrite API_TOKEN
@@ -50,39 +87,74 @@ envctl restore ARCHIVE --dry-run --keep DATABASE_URL
 envctl restore ARCHIVE --overwrite API_TOKEN --keep DATABASE_URL --yes
 ```
 
-Bare `--overwrite` permits every conflict; a named selection permits only the listed names. The
-attended application also offers a keep-first menu. Application requires confirmation or `--yes`.
-Identity decryption with `--identity PATH` works headlessly; otherwise a real terminal asks for the
-passphrase once. `--no-interaction` requires both `--yes` and `--identity`.
+| Option | Effect |
+| --- | --- |
+| `--overwrite API_TOKEN` | Use the backup's copy of the listed names only (comma-separated) |
+| `--overwrite` with no names | Use the backup's copy for **every** conflict. It cannot be combined with `--keep` |
+| `--keep DATABASE_URL` | Keep what is on this Mac for the listed names |
+| `--yes` | Apply without asking for confirmation |
 
-Restore verifies each write and reports added, skipped, overwritten, kept and failed items. A partial
-failure is not a successful restore; re-run the dry run before retrying. Dry runs, conflict stops and
-partial failures do not change the backup stamp.
+If you run `restore` without `--dry-run` while conflicts remain, envctl asks about each one in your
+terminal. Keeping the current key is the default. Applying a plan always needs your confirmation or
+`--yes`.
 
-## Migrate a zsh v1 archive
+To restore without a passphrase prompt, pass `--identity PATH` (for a backup made with
+`--recipient`, below). Without it, envctl asks for the passphrase once in a real terminal. With
+`--no-interaction`, you need `--identity`, and also `--yes` unless it is a `--dry-run`.
 
-Restore accepts both Go `envctl-backup v2` and zsh `envctl-backup v1` archives. Validate and preview
-the old archive exactly as above:
+## Choose what goes into a backup
 
 ```sh
-envctl restore ZSH_ARCHIVE --dry-run
+envctl backup
+envctl backup --only API_TOKEN,DATABASE_URL
 ```
 
-A zsh v1 record has no Go delivery policy, so restore imports it with Shell scope. Review every
-name and use `envctl scope API_TOKEN command` afterwards where that delivery is too broad. Go v2 archives
-preserve both Shell and Command scopes. New backups always use v2.
+`envctl backup` includes every saved key, including Command keys, as they are at one moment.
+`--only` includes just the names you list. Without `--output`, the file is
+`~/Documents/envctl-backup-YYYYMMDD-HHMMSS.age`. The file is written in one step with mode 0600
+(only your account can read or write it). If you cancel, mistype the confirmation, enter nothing or
+run out of time, the previous file and the backup record stay unchanged.
 
-This is archive import, not zsh product cutover. It does not migrate live credentials, rename the
-old repository or replace an installed zsh envctl.
+## Back up without a passphrase
 
-## Load on Linux without write-back
+You can encrypt to a **recipient**: an `age` public key, whose matching identity file opens the
+backup. (`age` is the encryption format. envctl has it built in, so you need no `age` program.)
 
-Linux supports read-only archive consumption, not credential management. Download the release
-binary for the machine's architecture and verify it against the release's `SHA256SUMS`, as the
-[README](../README.md#other-installation-options) shows, or build envctl from source. No Keychain, envctl
-configuration state or external `age` executable is needed for loading.
+```sh
+envctl backup --output "$HOME/Documents/envctl-recovery.age" --recipient "$AGE_RECIPIENT"
+```
 
-Use a recipient-encrypted archive and its age identity file:
+Repeat `--recipient` for several recipients. Use either classic (`age1...`) or post-quantum
+(`age1pq1...`) recipients in one backup, not both. This works with `--no-interaction`, but that
+does not make it safe for an agent to run.
+
+## Check that your backup is current
+
+```sh
+envctl doctor
+```
+
+Each successful backup records its time and which names and scopes it covered. `doctor` warns when
+that record is missing, unreadable, malformed or no longer matches your keys (including after an
+`--only` backup that left some out). It also fails if Keychain and the names index disagree, or the
+index is malformed. It never repairs anything. Read the suggested remedy and its effect before you
+restore or re-enter a key.
+
+The saved **values are not checked**. If you replace a key's value without changing its name or scope,
+`doctor` still reports the backup as covering it. Judge freshness by the backup's date and by
+practising a restore.
+
+Dry runs, stops on conflicts and partial failures leave the backup record unchanged.
+
+<a id="load-on-linux-without-write-back"></a>
+
+## Load keys on Linux
+
+On Linux, envctl can read a backup but cannot manage keys. [Install the Linux binary](install.md#install-on-linux)
+(verify it against the release's `SHA256SUMS`) or build from source. Loading needs no Keychain, no
+envctl settings and no `age` program.
+
+Use a backup made with `--recipient`, and its identity file:
 
 ```sh
 envctl load --identity PATH ARCHIVE
@@ -90,26 +162,33 @@ eval "$(envctl load --identity PATH ARCHIVE)"
 envctl load --identity PATH --only API_TOKEN ARCHIVE
 ```
 
-Load validates the whole archive before printing sorted, eval-safe exports. Only Shell keys
-appear in the output. If you explicitly select a Command key or an unknown name, envctl warns
-and skips it. Corrupt input, a wrong identity and invalid records fail with empty stdout.
-Loading does not write back to macOS, the Keychain, the names index or the backup stamp.
+The first prints `export` lines, sorted by name and safe to `eval`. The second sets them in your
+current shell. The third selects one key.
 
-Passphrase-protected archives can also be loaded with `envctl load ARCHIVE` in a real terminal. On
-headless Linux, use the identity form. Exported values are visible to the consuming shell and its
-programs; protect terminal logs and process environments accordingly.
+- Only Shell keys are printed. If you name a Command key or an unknown name, envctl warns and skips it.
+- The whole file is checked first. A damaged file, wrong identity or invalid record fails and prints nothing to stdout.
+- There is no write-back: loading changes nothing on your Mac, in Keychain, in the names index or in the backup record.
+- **The printed values are readable.** Your shell and the programs it starts can see them. Protect terminal logs and process environments.
 
-Real Linux headless-load execution is a release gate: each release's Linux binaries pass it before
-publication, and the release notes list the checksums rehearsed. A cross-built binary alone is not
-runtime evidence.
+For a passphrase backup, run `envctl load ARCHIVE` in a real terminal. On a headless Linux machine,
+use the identity form.
 
-## Check recovery health
+Each release's Linux binaries pass a real Linux headless-load test before publication, and the
+release notes list the checksums tested. Building a Linux binary on another system does not show
+that it runs.
+
+## Import an old zsh backup
+
+`restore` accepts the current `envctl-backup v2` format and the older zsh `envctl-backup v1`.
+Preview it the same way:
 
 ```sh
-envctl doctor
+envctl restore ZSH_ARCHIVE --dry-run
 ```
 
-Doctor reports missing or stale name-and-policy coverage and never repairs state. A missing,
-malformed or unreadable coverage stamp is a warning; Keychain/index inconsistency and a malformed
-index are failures. Restore or re-enter credentials only after reviewing the specific remedy and its
-effect.
+A v1 backup has no scopes, so **every imported key gets Shell scope**. Review each name, and run
+`envctl scope API_TOKEN command` where that is too broad. v2 backups keep both scopes, and every
+new backup is v2.
+
+Importing a file does not move the keys your zsh envctl currently uses, rename its repository or
+replace your installed zsh envctl.

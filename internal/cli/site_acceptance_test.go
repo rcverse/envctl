@@ -1,0 +1,123 @@
+//go:build acceptance
+
+package cli
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+// Every line the website shows in one of envctl's own windows is a line envctl prints. The keys,
+// the Keychain services and the passphrase are made up.
+func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
+	page := readPublicDocument(t, "site/index.html")
+	ts, other := newThrowawayService(t), newThrowawayService(t)
+	env, dir := acceptanceEnv(t, ts)
+	otherEnv, _ := acceptanceEnv(t, other)
+	names := []string{"STRIPE_API_KEY", "DEPLOY_TOKEN", "GITHUB_TOKEN", "OPENAI_API_KEY"}
+	for _, name := range names {
+		ts.track(name)
+		other.track(name)
+	}
+
+	// drive answers each prompt as it appears, in the terminal or in the entry window's transcript.
+	drive := func(env []string, transcript string, answers [][2]string, args ...string) string {
+		t.Helper()
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		screen := filepath.Join(t.TempDir(), "screen")
+		output, err := os.Create(screen)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer output.Close()
+		command := ptyCommand(ctx, acceptanceBin, args...)
+		command.Env = append([]string{"HOME=" + os.Getenv("HOME"), "TERM=xterm-256color", "ENVCTL_TUI=always"}, env...)
+		command.Stdout, command.Stderr = output, output
+		input, err := command.StdinPipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := command.Start(); err != nil {
+			t.Fatal(err)
+		}
+		watched := screen
+		if transcript != "" {
+			watched = transcript
+		}
+		for _, answer := range answers {
+			for {
+				seen, _ := os.ReadFile(watched)
+				if strings.Contains(withoutColour(string(seen)), answer[0]) {
+					break
+				}
+				if ctx.Err() != nil {
+					t.Fatalf("%v never showed %q", args, answer[0])
+				}
+				time.Sleep(10 * time.Millisecond)
+			}
+			time.Sleep(50 * time.Millisecond) // the prompt is on screen just before it starts reading
+			if _, err := input.Write([]byte(answer[1])); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := command.Wait(); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+		content, err := os.ReadFile(screen)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return withoutColour(string(content))
+	}
+
+	printed := map[string]string{}
+	const value = "made-up-stripe-value-01"
+	transcript := filepath.Join(t.TempDir(), "window")
+	printed["set"] = drive(syntheticEnv(env, transcript), transcript, [][2]string{
+		{"with envctl run --only.", "\x1b[B"}, {"> Command", "\r"}, {"  Value: ", value + "\r"}, {"  Confirm: ", value + "\r"},
+	}, "set", names[0])
+	printed["entry"] = withoutColour(readTranscript(t, transcript))
+	printed["list"] = drive(env, "", nil, "list")
+	for _, name := range names[1:] {
+		if r := runSetSynthetic(t, env, name, "made-up-value\nmade-up-value\n", filepath.Join(t.TempDir(), "window")); r.code != exitOK {
+			t.Fatalf("set %s: exit %d, stderr %q", name, r.code, r.stderr)
+		}
+	}
+	const passphrase = "made up words only\r"
+	archive := filepath.Join(dir, "my-keys.age")
+	printed["backup"] = drive(env, "", [][2]string{{"Passphrase: ", passphrase}, {"Confirm passphrase: ", passphrase}}, "backup", "--output", archive)
+	printed["restore"] = drive(otherEnv, "", [][2]string{{"Passphrase: ", passphrase}, {"[y/N] ", "y\r"}}, "restore", archive)
+
+	for window, output := range printed {
+		real := map[string]bool{}
+		for _, line := range strings.FieldsFunc(output, func(r rune) bool { return r == '\n' || r == '\r' }) {
+			real[strings.TrimRight(line, " ")] = true
+		}
+		shown := 0
+		for _, block := range strings.Split(page, `data-envctl="`)[1:] {
+			name, rest, _ := strings.Cut(block, `"`)
+			if name != window {
+				continue
+			}
+			rest, _, _ = strings.Cut(rest, `class="win`)
+			for _, match := range siteLinePattern.FindAllStringSubmatch(rest, -1) {
+				line := strings.TrimRight(siteText(match[1]), " ")
+				if line == "" {
+					continue
+				}
+				shown++
+				if !real[line] {
+					t.Errorf("the site's %s window shows %q, which envctl does not print", window, line)
+				}
+			}
+		}
+		if shown == 0 {
+			t.Errorf("the site shows no %s window", window)
+		}
+	}
+}

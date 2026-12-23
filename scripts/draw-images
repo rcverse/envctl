@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Draw the README's banner and clips, and the website's icons and social image, from the website.
+
+    scripts/draw-images            everything
+    scripts/draw-images stills     banner, social image and icons
+    scripts/draw-images clips      the two README clips
+
+Run it after a change to the website's look, its opening demonstration or the logo, and look at the
+results. It needs Google Chrome (set CHROME for another path) and ffmpeg.
+"""
+
+import concurrent.futures
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SITE, IMAGES = ROOT / "site", ROOT / "docs/images"
+CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+FRAMES_PER_SECOND = 8
+PER_WINDOW = 12  # frames drawn by one Chrome, stacked in one tall window
+
+
+def shoot(page: Path, out: Path, width: int, height: int, scale: float = 1) -> None:
+    with tempfile.TemporaryDirectory() as profile:
+        subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-first-run", "--hide-scrollbars",
+                        "--allow-file-access-from-files", "--default-background-color=00000000",
+                        f"--user-data-dir={profile}", f"--force-device-scale-factor={scale}",
+                        f"--window-size={width},{height}", "--virtual-time-budget=4000", f"--screenshot={out}",
+                        page.as_uri()], check=True, capture_output=True, timeout=60)
+
+
+def write(folder: Path, name: str, content: str) -> Path:
+    page = folder / name
+    page.write_text(content)
+    return page
+
+
+CARD = """<!doctype html><meta charset="utf-8"><base href="{site}/"><link rel="stylesheet" href="style.css"><style>
+body {{ width: {w}px; height: {h}px; overflow: hidden; position: relative; background: {ground}; }}
+.side {{ position: absolute; inset: 0 0 0 50%; background: #2d2c2f; {edge} }} .logo {{ position: absolute; left: {pad}px; top: {pad}px; height: {logo}px; }}
+h1 {{ position: absolute; top: {top}px; margin: 0; font-size: {size}px; white-space: nowrap; }} .a {{ left: {pad}px; color: {ink}; }} .b {{ left: calc(50% + {pad}px); color: #fff; }}
+.path {{ position: absolute; left: {pad}px; right: {pad}px; top: {row}px; border-top: 2px dashed #8b8995; }}
+.tag {{ position: absolute; left: 50%; top: {row}px; transform: translate(-50%, -50%); font-size: {tag}px; }}
+.c {{ position: absolute; top: {row}px; transform: translateY(-50%); padding: .3em .7em; background: #16191d; color: #ece8de; border: 1px solid #6b6972; font: 500 {mono}px/1.4 var(--mono); }} .c b {{ color: #ffd7af; font-weight: 600; }} .c i {{ color: #afd7ff; font-style: normal; }}
+</style><img class="logo" src="{mark}"><div class="side"></div><h1 class="a">Your agent asks.</h1><h1 class="b">You type the key.</h1>
+<div class="path"></div><span class="c" style="left:{pad}px"><b>envctl ask</b></span><span class="tag">STRIPE_API_KEY</span><span class="c" style="right:{pad}px">Value: <i>••••••••••••</i></span>"""
+
+
+def stills(folder: Path) -> None:
+    banner = dict(site=SITE.as_uri(), w=1280, h=340, pad=36, logo=44, top=124, size=82, row=274, tag=22, mono=20)
+    social = dict(site=SITE.as_uri(), w=1200, h=630, pad=44, logo=56, top=232, size=74, row=478, tag=26, mono=22)
+    light = dict(ground="#fdfdfc", ink="#2d2c2f", mark="logo.svg", edge="")
+    dark = dict(ground="transparent", ink="#f0f1f5", mark="logo-dark.svg", edge="outline: 1px solid #5b5962; outline-offset: -1px;")
+    for out, card, size in [(IMAGES / "banner-light.png", banner | light, 1.5), (IMAGES / "banner-dark.png", banner | dark, 1.5),
+                            (SITE / "social.png", social | light, 1)]:
+        shoot(write(folder, "card.html", CARD.format(**card)), out, card["w"], card["h"], size)
+    for side in (32, 180):
+        icon = f'<body style="margin:0"><img src="{(SITE / "favicon.svg").as_uri()}" width="{side}" height="{side}" style="display:block">'
+        # Chrome will not open a window this small, so draw it in a larger one and cut it out.
+        shoot(write(folder, "icon.html", icon), folder / "icon.png", 600, 400)
+        subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", folder / "icon.png", "-vf", f"crop={side}:{side}:0:0",
+                        "-update", "1", "-frames:v", "1", SITE / f"icon-{side}.png"], check=True)
+
+
+# The page reads the time from these two functions, so a frame is the page stepped to one moment.
+CLOCK = """<script>(() => { let now = 0, queue = []; performance.now = () => now; window.requestAnimationFrame = f => queue.push(f);
+addEventListener('load', () => setTimeout(() => { while (now < %d) { now += 25; const due = queue; queue = []; due.forEach(f => f(now)); } }, 600)); })()</script>"""
+ONLY = """<style>.nav, .opening h1, .pick, .start, main > section:not(.opening), footer, .skip { display: none !important; }
+.opening > .note { padding-top: 18px; padding-bottom: 14px; } :root { --pad: 18px; } .motion .opening .in { height: 452px; font-size: 2.5cqi; } .motion .entry { transition: none; } body { overflow: hidden; } %s</style>"""
+
+
+def clip(folder: Path, name: str, page: str, extra: str, width: int, height: int, start: float, end: float, hold: float) -> None:
+    frames = folder / name
+    frames.mkdir()
+    page = page.replace("<head>", f'<head><base href="{SITE.as_uri()}/">', 1).replace("</head>", ONLY % extra + "%s</head>", 1)
+    before, after = page.split("%s</head>")
+    # The clock has to be in place before the page's own script runs.
+    before = before.replace("<script>", "@CLOCK@<script>", 1)
+    count = round((end - start) * FRAMES_PER_SECOND) + 1
+
+    def stack(first: int) -> None:
+        inner = ""
+        for n in range(first, first + PER_WINDOW):
+            at = round((start + min(n, count - 1) / FRAMES_PER_SECOND) * 1000)
+            write(frames, f"{n:04}.html", before.replace("@CLOCK@", CLOCK % at) + "</head>" + after)
+            inner += f'<iframe src="{n:04}.html" width="{width}" height="{height}" style="display:block;border:0"></iframe>'
+        shoot(write(frames, f"stack-{first:04}.html", f'<body style="margin:0">{inner}'), frames / f"stack-{first // PER_WINDOW:04}.png", width, height * PER_WINDOW)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, os.cpu_count() or 2)) as pool:
+        list(pool.map(stack, range(0, count, PER_WINDOW)))
+    subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-framerate", f"{FRAMES_PER_SECOND}/{PER_WINDOW}", "-i", frames / "stack-%04d.png", "-vf",
+                    f"untile=1x{PER_WINDOW},trim=end_frame={count},tpad=stop_mode=clone:stop_duration={hold},split[a][b];[a]palettegen=max_colors=96:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",
+                    IMAGES / f"{name}.gif"], check=True)
+
+
+def clips(folder: Path) -> None:
+    page = (SITE / "index.html").read_text()
+    clip(folder, "command", page, "", 1200, 562, 0.5, 23.5, 3)
+    shell = page.replace("STRIPE_API_KEY", "OPENAI_API_KEY")
+    shell, moved = re.subn(r'<div data-until="\+1\.9">(.*?)</div>\s*<div data-at="\+1\.9">.*?</div>', r"<div>\1</div>", shell, flags=re.S)
+    if moved != 1:
+        sys.exit("the entry window's scope menu has changed; update scripts/draw-images")
+    only = ".note { display: none !important; } .fly { visibility: hidden; } .theirs.desk { position: absolute !important; inset: 0; opacity: 0; } .opening.split { display: block; background: #2d2c2f; } .yours.desk { padding: 20px 24px 26px !important; } .slot { display: none; } .motion .opening .in { height: 484px; }"
+    clip(folder, "shell", shell, only, 720, 546, 7.0, 15.6, 3)
+
+
+if __name__ == "__main__":
+    want = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if want not in ("all", "stills", "clips"):
+        sys.exit(__doc__)
+    with tempfile.TemporaryDirectory() as scratch:
+        if want != "clips":
+            stills(Path(scratch))
+        if want != "stills":
+            clips(Path(scratch))

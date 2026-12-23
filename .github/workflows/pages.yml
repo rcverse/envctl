@@ -1,0 +1,51 @@
+name: Publish website
+
+# Publishes site/ at https://rcverse.github.io/envctl/. The folder is the website: there is nothing
+# to build. It is checked first against the README, the guides and what envctl really prints, and a
+# failed check stops the publication. GitHub Pages must be set to deploy from GitHub Actions.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  check:
+    # macOS, because the terminal text is compared with envctl using a throwaway Keychain service.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+      - name: Shared wording, links and files
+        run: go test -count=1 -run 'TestPublicSite' ./internal/cli
+      - name: Terminal text against envctl
+        run: go test -tags=acceptance -count=1 -run 'TestAcceptanceSite' ./internal/cli
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: check
+    # A manual run from another branch checks the site without publishing it.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

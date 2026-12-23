@@ -11,3 +11,6 @@ D-011-communication · opened 2026-12-24
 - 2026-12-24 · ruled: how the build works — "You can delegate work to subagents when needed - especially doc revisions" → the build; helpers never run git, and the main agent checks and integrates their work
 - 2026-12-24 · ruled: proof — "Run visual qa e2e for the page when it's built" → contract 18
 - 2026-12-24 · ruled: GitHub automation — "don't forget about github ci and action for page release" → contract 9: site checks in CI, the Pages workflow, and the go-live steps
+- 2026-12-24 · settled: the website is a plain folder that needs no build step, so "builds" in contract 1 and 9 means "checks and uploads" — fewer parts to break
+- 2026-12-24 · settled: the version script also updates the install guide, because the versioned download commands live there — a release would otherwise leave them behind
+- 2026-12-24 · settled: a page for setting up a coding agent joins the guides — that reader had no page of their own

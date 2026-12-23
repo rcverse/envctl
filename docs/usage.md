@@ -1,147 +1,273 @@
 # Everyday use
 
-An app that asks for `API_TOKEN` expects an environment variable with that name. Save the
-value once in your Mac’s login Keychain, then decide which programs should receive it.
-Replace `API_TOKEN` with the name your app expects and `./my-command` with a program you trust.
+| I want to | Go to |
+|---|---|
+| Save a key | [Add a key](#add-a-key) |
+| Decide who gets it | [Choose Shell or Command](#choose-shell-or-command) |
+| Run a program with a key | [Give a key to one program](#give-a-key-to-one-program) |
+| Have keys ready in each terminal | [Load Shell keys in every new terminal](#load-shell-keys-in-every-new-terminal) |
+| Find a key's name and scope, or check health | [See what is saved](#see-what-is-saved) |
+| Check which value is saved | [Check which key you saved](#check-which-key-you-saved) |
+| Change a saved key | [Replace a key](#replace-a-key) or [change its scope](#change-a-keys-scope) |
+| Delete a key | [Remove a key](#remove-a-key) |
+| Practise safely | [Try it with a made-up key](#try-it-with-a-made-up-key) |
+| Know what fits | [What you can store](#what-you-can-store) |
+| Script envctl or change its setup | [Scripts and special setups](#use-envctl-in-scripts-and-special-setups) |
 
-## Enter or rotate a credential
+A program that asks for `API_TOKEN` expects an environment variable (a named value the program
+receives when it starts) with that name. Save the value once in your login Keychain, macOS's own
+encrypted password store, then decide which programs receive it. In the commands below, replace
+`API_TOKEN` with the name your program expects and `./my-command` with a program you trust.
+
+To have a coding agent do this with you, see [agent setup](agent-setup.md). `envctl skill --print`
+shows the skill (instructions an agent can load) built into your copy of envctl.
+
+## Add a key
+
+In your own terminal, run:
 
 ```sh
 envctl set API_TOKEN
 ```
 
-A separate terminal opens. For a new key, use ↑ or ↓ to choose its **scope**, press Enter,
-then enter the key twice. Bullets mask what you type. You have five minutes for the whole
-interaction. Ctrl-C cancels it.
+envctl opens a separate terminal window for typing the key, called the entry window. It uses
+Ghostty if available and otherwise Terminal.app. In it:
 
-| Choose | When it fits | How a program gets the key |
+1. Under **Delivery scope**, **Shell** starts selected. Press ↑ or ↓ to move the `>` to
+   **Command** if you want that, then press Enter. Do not type the key here: any key other than
+   the arrows and Enter cancels the entry.
+2. Type the key at **Value** and press Enter. You see one bullet per character. Backspace erases.
+3. Type it again at **Confirm** and press Enter.
+4. When the window says `Entry complete`, you can close it.
+
+![Shell starts selected. Pressing Enter moves to the masked value and confirmation fields. The window then shows Entry complete.](images/shell.gif)
+
+You have five minutes for the whole entry. Ctrl-C cancels. If you cancel, run out of time or type
+two different values, nothing is stored.
+
+To skip the scope menu for a new key, pass the scope:
+
+```sh
+envctl set API_TOKEN --scope command
+envctl set API_TOKEN --scope shell
+```
+
+A coding agent runs `envctl ask API_TOKEN` and waits while you type in the same window. It can
+recommend a scope for the task. In plain output, `API_TOKEN set` (or `API_TOKEN rotated` for an
+existing key) with exit status 0 confirms that envctl checked the saved value.
+
+## Choose Shell or Command
+
+A key's scope decides which programs get it.
+
+| | **Shell** | **Command** |
 |---|---|---|
-| **Shell** | Several tools need the key and you want to start them normally. | Shell startup can load it automatically. Plain `envctl run` also supplies it. |
-| **Command** | A particular program needs the key, even if you run it every day. | Name it in `envctl run --only API_TOKEN -- ./my-command`. It stays out of shell export. |
+| Choose it when | Several tools need the key and you want to start them as usual. | One particular program needs the key, even if you run it every day. |
+| New terminals | With [automatic loading](#load-shell-keys-in-every-new-terminal) set up, the key loads in every new terminal. Programs and agents you start there can read it. | The key stays out. |
+| `envctl run -- COMMAND` | Includes it. | Leaves it out. |
+| `envctl run --only API_TOKEN -- COMMAND` | Includes it. | Includes it. |
 
-Shell starts selected. To skip the menu for a new key, use `envctl set API_TOKEN --scope command`
-or `envctl set API_TOKEN --scope shell`. To replace a value, run `envctl set API_TOKEN` again
-without a scope. The window shows the existing scope and keeps it.
+For example, pick Shell for an `OPENAI_API_KEY` that three of your terminal tools use, and Command
+for a `STRIPE_API_KEY` that only one test needs. If you run unrestricted agents in your terminal,
+prefer Command.
 
-A coding agent runs `envctl ask API_TOKEN` and waits while you use the same window. It can
-recommend a scope based on the task. In plain output, `API_TOKEN set` or `API_TOKEN rotated`
-with exit zero confirms that envctl verified the write. Seeing the name in a list cannot
-confirm a rotation.
+## Give a key to one program
 
-## Identify a credential
-
-Run this command in your own terminal:
-
-```sh
-envctl peek API_TOKEN
-```
-
-For values at least 12 characters long, the fresh terminal shows the first and last four characters
-with a fixed ellipsis. Shorter values are refused without showing a fragment. Enter finishes;
-Ctrl-C cancels; a five-minute limit applies. The caller receives only `API_TOKEN peeked` after
-successful acknowledgement. Never paste the fragment into chat or an agent-visible terminal.
-
-## List names and delivery policy
-
-```sh
-envctl list
-envctl list --json
-```
-
-In a terminal, `list` groups names under Shell and Command. Plain output sorts all names
-together. JSON lists all names in `names` and the Command subset in `hidden`. Neither
-contains values or fragments.
-
-To change how a saved key is delivered without entering it again, choose one of these commands.
-
-| Goal | Command | Plain receipt |
-|---|---|---|
-| Keep the key out of future shell exports | `envctl scope API_TOKEN command` | `API_TOKEN command` |
-| Include it in future shell exports | `envctl scope API_TOKEN shell` | `API_TOKEN shell` |
-
-Changes affect future delivery. Programs already running may still have the old value.
-Command keys remain in encrypted backups but stay out of archive `load` output.
-
-Older scripts can use `envctl hide API_TOKEN` for Command and `envctl unhide API_TOKEN` for
-Shell. Their plain receipts are `API_TOKEN hidden` and `API_TOKEN unhidden`. At creation,
-`envctl set API_TOKEN --hide` and `envctl ask API_TOKEN --hide` select Command.
-
-## Export in your own shell
-
-For zsh, put this line in your own `~/.zshrc` after envctl is on your `PATH` if every program
-and agent you start there may inherit your Shell keys. Open a fresh terminal to use it.
-
-```sh
-eval "$(envctl export)"
-```
-
-To load one Shell key in the current session, run `eval "$(envctl export --only API_TOKEN)"`
-yourself. This leaves other variables already present in the session alone. Running
-`envctl export` by itself prints assignments containing values. Keep it out of transcripts
-and never ask an agent to run it. Command keys, unknown names and missing Keychain items
-are skipped with a warning when explicitly requested.
-
-## Run a command with selected credentials
+Name the key with `--only`. This works straight away for either scope.
 
 ```sh
 envctl run --only API_TOKEN -- ./my-command
 envctl run --only API_TOKEN,DATABASE_URL -- ./my-command --verbose
 ```
 
-The child inherits the existing environment plus the selected values. Without `--only`, envctl adds
-all Shell keys. A Command key is added only when its exact name appears in
-`--only`. Unknown and Keychain-missing names warn and are skipped; a system read failure stops
-before launch.
+Everything after `--` is your usual command. Run it the same way next time; you do not enter the
+key again. Plain `envctl run -- ./my-command`, without `--only`, adds all Shell keys. A Command key
+is added only when `--only` has its exact name.
 
-The child can read its own environment. Choose only a trusted command, never one intended to print
-or transmit credentials. Envctl does not scrub inherited values or sandbox the child. After launch,
-`run` returns the child's exit status.
+The program inherits your terminal's existing environment plus the selected keys. envctl does not
+remove inherited values or sandbox the program. The program can read its environment, so it can
+print or send your keys. Run only commands you trust. Command scope asks for the name each time,
+but does not ask your permission again.
 
-## Remove a credential
+A name that is unknown or missing from the Keychain gives a warning and is skipped. A system error
+while reading stops envctl before the program starts (exit status 2; a usage error gives 1). Once
+the program has started, `run` returns its exit status, or 128 plus the signal number if a signal
+ended it.
+
+<a id="export-in-your-own-shell"></a>
+
+## Load Shell keys in every new terminal
+
+For zsh, add this line to your own `~/.zshrc`, the file zsh reads when an interactive shell starts.
+Put it after any line that adds envctl to your `PATH` (the folders your shell searches for
+programs). Then open a new terminal; terminals already open keep their existing environment.
 
 ```sh
-envctl remove API_TOKEN
-envctl remove API_TOKEN --yes
+eval "$(envctl export)"
 ```
 
-Removal deletes the name from both the Keychain and index. The attended form asks for confirmation.
-Use `--yes` only after explicitly approving deletion of that name; `--no-interaction` requires it.
-Success prints `API_TOKEN removed`.
+Every interactive shell that runs this line loads all Shell keys. Every program and coding agent
+you start there can read them. Add it only if you accept that. If you run unrestricted agents
+there, leave the line out and use `run --only`. Leaving it out also gives each program the
+fewest keys. See [the security guide](security.md).
 
-## Health and names-only inventory
+To load one Shell key in the current session only, run this yourself:
+
+```sh
+eval "$(envctl export --only API_TOKEN)"
+```
+
+It leaves other variables in the session alone. Command keys, unknown names and names missing from
+the Keychain are skipped with a warning.
+
+**Never run `envctl export` where an agent or a transcript can see the output.** On its own it
+prints your key values. Never ask an agent to run it.
+
+## See what is saved
+
+```sh
+envctl list
+envctl list --json
+```
+
+Neither shows values or parts of values. In a terminal, `list` groups names under Shell and
+Command; plain output sorts all names together. With `--json`, `names` holds every name and
+`hidden` holds the Command ones.
+
+To check that envctl is healthy, run:
 
 ```sh
 envctl doctor
+```
+
+It checks that the Keychain agrees with envctl's list of names (the names index), which `envctl`
+your `PATH` finds and its version, the automatic-loading line, and which names and scopes your
+backup covers. A missing loading line is healthy if you have no Shell keys. Doctor never repairs
+anything. Its backup check does not compare values, so it does not notice a replaced key. See
+[troubleshooting](troubleshooting.md) for its findings.
+
+To get a list of names to keep or share with a tool, run:
+
+```sh
 envctl manifest
 envctl manifest --output "$HOME/.config/envctl/manifest"
 ```
 
-Doctor checks Keychain/index consistency, the on-PATH binary and version, the shell export hook and
-which names and scopes your backup covers. If there are no Shell keys, a missing hook is healthy. It never repairs state. Backup coverage does not compare values.
+It prints one sorted `NAME=<configured>` line per key, including Command keys. `--output` writes
+those lines to the file you choose, replacing it in one step. Names alone can reveal what you use,
+so treat these files as private.
 
-Manifest prints sorted `NAME=<configured>` lines, including Command keys. `--output` atomically
-writes that names-only inventory to the chosen path.
+## Check which key you saved
 
-## Operator skill and agent boundaries
+Run this in your own terminal:
 
 ```sh
-envctl skill --print
-envctl skill --dry-run
-envctl skill --yes
+envctl peek API_TOKEN
 ```
 
-The embedded skill matches the binary version. It allows names-only inspection, health, inventory,
-policy changes, approved removal and carefully selected child execution. It requires direct receipts
-and explicit removal approval.
+A new window shows the first four and last four characters, with a fixed ellipsis between them.
+This works for values of at least 12 characters; for shorter ones, no part is shown. envctl has no
+way to display a full value. Press Enter to finish or Ctrl-C to cancel, within five minutes. The
+terminal you ran it from receives only `API_TOKEN peeked`, after you press Enter.
 
-Entry, identification, export and archive operations remain in your terminal. Agents never execute
-`backup`, `restore` or `load`, read archive or identity files, or use recipient/identity modes as an
-exception. See [the security guide](security.md) and [recovery guide](recovery.md).
+Never paste the fragment into chat or a terminal an agent can see. envctl clears the window, but it
+cannot erase terminal logs, screen captures or accessibility recordings.
 
-## Non-interactive operation and rendering
+## Replace a key
 
-`--no-interaction` refuses prompts; commands with prior-approval flags still require those flags.
-`--no-tui` keeps plain operational output, while `--tui` requests the attended structure. `NO_COLOR`
-removes colour only. `ENVCTL_TUI=auto|always|never` and `ENVCTL_DIR` provide environment overrides;
-`ENVCTL_SERVICE` selects a Keychain service and `ENVCTL_TERMINAL=auto|ghostty|terminal` selects the
-fresh-terminal launcher.
+Run `set` again, without a scope:
+
+```sh
+envctl set API_TOKEN
+```
+
+The window says it will overwrite the existing value and keeps the key's scope. Passing `--scope`
+or `--hide` for a saved key is an error. A cancelled or failed entry leaves the old value in place.
+`API_TOKEN rotated` with exit status 0 confirms the replacement (agents get it from
+`envctl ask API_TOKEN`); seeing the name in `list` cannot. Programs already running and terminals
+already open may still have the old value.
+
+## Change a key's scope
+
+You do not need to type the key again.
+
+| Goal | Command | Plain output |
+|---|---|---|
+| Keep the key out of new terminals | `envctl scope API_TOKEN command` | `API_TOKEN command` |
+| Load it in new terminals, with automatic loading set up | `envctl scope API_TOKEN shell` | `API_TOKEN shell` |
+
+The change applies from now on. Programs already running keep their copy of the value, and so may
+terminals already open. Command keys are still included in encrypted backups, but `envctl load`
+(which reads keys from a backup) leaves them out.
+
+## Remove a key
+
+```sh
+envctl remove API_TOKEN
+```
+
+envctl asks you to confirm, and waits up to five minutes. Removal deletes the key from the Keychain
+and from the names index. Success prints `API_TOKEN removed`.
+
+`envctl remove API_TOKEN --yes` skips the question. Use it only after you have approved deleting
+that name. With `--no-interaction`, `--yes` is required.
+
+## Try it with a made-up key
+
+You can practise Command scope without a real key. First run `envctl list`. If `ENVCTL_DEMO` is
+already listed, use another unused name throughout.
+
+```sh
+envctl set ENVCTL_DEMO
+```
+
+In the entry window, press ↓ once to move the `>` from **Shell** to **Command**, then press Enter.
+Type a made-up word at **Value** and press Enter, then again at **Confirm** and press Enter. Back in
+your original terminal, run:
+
+```sh
+envctl list
+envctl run --only ENVCTL_DEMO -- sh -c 'test -n "$ENVCTL_DEMO" && echo "Key available"'
+```
+
+You should see `ENVCTL_DEMO` under **Command** and the message `Key available`. The word itself is
+not displayed. Then remove the demo and confirm:
+
+```sh
+envctl remove ENVCTL_DEMO
+```
+
+## What you can store
+
+Single-line API keys, tokens and passwords made of printable ASCII characters (ordinary English
+letters, digits, punctuation and spaces). A value cannot be empty. Keep SSH keys in your SSH agent
+and multi-line certificates in files. envctl does not back up on its own: you decide when to
+[back up and restore your keys](recovery.md).
+
+## Use envctl in scripts and special setups
+
+| Option | Effect |
+|---|---|
+| `--no-interaction` | Refuses prompts. `set`, `ask` and `peek` cannot run with it. Commands with an approval flag, such as `remove --yes`, still need that flag. |
+| `--no-tui` | Plain output. |
+| `--tui` | Structured output, as shown to a person at a terminal. |
+
+| Environment variable | Effect |
+|---|---|
+| `NO_COLOR` | Removes colour only. |
+| `ENVCTL_TUI=auto\|always\|never` | Sets the output style. The default is `auto`. |
+| `ENVCTL_DIR` | Uses another folder for envctl's state (default `~/.config/envctl`). |
+| `ENVCTL_SERVICE` | Uses another Keychain service, the label envctl files keys under (default `envctl`). |
+| `ENVCTL_TERMINAL=auto\|ghostty\|terminal` | Chooses the window for entry and `peek`. |
+
+Do not point experiments with `ENVCTL_DIR` or `ENVCTL_SERVICE` at your real keys.
+
+Older scripts can keep using these:
+
+| Command | Same scope as | Plain output |
+|---|---|---|
+| `envctl hide API_TOKEN` | Command | `API_TOKEN hidden` |
+| `envctl unhide API_TOKEN` | Shell | `API_TOKEN unhidden` |
+
+When creating a key, `envctl set API_TOKEN --hide` and `envctl ask API_TOKEN --hide` choose
+Command.
