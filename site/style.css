@@ -82,7 +82,7 @@ mark { color: inherit; margin: 0 -.12em; padding: .04em .12em; background: linea
 .slot { position: absolute; inset: 0 var(--pad) 34px; border: 1.5px dashed #7d7b85; }
 html:not(.motion) .slot { display: none; }
 .start { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1.05fr); gap: clamp(20px, 2.4vw, 44px); padding: clamp(18px, 1.7vw, 34px) var(--pad) 0; background: var(--paper); }
-.stand { font-size: clamp(1.1rem, 1.25vw, 1.42rem); line-height: 1.28; text-wrap: pretty; } .name { font: 700 .95em var(--sans); letter-spacing: -.02em; color: var(--ink); }
+.stand { font-size: clamp(1.1rem, 1.25vw, 1.42rem); line-height: 1.34; text-wrap: pretty; } .name { font: 700 .95em var(--sans); letter-spacing: -.02em; color: var(--ink); }
 .copy { display: flex; margin-top: .5rem; background: var(--wash); } .copy pre { flex: 1; min-width: 0; padding: .65rem .8rem; font: 450 .8rem/1.55 var(--mono); font-variant-ligatures: none; white-space: pre-wrap; overflow-wrap: anywhere; } .copy button { flex: none; width: 82px; background: var(--ink); color: #fff; font: 600 .98rem var(--sans); } .copy button:hover { background: #000; }
 
 /* Sections */
