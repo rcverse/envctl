@@ -9,6 +9,8 @@ README.md
 SECURITY.md
 conformance/matrix.tsv
 conformance/source-inventory.tsv
+deltas/D-011-communication/D-011-spec.md
+deltas/D-011-communication/D-011-status.md
 docs/archive/D-007-cutover.md
 docs/archive/D-008-cutover-fixes.md
 docs/archive/D-009-attended-output.md
