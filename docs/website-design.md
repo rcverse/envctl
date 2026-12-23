@@ -111,5 +111,5 @@ Run it after a change to the opening demonstration, the colours or the logo, and
 ## Work on it
 
 The folder is the website, and there is nothing to build. To see it, run `python3 -m http.server -d site 4180` and open
-`http://127.0.0.1:4180`. Check 390, 768, 1024, 1440 and 1920px, both tabs to the end, the keyboard, reduced motion and Safari.
-Then run `go test -run TestPublicSite ./internal/cli` and `go test -tags=acceptance -run TestAcceptanceSite ./internal/cli`.
+`http://127.0.0.1:4180`. After a change, run `scripts/check-site`, which plays every scene and uses every control at six
+widths, then look at the page yourself, with reduced motion too. Then run `go test -run TestPublicSite ./internal/cli` and `go test -tags=acceptance -run TestAcceptanceSite ./internal/cli`.

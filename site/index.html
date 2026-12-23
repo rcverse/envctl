@@ -53,7 +53,7 @@
         <p class="you"><span class="gt">&gt;</span> Run the checkout test with STRIPE_API_KEY and check that it retries just once.</p>
         <p class="says">I’d choose <b>Command</b> because just the checkout test needs this key. I’ll open a separate terminal. Press the down arrow once for Command, then Enter. Type the key at Value and again at Confirm.</p>
         <div class="tool" data-at=".8"><p class="cmd">envctl --no-tui ask <span class="tag" id="ask-name">STRIPE_API_KEY</span></p>
-          <div class="reply"><p class="wait" data-at="1.2" data-until="+10.4">Waiting for your entry…</p><p class="ok" data-at="+10.4" data-room><span class="tag" id="heard-set">STRIPE_API_KEY set</span></p></div></div>
+          <div class="reply"><p class="wait" data-at="1.2" data-until="+10">Waiting for your entry…</p><p class="ok" data-at="+10.4" data-room><span class="tag" id="heard-set">STRIPE_API_KEY set</span></p></div></div>
         <p class="says" data-at="+11.4">Saved. You can close the window. Running the checkout test now.</p>
         <div class="tool" data-at="+12.6"><p class="cmd">envctl run --only STRIPE_API_KEY -- npm run test:checkout</p>
           <div class="reply"><p class="wait" data-at="+12.8" data-until="+14.6">Running…</p><p class="ok" data-at="+14.6">✓ Checkout passed</p></div></div>
@@ -136,21 +136,21 @@ envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data
 </section>
 
 <section class="how" id="how" aria-labelledby="how-h">
-  <div class="head"><h2 id="how-h">Your agent gets the&nbsp;name. The key stays&nbsp;covered.</h2>
+  <div class="head"><h2 id="how-h">Your agent gets the name.<br>The key stays covered.</h2>
   <p class="intro">Saving a key and using it are separate steps. They can be seconds or weeks apart, and your agent only needs the <mark>name</mark> for both.</p></div>
-  <div class="stage split scene" data-dur="17" id="s-how">
+  <div class="stage split scene" data-dur="18" id="s-how">
     <svg class="routes" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" fill="none"><path d="M0 0H100V100H0zM0 0L100 100" vector-effect="non-scaling-stroke"/></svg>
-    <i class="to up" aria-hidden="true"></i><i class="to across" aria-hidden="true"></i><i class="to down" aria-hidden="true"></i><i class="to back" aria-hidden="true"></i>
-    <div class="node theirs"><div><h3>Your coding agent</h3><p>Works with the name</p></div><p class="slot-in" id="n-agent"><span class="tag" id="r-name" data-until="8.4">STRIPE_API_KEY</span><span class="tag" id="r-set" data-at="8.4">STRIPE_API_KEY set</span></p></div>
-    <div class="node yours"><p class="slot-in" id="n-window"><span class="keys" id="r-typed" data-type="2.6 4.2">••••••••••••••••</span></p><div><h3>Your entry window</h3><p>You type the key here</p></div></div>
+    <i class="to up" aria-hidden="true"></i><i class="to across" aria-hidden="true"></i><i class="to down" aria-hidden="true"></i><i class="to back" aria-hidden="true"></i><i class="to slant" aria-hidden="true"></i>
+    <div class="node theirs"><div><h3>Your coding agent</h3><p>Works with the name</p></div><p class="slot-in" id="n-agent"><span class="tag" id="r-name" data-until="8.4">STRIPE_API_KEY</span><span class="tag" id="r-set" data-at="8.4">STRIPE_API_KEY set</span><span class="chip" id="r-output" data-at="17">test output</span></p></div>
+    <div class="node yours"><p class="slot-in" id="n-window"><span class="tag" id="r-asked" data-at="2.2">STRIPE_API_KEY</span><span class="keys" id="r-typed" data-type="2.6 4.2">••••••••••••••••</span></p><div><h3>Your entry window</h3><p>You type the key here</p></div></div>
     <div class="node theirs"><div><h3>The checkout test</h3><p>Starts with the key in its environment</p><p class="hand warn" data-at="14.6">it can read the key from here on</p></div><p class="slot-in" id="n-test"><span class="tag" data-at="14">STRIPE_API_KEY</span><span class="cover" id="r-given" data-at="14">the covered key</span></p></div>
     <div class="node yours"><p class="slot-in" id="n-chain"><span class="tag" id="r-saved" data-at="6">STRIPE_API_KEY</span><span class="cover" id="r-kept" data-at="6">the covered key</span></p><div><h3>Your login Keychain</h3><p>Keeps the key for next time</p></div></div>
-    <span class="tag fly" aria-hidden="true" data-fly="#r-name|#n-window" data-span="1 2.2">STRIPE_API_KEY</span>
-    <span class="cover fly" aria-hidden="true" data-fly="#n-window|#r-kept" data-span="4.8 6"></span>
-    <span class="tag fly" aria-hidden="true" data-fly="#n-window|#r-set" data-span="7.2 8.4">STRIPE_API_KEY set</span>
+    <span class="tag fly" aria-hidden="true" data-fly="#r-name|#r-asked" data-span="1 2.2">STRIPE_API_KEY</span>
+    <span class="cover fly" aria-hidden="true" data-fly="#r-typed|#r-kept" data-span="4.8 6"></span>
+    <span class="tag fly" aria-hidden="true" data-fly="#r-asked|#r-set" data-span="7.2 8.4">STRIPE_API_KEY set</span>
     <span class="tag fly" aria-hidden="true" data-fly="#n-agent|#r-saved" data-span="10.4 11.6">STRIPE_API_KEY</span>
     <span class="cover fly" aria-hidden="true" data-fly="#r-kept|#r-given" data-span="12.6 14"></span>
-    <span class="chip fly" aria-hidden="true" data-fly="#n-test|#n-agent" data-span="15.6 17">test output</span>
+    <span class="chip fly" aria-hidden="true" data-fly="#n-test|#r-output" data-span="15.6 17">test output</span>
   </div>
   <div class="under">
     <ol class="steps" aria-label="How a key reaches a program">
@@ -231,7 +231,7 @@ for success before running my requested command with
     <div class="bar"><b>Your new Mac</b><span>envctl restore</span></div>
     <div class="in" data-envctl="restore">
       <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ RESTORE</span></p><p class="l"><b id="restore-title">Restore an archive</b></p>
-      <span class="landing" id="landing"></span><div data-at="6.2"><p class="l gap"></p><p class="l">  • 4 credentials to update.</p><p class="l gap"></p><p class="l"><i>▤</i>  <b>Will add (4)</b></p><p class="l">  DEPLOY_TOKEN</p><p class="l">  GITHUB_TOKEN</p><p class="l">  OPENAI_API_KEY</p><p class="l">  STRIPE_API_KEY</p></div>
+      <span class="landing" id="landing"></span><div data-at="5.8"><p class="l gap"></p><p class="l">  • 4 credentials to update.</p><p class="l gap"></p><p class="l"><i>▤</i>  <b>Will add (4)</b></p><p class="l">  DEPLOY_TOKEN</p><p class="l">  GITHUB_TOKEN</p><p class="l">  OPENAI_API_KEY</p><p class="l">  STRIPE_API_KEY</p></div>
       <div data-at="8"><p class="l gap"></p><p class="l"><i>↻</i>  <b>Confirmation</b></p><p class="l">Apply restore plan? [y/N] <span data-at="9.6">y</span></p></div>
       <div data-at="10.4"><p class="l gap"></p><p class="l"><i>✧</i>  <b>Result</b></p><p class="l">  <span class="ok">✓</span> Restore complete.</p></div>
     </div></div></div>

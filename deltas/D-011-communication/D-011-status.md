@@ -17,3 +17,5 @@ D-011-communication · opened 2026-12-24
 - 2026-12-24 · settled: the agent guide carries the description and the install command, and leaves out the headline and the agent message, because that message is the link to the guide itself
 - 2026-12-24 · settled: go-live starts by enabling Pages with GitHub Actions as its source, then the push — in the other order the first publication would fail
 - 2026-12-24 · review: delta — fresh Opus — contract: 2 must-fix, 3 noted; critic (a newcomer’s advocate): 2 must-fix, 5 noted; all repaired
+- 2026-12-24 · settled: a browser check joins the repo as `scripts/check-site`, because every later change to the page needs it — it fetches its own browser driver through uv, and envctl itself gains no dependency
+- 2026-12-24 · review: the page’s look and motion — Impeccable’s two reviewers, two rounds each — final word “fix” from both, with their remaining points repaired afterwards and confirmed by recapture and by the new check, not by a third round

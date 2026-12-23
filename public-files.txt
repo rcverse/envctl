@@ -136,6 +136,7 @@ main.go
 operator-skill/SKILL.md
 operator-skill/embed.go
 public-files.txt
+scripts/check-site
 scripts/draw-images
 scripts/homebrew-formula
 scripts/linux-headless-rehearsal

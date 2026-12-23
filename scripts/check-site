@@ -1,0 +1,205 @@
+#!/usr/bin/env -S uv run --quiet --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["playwright"]
+# ///
+"""Use the website the way a visitor does, and report what breaks.
+
+    scripts/check-site             Chrome at six widths, all at once
+    scripts/check-site --webkit    also Safari's engine, after: uvx playwright install webkit
+
+It plays, pauses and replays every scene, follows every travelling tag, uses every tab, menu item and
+copy button by mouse and keyboard, and looks for errors, sideways scrolling, cut-off text, weak
+contrast, hidden focus and requests to other sites. A simulated clock keeps it to a few seconds.
+It cannot say whether the page looks good: look at it too. It needs uv and Google Chrome.
+"""
+
+import concurrent.futures
+import functools
+import http.server
+import sys
+import threading
+import time
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+SITE = Path(__file__).resolve().parent.parent / "site"
+WIDTHS = [(320, 640), (390, 844), (768, 1024), (1024, 768), (1440, 900), (1920, 1080)]
+
+FLIGHTS = """[...document.querySelectorAll('.fly')].filter(e => +getComputedStyle(e).opacity > .5).map(e => {
+  const r = e.getBoundingClientRect(), [a, b] = e.dataset.fly.split('|').map(s => document.querySelector(s).getBoundingClientRect());
+  const lost = !a.width || !b.width || r.left < Math.min(a.left, b.left) - 60 || r.top < Math.min(a.top, b.top) - 60
+    || r.right > Math.max(a.right, b.right) + 60 || r.bottom > Math.max(a.bottom, b.bottom) + 60;
+  return [(e.dataset.scene || '') + ' ' + e.dataset.fly, lost]; })"""
+RESTS = """name => { let to = document.querySelector(name.split('|')[1]); if (to.matches('.landing')) to = to.nextElementSibling;
+  return to.checkVisibility({ visibilityProperty: true, opacityProperty: true }); }"""
+CUT_OFF = """[...document.querySelectorAll('h1 span, h2, h3, p, button, a, th, td, li, .tag')].filter(e => {
+  const r = e.getBoundingClientRect(); return r.width && !e.closest('.vh, .skip, .fly, .nav nav, .repo') && (r.right > innerWidth + 1 || r.left < -1);
+}).map(e => e.textContent.trim().slice(0, 30))"""
+CONTRAST = """(() => {
+  const light = c => { const v = c.map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+  const parse = s => (s.match(/[\\d.]+/g) || []).map(Number), weak = new Set(), walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const text = walk.currentNode, e = text.parentElement; if (!text.data.trim() || e.closest('script, style, .fly, .vh, .skip, .cover')) continue;
+    const r = e.getBoundingClientRect(), s = getComputedStyle(e); if (!r.width || s.visibility === 'hidden') continue;
+    let ground = null;
+    for (let b = e; b && !ground; b = b.parentElement) {
+      const c = parse(getComputedStyle(b).backgroundColor);
+      if (c.length === 3 || c[3] > .9) ground = c; // the split grounds are gradients, so read them by side
+      else if (b.matches('.split, .nav')) ground = innerWidth > 900 && r.left + r.width / 2 > innerWidth / 2 ? [45, 44, 47] : [233, 239, 250];
+    }
+    const a = light(parse(s.color)), g = light(ground || [253, 253, 252]), ratio = (Math.max(a, g) + .05) / (Math.min(a, g) + .05);
+    if (ratio < (parseFloat(s.fontSize) >= 24 ? 3 : 4.5)) weak.add(ratio.toFixed(2) + ' ' + text.data.trim().slice(0, 28));
+  }
+  return [...weak]; })()"""
+
+
+def visit(address: str, width: int, height: int, engine: str) -> tuple[str, list[str], int]:
+    faults, checks = [], 0
+
+    def check(name: str, good: object, detail: object = "") -> None:
+        nonlocal checks
+        checks += 1
+        if not good:
+            faults.append(f"{name} {detail}".strip())
+
+    with sync_playwright() as play:
+        browser = play.webkit.launch() if engine == "webkit" else play.chromium.launch(channel="chrome")
+        context = browser.new_context(viewport={"width": width, "height": height})
+        if engine == "chrome":
+            context.grant_permissions(["clipboard-read", "clipboard-write"], origin=address)
+        page, errors, asked = context.new_page(), [], []
+        page.set_default_timeout(4000)
+        page.on("console", lambda m: errors.append(m.text) if m.type in ("error", "warning") else None)
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("request", lambda r: asked.append(r.url))
+        page.clock.install()
+        page.goto(address)
+        page.add_style_tag(content="html { scroll-behavior: auto !important }")
+
+        def run(seconds: float) -> None:
+            time.sleep(0.08)  # the browser reports what is in view in real time
+            page.clock.run_for(int(seconds * 1000))
+            time.sleep(0.05)
+
+        def progress(tab: str) -> float:
+            return float(page.evaluate(f"document.querySelector('{tab}').style.getPropertyValue('--p') || 0"))
+
+        start = "document.querySelector('.start').getBoundingClientRect().top + scrollY"
+        length = page.evaluate("Math.max(...[...document.querySelectorAll('[data-dur]')].map(e => +e.dataset.dur))")
+        top = page.evaluate(start)
+        for tab in ("#t-agent", "#t-cli"):
+            page.click(tab)
+            run(5)
+            at = progress(tab)
+            check(f"{tab} plays", 0.1 < at < 0.6, at)
+            page.click("#demo .play")
+            at = progress(tab)
+            run(4)
+            check(f"{tab} pauses", abs(progress(tab) - at) < 0.001 and page.get_attribute("#demo .play", "aria-label") == "Play")
+            page.click("#demo .play")
+            run(length)
+            check(f"{tab} finishes", progress(tab) == 1)
+            check(f"{tab} moves nothing below it", page.evaluate(start) == top)
+            check(f"{tab} causes no sideways scrolling", page.evaluate("document.documentElement.scrollWidth") <= width)
+            shown = ".opening .yours .in" if width <= 900 else ".opening .in"
+            over = page.evaluate(f"[...document.querySelectorAll('{shown}')].filter(e => e.offsetHeight && e.scrollHeight > e.clientHeight + 1).length")
+            check(f"{tab} fits its window", not over)
+            page.click("#demo .replay")
+            run(1)
+            check(f"{tab} replays", progress(tab) < 0.15, progress(tab))
+        page.focus("#t-cli")
+        page.keyboard.press("ArrowLeft")
+        check("arrow keys change tab", page.is_visible("#s-agent") and not page.is_visible("#s-cli"))
+
+        flown, lost, vanished = set(), set(), set()
+
+        def follow(seconds: float) -> None:
+            before = set()
+            for _ in range(int(seconds / 0.2)):
+                page.clock.run_for(200)
+                time.sleep(0.004)
+                now = {}
+                for name, wrong in page.evaluate(FLIGHTS):
+                    now[name] = wrong
+                flown.update(now)
+                lost.update(name for name, wrong in now.items() if wrong)
+                vanished.update(name for name in before - set(now) if not page.evaluate(RESTS, name))
+                before = set(now)
+
+        for tab in ("#t-agent", "#t-cli"):
+            page.click(tab)
+            follow(13)
+        for scene in ("#s-how", "#move"):
+            page.locator(scene).evaluate("e => e.scrollIntoView()")
+            time.sleep(0.1)
+            follow(length)
+        check("every tag keeps to its path", not lost and len(flown) == page.locator(".fly").count(), (sorted(lost), len(flown)))
+
+        check("what lands stays", not vanished, sorted(vanished))
+
+        page.click("#t-command")
+        run(1)
+        time.sleep(0.6)
+        check("Command changes the table", page.evaluate("[...document.querySelectorAll('.no')].every(e => getComputedStyle(e).visibility === 'visible')"))
+        for name in page.eval_on_selector_all("[data-copy]", "all => all.map(e => e.dataset.copy)"):
+            page.click(f"[data-copy={name}]")
+            time.sleep(0.05)
+            if engine == "chrome":
+                check(f"copy {name}", page.evaluate("navigator.clipboard.readText()") == page.evaluate(f"document.getElementById('{name}').textContent"))
+        for link in page.eval_on_selector_all(".nav nav a", "all => all.map(e => e.getAttribute('href'))"):
+            page.click(f'.nav nav a[href="{link}"]')
+            run(0.3)
+            y = page.evaluate(f"document.querySelector('{link}').getBoundingClientRect().top")
+            check(f"menu goes to {link}", -2 <= y < height * 0.6 and page.get_attribute(f'.nav nav a[href="{link}"]', "aria-current"), y)
+
+        for name, found in (("text is cut off", CUT_OFF), ("contrast is weak", CONTRAST)):
+            result = page.evaluate(found)
+            check(name, not result, result)
+        if engine == "chrome":
+            page.focus(".skip")  # the first stop on the page
+            stops, unseen = 1, []
+            for _ in range(80):
+                page.keyboard.press("Tab")
+                focus = page.evaluate("(() => { const e = document.activeElement, s = getComputedStyle(e); return e === document.body ? null : [e.textContent.trim().slice(0, 24), s.outlineStyle] })()")
+                if not focus:
+                    break
+                stops += 1
+                if focus[1] == "none":
+                    unseen.append(focus[0])
+            check("keyboard focus is always visible", stops > 25 and not unseen, (stops, unseen))
+        check("no errors", not errors, errors[:3])
+        check("nothing loads from elsewhere", all(u.startswith((address, "data:")) for u in asked), asked)
+        browser.close()
+    return f"{engine} {width}x{height}", faults, checks
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args: object) -> None:
+        pass
+
+
+class Server(http.server.ThreadingHTTPServer):
+    request_queue_size = 128
+
+
+def main() -> int:
+    server = Server(("127.0.0.1", 0), functools.partial(Quiet, directory=str(SITE)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    address = f"http://127.0.0.1:{server.server_port}/"
+    visits = [(address, w, h, "chrome") for w, h in WIDTHS]
+    if "--webkit" in sys.argv[1:]:
+        visits += [(address, w, h, "webkit") for w, h in WIDTHS if w in (390, 1440)]
+    failed = False
+    with concurrent.futures.ProcessPoolExecutor(max_workers=6) as pool:
+        for name, faults, checks in pool.map(visit, *zip(*visits)):
+            print(f"{name}: {checks - len(faults)}/{checks}")
+            for fault in faults:
+                failed = True
+                print(f"    {fault}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
