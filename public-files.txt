@@ -13,6 +13,7 @@ conformance/source-inventory.tsv
 deltas/D-011-communication/D-011-plan.md
 deltas/D-011-communication/D-011-spec.md
 deltas/D-011-communication/D-011-status.md
+deltas/D-011-communication/reviews/delta-review-request.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md
 docs/archive/D-008-cutover-fixes.md
@@ -47,6 +48,7 @@ docs/release.md
 docs/security.md
 docs/troubleshooting.md
 docs/usage.md
+docs/website-design.md
 go.mod
 go.sum
 guard/hooks/check_guard.py

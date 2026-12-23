@@ -44,7 +44,7 @@ class Player {
   constructor(area, controls) {
     Object.assign(this, { area, state: 'idle', held: false, seen: false }); this.controls = controls; [this.button, this.again] = $$('button', controls); controls.hidden = false;
     this.button.addEventListener('click', () => { this.held = !this.held; this.label(); this.run(); }); this.again.addEventListener('click', () => this.play());
-    new IntersectionObserver(es => { const e = es.at(-1); this.seen = e.intersectionRect.height / Math.min(e.boundingClientRect.height, innerHeight) > .38; this.run(); }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }).observe(area);
+    new IntersectionObserver(es => { const e = es.at(-1); this.seen = e.intersectionRect.height / Math.min(e.boundingClientRect.height, innerHeight) > .25; this.run(); }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }).observe(area);
     document.addEventListener('visibilitychange', () => this.run());
   }
   label() { const now = this.state === 'done' ? 'done' : this.held ? 'play' : 'pause'; this.button.dataset.now = now; this.button.setAttribute('aria-label', now === 'play' ? 'Play' : 'Pause'); this.button.title = now === 'play' ? 'Play' : 'Pause'; this.again.title = 'Replay'; }

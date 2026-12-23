@@ -10,6 +10,6 @@
 - [x] T6 User guides rebuilt around the reader's task — serves 15, 11 · boundary: docs/usage.md, recovery.md, troubleshooting.md, security.md · check: documentation tests, plus a read of each page against the old one for lost facts and warnings
 - [x] T7 GitHub automation — serves 9 · boundary: .github/workflows/check.yml, pages.yml · check: actionlint, and every step's command run here
 - [ ] T8 End-to-end visual check and reviews — serves 18, 7 · boundary: fixes inside T1 to T6 · check: screenshots at five widths by mouse and keyboard, looked at; reviewers' material findings fixed
-- [ ] T9 Design system and product record — serves 15 · boundary: docs/design.md, docs/product.md, public-files.txt · check: both trusted checks
+- [x] T9 Design system and product record — serves 15 · boundary: docs/design.md, docs/product.md, public-files.txt · check: both trusted checks
 
 poke: the look, words and motion of the page, and the shorter README, at acceptance.
