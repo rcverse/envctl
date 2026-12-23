@@ -9,7 +9,8 @@ output. Never search for credentials, read secret files or run `envctl export`. 
 ## 1. Check that envctl fits
 
 It fits when the user works on a Mac and has API keys, tokens or passwords that programs read from
-environment variables. Judge this from what they tell you. Say so plainly, and stop, when they need:
+environment variables. First confirm that you are running on the user’s Mac. Judge the rest from what they
+tell you. Say so plainly, and stop, when they need:
 
 - **Keys managed on Linux or a remote host.** The entry window has to open on the user’s own Mac desktop. If you
   are working in a container or on another machine, explain where installation needs to happen. Linux supports

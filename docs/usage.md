@@ -10,6 +10,7 @@
 | Check which value is saved | [Check which key you saved](#check-which-key-you-saved) |
 | Change a saved key | [Replace a key](#replace-a-key) or [change its scope](#change-a-keys-scope) |
 | Delete a key | [Remove a key](#remove-a-key) |
+| Clear out old copies of a key | [Move a key out of .env or ~/.zshrc](#move-a-key-out-of-env-or-zshrc) |
 | Practise safely | [Try it with a made-up key](#try-it-with-a-made-up-key) |
 | Know what fits | [What you can store](#what-you-can-store) |
 | Script envctl or change its setup | [Scripts and special setups](#use-envctl-in-scripts-and-special-setups) |
@@ -89,6 +90,8 @@ remove inherited values or sandbox the program. The program can read its environ
 print or send your keys. Run only commands you trust. Command scope asks for the name each time,
 but does not ask your permission again.
 
+If a variable with that name is already set, the program gets the value envctl saved.
+
 A name that is unknown or missing from the Keychain gives a warning and is skipped. A system error
 while reading stops envctl before the program starts (exit status 2; a usage error gives 1). Once
 the program has started, `run` returns its exit status, or 128 plus the signal number if a signal
@@ -106,6 +109,8 @@ programs). Then open a new terminal; terminals already open keep their existing 
 eval "$(envctl export)"
 ```
 
+Apps you open from the Dock or Finder do not read `~/.zshrc`, so they do not get Shell keys this way.
+
 Every interactive shell that runs this line loads all Shell keys. Every program and coding agent
 you start there can read them. Add it only if you accept that. If you run unrestricted agents
 there, leave the line out and use `run --only`. Leaving it out also gives each program the
@@ -122,6 +127,19 @@ the Keychain are skipped with a warning.
 
 **Never run `envctl export` where an agent or a transcript can see the output.** On its own it
 prints your key values. Never ask an agent to run it.
+
+## Move a key out of .env or ~/.zshrc
+
+Saving a key in envctl leaves every other copy where it was. While a key is still written in a `.env` file or
+an `export` line in `~/.zshrc`, any program or agent that can read the file can read the key.
+
+1. Save it with `envctl set NAME`, using the name the file uses.
+2. Check that your program works with `envctl run --only NAME -- COMMAND`, or from a new terminal if it is a Shell key.
+3. Delete the old line yourself, in your own editor. Do not ask an agent to do it, because it would read the key.
+4. If the key was ever committed to Git, pasted into a chat or shared, replace it at the service that issued it.
+   Deleting the line does not remove it from those places.
+
+If a program finds its key only in a `.env` file, it may need a setting to read environment variables instead.
 
 ## See what is saved
 

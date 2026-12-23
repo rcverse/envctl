@@ -93,6 +93,17 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 	printed["backup"] = drive(env, "", [][2]string{{"Passphrase: ", passphrase}, {"Confirm passphrase: ", passphrase}}, "backup", "--output", archive)
 	printed["restore"] = drive(otherEnv, "", [][2]string{{"Passphrase: ", passphrase}, {"[y/N] ", "y\r"}}, "restore", archive)
 
+	third := newThrowawayService(t)
+	third.track(names[0])
+	asked, _ := acceptanceEnv(t, third)
+	transcript = filepath.Join(t.TempDir(), "window")
+	receipt := drive(syntheticEnv(asked, transcript), transcript, [][2]string{
+		{"with envctl run --only.", "\x1b[B"}, {"> Command", "\r"}, {"  Value: ", value + "\r"}, {"  Confirm: ", value + "\r"},
+	}, "--no-tui", "ask", names[0])
+	if heard := siteText(siteBlock(t, page, `id="heard-set">`, "<")); !strings.Contains(receipt, heard+"\r\n") || heard != names[0]+" set" {
+		t.Errorf("the site's agent hears %q, and envctl prints %q", heard, receipt)
+	}
+
 	for window, output := range printed {
 		real := map[string]bool{}
 		for _, line := range strings.FieldsFunc(output, func(r rune) bool { return r == '\n' || r == '\r' }) {
@@ -119,5 +130,42 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 		if shown == 0 {
 			t.Errorf("the site shows no %s window", window)
 		}
+	}
+}
+
+// Every envctl command the website shows is one envctl accepts, with flags its help describes.
+func TestAcceptanceSiteShowsRealCommands(t *testing.T) {
+	page := readPublicDocument(t, "site/index.html")
+	help := func(args ...string) string {
+		r := runBinary(t, nil, "", append(args, "--help")...)
+		if r.code != exitOK {
+			t.Errorf("the site shows envctl %v, which envctl does not have", args)
+		}
+		return r.stdout
+	}
+	global, shown := help(), 0
+	for _, match := range siteCommandPattern.FindAllStringSubmatch(page, -1) {
+		for _, line := range strings.Split(siteText(match[1]+match[2]+match[3]), "\n") {
+			_, command, found := strings.Cut(line, "envctl ")
+			if !found || strings.HasPrefix(line, "Use ") || strings.HasPrefix(line, "Read ") || strings.Contains(line, "`") {
+				continue
+			}
+			command, _, _ = strings.Cut(command, ")")
+			command, _, _ = strings.Cut(command, " -- ")
+			shown++
+			name, described := "", global
+			for _, word := range strings.Fields(command) {
+				if strings.HasPrefix(word, "--") {
+					if !strings.Contains(described, word) {
+						t.Errorf("the site shows %q, and envctl's help has no %s there", line, word)
+					}
+				} else if name == "" {
+					name, described = word, help(word)
+				}
+			}
+		}
+	}
+	if shown < 10 {
+		t.Errorf("found only %d commands on the site; the page's markup has changed", shown)
 	}
 }

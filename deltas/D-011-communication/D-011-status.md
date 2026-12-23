@@ -14,3 +14,6 @@ D-011-communication · opened 2026-12-24
 - 2026-12-24 · settled: the website is a plain folder that needs no build step, so "builds" in contract 1 and 9 means "checks and uploads" — fewer parts to break
 - 2026-12-24 · settled: the version script also updates the install guide, because the versioned download commands live there — a release would otherwise leave them behind
 - 2026-12-24 · settled: a page for setting up a coding agent joins the guides — that reader had no page of their own
+- 2026-12-24 · settled: the agent guide carries the description and the install command, and leaves out the headline and the agent message, because that message is the link to the guide itself
+- 2026-12-24 · settled: go-live starts by enabling Pages with GitHub Actions as its source, then the push — in the other order the first publication would fail
+- 2026-12-24 · review: delta — fresh Opus — contract: 2 must-fix, 3 noted; critic (a newcomer’s advocate): 2 must-fix, 5 noted; all repaired

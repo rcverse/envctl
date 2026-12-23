@@ -52,7 +52,8 @@ scopes. Each key is marked add, skip (already the same) or conflict (the value o
     Archive: included in shell export
 ```
 
-"Credential" means a key. "Hidden from shell export" is **Command** scope, and "included in shell
+"No credential list entry (Keychain value missing)" is normal here: the key is not on this Mac yet. "To
+update" counts the keys that will be added or changed. "Credential" means a key. "Hidden from shell export" is **Command** scope, and "included in shell
 export" is **Shell** scope.
 
 ### 3. Restore
@@ -75,6 +76,12 @@ envctl checks the whole file before it writes anything, verifies each write and 
 added, skipped, overwrote, kept and failed. **If any item failed, the restore did not succeed.**
 Run the preview again before you retry. Restore never deletes keys, or entries in envctl's list of
 names (the names index), that are absent from the backup.
+
+### 4. Set up the rest
+
+The file holds keys and scopes only. If you want them on this Mac too, add the
+[automatic loading line](usage.md#load-shell-keys-in-every-new-terminal) to `~/.zshrc`, and
+[set up your agent](agent-setup.md) again.
 
 ## Choose what happens to conflicts
 
@@ -134,7 +141,8 @@ does not make it safe for an agent to run.
 envctl doctor
 ```
 
-Each successful backup records its time and which names and scopes it covered. `doctor` warns when
+Each successful backup records its time and which names and scopes it covered. A successful restore
+writes that record too, even where you kept this Mac's value over the one in the file. `doctor` warns when
 that record is missing, unreadable, malformed or no longer matches your keys (including after an
 `--only` backup that left some out). It also fails if Keychain and the names index disagree, or the
 index is malformed. It never repairs anything. Read the suggested remedy and its effect before you

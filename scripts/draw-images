@@ -69,7 +69,7 @@ def stills(folder: Path) -> None:
 # The page reads the time from these two functions, so a frame is the page stepped to one moment.
 CLOCK = """<script>(() => { let now = 0, queue = []; performance.now = () => now; window.requestAnimationFrame = f => queue.push(f);
 addEventListener('load', () => setTimeout(() => { while (now < %d) { now += 25; const due = queue; queue = []; due.forEach(f => f(now)); } }, 600)); })()</script>"""
-ONLY = """<style>.nav, .opening h1, .pick, .start, main > section:not(.opening), footer, .skip { display: none !important; }
+ONLY = """<style>.nav, .opening h1, .pick, .label, .start, main > section:not(.opening), footer, .skip { display: none !important; }
 .opening > .note { padding-top: 18px; padding-bottom: 14px; } :root { --pad: 18px; } .motion .opening .in { height: 452px; font-size: 2.5cqi; } .motion .entry { transition: none; } body { overflow: hidden; } %s</style>"""
 
 
@@ -99,13 +99,13 @@ def clip(folder: Path, name: str, page: str, extra: str, width: int, height: int
 
 def clips(folder: Path) -> None:
     page = (SITE / "index.html").read_text()
-    clip(folder, "command", page, "", 1200, 562, 0.5, 23.5, 3)
+    clip(folder, "command", page, "", 1200, 562, 0.2, 18.5, 3)
     shell = page.replace("STRIPE_API_KEY", "OPENAI_API_KEY")
-    shell, moved = re.subn(r'<div data-until="\+1\.9">(.*?)</div>\s*<div data-at="\+1\.9">.*?</div>', r"<div>\1</div>", shell, flags=re.S)
+    shell, moved = re.subn(r'<div data-until="\+2\.6">(.*?)</div>\s*<div data-at="\+2\.6">.*?</div>', r"<div>\1</div>", shell, flags=re.S)
     if moved != 1:
         sys.exit("the entry window's scope menu has changed; update scripts/draw-images")
     only = ".note { display: none !important; } .fly { visibility: hidden; } .theirs.desk { position: absolute !important; inset: 0; opacity: 0; } .opening.split { display: block; background: #2d2c2f; } .yours.desk { padding: 20px 24px 26px !important; } .slot { display: none; } .motion .opening .in { height: 484px; }"
-    clip(folder, "shell", shell, only, 720, 546, 7.0, 15.6, 3)
+    clip(folder, "shell", shell, only, 720, 546, 3.2, 10.4, 3)
 
 
 if __name__ == "__main__":

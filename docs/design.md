@@ -115,8 +115,8 @@ decide, and background follows. A new page is added when a reader’s need has n
 | [Troubleshooting](troubleshooting.md) | Someone stuck | What does this message mean, and what do I do? |
 | [Security](security.md) | Someone deciding how far to trust it | What can still read my keys, and what must I protect myself? |
 
-The website, the README and the agent pages share one headline, one description, one install command
-and one agent message, and tests compare them. User pages say *key*; *credential* appears where envctl
+The website and the README share one headline, one description, one install command and one agent
+message. The guides repeat the ones they need, and tests compare every copy. User pages say *key*; *credential* appears where envctl
 prints it. The [website design](website-design.md) covers the look they share. Release and cutover runbooks
 separate evidence gates, ordered human steps, rollback and owner decisions so preparation never reads as
 permission to publish or replace the installed product.

@@ -24,6 +24,8 @@ copy. If those paths look right, run:
 envctl skill --yes
 ```
 
+If an open agent session does not find the skill, start a new session.
+
 For one tool, add `--agent agents` or `--agent claude` to both the preview and the install. If a different
 copy is already there, envctl stops. Review the difference before you use `--force` to replace it.
 
@@ -78,7 +80,9 @@ or `OPENAI_API_KEY rotated` if you replaced one. [Everyday use](usage.md#add-a-k
 | Remove a key once you’ve approved that name | `backup`, `restore` and `load`, in every form |
 | Run a program you asked for, with the keys you named | Your backup files, identity files and passphrases |
 
-It’s also told to wait for envctl’s confirmation before it carries on, and never to ask for a key in chat.
+envctl does not ask you again each time a key is used. An agent that may run commands can name a key itself.
+
+The skill also tells it to wait for envctl’s confirmation before it carries on, and never to ask for a key in chat.
 
 **The skill is guidance, not a lock.** An agent that ignores it, or that may run any command on your Mac, can
 go further. If you run an unrestricted agent, keep keys on Command, leave the automatic loading line out, and

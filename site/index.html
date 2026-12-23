@@ -30,8 +30,8 @@
 <a class="skip" href="#how">Skip to how it works</a>
 <header class="nav">
   <a class="mark" href="#top" aria-label="envctl, top of the page"><img src="logo.svg" width="99" height="30" alt="envctl"></a>
-  <nav aria-label="On this page"><a href="#how">How it works</a><a href="#scope">Shell or Command</a><a href="#agent">Your agent</a><a href="#move">New Mac</a><a href="#limits">Limits</a></nav>
-  <a class="repo" href="https://github.com/rcverse/envctl"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a>
+  <nav aria-label="On this page"><a href="#how">How it works</a><a href="#scope">Shell or Command</a><a href="#agent">Your agent</a><a href="#move">New Mac</a><a href="#limits">Limits</a><a href="#install">Install</a></nav>
+  <a class="repo" href="https://github.com/rcverse/envctl"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span>GitHub</span></a>
 </header>
 
 <main id="top">
@@ -47,29 +47,28 @@
   <p class="hand yours note"><span data-until="open">your window opens here</span><span data-at="open" class="for-agent">this window is yours. your agent only hears “set”</span><span data-at="open" class="for-cli">the same window, with or without an agent</span></p>
 
   <div class="theirs desk">
-    <div class="win scene" id="s-agent" role="tabpanel" aria-labelledby="t-agent" tabindex="0" data-dur="23.5" data-open="6.7">
+    <div class="win scene" id="s-agent" role="tabpanel" aria-labelledby="t-agent" tabindex="0" data-dur="18.5" data-open="1.6">
       <div class="bar"><b>Your coding agent</b><span>~/checkout</span></div>
       <div class="in chat">
-        <p class="you"><span class="gt">&gt;</span> <span data-type=".4 2.5">Run the checkout test with STRIPE_API_KEY and check that it retries just once.</span></p>
-        <p class="says" data-at="2.6">I’d choose <b>Command</b> because just the checkout test needs this key.</p>
-        <p class="says" data-at="3.6">I’ll open a separate terminal. Press the down arrow once for Command, then Enter. Type the key at Value and again at Confirm.</p>
-        <div class="tool" data-at="5.1"><p class="cmd">envctl --no-tui ask <span id="ask-name">STRIPE_API_KEY</span></p>
-          <p class="wait" data-at="5.4" data-until="16.2">Waiting for your entry…</p><p class="ok" data-at="16.2" id="heard-set">STRIPE_API_KEY set</p></div>
-        <p class="says" data-at="17.4">Saved. You can close the window. Running the checkout test now.</p>
-        <div class="tool" data-at="18.9"><p class="cmd">envctl run --only STRIPE_API_KEY -- npm run test:checkout</p>
-          <p class="wait" data-at="19.1" data-until="21.1">Running…</p><p class="ok" data-at="21.1">✓ Checkout passed</p></div>
-        <p class="says" data-at="22.2">The checkout test passed. The timed-out request was retried exactly once.</p>
+        <p class="you"><span class="gt">&gt;</span> Run the checkout test with STRIPE_API_KEY and check that it retries just once.</p>
+        <p class="says">I’d choose <b>Command</b> because just the checkout test needs this key. I’ll open a separate terminal. Press the down arrow once for Command, then Enter. Type the key at Value and again at Confirm.</p>
+        <div class="tool" data-at=".8"><p class="cmd">envctl --no-tui ask <span class="tag" id="ask-name">STRIPE_API_KEY</span></p>
+          <div class="reply"><p class="wait" data-at="1.2" data-until="+10.4">Waiting for your entry…</p><p class="ok" data-at="+10.4" data-room><span class="tag" id="heard-set">STRIPE_API_KEY set</span></p></div></div>
+        <p class="says" data-at="+11.4">Saved. You can close the window. Running the checkout test now.</p>
+        <div class="tool" data-at="+12.6"><p class="cmd">envctl run --only STRIPE_API_KEY -- npm run test:checkout</p>
+          <div class="reply"><p class="wait" data-at="+12.8" data-until="+14.6">Running…</p><p class="ok" data-at="+14.6">✓ Checkout passed</p></div></div>
+        <p class="says" data-at="+15.6">The checkout test passed. The timed-out request was retried exactly once.</p>
       </div>
     </div>
-    <div class="win scene" id="s-cli" role="tabpanel" aria-labelledby="t-cli" tabindex="0" data-dur="22" data-open="3.9">
+    <div class="win scene" id="s-cli" role="tabpanel" aria-labelledby="t-cli" tabindex="0" data-dur="18.5" data-open="1.2">
       <div class="bar"><b>Terminal</b><span>~/checkout</span></div>
       <div class="in shell">
-        <p class="cmd"><span class="gt">%</span> <span data-type=".4 2">envctl set <span id="set-name">STRIPE_API_KEY</span></span></p>
-        <div class="out" data-at="13.4" data-envctl="set" id="heard-stored"><p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ SET</span></p><p class="l"><b>Credential stored</b></p><p class="l gap"></p><p class="l"><i>✧</i>  <b>Result</b></p><p class="l">  <span class="ok">✓</span> Stored STRIPE_API_KEY.</p></div>
-        <p class="cmd" data-at="14.7"><span class="gt">%</span> <span data-type="14.7 16.8">envctl run --only STRIPE_API_KEY -- npm run test:checkout</span></p>
-        <p class="wait" data-at="17" data-until="18.4">Running…</p><p class="ok" data-at="18.4">✓ Checkout passed</p>
-        <p class="cmd" data-at="19.4"><span class="gt">%</span> <span data-type="19.4 20.2">envctl list</span></p>
-        <div class="out" data-at="20.6" data-envctl="list"><p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ LIST</span></p><p class="l"><b>1 stored credential</b></p><p class="l gap"></p><p class="l"><i>◇</i>  <b>Command</b></p><p class="l">  STRIPE_API_KEY</p></div>
+        <p class="cmd"><span class="gt">%</span> envctl set <span class="tag" id="set-name">STRIPE_API_KEY</span></p>
+        <div class="out" data-at="+10.4" data-room data-envctl="set"><p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ SET</span></p><p class="l"><b>Credential stored</b></p><p class="l gap"></p><p class="l"><i>✧</i>  <b>Result</b></p><p class="l">  <span class="ok">✓</span> Stored <span class="tag" id="heard-stored">STRIPE_API_KEY</span>.</p></div>
+        <p class="cmd" data-at="+11.8"><span class="gt">%</span> <span data-type="+11.8 +13.4">envctl run --only STRIPE_API_KEY -- npm run test:checkout</span></p>
+        <div class="reply" data-at="+13.6"><p class="wait" data-until="+15">Running…</p><p class="ok" data-at="+15">✓ Checkout passed</p></div>
+        <p class="cmd" data-at="+15.8"><span class="gt">%</span> <span data-type="+15.8 +16.4">envctl list</span></p>
+        <div class="out" data-at="+16.7" data-envctl="list"><p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ LIST</span></p><p class="l"><b>1 stored credential</b></p><p class="l gap"></p><p class="l"><i>◇</i>  <b>Command</b></p><p class="l">  STRIPE_API_KEY</p></div>
       </div>
     </div>
   </div>
@@ -77,38 +76,38 @@
   <div class="yours desk">
     <div class="slot" aria-hidden="true"></div>
     <div class="win entry" data-at="open" role="group" aria-label="The window envctl opens for you">
-      <div class="bar"><b>A new window on your Mac</b><span>Ghostty</span></div>
+      <div class="bar"><b>A new window on your Mac</b><span>Ghostty or Terminal</span></div>
       <div class="in" data-envctl="entry">
         <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ ENTRY</span></p>
         <p class="l"><b>Store a credential</b></p>
         <p class="l gap"></p>
         <p class="l"><i>◇</i>  <b>Credential</b></p>
-        <p class="l">  <span id="entry-name">STRIPE_API_KEY</span></p>
+        <p class="l">  <span class="tag" id="entry-name" data-at="+1.5" data-room>STRIPE_API_KEY</span></p>
         <p class="l dim">  New credential</p>
         <p class="l gap"></p>
         <p class="l"><i>▤</i>  <b>Delivery scope</b>   <span class="dim">↑↓ Choose   Enter Next   Ctrl-C Cancel</span></p>
-        <div data-until="+1.9">
+        <div data-until="+2.6">
           <p class="l opt sel">  &gt; Shell     Include in <b class="ember">envctl export</b> and <b class="ember">envctl run</b>.</p>
           <p class="l opt sel">              Automatic loading needs the shell startup hook.</p>
           <p class="l opt">    Command   Supply by name with <b class="ember">envctl run --only</b>.</p>
         </div>
-        <div data-at="+1.9">
+        <div data-at="+2.6">
           <p class="l opt">    Shell     Include in <b class="ember">envctl export</b> and <b class="ember">envctl run</b>.</p>
           <p class="l opt">              Automatic loading needs the shell startup hook.</p>
           <p class="l opt sel">  &gt; Command   Supply by name with <b class="ember">envctl run --only</b>.</p>
         </div>
-        <div data-at="+2.9">
+        <div data-at="+3.6">
           <p class="l gap"></p>
           <p class="l"><i>✎</i>  <b>Value</b></p>
           <p class="l">  One bullet per character; backspace erases. Ctrl-C cancels.</p>
-          <p class="l">  Value: <span class="blue" data-type="+3.2 +5.1">•••••••••••••••••••••••</span></p>
+          <p class="l">  Value: <span class="blue" data-type="+3.9 +5.6">•••••••••••••••••••••••</span></p>
         </div>
-        <div data-at="+5.5">
+        <div data-at="+6">
           <p class="l gap"></p>
           <p class="l"><i>↻</i>  <b>Confirmation</b></p>
-          <p class="l">  Confirm: <span class="blue" data-type="+5.7 +7.3">•••••••••••••••••••••••</span></p>
+          <p class="l">  Confirm: <span class="blue" data-type="+6.2 +7.7">•••••••••••••••••••••••</span></p>
         </div>
-        <div data-at="+7.8">
+        <div data-at="+8.2">
           <p class="l gap"></p>
           <p class="l"><i>✧</i>  <b>Result</b></p>
           <p class="l">  <span class="ok" id="entry-done">✓</span> Entry complete — 23 characters</p>
@@ -117,42 +116,48 @@
       </div>
     </div>
   </div>
-  <span class="tag fly" aria-hidden="true" data-scene="s-agent" data-fly="#ask-name|#entry-name" data-span="5.5 7.2">STRIPE_API_KEY</span>
-  <span class="tag fly" aria-hidden="true" data-scene="s-agent" data-fly="#entry-done|#heard-set" data-span="15 16.2">STRIPE_API_KEY set</span>
-  <span class="tag fly" aria-hidden="true" data-scene="s-cli" data-fly="#set-name|#entry-name" data-span="2.7 4.4">STRIPE_API_KEY</span>
-  <span class="tag fly" aria-hidden="true" data-scene="s-cli" data-fly="#entry-done|#heard-stored" data-span="12.2 13.4">STRIPE_API_KEY set</span>
+  <i class="seam" aria-hidden="true"></i>
+  <span class="tag fly" aria-hidden="true" data-scene="s-agent" data-fly="#ask-name|#entry-name" data-span="+.5 +1.5">STRIPE_API_KEY</span>
+  <span class="tag fly" aria-hidden="true" data-scene="s-agent" data-fly="#entry-name|#heard-set" data-span="+9.4 +10.4">STRIPE_API_KEY set</span>
+  <span class="tag fly" aria-hidden="true" data-scene="s-cli" data-fly="#set-name|#entry-name" data-span="+.5 +1.5">STRIPE_API_KEY</span>
+  <span class="tag fly" aria-hidden="true" data-scene="s-cli" data-fly="#entry-name|#heard-stored" data-span="+9.4 +10.4">STRIPE_API_KEY</span>
+
+  <p class="label theirs">The chat and the test are made up. envctl’s lines are real.</p>
 
   <div class="start" id="start">
-    <p class="stand"><b class="name">envctl</b> is a macOS command-line tool that keeps your API keys in your <mark>login Keychain</mark> and gives them to the programs you choose. Your coding agent asks for a key <mark>by name</mark>. You type it in <mark>a separate window</mark>, so it stays out of the chat.</p>
+    <p class="stand"><b class="name">envctl</b> is a macOS command-line tool that keeps your API keys in your <mark>login Keychain</mark> and gives them to the programs you choose. Your coding agent asks for a key <mark>by name</mark>. You type it in <mark>a separate window</mark>, so it stays out of the chat. The name is the environment variable your program reads, such as <code>OPENAI_API_KEY</code>.</p>
     <div class="way"><h2>With your coding agent</h2>
       <div class="copy"><pre id="p-agent">Read https://github.com/rcverse/envctl/blob/main/docs/for-agents.md and help me install envctl on this Mac. Show me what you’ll change before you install anything.</pre><button type="button" data-copy="p-agent" aria-label="Copy the message for your coding agent">Copy</button></div></div>
     <div class="way"><h2>In the terminal</h2>
       <div class="copy"><pre id="p-cli">brew install rcverse/tap/envctl
-envctl set OPENAI_API_KEY</pre><button type="button" data-copy="p-cli" aria-label="Copy the install commands">Copy</button></div></div>
+envctl set OPENAI_API_KEY
+envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data-copy="p-cli" aria-label="Copy the install commands">Copy</button></div></div>
   </div>
 </section>
 
 <section class="how" id="how" aria-labelledby="how-h">
-  <div class="head"><h2 id="how-h">The name crosses. The&nbsp;key stays covered.</h2>
+  <div class="head"><h2 id="how-h">Your agent gets the&nbsp;name. The key stays&nbsp;covered.</h2>
   <p class="intro">Saving a key and using it are separate steps. They can be seconds or weeks apart, and your agent only needs the <mark>name</mark> for both.</p></div>
-  <div class="stage split scene" data-dur="21.5" id="s-how">
-    <div class="node theirs"><div><h3>Your coding agent</h3><p>Works with the name</p></div><p class="slot-in" id="n-agent"><span class="tag" data-until="10.8">STRIPE_API_KEY</span><span class="tag" data-at="10.8">STRIPE_API_KEY set</span></p></div>
-    <div class="node yours"><p class="slot-in" id="n-window"><span class="cover" data-at="4.2" data-until="6.6">the covered key</span></p><div><h3>Your entry window</h3><p>You type the key here</p></div></div>
-    <div class="node theirs"><div><h3>The checkout test</h3><p>Starts with the key in its environment</p><p class="hand warn" data-at="18.6">it can read the key from here on</p></div><p class="slot-in" id="n-test"><span class="tag" data-at="18">STRIPE_API_KEY</span><span class="cover" data-at="18">the covered key</span></p></div>
-    <div class="node yours"><p class="slot-in" id="n-chain"><span class="tag" data-at="8.2">STRIPE_API_KEY</span><span class="cover" data-at="8.2">the covered key</span></p><div><h3>Your login Keychain</h3><p>Keeps the key for next time</p></div></div>
-    <span class="tag fly" aria-hidden="true" data-fly="#n-agent|#n-window" data-span="1.4 3.2">STRIPE_API_KEY</span>
-    <span class="cover fly" aria-hidden="true" data-fly="#n-window|#n-chain" data-span="6.6 8.2"></span>
-    <span class="tag fly" aria-hidden="true" data-fly="#n-window|#n-agent" data-span="9.2 10.8">STRIPE_API_KEY set</span>
-    <span class="tag fly" aria-hidden="true" data-fly="#n-agent|#n-chain" data-span="13 14.7">STRIPE_API_KEY</span>
-    <span class="cover fly" aria-hidden="true" data-fly="#n-chain|#n-test" data-span="15.8 18"></span>
-    <span class="chip fly" aria-hidden="true" data-fly="#n-test|#n-agent" data-span="19.6 21.4">test output</span>
+  <div class="stage split scene" data-dur="17" id="s-how">
+    <svg class="routes" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" fill="none"><path d="M0 0H100V100H0zM0 0L100 100" vector-effect="non-scaling-stroke"/></svg>
+    <i class="to up" aria-hidden="true"></i><i class="to across" aria-hidden="true"></i><i class="to down" aria-hidden="true"></i><i class="to back" aria-hidden="true"></i>
+    <div class="node theirs"><div><h3>Your coding agent</h3><p>Works with the name</p></div><p class="slot-in" id="n-agent"><span class="tag" id="r-name" data-until="8.4">STRIPE_API_KEY</span><span class="tag" id="r-set" data-at="8.4">STRIPE_API_KEY set</span></p></div>
+    <div class="node yours"><p class="slot-in" id="n-window"><span class="keys" id="r-typed" data-type="2.6 4.2">••••••••••••••••</span></p><div><h3>Your entry window</h3><p>You type the key here</p></div></div>
+    <div class="node theirs"><div><h3>The checkout test</h3><p>Starts with the key in its environment</p><p class="hand warn" data-at="14.6">it can read the key from here on</p></div><p class="slot-in" id="n-test"><span class="tag" data-at="14">STRIPE_API_KEY</span><span class="cover" id="r-given" data-at="14">the covered key</span></p></div>
+    <div class="node yours"><p class="slot-in" id="n-chain"><span class="tag" id="r-saved" data-at="6">STRIPE_API_KEY</span><span class="cover" id="r-kept" data-at="6">the covered key</span></p><div><h3>Your login Keychain</h3><p>Keeps the key for next time</p></div></div>
+    <span class="tag fly" aria-hidden="true" data-fly="#r-name|#n-window" data-span="1 2.2">STRIPE_API_KEY</span>
+    <span class="cover fly" aria-hidden="true" data-fly="#n-window|#r-kept" data-span="4.8 6"></span>
+    <span class="tag fly" aria-hidden="true" data-fly="#n-window|#r-set" data-span="7.2 8.4">STRIPE_API_KEY set</span>
+    <span class="tag fly" aria-hidden="true" data-fly="#n-agent|#r-saved" data-span="10.4 11.6">STRIPE_API_KEY</span>
+    <span class="cover fly" aria-hidden="true" data-fly="#r-kept|#r-given" data-span="12.6 14"></span>
+    <span class="chip fly" aria-hidden="true" data-fly="#n-test|#n-agent" data-span="15.6 17">test output</span>
   </div>
   <div class="under">
     <ol class="steps" aria-label="How a key reaches a program">
-      <li data-step="0 4">Your agent asks envctl for a key by name, and a window opens on your Mac.</li>
-      <li data-step="4 9">You type the key. envctl saves it in your login Keychain and checks that it’s there.</li>
-      <li data-step="9 12.6">Your agent hears that the name is set, and carries on.</li>
-      <li data-step="12.6 21.4">To run the test, your agent gives envctl the name again. envctl starts the test with the key, and your agent sees the test’s output.</li>
+      <li data-step="0 2.4">Your agent asks envctl for a key by name, and a window opens on your Mac.</li>
+      <li data-step="2.4 7">You type the key. envctl saves it in your login Keychain and checks that it’s there.</li>
+      <li data-step="7 9.8">Your agent hears that the name is set, and carries on.</li>
+      <li data-step="9.8 17">To run the test, your agent gives envctl the name again. envctl starts the test with the key, and your agent sees the test’s output.</li>
     </ol>
     <div class="controls" hidden><button type="button" class="play" aria-label="Pause"></button><button type="button" class="replay" aria-label="Replay"></button></div>
   </div>
@@ -187,54 +192,52 @@ envctl set OPENAI_API_KEY</pre><button type="button" data-copy="p-cli" aria-labe
         <tr><th scope="row">A program you name in <code>envctl run --only</code></th><td class="s c"><span class="tag">OPENAI_API_KEY</span><span class="cover">has the key</span></td></tr>
       </tbody>
     </table>
+    <p class="either"><b>envctl doesn’t ask you again each time.</b> An agent that may run commands on your Mac can name the key itself, whichever scope you choose. Limit what it may run.</p>
   </div>
 </section>
 
 <section class="agent" id="agent" aria-labelledby="agent-h">
-  <div class="head"><h2 id="agent-h">Teach your agent once</h2>
-  <p class="intro">envctl comes with a <mark>skill</mark>, a short set of instructions your coding agent can load. Preview where it goes, then install it.</p></div>
-  <div class="lessons">
-    <dl>
-      <div><dt>It suggests a scope</dt><dd>It looks at your task, recommends Shell or Command and says why. You make the choice in the window.</dd></div>
-      <div><dt>It tells you what to press</dt><dd>Before the window opens, it explains each step, and how to cancel.</dd></div>
-      <div><dt>It waits for the save</dt><dd>It carries on only after envctl reports that the name is set.</dd></div>
-      <div><dt>It leaves values alone</dt><dd>It never asks for a key in chat, prints your keys or opens your backups.</dd></div>
-    </dl>
-    <div class="files">
-      <div class="file"><div class="bar"><b>Install the skill</b></div><div class="copy"><pre id="p-skill">envctl skill --dry-run
-envctl skill --yes</pre><button type="button" data-copy="p-skill" aria-label="Copy the skill commands">Copy</button></div></div>
-      <div class="file"><div class="bar"><b>Add this to ~/.claude/CLAUDE.md or AGENTS.md</b></div><div class="copy"><pre id="p-standing" class="prose">Use envctl for secrets. Work by name and never ask me to paste a value into chat,
+  <div class="split parts">
+    <h2 id="agent-h"><span class="theirs">Your agent’s part.</span> <span class="yours">Your part.</span></h2>
+    <p class="intro theirs">envctl comes with a <mark>skill</mark>, a short set of instructions your agent can load. It tells your agent to:</p>
+    <p class="intro yours">The skill tells your agent to <mark>leave these to you</mark>:</p>
+    <ul class="theirs"><li>suggest a scope, and say why</li><li>tell you what to press before the window opens</li><li>wait until envctl says the key is saved</li><li>run the program you asked for, with the keys you named</li></ul>
+    <ul class="yours"><li>choosing the scope and typing the key</li><li>printing or loading keys with <code>envctl export</code></li><li>backing up and restoring</li><li>saying yes before a key is removed</li></ul>
+  </div>
+  <div class="files">
+    <div class="file"><div class="bar"><b>Preview the skill, then install it</b></div><div class="copy"><pre id="p-skill">envctl skill --dry-run
+envctl skill --yes</pre><button type="button" data-copy="p-skill" aria-label="Copy the skill commands">Copy</button></div><p class="hand">it’s guidance, not a lock</p></div>
+    <div class="file"><div class="bar"><b>Add this to ~/.claude/CLAUDE.md or AGENTS.md</b></div><div class="copy"><pre id="p-standing" class="prose">Use envctl for secrets. Work by name and never ask me to paste a value into chat,
 a file or a command. Recommend a scope, explain what it means and tell me what
 to press before you run `envctl ask NAME`. Let me choose in the window. Wait
 for success before running my requested command with
 `envctl run --only NAME -- COMMAND`. Never inspect or print values.</pre><button type="button" data-copy="p-standing" aria-label="Copy the standing instruction">Copy</button></div></div>
-      <p class="hand">it’s guidance, not a lock</p>
-    </div>
   </div>
 </section>
 
-<section class="move split scene" id="move" aria-labelledby="move-h" data-dur="17">
-  <h2 id="move-h"><span class="theirs">Got a new Mac?</span> <span class="yours">Bring your keys.</span></h2>
-  <p class="intro theirs">One encrypted file holds your keys and their scopes. You choose the passphrase. Keep it safe, because <mark>envctl can’t recover it</mark>.</p>
-  <p class="intro yours">On the other Mac, envctl shows you the whole plan and <mark>waits for your yes</mark>. It never deletes a key that isn’t in the file.</p>
-  <div class="theirs desk"><div class="win">
+<section class="move split scene" id="move" aria-labelledby="move-h" data-dur="12.5">
+  <h2 id="move-h"><span class="yours here">Got a new Mac?</span> <span class="yours">Bring your keys.</span></h2>
+  <p class="intro yours here">One encrypted file holds your keys and their scopes. You choose the passphrase. Keep it safe, because <mark>envctl can’t recover it</mark>.</p>
+  <p class="intro yours">On the other Mac, envctl shows you the whole plan and <mark>waits for your yes</mark>. It never deletes a key that isn’t in the file. Afterwards, <a href="#agent">set up your agent</a> there too.</p>
+  <div class="yours desk here"><div class="win">
     <div class="bar"><b>This Mac</b><span>envctl backup</span></div>
     <div class="in" data-envctl="backup">
       <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ BACKUP</span></p><p class="l"><b>Create an encrypted backup</b></p><p class="l gap"></p>
-      <p class="l"><i>✎</i>  <b>Passphrase</b></p><p class="l">Passphrase:</p><p class="l" data-at="2.5">Confirm passphrase:</p>
-      <div data-at="4.7"><p class="l gap"></p><p class="l"><i>✧</i>  <b>Result</b></p><p class="l" id="saved-file">  <span class="ok">✓</span> Saved a full encrypted backup of 4 credentials.</p></div>
+      <p class="l"><i>✎</i>  <b>Passphrase</b></p><p class="l">Passphrase:</p><p class="l" data-at="1.6">Confirm passphrase:</p>
+      <div data-at="3.2"><p class="l gap"></p><p class="l"><i>✧</i>  <b>Result</b></p><p class="l" id="saved-file">  <span class="ok">✓</span> Saved a full encrypted backup of 4 credentials.</p></div>
     </div></div>
-    <p class="rest" id="file"><span class="parcel" data-at="5"><b>my-keys.age</b><span class="cover"></span><span class="cover"></span><span class="cover"></span></span><span class="hand" data-at="5.4">one file, locked with your passphrase</span></p></div>
+    <p class="rest" id="file"><span class="parcel" id="sent-file" data-at="4"><b>my-keys.age</b><span class="cover"></span><span class="cover"></span><span class="cover"></span></span><span class="hand" data-at="4">you run both of these yourself, not your agent</span></p></div>
   <div class="yours desk"><div class="win">
     <div class="bar"><b>Your new Mac</b><span>envctl restore</span></div>
     <div class="in" data-envctl="restore">
       <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ RESTORE</span></p><p class="l"><b id="restore-title">Restore an archive</b></p>
-      <div data-at="9"><p class="l gap"></p><p class="l">  • 4 credentials to update.</p><p class="l gap"></p><p class="l"><i>▤</i>  <b>Will add (4)</b></p><p class="l">  DEPLOY_TOKEN</p><p class="l">  GITHUB_TOKEN</p><p class="l">  OPENAI_API_KEY</p><p class="l">  STRIPE_API_KEY</p></div>
-      <div data-at="11.5"><p class="l gap"></p><p class="l"><i>↻</i>  <b>Confirmation</b></p><p class="l">Apply restore plan? [y/N] <span data-at="13.4">y</span></p></div>
-      <div data-at="14.4"><p class="l gap"></p><p class="l"><i>✧</i>  <b>Result</b></p><p class="l">  <span class="ok">✓</span> Restore complete.</p></div>
+      <span class="landing" id="landing"></span><div data-at="6.2"><p class="l gap"></p><p class="l">  • 4 credentials to update.</p><p class="l gap"></p><p class="l"><i>▤</i>  <b>Will add (4)</b></p><p class="l">  DEPLOY_TOKEN</p><p class="l">  GITHUB_TOKEN</p><p class="l">  OPENAI_API_KEY</p><p class="l">  STRIPE_API_KEY</p></div>
+      <div data-at="8"><p class="l gap"></p><p class="l"><i>↻</i>  <b>Confirmation</b></p><p class="l">Apply restore plan? [y/N] <span data-at="9.6">y</span></p></div>
+      <div data-at="10.4"><p class="l gap"></p><p class="l"><i>✧</i>  <b>Result</b></p><p class="l">  <span class="ok">✓</span> Restore complete.</p></div>
     </div></div></div>
-  <span class="parcel fly" aria-hidden="true" data-fly="#file|#restore-title" data-span="6.2 8.6"><b>my-keys.age</b><span class="cover"></span><span class="cover"></span><span class="cover"></span></span>
-  <div class="end theirs"><p><a href="https://github.com/rcverse/envctl/blob/main/docs/recovery.md">How to back up, restore and check a backup</a></p><div class="controls" hidden><button type="button" class="play" aria-label="Pause"></button><button type="button" class="replay" aria-label="Replay"></button></div></div>
+  <i class="seam" aria-hidden="true"></i>
+  <span class="parcel fly" aria-hidden="true" data-fly="#sent-file|#landing" data-span="4.4 5.8"><b>my-keys.age</b><span class="cover"></span><span class="cover"></span><span class="cover"></span></span>
+  <div class="end yours here"><p><a href="https://github.com/rcverse/envctl/blob/main/docs/recovery.md">How to back up, restore and check a backup</a></p><div class="controls" hidden><button type="button" class="play" aria-label="Pause"></button><button type="button" class="replay" aria-label="Replay"></button></div></div>
 </section>
 
 <section class="limits" id="limits" aria-labelledby="limits-h">
@@ -242,23 +245,25 @@ for success before running my requested command with
   <p class="intro">envctl is <mark>not a sandbox</mark>. It helps an agent that follows instructions work without your keys in the chat. It can’t stop software that already runs as you.</p></div>
   <ul>
     <li><p class="hand strike"><span class="vh">Not true: </span>my agent can’t read my keys</p><p>It can if it runs in a terminal that loaded your Shell keys, or if it may run any command on your Mac. Choose <b>Command</b>, and limit what your agent is allowed to run.</p></li>
-    <li><p class="hand strike"><span class="vh">Not true: </span>the test will keep it safe</p><p>A program you give a key to can print it, or send it anywhere. Give keys only to programs you trust.</p></li>
+    <li><p class="hand strike"><span class="vh">Not true: </span>the test will keep it safe</p><p>A program you give a key to can print it, or send it anywhere. If it prints the key, your agent sees it. Give keys only to programs you trust.</p></li>
     <li><p class="hand strike"><span class="vh">Not true: </span>doctor says my backup is fine</p><p><code>envctl doctor</code> compares names and scopes, and doesn’t check values. After you replace a key, make another backup.</p></li>
     <li><p class="hand strike"><span class="vh">Not true: </span>my team can share it</p><p>It’s for one person. There’s no sync, no sharing and no automatic backup. Linux can load a backup, but you manage keys on a Mac.</p></li>
   </ul>
   <p class="more"><a href="https://github.com/rcverse/envctl/blob/main/docs/security.md">Read what envctl protects, and what it doesn’t</a></p>
 </section>
 
-<section class="close" aria-labelledby="close-h">
+<section class="close" id="install" aria-labelledby="close-h">
   <h2 id="close-h">Start with one key</h2>
   <div class="ways">
     <div class="way"><h3>With your coding agent</h3><p>Paste this into an agent that runs on your Mac.</p>
       <div class="copy"><pre id="p-agent-2">Read https://github.com/rcverse/envctl/blob/main/docs/for-agents.md and help me install envctl on this Mac. Show me what you’ll change before you install anything.</pre><button type="button" data-copy="p-agent-2" aria-label="Copy the message for your coding agent">Copy</button></div></div>
-    <div class="way"><h3>In the terminal</h3><p>You need a Mac with Homebrew.</p>
+    <div class="way"><h3>In the terminal</h3><p>You need a Mac with <a href="https://brew.sh">Homebrew</a>.</p>
       <div class="copy"><pre id="p-cli-2">brew install rcverse/tap/envctl
-envctl set OPENAI_API_KEY</pre><button type="button" data-copy="p-cli-2" aria-label="Copy the install commands">Copy</button></div>
+envctl set OPENAI_API_KEY
+envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data-copy="p-cli-2" aria-label="Copy the install commands">Copy</button></div>
       <p class="alt">The program isn’t notarised by Apple. Homebrew checks its published checksum. <a href="https://github.com/rcverse/envctl/blob/main/docs/install.md">Other ways to install, update or remove it</a></p></div>
   </div>
+  <p class="old">Already have keys in a <code>.env</code> file or <code>~/.zshrc</code>? Save each one with envctl, check that your program still works, then <a href="https://github.com/rcverse/envctl/blob/main/docs/usage.md#move-a-key-out-of-env-or-zshrc">delete the old copy</a>. Until you do, your agent can still read it there.</p>
 </section>
 </main>
 

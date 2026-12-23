@@ -19,6 +19,7 @@ const (
 var (
 	siteTagPattern        = regexp.MustCompile(`(?s)<!--.*?-->|<(script|style|svg)\b.*?</(?:script|style|svg)>|<[^>]*>`)
 	siteLinePattern       = regexp.MustCompile(`(?s)<p class="l(?: [^"]*)?"[^>]*>(.*?)</p>`)
+	siteCommandPattern    = regexp.MustCompile(`(?s)<p class="cmd"[^>]*>(.*?)</p>|<pre[^>]*>(.*?)</pre>|<code>(.*?)</code>`)
 	siteReferencePattern  = regexp.MustCompile(`(?:href|src)="([^"]*)"`)
 	siteStyleURLPattern   = regexp.MustCompile(`url\(["']?([^"')]+)`)
 	siteIDPattern         = regexp.MustCompile(` id="([^"]+)"`)

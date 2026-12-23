@@ -1,6 +1,6 @@
 # Install, update and remove envctl
 
-On a Mac with Homebrew, this is the whole installation. If you have used envctl before, run
+On a Mac with [Homebrew](https://brew.sh), this is the whole installation. If you have used envctl before, run
 `command -v envctl` first: it prints the path of the copy your shell already finds.
 
 ```sh

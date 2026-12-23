@@ -36,7 +36,7 @@ Check these before you rely on envctl in daily work.
 
 | Threat or capability | Protected by envctl? | Why, and what you control |
 | --- | --- | --- |
-| Secret values in CLI arguments, flags, logs or JSON | **Yes** | envctl's command output shows names only; typed keys and `peek` fragments travel over a memory-only connection |
+| Secret values in CLI arguments, flags, logs or JSON | **Yes** | Apart from `export` and `load`, which exist to print values, envctl's output shows names only; typed keys and `peek` fragments travel over a memory-only connection |
 | Command keys leaking into shell `export` or `load` | **Yes** | They never enter `export` or `load`; only an explicit `run --only NAME` adds them |
 | Agent running in a shell with exported keys, or with local execution | **No** | envctl is no sandbox; avoid `export` or restrict the agent's shell |
 | A program you run printing or sending what `run` gave it | **No** | A program can read its own process environment |
@@ -94,7 +94,7 @@ sequenceDiagram
     T-->>A: Test output and exit status
 ```
 
-**Run programs you trust.** The entry window keeps the value out of the agent’s confirmation message.
+**Run programs you trust.** If a program prints a key, the agent that ran it sees the key. The entry window keeps the value out of the agent’s confirmation message.
 The program gets the value and can print or transmit it. Command scope requires a name
 each time, without prompting you for permission again. An unrestricted agent can run other
 commands on your Mac. envctl provides no sandbox.
@@ -116,7 +116,7 @@ Changing a key's scope cannot take back values that running programs already hol
 
 `restore` and `load` check the whole file before writing anything to Keychain or printing anything.
 `restore` never deletes Keychain items or names index entries that are absent from the file, and
-reports the outcome of each write truthfully. Current `envctl-backup v2` files keep each key's
+reports the outcome of each write. Current `envctl-backup v2` files keep each key's
 scope. Keys imported from a zsh `envctl-backup v1` file start as Shell, so review their names and
 switch any that need narrower access to Command.
 

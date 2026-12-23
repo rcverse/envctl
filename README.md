@@ -6,7 +6,8 @@
 # envctl
 
 envctl is a macOS command-line tool that keeps your API keys in your login Keychain and gives them to the programs you choose.
-Your coding agent asks for a key by name. You type it in a separate window, so it stays out of the chat.
+Your coding agent asks for a key by name. You type it in a separate window, so it stays out of the chat. The name is the
+environment variable your program reads, such as `OPENAI_API_KEY`.
 
 [See it work](https://rcverse.github.io/envctl/) · [Install](#install) · [Set up your agent](#set-up-your-agent) · [What it can’t do](#what-it-cant-do) · [Guides](#guides)
 
@@ -29,7 +30,7 @@ envctl --no-tui ask STRIPE_API_KEY
 envctl run --only STRIPE_API_KEY -- npm run test:checkout
 ```
 
-The key stays in your Keychain, so next time only the second command is needed. No agent? Run `envctl set STRIPE_API_KEY` yourself and the same window opens.
+`--no-tui` gives the agent a plain text reply. The key stays in your Keychain, so next time only the second command is needed. No agent? Run `envctl set STRIPE_API_KEY` yourself and the same window opens.
 
 ## Install
 
@@ -46,7 +47,22 @@ The binary is not notarised by Apple. Homebrew checks it against the release’s
 
 Paste this into an agent that runs on your Mac.
 
-> Read https://github.com/rcverse/envctl/blob/main/docs/for-agents.md and help me install envctl on this Mac. Show me what you’ll change before you install anything.
+```text
+Read https://github.com/rcverse/envctl/blob/main/docs/for-agents.md
+and help me install envctl on this Mac.
+Show me what you’ll change before you install anything.
+```
+
+### Your first key
+
+Save it, then name it when you run the program that needs it.
+
+```sh
+envctl set OPENAI_API_KEY
+envctl run --only OPENAI_API_KEY -- your-command
+```
+
+If the key is already in a `.env` file or `~/.zshrc`, [delete that copy](docs/usage.md#move-a-key-out-of-env-or-zshrc) once your program works. Until you do, your agent can still read it there.
 
 The [install guide](docs/install.md) covers Go, building from source, Linux, updating and removing envctl.
 
@@ -58,9 +74,11 @@ When you save a key, you pick its scope. You can change it later without typing 
 |---|---|---|
 | Good for | A key several of your tools need | A key one test, script or deployment needs |
 | How it’s delivered | With automatic loading set up, it loads in every new terminal | You name it each time: `envctl run --only NAME -- COMMAND` |
-| Who can read it | Every program and agent you start in those terminals | The program you name |
+| Who envctl gives it to | Every program and agent you start in those terminals | The program you name |
 
-Automatic loading is one line in `~/.zshrc`:
+**envctl doesn’t ask you again each time.** An agent that may run commands on your Mac can name the key itself, whichever scope you choose.
+
+Automatic loading is one line in `~/.zshrc`. Add it there yourself, and don’t run `envctl export` on its own, because it prints your keys.
 
 ```sh
 eval "$(envctl export)"
@@ -94,7 +112,7 @@ for success before running my requested command with
 envctl is not a sandbox. It helps an agent that follows instructions work without your keys in the chat.
 
 - **It can’t hide keys from everything on your Mac.** An agent in a terminal that loaded your Shell keys can read them. So can an agent allowed to run any command.
-- **It can’t control a program you give a key to.** That program can print the key or send it anywhere. Give keys only to programs you trust.
+- **It can’t control a program you give a key to.** That program can print the key or send it anywhere, and your agent sees what it prints. Give keys only to programs you trust.
 - **It doesn’t back up, sync or share keys for you.** You [make an encrypted backup](docs/recovery.md) yourself, and use it to move to another Mac.
 - **It manages keys on macOS only.** Linux can load a backup and nothing more.
 - **It stores single-line keys, tokens and passwords.** Keep SSH keys in your SSH agent and certificates in files.

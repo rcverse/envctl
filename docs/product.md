@@ -66,7 +66,7 @@ logic organised by responsibility under `internal/`.
 The public pages are a one-page website in `site/`, written for
 `https://rcverse.github.io/envctl/`, the README, and one guide for each reader’s question. The
 [page map](design.md#public-documentation) lists them. The website plays the entry workflow as an
-agent and a terminal user see it, and tests hold its terminal text to what envctl prints. A GitHub
+agent and a terminal user see it, and tests hold envctl’s output, commands and flags on it to the real ones. A GitHub
 workflow publishes it from `main` once Pages is enabled.
 
 The public repository has an independent Git root. The private development archive is kept

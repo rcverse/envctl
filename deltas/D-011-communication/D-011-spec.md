@@ -77,7 +77,7 @@ guide and user guides should tell one story in one style, each with its own job.
    checks on every push and pull request. The release workflow keeps working unchanged. Every step's
    command is run locally first and the workflow files are validated. What only GitHub can prove (the first
    hosted run, the deploy, the live address) is listed as unproven, with the exact go-live steps for the
-   owner: push, enable Pages with Actions as its source, watch both workflows, check the live page, then
+   owner: enable Pages with Actions as its source, push, watch both workflows, check the live page, then
    set the homepage field. Pages stays disabled until then.
 10. README, website and docs/for-agents.md share the headline promise, one-sentence description, install
     command and agent message; an automated check compares them.

@@ -37,7 +37,8 @@ Read this before you change `site/`, the README’s images, or add a public page
 
 The page is the boundary. **Paper is the agent’s side and ink is yours.** A name crosses from one to the
 other, and the key stays covered. When something new needs a place, first ask whose side it is on. The
-checkout test stands on paper, because its output goes back to the agent.
+checkout test stands on paper, because its output goes back to the agent. Backup and restore stand on ink on
+both halves, because the user runs them and an agent never should.
 
 ## Colour
 
@@ -65,7 +66,7 @@ The fonts are served from `site/fonts/`, each beside its licence.
 
 ## Layout
 
-- Two halves meet at the centre line. Use them where both sides act: the opening, how a key travels, and moving to another Mac.
+- Two halves meet at the centre line. Use them where both sides act: the opening, how a key travels, and whose part is whose.
 - Other sections run full width on paper or Wash, with the heading in columns 1 to 8 and the introduction in 9 to 12. The page ends on ink.
 - At 900px and below, the halves stack, with paper first and ink beneath, and the name crosses downwards.
 - Corners are square. Only things that lie on the page cast a shadow: windows, tags, a backup file.
@@ -75,6 +76,7 @@ The fonts are served from `site/fonts/`, each beside its licence.
 
 - **Name tag.** Blue, pointed on the left, with a hole. It holds an environment variable’s name, or a name and `set`.
 - **Window.** Night background with a title bar that says what it is. The user’s window has a lighter border and bar, to stand out from ink.
+- **Seam.** The centre line lights up in name blue, at the height of whatever is crossing it.
 - **Slot.** An outlined box where a name or a covered key rests. A place still waiting for a window has a dashed outline.
 - **Copy block.** The text to copy on Wash, joined to a solid **Copy** button that answers **Copied**.
 - **Tabs.** Words with a 3px line beneath the selected one. In the opening demonstration the line fills as it plays.
@@ -86,14 +88,16 @@ There is one movement: something crosses the centre line because that is what ha
 window, “set” comes back, a covered key moves to Keychain, an encrypted file goes to a new Mac.
 
 - A scene is a function of time in `site/page.js`. Elements say when they appear with `data-at`, `data-until`, `data-type` and `data-fly`, in seconds.
+- What travels leaves from one resting copy and settles exactly on the next, which takes over at that moment. The first crossing begins within two seconds.
 - Scenes start when they are in view, wait while off screen, play once and end on the finished state. Each has pause and replay.
 - With reduced motion, or without JavaScript, the page shows the finished state. Write the markup as that finished state.
 
 ## Words and proof
 
 - Plain words and short sentences. Say what envctl doesn’t protect as clearly as what it does, within what [the security guide](security.md) supports.
-- Text inside a `data-envctl` window is what envctl prints. `TestAcceptanceSiteShowsRealOutput` runs envctl with made-up keys and compares every line.
-- The agent’s chat and the test result are made up, and the footer says so. No invented users, quotes or numbers.
+- Text inside a `data-envctl` window is what envctl prints. The acceptance tests run envctl with made-up keys, compare every line, and check every command and flag the page shows.
+- A false claim is never shown without its denial. The struck-out assumptions in *What envctl can’t do* are struck from the start.
+- The agent’s chat and the test result are made up, and a line beneath the demonstration and the footer say so. No invented users, quotes or numbers.
 - The page loads nothing from anywhere else: no trackers, outside fonts or outside scripts.
 
 ## Logo and images
