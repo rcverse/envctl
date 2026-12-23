@@ -86,6 +86,9 @@ guide and user guides should tell one story in one style, each with its own job.
     `docs/design.md`. A page opens with what that reader needs to do or decide; background follows.
 16. The logo is the name tag as vector outlines, with light and dark forms and an icon that reads at 16 px.
 17. Every new tracked file is in `public-files.txt`; both trusted checks pass.
+18. The built page passes an end-to-end visual check in a real browser: scrolled top to bottom at every width
+    in 7, both demo tabs played, paused and replayed, every link, tab, copy button and menu used, with
+    screenshots looked at and faults fixed and captured again.
 
 ### Decisions
 1. Established visual family: large tight Archivo headings, STIX Two Text body, JetBrains Mono for
