@@ -300,6 +300,14 @@ func TestAttendedRestorePlan(t *testing.T) {
 	if code != exitOK || stderr != "" || !strings.Contains(stdout, "2 credentials to add. 2 credentials to update. This dry run") {
 		t.Errorf("resolved dry run: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
+	identity, archive = writeRestoreArchive(t, []archiveRecord{
+		{name: "NEW", policy: store.Export, value: "synthetic-NEW"},
+		{name: "UNLISTED", policy: store.Export, value: "synthetic-archived"},
+	})
+	code, stdout, stderr = runStoreCapture(s, "--tui", "restore", "--dry-run", "--identity", identity, "--keep", "UNLISTED", archive)
+	if code != exitOK || stderr != "" || !strings.Contains(stdout, "1 credential to add. 1 credential to update. This dry run") {
+		t.Errorf("kept value joining the list: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
 	identity, archive = writeRestoreArchive(t, []archiveRecord{{name: "MATCH", policy: store.Export, value: "synthetic-MATCH"}})
 	code, stdout, stderr = runStoreCapture(s, "--tui", "restore", "--dry-run", "--identity", identity, archive)
 	if code != exitOK || stderr != "" || !strings.Contains(stdout, "The credential already matches the archive. This dry run made no credential changes.") {

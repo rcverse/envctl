@@ -104,6 +104,7 @@ If the user mentioned a copy in a `.env` file or `~/.zshrc`, tell them it is sti
 any program or agent that can read the file can read the key. Offer the steps for
 [clearing it up](https://github.com/rcverse/envctl/blob/main/docs/usage.md#move-a-key-out-of-env-or-zshrc).
 Leave the edit to them, and do not open the file.
+If they say the copy is already gone, leave this out.
 
 ## Run the requested program
 
@@ -122,6 +123,8 @@ Report the program’s exit status and the result relevant to the user’s reque
 If the output shows a key, the value has entered this session. Stop and tell the user which key it
 was, without repeating the value. Suggest they replace it at the service that issued it, then save
 the new one with envctl.
+If the output does not name the key, list the ones you passed and do not look for a match.
+Do not run that program with a key again until it no longer prints one.
 
 ## Check health and inventory
 

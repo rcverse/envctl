@@ -25,6 +25,7 @@ func TestOperatorM3SkillProtocolAndVersion(t *testing.T) {
 		"Show the user the file path and exact edit",
 		"Wait for explicit approval",
 		"without repeating the value",
+		"Do not run that program with a key again until it no longer prints one.",
 		"If the user mentioned a copy in a `.env` file or `~/.zshrc`",
 		"do not open the file",
 		"https://github.com/rcverse/envctl/blob/main/docs/agent-setup.md",
