@@ -22,3 +22,7 @@
   check: `go test -count=1 ./...` and `scripts/check-site`; each page read against the real command
 
 poke: try `envctl migrate` and its undo in the made-up home folder. Does it feel clear and safe?
+notes: built, reviewed and green at 39a1376; the next step is acceptance, which is the owner's. The trial for the poke is
+`.harness/staging/D-013/trial.sh`, and `trial.sh clean` removes what it made. The captured walk is `walk.txt` beside it.
+After acceptance, the close writes docs/product.md (envctl does not manage project environments), docs/design.md,
+docs/deferrals.md and the decision record, then merges on this Mac without a push. `/release` follows.
