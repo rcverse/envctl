@@ -123,11 +123,13 @@ Each decision is parked deliberately and has a due moment.
 
 ### Public pages
 
-- **Operator skill and product wording** — the skill should say that a printed key reaches the agent and
-  offer to clear up old copies, and restore's "4 credentials to update" counts additions. The proposed
-  edits are at `git show archive/D-011:deltas/D-011-communication/D-011-skill-suggestions.md`. Due: the
-  next release, because the binary carries its own copy of the skill.
-- **Homebrew description** — it still says "names-only workflows". Due: the next release.
+- **Publish 0.5.1** — `main` holds the skill, restore and Homebrew wording for it, unpushed, because a push
+  updates the website and the skill `npx skills` serves before the matching program is out. Due: now, with
+  `/release`, which sets the version, pushes, publishes and updates the Homebrew formula.
+- **The owner's installed envctl and skill** — update both to 0.5.1 with the owner's go-ahead. Due: once 0.5.1
+  is published.
+- **Scope names in restore** — its plan says "hidden from shell export" and "included in shell export" where the
+  rest of envctl says Command and Shell. Due: the next change to restore's attended view.
 - **GitHub social preview** — upload `site/social.png` in the repository settings, which has no API. Due:
   the next time the repository is shared.
 - **Custom domain** — due when the owner wants one.

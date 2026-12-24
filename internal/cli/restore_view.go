@@ -44,19 +44,21 @@ func writeRestorePlanSurface(w io.Writer, plan *restorePlan, state renderState, 
 		title = "Preview a restore"
 	}
 	r.Header("restore", title)
-	changes, decisions, matches := 0, 0, 0
+	additions, updates, decisions, matches := 0, 0, 0, 0
 	for _, item := range plan.items {
 		switch attendedRestoreAction(item, item.action) {
+		case restoreAdd:
+			additions++
 		case restoreConflict:
 			decisions++
 		case restoreSkip:
 			matches++
 		case restoreKeep:
 			if !item.indexed {
-				changes++
+				updates++
 			}
 		default:
-			changes++
+			updates++
 		}
 	}
 	var summary []string
@@ -65,8 +67,11 @@ func writeRestorePlanSurface(w io.Writer, plan *restorePlan, state renderState, 
 	} else if matches > 0 && matches == len(plan.items) {
 		summary = append(summary, fmt.Sprintf("All %d credentials already match the archive.", matches))
 	} else {
-		if changes > 0 {
-			summary = append(summary, render.Counted(changes, "credential to update", "credentials to update")+".")
+		if additions > 0 {
+			summary = append(summary, render.Counted(additions, "credential to add", "credentials to add")+".")
+		}
+		if updates > 0 {
+			summary = append(summary, render.Counted(updates, "credential to update", "credentials to update")+".")
 		}
 		if decisions > 0 {
 			summary = append(summary, render.Counted(decisions, "credential needs a decision", "credentials need a decision")+".")
@@ -124,7 +129,11 @@ func writeRestoreSettings(r render.Renderer, item restoreItem) {
 		current = deliverySetting(item.currentPolicy)
 	}
 	if !item.exists {
-		current += " (Keychain value missing)"
+		if item.indexed {
+			current += " (Keychain value missing)"
+		} else {
+			current = "not on this Mac"
+		}
 	}
 	r.Line("    Current: " + current)
 	r.Line("    Archive: " + deliverySetting(item.record.policy))

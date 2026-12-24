@@ -30,7 +30,7 @@ base="https://github.com/rcverse/envctl/releases/download/v$version"
 
 cat <<EOF
 class Envctl < Formula
-  desc "macOS secrets CLI with names-only workflows for coding agents"
+  desc "Keep API keys in your Keychain; coding agents ask by name, you type the key"
   homepage "https://github.com/rcverse/envctl"
   license "MIT"
 

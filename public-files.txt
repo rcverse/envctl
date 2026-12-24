@@ -16,6 +16,7 @@ docs/archive/D-008-cutover-fixes.md
 docs/archive/D-009-attended-output.md
 docs/archive/D-010-public-release.md
 docs/archive/D-011-communication.md
+docs/archive/D-012-release-wording.md
 docs/context.md
 docs/cutover.md
 docs/decisions/2026-11-07-memory-only-entry-transport.md

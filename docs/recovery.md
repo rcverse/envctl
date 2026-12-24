@@ -39,21 +39,20 @@ envctl restore ARCHIVE --dry-run
 scopes. Each key is marked add, skip (already the same) or conflict (the value or scope differs).
 
 ```text
-  • 4 credentials to update. This dry run made no credential changes.
+  • 4 credentials to add. This dry run made no credential changes.
 ```
 
 ```text
 ▤  Will add (4)
   DEPLOY_TOKEN
-    Current: no credential list entry (Keychain value missing)
+    Current: not on this Mac
     Archive: hidden from shell export
   GITHUB_TOKEN
-    Current: no credential list entry (Keychain value missing)
+    Current: not on this Mac
     Archive: included in shell export
 ```
 
-"No credential list entry (Keychain value missing)" is normal here: the key is not on this Mac yet. "To
-update" counts the keys that will be added or changed. "Credential" means a key. "Hidden from shell export" is **Command** scope, and "included in shell
+"Credential" means a key. "Hidden from shell export" is **Command** scope, and "included in shell
 export" is **Shell** scope.
 
 ### 3. Restore

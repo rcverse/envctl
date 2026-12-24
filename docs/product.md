@@ -77,8 +77,8 @@ See the [release runbook](release.md) for the gates and [cutover record](cutover
 owner’s installation.
 
 Attended output leads with the outcome and groups names, paths and next steps. Restore presents
-the full plan before asking about conflicts and separates credential-list updates from changes to
-stored values. Doctor groups findings by what it checked. Backup and skill receipts distinguish
+the full plan before asking about conflicts, counts keys to add apart from keys to update, and
+separates credential-list updates from changes to stored values. Doctor groups findings by what it checked. Backup and skill receipts distinguish
 completed work from coverage or installation failures. The ENVCTL-led hierarchy uses light
 Japanese-inspired colours and content emblems. Rendering auto-detects real input and output
 terminals. `ENVCTL_TUI` and `--tui`/`--no-tui` override it, while `NO_COLOR` removes colour without

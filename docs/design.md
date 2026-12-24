@@ -32,8 +32,9 @@ entry and identification, and the plain printed output consumed by agents and pi
 - Wizard-shaped flows validate, plan, confirm, apply and summarise, with idempotent re-runs. `set`
   double-prompts and distinguishes storing a credential from rotating one. `restore` shows the full
   plan before conflict choices and the resolved plan before applying. It names stored-value
-  differences and delivery settings where they matter, and reports credential-list updates
-  separately from changes to stored values. `backup` reports the archive path, source service and
+  differences and delivery settings where they matter, counts additions apart from updates, and
+  reports credential-list updates separately from changes to stored values. Fault wording such as
+  "Keychain value missing" is kept for faults; a key new to the Mac reads "not on this Mac". `backup` reports the archive path, source service and
   whether it covered the full list or a selection. `skill` shows each destination and its action,
   and reports earlier successes if another destination fails.
 
@@ -84,7 +85,10 @@ user receives a clear receipt of what changed. The agent relies on the direct `N
 The bundled operator skill is version-matched to the CLI. It teaches names-only management and
 human-entry requests. Before opening the entry window, the agent recommends a scope from the
 user’s task, explains what the labels mean and says what to press. It leaves the choice to the user
-and resumes only after verified storage. Agents may run `doctor` and
+and resumes only after verified storage. If a program prints a key, the agent stops, names the key
+without its value, suggests replacing it, and keeps that program from running with a key until it
+stops printing one. It reminds the user about an old copy they mentioned and leaves the clean-up to
+them. Agents may run `doctor` and
 `manifest`; archive creation, restoration and loading remain human-operated, including recipient and
 identity modes.
 
