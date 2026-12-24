@@ -115,8 +115,8 @@ func (s *Scan) hookProblem(envctlOnPath bool) string {
 		return ""
 	case s.zshrc.ReadOnly != "":
 		return "~/.zshrc does not load envctl's keys, and envctl does not change it, because " + s.zshrc.ReadOnly + "." + add
-	case s.zshrc.leavesBefore(len(s.zshrc.lines)):
-		return "~/.zshrc stops before its last line, so a loading line at the end would never run." + add
+	case s.shellStops() < len(s.zshrc.lines):
+		return fmt.Sprintf("~/.zshrc can stop at line %d, before a loading line at the end would run. Add %s above that line yourself, then run this again.", s.shellStops()+1, Hook)
 	case len(s.zshrc.lines) > 0 && !s.zshrc.complete(len(s.zshrc.lines)):
 		return "~/.zshrc does not end cleanly, so envctl can't add its loading line." + add
 	}
@@ -129,14 +129,14 @@ func (s *Scan) usedTooEarly(key *Key, shell bool) (Place, bool) {
 	for _, f := range s.files {
 		for i, line := range f.lines {
 			place := Place{File: f, Line: i + 1}
-			if isComment(line) || slices.Contains(key.Places, place) || !mentions(line, key.Name) {
+			if reads, changes := uses(line, key.Name); !reads && !changes || slices.Contains(key.Places, place) {
 				continue
 			}
 			position := f.rootLine
 			if position == 0 {
 				position = i + 1
 			}
-			loaded := f.root == ".zlogin" || f.root == ".zshrc" && s.hook > 0 && position > s.hook
+			loaded := !f.elsewhere && s.hook > 0 && position > s.hook
 			if !shell || !loaded {
 				return place, true
 			}
@@ -166,12 +166,9 @@ func (s *Scan) PlanRestore(restores []Restore) []Change {
 	return s.ordered(changes)
 }
 
-// SetAt reports a line that sets the name, so undo does not add a second one.
+// SetAt reports a line that may set the name, so undo does not add a second one.
 func (s *Scan) SetAt(name string) (Place, bool) {
-	if places := s.set[name]; len(places) > 0 {
-		return places[0], true
-	}
-	return Place{}, false
+	return s.mayChange(name, func(Place) bool { return false })
 }
 
 func quote(value string) string { return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'" }

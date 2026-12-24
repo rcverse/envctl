@@ -9,18 +9,24 @@ const namePattern = `[A-Za-z_][A-Za-z0-9_]*`
 
 var (
 	plainExport = regexp.MustCompile(`^([ \t]*)export[ \t]+(` + namePattern + `)=(.*)$`)
-	// anySet finds every place a line might set a variable, including inside a longer command or an
-	// alias. It errs towards finding too many: a name set in a way envctl cannot move stays put.
-	anySet    = regexp.MustCompile("(?:^|[\\s;&|({\"'`])(" + namePattern + `)\+?=`)
-	unsetLine = regexp.MustCompile(`(?:^|[\s;&|({])unset\s`)
-	word      = regexp.MustCompile(namePattern)
-	// A line after one of these belongs to the same command.
-	continues = regexp.MustCompile(`(?:&&|\|\|?&?)[ \t]*(?:#.*)?$|\\$`)
-	leaves    = regexp.MustCompile(`^[ \t]*(?:return|exit|exec)(?:[ \t;]|$)`)
+	assigned    = regexp.MustCompile(`(?:^|[\s;&|({"'` + "`" + `])((?:export|typeset|declare|local|readonly)[ \t]+(?:-\w+[ \t]+)*)?(` + namePattern + `)\+?=`)
+	commented   = regexp.MustCompile(`^[ \t]*#[# \t]*(export[ \t]+)?(` + namePattern + `)=(.*)$`)
+	constant    = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
+	word        = regexp.MustCompile(namePattern)
+	readBefore  = regexp.MustCompile(`\$(?:[#+]|\{(?:\([^)]*\))?[#+^=~]*)?$`)
+	writesAfter = regexp.MustCompile(`^:{0,2}=`)
+
+	// A line after one of these belongs to the same command. zsh accepts a file that ends here.
+	continues = regexp.MustCompile(`(?:&&|\|\|?&?|\(\))[ \t]*$|\\$|(?:^|[;&|({ \t])function[ \t][^;{(]*$`)
+	leaves    = regexp.MustCompile(`(?:^|[;&|({ \t])(?:return|exit|exec[ \t]+[^0-9{<>& \t]\S*)(?:[ \t;)}]|$)`)
+	leavesAll = regexp.MustCompile(`(?:^|[;&|({ \t])(?:exit|exec[ \t]+[^0-9{<>& \t]\S*)(?:[ \t;)}]|$)`)
+	function  = regexp.MustCompile(`^[ \t]*(?:function[ \t]|[^\s=;&|()]*[ \t]*\([ \t]*\))`)
+	// Usual first lines that stop only shells without a prompt, which do not read ~/.zshrc.
+	forScripts = regexp.MustCompile(`^[ \t]*(?:\[\[ -o interactive \]\] \|\| |\[\[ ! -o interactive \]\] && |\[\[ \$- == \*i\* \]\] \|\| |\[\[ \$- != \*i\* \]\] && |\[\[? -z "?\$PS1"? \]\]? && |case \$- in \*i\*\) ?;; \*\) )(?:return|exit)`)
 
 	// The loading line, alone or behind a check that envctl exists.
 	hookLine = regexp.MustCompile(`^[ \t]*(?:[^#'";|]*\benvctl\b[^#'";|]*&&[ \t]*)?eval "\$\(envctl export\)"[ \t]*(?:#.*)?$`)
-	noteLine = regexp.MustCompile(`^([ \t]*)# envctl moved (` + namePattern + `) to your Keychain\. To undo: envctl migrate --undo(?:  (#.*))?$`)
+	noteLine = regexp.MustCompile(`^([ \t]*)# envctl moved (` + namePattern + `) to your Keychain\. To undo: envctl migrate --undo(?:  (#.*?))?\r?$`)
 )
 
 // Hook is the line that loads Shell keys in each new interactive zsh.
@@ -120,13 +126,54 @@ func isComment(line string) bool {
 	return strings.HasPrefix(strings.TrimLeft(line, " \t"), "#")
 }
 
-func mentions(line, name string) bool {
-	for _, w := range word.FindAllString(line, -1) {
-		if w == name {
-			return true
+// code returns the line without its trailing comment, and a copy of that in which every quoted
+// character is a NUL. What is inside quotes may be part of a value and must not be shown.
+func code(line string) (text, bare string) {
+	masked := []byte(line)
+	var quote byte
+	escapes := false // inside $'...', where a backslash escapes
+	for i := 0; i < len(line); i++ {
+		c := line[i]
+		switch {
+		case quote != 0:
+			masked[i] = 0
+			if c == '\\' && (quote == '"' || escapes) && i+1 < len(line) {
+				i++
+				masked[i] = 0
+			} else if c == quote {
+				quote = 0
+			}
+		case c == '\\' && i+1 < len(line):
+			masked[i], masked[i+1] = 0, 0
+			i++
+		case c == '\'' || c == '"':
+			quote, escapes = c, c == '\'' && i > 0 && line[i-1] == '$'
+			masked[i] = 0
+		case c == '#' && (i == 0 || line[i-1] == ' ' || line[i-1] == '\t'):
+			return line[:i], string(masked[:i])
 		}
 	}
-	return false
+	return line, string(masked)
+}
+
+// uses reports how a line uses a name. Anything that is not clearly a read may be a change: a quoted
+// name, a default in ${NAME:=x}, read, unset, or a way envctl does not know.
+func uses(line, name string) (reads, mayChange bool) {
+	if !strings.Contains(line, name) || isComment(line) {
+		return false, false
+	}
+	text, _ := code(line)
+	for _, at := range word.FindAllStringIndex(text, -1) {
+		if text[at[0]:at[1]] != name {
+			continue
+		}
+		if readBefore.MatchString(text[:at[0]]) && !writesAfter.MatchString(text[at[1]:]) {
+			reads = true
+		} else {
+			mayChange = true
+		}
+	}
+	return reads, mayChange
 }
 
 // shellSetting names variables that steer the shell or envctl itself. Loading them from envctl, at the

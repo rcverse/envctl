@@ -18,3 +18,11 @@ D-013-migrate · opened 2026-12-25
 - 2026-12-25 · settled: a file with hard links, another owner or no write permission is copied from and never changed
 - 2026-12-25 · settled: a key written after a startup file stops, at a top-level `return`, is left alone — it has no effect
   today, and moving it would switch it on
+- 2026-12-25 · review: T1 to T4 — agy reviewer (carbon), security — 5 critical, 2 high, 3 medium, 2 low; all accepted and
+  repaired, each with a test that fails without its repair
+- 2026-12-25 · settled: envctl names a refused line by its number alone when the name might be part of a key — carbon
+  showed a value ending in `==` being listed as a name
+- 2026-12-25 · settled: any mention of a key's name that is not plainly a read leaves the key alone — safer than listing
+  every way zsh can set a variable
+- 2026-12-25 · settled: if `~/.zshrc` may stop early, by a guarded `exec tmux` for example, envctl copies Shell keys and
+  asks the user to place the loading line above that point

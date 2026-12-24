@@ -51,8 +51,11 @@ type File struct {
 	lines    []string // without terminators
 	ends     []string // "\n", or "" on an unterminated last line
 
-	stop      int // the first line where the file stops for good, once stopKnown
-	stopKnown bool
+	elsewhere bool    // a file other than ~/.zshrc leads here too, or instead
+	maybe     bool    // an earlier line can stop the shell before it loads this file
+	loadsNext []*File // the files this one loads
+	stops     map[*regexp.Regexp]int
+	whole     map[int]bool // answers of complete
 }
 
 // Place is one line in one file. Line counts from 1.
@@ -92,7 +95,6 @@ type Scan struct {
 	files []*File
 	zshrc *File
 	hook  int // the working loading line in ~/.zshrc, 0 when there is none
-	set   map[string][]Place
 	opts  Options
 	zsh   parser
 }
@@ -105,11 +107,11 @@ func Read(opts Options) (*Scan, error) {
 	if _, err := os.Stat(zshPath); err != nil {
 		return nil, fmt.Errorf("cannot find %s", zshPath)
 	}
-	s := &Scan{opts: opts, set: map[string][]Place{}}
+	s := &Scan{opts: opts}
 	for _, root := range roots {
 		path := filepath.Join(opts.Home, root)
 		before := len(s.files)
-		if err := s.load(path, root, 0, 0); err != nil {
+		if err := s.load(path, root, nil, 0, 0); err != nil {
 			return nil, err
 		}
 		if root != ".zshrc" {
@@ -123,6 +125,7 @@ func Read(opts Options) (*Scan, error) {
 		if s.zshrc == nil && before == len(s.files) {
 			if _, err := os.Lstat(path); errors.Is(err, fs.ErrNotExist) {
 				s.zshrc = &File{Path: path, Shown: "~/.zshrc", root: root, named: path, zsh: &s.zsh}
+				s.zshrc.setData(nil)
 			}
 		}
 	}
@@ -186,8 +189,15 @@ func projectFile(path string) bool {
 }
 
 // load reads one file and those it loads. Problems with one file are listed and do not stop the rest.
-func (s *Scan) load(path, root string, rootLine, depth int) error {
-	at := &File{Path: path, Shown: s.show(path), root: root, rootLine: rootLine, named: path, zsh: &s.zsh}
+func (s *Scan) load(path, root string, from *File, line, depth int) error {
+	at := &File{Path: path, Shown: s.show(path), root: root, named: path, zsh: &s.zsh, elsewhere: root != ".zshrc"}
+	if from != nil {
+		at.rootLine = from.rootLine
+		if at.rootLine == 0 {
+			at.rootLine = line
+		}
+		at.maybe = from.maybe || from.stopsBefore(line-1)
+	}
 	leave := func(reason string) error {
 		s.Left = append(s.Left, Left{Place: Place{File: at}, Reason: reason})
 		return nil
@@ -195,8 +205,21 @@ func (s *Scan) load(path, root string, rootLine, depth int) error {
 	if _, err := os.Lstat(path); errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
-	if projectFile(path) {
-		return leave("A project's file. envctl did not open it.")
+	for hop, link := 0, path; hop < 10; hop++ {
+		if projectFile(link) {
+			if hop > 0 {
+				return leave("It links to a project's file. envctl did not open it.")
+			}
+			return leave("A project's file. envctl did not open it.")
+		}
+		next, err := os.Readlink(link)
+		if err != nil {
+			break
+		}
+		if !filepath.IsAbs(next) {
+			next = filepath.Join(filepath.Dir(link), next)
+		}
+		link = next
 	}
 	real, err := filepath.EvalSymlinks(path)
 	if err != nil {
@@ -208,7 +231,11 @@ func (s *Scan) load(path, root string, rootLine, depth int) error {
 	if depth > 0 && !strings.HasPrefix(real, resolved(s.opts.Home)+"/") {
 		return nil // Homebrew's and the system's files hold no personal keys.
 	}
-	if slices.ContainsFunc(s.files, func(f *File) bool { return f.Path == real }) {
+	if i := slices.IndexFunc(s.files, func(f *File) bool { return f.Path == real }); i >= 0 {
+		if from != nil {
+			from.loadsNext = append(from.loadsNext, s.files[i])
+		}
+		s.files[i].reachedAgain(root != ".zshrc", at.maybe)
 		return nil
 	}
 	info, err := os.Stat(real)
@@ -235,21 +262,20 @@ func (s *Scan) load(path, root string, rootLine, depth int) error {
 	at.setData(data)
 	at.ReadOnly = readOnly(info)
 	s.files = append(s.files, at)
+	if from != nil {
+		from.loadsNext = append(from.loadsNext, at)
+	}
 
 	for i, line := range at.lines {
 		if isComment(line) {
 			continue
 		}
-		if zdotdir.MatchString(line) {
+		if _, set := uses(line, "ZDOTDIR"); set {
 			return fmt.Errorf("%s, line %d sets ZDOTDIR, and migrate does not support zsh files in another folder", at.Shown, i+1)
 		}
 		target, plain, found := s.loads(line)
 		if !found {
 			continue
-		}
-		next := rootLine
-		if depth == 0 {
-			next = i + 1
 		}
 		if (!plain || !at.standsAlone(i)) && !projectFile(target) {
 			inHome := strings.HasPrefix(s.show(target), "~/")
@@ -258,15 +284,25 @@ func (s *Scan) load(path, root string, rootLine, depth int) error {
 			}
 			continue
 		}
-		if err := s.load(target, root, next, depth+1); err != nil {
+		if err := s.load(target, root, at, i+1, depth+1); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
+// reachedAgain notes a second way to the file, and so to the files it loads.
+func (f *File) reachedAgain(elsewhere, maybe bool) {
+	if (f.elsewhere || !elsewhere) && (f.maybe || !maybe) {
+		return
+	}
+	f.elsewhere, f.maybe = f.elsewhere || elsewhere, f.maybe || maybe
+	for _, next := range f.loadsNext {
+		next.reachedAgain(elsewhere, maybe)
+	}
+}
+
 var (
-	zdotdir  = regexp.MustCompile(`(?:^|[\s;&|({])ZDOTDIR=`)
 	pathWord = `("[^"$` + "`" + `\\]*"|"\$\{?HOME\}?/[^"$` + "`" + `\\]*"|'[^']*'|\$\{?HOME\}?/[A-Za-z0-9_./@%+,-]*|~?/[A-Za-z0-9_./@%+,-]*)`
 	loadCmd  = `(?:source|\.|builtin[ \t]+source)[ \t]+` + pathWord
 	anyLoad  = regexp.MustCompile(`(?:^|[\s;&|({])` + loadCmd)
@@ -329,7 +365,7 @@ func readOnly(info fs.FileInfo) string {
 }
 
 func (f *File) setData(data []byte) {
-	f.data, f.lines, f.ends, f.stopKnown = data, nil, nil, false
+	f.data, f.lines, f.ends, f.stops, f.whole = data, nil, nil, map[*regexp.Regexp]int{}, map[int]bool{}
 	for line := range strings.Lines(string(data)) {
 		text, terminated := strings.CutSuffix(line, "\n")
 		end := ""
@@ -365,47 +401,97 @@ func (p *parser) parses(text string) bool {
 	return err == nil
 }
 
-// complete reports whether a new command starts after the first n lines. zsh accepts an open
-// here-document, so an unmatched parenthesis must also be seen as an error, not as its text.
+// complete reports whether a new command starts after the first n lines. zsh also accepts text that
+// ends in an open here-document, or in a loop or function that takes the next line as its body. An
+// unmatched parenthesis must be seen as an error, not as the document's text, and "do" must not fit.
 func (f *File) complete(n int) bool {
+	if known, ok := f.whole[n]; ok {
+		return known
+	}
+	f.whole[n] = f.finished(0, n)
+	return f.whole[n]
+}
+
+func (f *File) finished(from, n int) bool {
+	text := strings.Join(f.lines[from:n], "\n") + "\n"
+	return !f.openLine(n) && f.zsh.parses(text) && !f.zsh.parses(text+")\n") && !f.zsh.parses(text+"do :\ndone\n")
+}
+
+// openLine reports whether the last line of code before line n goes on to the next one.
+func (f *File) openLine(n int) bool {
 	for i := n - 1; i >= 0; i-- {
-		line := f.lines[i]
-		if i == n-1 && strings.HasSuffix(line, `\`) && !isComment(line) {
-			return false
-		}
-		if strings.TrimSpace(line) == "" || isComment(line) {
+		if isComment(f.lines[i]) {
 			continue
 		}
-		if continues.MatchString(line) {
-			return false
+		text, _ := code(f.lines[i])
+		if i == n-1 && strings.HasSuffix(f.lines[i], `\`) {
+			return true
 		}
-		break
+		if strings.TrimSpace(text) != "" {
+			return continues.MatchString(text)
+		}
 	}
-	text := strings.Join(f.lines[:n], "\n") + "\n"
-	return f.zsh.parses(text) && !f.zsh.parses(text+")\n")
+	return false
 }
 
 // standsAlone reports whether line i is a command of its own at the top level.
 func (f *File) standsAlone(i int) bool { return f.complete(i) }
 
-// leavesBefore reports whether the file stops for good before line n, at a top-level return, exit or
-// exec. Nothing after that point runs.
-func (f *File) leavesBefore(n int) bool {
-	if !f.stopKnown {
-		f.stop, f.stopKnown = len(f.lines), true
-		for i, line := range f.lines {
-			if leaves.MatchString(line) && f.standsAlone(i) {
-				f.stop = i
-				break
-			}
+// stopsBefore reports whether the file can end, or the shell can, before line n runs. A stop behind a
+// condition counts. One inside a function does not: it ends the function, or runs when the user asks.
+func (f *File) stopsBefore(n int) bool { return f.firstStop(leaves) < n }
+
+func (f *File) firstStop(kind *regexp.Regexp) int {
+	if at, known := f.stops[kind]; known {
+		return at
+	}
+	at := len(f.lines)
+	for i, line := range f.lines {
+		if isComment(line) {
+			continue
+		}
+		if _, bare := code(line); kind.MatchString(bare) && !forScripts.MatchString(line) && !f.inFunction(i) {
+			at = i
+			break
 		}
 	}
-	return f.stop < n
+	f.stops[kind] = at
+	return at
+}
+
+func (f *File) inFunction(i int) bool {
+	for start := i; start >= 0; start-- {
+		_, bare := code(f.lines[start])
+		if isComment(f.lines[start]) || !function.MatchString(bare) {
+			continue
+		}
+		// With braces, only a line that closes one can end the function.
+		braces, ended := strings.Contains(bare, "{"), false
+		for n := start + 1; n <= i && !ended; n++ {
+			_, last := code(f.lines[n-1])
+			ended = (!braces || strings.Contains(last, "}")) && f.finished(start, n)
+		}
+		if !ended {
+			return true
+		}
+	}
+	return false
+}
+
+// shellStops is the first line of ~/.zshrc after which the rest may not run.
+func (s *Scan) shellStops() int {
+	at := s.zshrc.firstStop(leaves)
+	for _, f := range s.files {
+		if f.root == ".zshrc" && f != s.zshrc && f.firstStop(leavesAll) < len(f.lines) {
+			at = min(at, f.rootLine-1)
+		}
+	}
+	return at
 }
 
 func (s *Scan) findHook() int {
 	for i, line := range s.zshrc.lines {
-		if hookLine.MatchString(line) && s.zshrc.standsAlone(i) && !s.zshrc.leavesBefore(i) {
+		if hookLine.MatchString(line) && s.zshrc.standsAlone(i) && i <= s.shellStops() {
 			return i + 1
 		}
 	}
@@ -413,27 +499,33 @@ func (s *Scan) findHook() int {
 }
 
 const (
-	whyStopped   = "The file stops before this line, so it has no effect."
+	whyStopped   = "The file can stop before this line, so envctl can't tell when it applies."
 	whyBlock     = "It sits inside a block or a longer command, such as an if."
 	whyComputed  = "A command or another variable works out its value."
 	whyUnusual   = "The line is written in a way envctl can't safely read."
 	whyNotExport = "It isn't a plain export line."
 	whyDiffers   = "It is set to more than one value."
-	whyUnset     = "A startup file also unsets it."
-	whyOtherWay  = "It is also set in a way envctl can't move."
 	whyValue     = "envctl can't store this value."
 	whyComment   = "It is commented out, and still readable."
+	whyInside    = "This line seems to hold a key inside a longer text or command."
 )
 
+func whyOther(at Place) string {
+	return "Another line may set or unset it in a way envctl can't move: " + at.String() + "."
+}
+
+// collect sorts every line that sets a likely key into those that can move and those left alone. A
+// name is shown only where it cannot be part of a value.
 func (s *Scan) collect() {
-	type found struct {
-		value  string
-		reason string
-		place  Place
+	type entry struct {
+		value, reason string
+		place         Place
 	}
-	byName := map[string][]found{}
-	unset := map[string]bool{}
+	byName := map[string][]entry{}
 	var order []string
+	leave := func(name string, place Place, reason string) {
+		s.Left = append(s.Left, Left{Name: name, Place: place, Reason: reason})
+	}
 	for _, f := range s.files {
 		for i, line := range f.lines {
 			place := Place{File: f, Line: i + 1}
@@ -441,70 +533,57 @@ func (s *Scan) collect() {
 				s.Notes = append(s.Notes, Note{Name: m[2], Place: place})
 				continue
 			}
-			comment := isComment(line)
-			if !comment && unsetLine.MatchString(line) {
-				for _, name := range word.FindAllString(line, -1) {
-					unset[name] = true
+			if isComment(line) {
+				if m := commented.FindStringSubmatch(line); m != nil {
+					value := strings.Trim(m[3], "\"' \t\r")
+					if value != "" && !strings.ContainsAny(value[:1], "$<=") && likelyKey(m[2], value) {
+						if m[1] != "" || constant.MatchString(m[2]) {
+							leave(m[2], place, whyComment)
+						} else {
+							leave("", place, whyComment)
+						}
+					}
 				}
+				continue
 			}
-			a, plain := movable(line)
-			seen := map[string]bool{}
-			for _, m := range anySet.FindAllStringSubmatchIndex(line, -1) {
-				name, after := line[m[2]:m[3]], line[m[1]:]
-				if seen[name] || shellSetting(name) {
+			if a, plain := movable(line); plain {
+				if shellSetting(a.name) {
 					continue
 				}
-				seen[name] = true
-				if comment {
-					value := strings.Trim(after, "\"' \t")
-					if value != "" && value[0] != '$' && value[0] != '<' && likelyKey(name, value) {
-						s.Left = append(s.Left, Left{Name: name, Place: place, Reason: whyComment})
-					}
-					continue
+				e := entry{value: a.value, place: place}
+				if !f.standsAlone(i) {
+					e.reason = whyBlock
+				} else if f.maybe || f.stopsBefore(i) {
+					e.reason = whyStopped
+				} else if store.ValidateValue(a.value) != nil {
+					e.reason = whyValue
 				}
-				s.set[name] = append(s.set[name], place)
-				if byName[name] == nil {
-					order = append(order, name)
+				if byName[a.name] == nil {
+					order = append(order, a.name)
 				}
-				entry := found{place: place, value: strings.Trim(after, `"'`)}
-				switch {
-				case plain && name == a.name:
-					entry.value = a.value
-					if !f.standsAlone(i) {
-						entry.reason = whyBlock
-					} else if f.leavesBefore(i) {
-						entry.reason = whyStopped
-					} else if store.ValidateValue(a.value) != nil {
-						entry.reason = whyValue
-					}
-				case strings.ContainsAny(after, "$`"):
-					entry.reason = whyComputed
-				case plainExport.MatchString(line):
-					entry.reason = whyUnusual
-				default:
-					entry.reason = whyNotExport
-				}
-				byName[name] = append(byName[name], entry)
+				byName[a.name] = append(byName[a.name], e)
+				continue
 			}
+			s.leaveLine(line, place, leave)
 		}
 	}
 	for _, name := range order {
 		entries := byName[name]
 		likely, reason, elsewhere := false, "", false
 		for _, e := range entries {
-			likely = likely || e.value != "" && likelyKey(name, e.value)
-			elsewhere = elsewhere || e.place.File.root != ".zshrc"
-			switch {
-			case e.reason != "" && len(entries) > 1:
-				reason = whyOtherWay
-			case e.reason != "":
+			likely = likely || likelyKey(name, e.value)
+			elsewhere = elsewhere || e.place.File.elsewhere
+			if e.reason != "" {
 				reason = e.reason
-			case e.value != entries[0].value && reason == "":
+			} else if e.value != entries[0].value && reason == "" {
 				reason = whyDiffers
 			}
 		}
-		if reason == "" && unset[name] {
-			reason = whyUnset
+		own := func(place Place) bool {
+			return slices.ContainsFunc(entries, func(e entry) bool { return e.place == place })
+		}
+		if at, changed := s.mayChange(name, own); changed && reason == "" {
+			reason = whyOther(at)
 		}
 		if reason == "" {
 			key := &Key{Name: name, Value: entries[0].value, Likely: likely, Elsewhere: elsewhere}
@@ -522,7 +601,54 @@ func (s *Scan) collect() {
 			if e.reason != "" {
 				why = e.reason
 			}
-			s.Left = append(s.Left, Left{Name: name, Place: e.place, Reason: why})
+			leave(name, e.place, why)
 		}
 	}
+}
+
+// leaveLine lists the likely keys on a line envctl cannot move.
+func (s *Scan) leaveLine(line string, place Place, leave func(string, Place, string)) {
+	text, bare := code(line)
+	inside := false
+	named := map[string]bool{}
+	for _, m := range assigned.FindAllStringSubmatchIndex(text, -1) {
+		name, after := text[m[4]:m[5]], text[m[1]:]
+		value := strings.TrimLeft(after, "\"'")
+		if value == "" || !likelyKey(name, value) {
+			continue
+		}
+		// Only the start of a command, or a name spelled like a constant, is surely not a value.
+		surely := m[2] >= 0 || constant.MatchString(name) && after[0] != '='
+		if strings.ContainsRune(bare[m[4]:m[5]], 0) || !surely {
+			inside = true
+			continue
+		}
+		if named[name] {
+			continue
+		}
+		named[name] = true
+		reason := whyNotExport
+		if strings.ContainsAny(after, "$`") {
+			reason = whyComputed
+		} else if plainExport.MatchString(line) {
+			reason = whyUnusual
+		}
+		leave(name, place, reason)
+	}
+	if inside && len(named) == 0 {
+		leave("", place, whyInside)
+	}
+}
+
+// mayChange finds a line, other than the key's own, that may set or unset the name.
+func (s *Scan) mayChange(name string, own func(Place) bool) (Place, bool) {
+	for _, f := range s.files {
+		for i, line := range f.lines {
+			place := Place{File: f, Line: i + 1}
+			if _, changes := uses(line, name); changes && !own(place) {
+				return place, true
+			}
+		}
+	}
+	return Place{}, false
 }

@@ -261,6 +261,18 @@ func (s *Store) Replace(name, value string, expected Policy) (bool, error) {
 	return s.save(name, value, "", expected)
 }
 
+// Seen is what a caller last read for a name, and showed the user.
+type Seen struct {
+	Value string
+	Found bool
+}
+
+// ReplaceSeen is Replace for a decision made on a value read earlier. It refuses if the Keychain has
+// changed since, so a newer value is never lost.
+func (s *Store) ReplaceSeen(name, value string, expected Policy, seen Seen) (bool, error) {
+	return s.saveSeen(name, value, "", expected, &seen)
+}
+
 // SaveShellEntry allows a concurrent Shell creation to become a rotation.
 // The write must still honour the scope confirmed in the entry window.
 func (s *Store) SaveShellEntry(name, value string) (bool, error) {
@@ -268,6 +280,10 @@ func (s *Store) SaveShellEntry(name, value string) (bool, error) {
 }
 
 func (s *Store) save(name, value string, initialPolicy, expected Policy) (bool, error) {
+	return s.saveSeen(name, value, initialPolicy, expected, nil)
+}
+
+func (s *Store) saveSeen(name, value string, initialPolicy, expected Policy, seen *Seen) (bool, error) {
 	if err := ValidateName(name); err != nil {
 		return false, exit.New(exit.Usage, "%v", err)
 	}
@@ -292,6 +308,9 @@ func (s *Store) save(name, value string, initialPolicy, expected Policy) (bool, 
 	old, oldErr := s.GetLocked(name)
 	if oldErr != nil && !errors.Is(oldErr, ErrNotFound) {
 		return false, oldErr
+	}
+	if seen != nil && (seen.Found != (oldErr == nil) || seen.Value != old) {
+		return false, exit.New(exit.Usage, "%s changed in the Keychain while envctl was running", name)
 	}
 	if initialPolicy != "" && expected == "" && (indexed || oldErr == nil) {
 		return false, exit.New(exit.Usage, "%s already exists; use envctl scope %s %s", name, name, initialPolicy.Scope())

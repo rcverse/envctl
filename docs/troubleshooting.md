@@ -84,11 +84,18 @@ finish is still in its file, in your Keychain, or in both, and the result says w
 a value that changed in the Keychain, needs only another `envctl migrate`. For a line your startup files use themselves,
 move that use below the loading line, or change the line by hand.
 
-**`~/.zshrc stops before its last line`** or **`does not end cleanly`**: envctl can't tell that a loading line at the end
-would run. Add `eval "$(envctl export)"` where it will run, then run `envctl migrate` again.
+**`~/.zshrc can stop at line ...`** or **`does not end cleanly`**: envctl can't tell that a loading line at the end would
+run. A line such as `exec tmux`, or `return` behind a condition, can end the file early. Add `eval "$(envctl export)"`
+above that line yourself, then run `envctl migrate` again.
 
 **A key you know is there is not listed:** it may be in a file loaded in a way envctl does not follow, such as a path built
 from another variable. Move it by hand with [these steps](usage.md#keys-in-a-projects-env-file).
+
+**`Another line may set or unset it`**: your files name this key in another place, and envctl can't tell which value wins.
+Decide which one you want, remove the rest by hand, then run `envctl migrate` again.
+
+**A program your startup files run may also set the key.** envctl reads the files and does not run them, so it cannot see
+that. If a new terminal has an older value after the move, save the right one with `envctl set NAME`.
 
 **`ZDOTDIR`**: your zsh files are in another folder, which `migrate` does not support. Move the keys by hand.
 

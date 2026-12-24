@@ -77,24 +77,29 @@ owner then settled the scope: personal keys that the shell loads, never a projec
    environment or in a startup file, the command says so and stops.
 4. A movable line is one top-level `export NAME=value`. The value is made of single quotes, double quotes without
    expansions, backslash escapes and plain characters that mean the same under any zsh option, and passes envctl's name
-   and value rules. Two quoted strings that touch are refused. A line inside a block, a here-document, a longer string
-   or a continued line is refused. Refused likely keys, and commented-out ones, are listed with the reason.
+   and value rules. Two single-quoted strings that touch are refused. A line inside a block, a loop or function without
+   braces, a here-document, a longer string or a continued line is refused, and so is one the file may stop before.
+   Refused likely keys, and commented-out ones, are listed with the reason. A name is shown only where it cannot be part
+   of a value; otherwise the line number stands alone.
 5. Likely keys are judged by name and by well-known value prefixes and start ticked. Other movable variables are counted
    and shown on request, unticked. Settings of the shell itself and `ENVCTL_*` are never offered. A key found in, or
    loaded from, `~/.zshenv`, `~/.zprofile` or `~/.zlogin` starts unticked, with a warning that programs read that file
-   without reading `~/.zshrc`.
+   without reading `~/.zshrc`. This holds when `~/.zshrc` loads the same file too.
 6. Every ticked new key has a scope, starting at Shell. A saved key keeps its scope, which the screen shows and does not
    change. A saved key with the same value needs no copy and goes on to removal. One with a different value keeps it,
    and its line, unless the user chooses the file's value. A Keychain item missing from envctl's list is left alone,
    with a pointer to `envctl doctor`.
-7. A name moves only if every line that sets it, in every file read, is movable and holds the same value, and nothing
-   unsets it. All its lines are then removed together.
-8. Copying uses the existing verified save. A failure for one key is reported, the rest continue, and that key's line
+7. A name moves only if every line that sets it, in every file read, is movable and holds the same value. Any other line
+   that names it, except to read `$NAME` or `${NAME}`, counts as one that may change it, and the key is left alone. All
+   its lines are removed together.
+8. Copying uses the existing verified save, and refuses a key whose Keychain value changed after the list was drawn. A
+   failure for one key is reported, the rest continue, and that key's line
    stays.
 9. Before removal, under envctl's lock, each value is read from the Keychain again and compared with the file. A
-   mismatch leaves the line.
+   mismatch, or a scope changed since the plan was shown, leaves the line.
 10. A Shell key's line is removed, in any file, only once `~/.zshrc` has a working loading line: at top level, guarded
-    at most by a check that envctl exists, and not after a top-level `return`, `exit` or `exec`. If it is missing it is
+    at most by a check that envctl exists, and not after a point where the file or the shell may stop. A `return`, `exit` or
+    `exec` counts, behind a condition too, except inside a function or in the usual guard for shells without a prompt. If it is missing it is
     added at the end of the file, on its own line, in the same write as that file's removals and before any other
     file's. If envctl cannot add it, or the shell cannot find envctl, Shell keys are copied and every line stays. A key
     whose name a startup file uses before the loading line runs keeps its line, and so does a Command key that a
@@ -131,8 +136,8 @@ owner then settled the scope: personal keys that the shell loads, never a projec
 6. The parser is checked against real zsh: made-up lines are run by zsh and the two results compared.
 
 ### Touched seams
-- CLI: command table, help, renderer's command examples, choosing screen, and a new startup-file module. Store: used
-  as it is. Doctor: unchanged; its loading-line check is looser than this needs.
+- CLI: command table, help, renderer's command examples, choosing screen, and a new startup-file module. Store: one
+  addition, a replacement that refuses if the saved value has changed. Doctor: unchanged; its loading-line check is looser than this needs.
 - Operator skill, README, website line on existing keys, and docs: usage, security, agent-setup, for-agents,
   troubleshooting, `public-files.txt`.
 - At close: docs/product.md, docs/design.md, docs/deferrals.md, and a decision record for reading and rewriting startup

@@ -65,6 +65,9 @@ func reasons(s *Scan) map[string]string {
 		name := l.Name
 		if name == "" {
 			name = l.Place.File.Shown
+			if l.Place.Line > 0 {
+				name = l.Place.String()
+			}
 		}
 		out[name] = l.Reason
 	}
@@ -152,7 +155,7 @@ func TestReadFindsPlainExportsOnly(t *testing.T) {
 	for name, reason := range map[string]string{
 		"IF_KEY": whyBlock, "FUNC_KEY": whyBlock, "HEREDOC_KEY": whyBlock, "AND_KEY": whyBlock, "CONTINUED_KEY": whyBlock,
 		"QUOTED_KEY": whyBlock, "COMPUTED_KEY": whyComputed, "VAR_KEY": whyComputed, "ONE_KEY": whyUnusual, "TWO_KEY": whyUnusual,
-		"PLAIN_KEY": whyNotExport, "OLD_KEY": whyComment, "ALIAS_KEY": whyNotExport, "GUARD_KEY": whyNotExport, "ACCENT_KEY": whyValue, "DEAD_KEY": whyStopped,
+		"PLAIN_KEY": whyNotExport, "OLD_KEY": whyComment, "~/.zshrc, line 27": whyInside, "GUARD_KEY": whyNotExport, "ACCENT_KEY": whyValue, "DEAD_KEY": whyStopped,
 	} {
 		if why[name] != reason {
 			t.Errorf("%s: reason %q, want %q", name, why[name], reason)
@@ -167,14 +170,21 @@ func TestReadFindsPlainExportsOnly(t *testing.T) {
 // overrule the current one.
 func TestReadRefusesNamesSetAnyOtherWay(t *testing.T) {
 	for name, second := range map[string]string{
-		"plain":    `A_KEY=new`,
-		"block":    "if true; then\n  export A_KEY=new\nfi",
-		"computed": `export A_KEY=$(cat x)`,
-		"differs":  `export A_KEY=new`,
-		"append":   `A_KEY+=more`,
-		"typeset":  `typeset -xu A_KEY=old`,
-		"unset":    `unset A_KEY`,
-		"same":     "if true; then\n  export A_KEY=old\nfi",
+		"plain":     `A_KEY=new`,
+		"block":     "if true; then\n  export A_KEY=new\nfi",
+		"computed":  `export A_KEY=$(cat x)`,
+		"differs":   `export A_KEY=new`,
+		"append":    `A_KEY+=more`,
+		"typeset":   `typeset -xu A_KEY=old`,
+		"unset":     `unset A_KEY`,
+		"same":      "if true; then\n  export A_KEY=old\nfi",
+		"quoted":    `export "A_KEY"=new`,
+		"single":    `export 'A_KEY'=new`,
+		"default":   `: ${A_KEY:=new}`,
+		"flags":     `: ${(U)A_KEY::=new}`,
+		"read":      `read -r A_KEY < ~/x`,
+		"printf":    `printf -v A_KEY new`,
+		"subscript": `A_KEY[1]=n`,
 	} {
 		s := read(t, home(t, map[string]string{".zshrc": "export A_KEY=old\n", ".zshenv": second + "\n"}))
 		if len(s.Keys) != 0 || reasons(s)["A_KEY"] == "" {
@@ -226,17 +236,24 @@ func TestReadFollowsPersonalFilesOnly(t *testing.T) {
 			t.Errorf("%s: %q", name, why[name])
 		}
 	}
-	if !strings.Contains(why["~/.zshrc"], "inside a longer command or block") {
-		t.Errorf("the file loaded inside a block was not named: %v", why)
+	for line, file := range map[string]string{"~/.zshrc, line 4": "~/.mismatch", "~/.zshrc, line 6": "~/.inblock"} {
+		if why[line] != "It loads "+file+" inside a longer command or block. envctl did not check that file." {
+			t.Errorf("%s does not name %s: %q", line, file, why[line])
+		}
 	}
 }
 
 func TestReadStopsForAnotherZshFolder(t *testing.T) {
-	dir := home(t, map[string]string{".zshenv": "ZDOTDIR=~/.config/zsh\n"})
-	if _, err := Read(Options{Home: dir, Managed: unmanaged}); err == nil || !strings.Contains(err.Error(), "line 1 sets ZDOTDIR") {
-		t.Errorf("ZDOTDIR in a file: %v", err)
+	for _, line := range []string{"ZDOTDIR=~/.config/zsh", ": ${ZDOTDIR:=$HOME/.config/zsh}", `export "ZDOTDIR"=~/.config/zsh`} {
+		dir := home(t, map[string]string{".zshenv": line + "\n"})
+		if _, err := Read(Options{Home: dir, Managed: unmanaged}); err == nil || !strings.Contains(err.Error(), "line 1 sets ZDOTDIR") {
+			t.Errorf("%s: %v", line, err)
+		}
 	}
-	dir = home(t, nil)
+	dir := home(t, map[string]string{".zshrc": `source "${ZDOTDIR:-$HOME}/.zprezto/init.zsh"` + "\n"})
+	if _, err := Read(Options{Home: dir, Managed: unmanaged}); err != nil {
+		t.Errorf("reading ZDOTDIR: %v", err)
+	}
 	if _, err := Read(Options{Home: dir, ZDotDir: "/elsewhere", Managed: unmanaged}); err == nil {
 		t.Error("ZDOTDIR in the environment was accepted")
 	}
@@ -305,19 +322,33 @@ func TestShellKeysStayWithoutAWorkingLoadingLine(t *testing.T) {
 		stays bool
 		adds  bool
 	}{
-		"added at the end":        {"export A_KEY=v\n", true, false, true},
-		"already there":           {"export A_KEY=v\n" + Hook + "\n", true, false, false},
-		"guarded by envctl":       {"export A_KEY=v\ncommand -v envctl >/dev/null 2>&1 && " + Hook + "\n", true, false, false},
-		"guarded by something":    {"export A_KEY=v\n[[ -n $X ]] && " + Hook + "\n", true, false, true},
-		"inside a function":       {"export A_KEY=v\nload() {\n  " + Hook + "\n}\n", true, false, true},
-		"commented out":           {"export A_KEY=v\n# " + Hook + "\n", true, false, true},
-		"after an early return":   {"export A_KEY=v\nreturn\n" + Hook + "\n", true, true, false},
-		"ends in an exec":         {"export A_KEY=v\nexec fish\n", true, true, false},
-		"ends in an open block":   {"export A_KEY=v\nif true; then\n", true, true, false},
-		"ends in a here-document": {"export A_KEY=v\ncat <<EOF\ntext\n", true, true, false},
-		"envctl not found":        {"export A_KEY=v\n" + Hook + "\n", false, true, false},
+		"added at the end":                {"export A_KEY=v\n", true, false, true},
+		"already there":                   {"export A_KEY=v\n" + Hook + "\n", true, false, false},
+		"guarded by envctl":               {"export A_KEY=v\ncommand -v envctl >/dev/null 2>&1 && " + Hook + "\n", true, false, false},
+		"guarded by something":            {"export A_KEY=v\n[[ -n $X ]] && " + Hook + "\n", true, false, true},
+		"inside a function":               {"export A_KEY=v\nload() {\n  " + Hook + "\n}\n", true, false, true},
+		"commented out":                   {"export A_KEY=v\n# " + Hook + "\n", true, false, true},
+		"after an early return":           {"export A_KEY=v\nreturn\n" + Hook + "\n", true, true, false},
+		"ends in an exec":                 {"export A_KEY=v\nexec fish\n", true, true, false},
+		"ends in an open block":           {"export A_KEY=v\nif true; then\n", true, true, false},
+		"ends in a here-document":         {"export A_KEY=v\ncat <<EOF\ntext\n", true, true, false},
+		"a loop takes the end":            {"export A_KEY=v\nfor x in a b\n", true, true, false},
+		"a function takes it":             {"export A_KEY=v\nfunction later\n", true, true, false},
+		"after a loop header":             {"export A_KEY=v\nrepeat 0\n" + Hook + "\n", true, false, true},
+		"after a bare function":           {"export A_KEY=v\nfunction load\n  " + Hook + "\n", true, false, true},
+		"a guarded exec":                  {"export A_KEY=v\ncommand -v fish >/dev/null && exec fish\n", true, true, false},
+		"an exec in a block":              {"export A_KEY=v\nif [[ -z $TMUX ]]; then\n  exec tmux\nfi\n", true, true, false},
+		"a guarded return":                {"export A_KEY=v\n[[ $TERM_PROGRAM == vscode ]] && return\n", true, true, false},
+		"loading before the stop":         {"export A_KEY=v\n" + Hook + "\n[[ -n $X ]] && return\n", true, false, false},
+		"a guard for scripts":             {"export A_KEY=v\n[[ -o interactive ]] || return\n", true, false, true},
+		"a return in a function":          {"export A_KEY=v\nf() {\n  [[ -z $1 ]] && return 1\n  exec zsh\n}\n", true, false, true},
+		"a return after a bare function":  {"export A_KEY=v\nfunction g\n  true\nif [[ -n $X ]]; then\n  return\nfi\n", true, true, false},
+		"a function with its brace below": {"export A_KEY=v\nfunction g()\n{\n  if true; then\n    return\n  fi\n}\n", true, false, true},
+		"a file that exits":               {"export A_KEY=v\nsource ~/.exits\n", true, true, false},
+		"exec for a redirection":          {"export A_KEY=v\nexec 3>&1\n", true, false, true},
+		"envctl not found":                {"export A_KEY=v\n" + Hook + "\n", false, true, false},
 	} {
-		s := read(t, home(t, map[string]string{".zshrc": c.zshrc}))
+		s := read(t, home(t, map[string]string{".zshrc": c.zshrc, ".exits": "[[ -n $X ]] && exit\n"}))
 		changes, kept := plan(t, s, moves(s, true), c.path)
 		adds := len(changes) > 0 && changes[0].AddHook
 		if (len(kept) > 0) != c.stays || adds != c.adds {
@@ -399,6 +430,7 @@ func TestApplyKeepsLinksModeAndAttributes(t *testing.T) {
 	}
 	attributes := func() string { return "" }
 	if runtime.GOOS == "darwin" {
+		setMacAttributes(t, target)
 		attributes = func() string { return macAttributes(t, target) }
 	}
 	before := attributes()
@@ -498,5 +530,75 @@ func TestNoAnswerFromZshStopsEverything(t *testing.T) {
 	parseTimeout = 0
 	if err := changes[0].Apply(); err == nil || content(t, dir, ".zshrc") != "export A_KEY=v\n" {
 		t.Errorf("a file was changed without an answer from zsh: %v", err)
+	}
+}
+
+// What envctl lists is shown on the screen, so no part of a value may be taken for a name.
+func TestNothingListedComesFromAValue(t *testing.T) {
+	secrets := []string{"prod_signing_secret_9f8a7b6c5d", "MyUltraSecretValue99", "whsec_42_secret", "abc_TOKEN", "inner_secret", "tail_KEY", "multi_line_secret", "word_KEY", "UPPER_SECRET", "pasted_api_KEY", "QUOTED_SECRET"}
+	s := read(t, home(t, map[string]string{".zshrc": strings.Join([]string{
+		`export JWT_SIGNING_KEY="prod_signing_secret_9f8a7b6c5d=="`,
+		`export EXTRA_AUTH="header; MyUltraSecretValue99=eyJhbGciOiJIUzI1NiJ9"`,
+		`# export OLD_WEBHOOK_KEY="whsec_42_secret=="`,
+		`# whsec_42_secret==`,
+		`# my key abc_TOKEN=x`,
+		`# pasted_api_KEY=more`,
+		`export CALL_KEY="$X inner_secret=y"`,
+		`export SEND_KEY="$X QUOTED_SECRET=y"`,
+		`export NOTE_KEY=ok # was tail_KEY=z`,
+		`export TEXT="$(cat <<EOF`,
+		`multi_line_secret==`,
+		`UPPER_SECRET==`,
+		`EOF`,
+		`)"`,
+		`curl -H 'word_KEY=v' x`,
+	}, "\n") + "\n"}))
+	for _, l := range s.Left {
+		for _, secret := range secrets {
+			if strings.Contains(l.Name+l.Reason+l.Place.String(), secret) {
+				t.Errorf("part of a value is listed at %s: %q", l.Place, l.Name)
+			}
+		}
+	}
+	for _, k := range s.Keys {
+		if slices.Contains(secrets, k.Name) {
+			t.Errorf("part of a value is offered as %q", k.Name)
+		}
+	}
+	if got := found(s); !strings.Contains(got, "JWT_SIGNING_KEY=") || !strings.Contains(got, "EXTRA_AUTH=") {
+		t.Errorf("the real keys are missing: %s", got)
+	}
+}
+
+// A file that ~/.zlogin or ~/.zprofile also loads serves shells that never read ~/.zshrc.
+func TestSharedFilesCountForEveryShell(t *testing.T) {
+	s := read(t, home(t, map[string]string{".zshrc": "source ~/.shared\n", ".zlogin": "source ~/.shared\n", ".shared": "source ~/.inner\n", ".inner": "export A_KEY=v\n"}))
+	if len(s.Keys) != 1 || !s.Keys[0].Elsewhere {
+		t.Errorf("a key in a shared file has no warning: %q", found(s))
+	}
+	s = read(t, home(t, map[string]string{".zshrc": "export A_KEY=v\n" + Hook + "\n", ".zlogin": "tool $A_KEY\n"}))
+	if _, kept := plan(t, s, moves(s, true), true); len(kept) != 1 {
+		t.Error("a key ~/.zlogin uses was moved, and a login shell without a prompt would lose it")
+	}
+}
+
+func TestUndoReadsNotesWithWindowsLineEnds(t *testing.T) {
+	dir := home(t, map[string]string{".zshrc": strings.TrimSuffix(note("", "A_KEY", ""), "\n") + "\r\n" + note("", "B_KEY", "# mine") + "\r\n"})
+	s := read(t, dir)
+	if len(s.Notes) != 2 {
+		t.Fatalf("%d notes", len(s.Notes))
+	}
+	apply(t, s.PlanRestore([]Restore{{Note: s.Notes[0], Value: "v"}, {Note: s.Notes[1], Value: "w"}}))
+	if got := content(t, dir, ".zshrc"); got != "export A_KEY='v'\nexport B_KEY='w' # mine\n" {
+		t.Errorf("restored %q", got)
+	}
+}
+
+func TestReadStopsAtAnyLinkToAProjectFile(t *testing.T) {
+	dir := home(t, map[string]string{".zshrc": "source ~/link\n", "app/vars": "export A_KEY=v\n"})
+	os.Symlink("vars", filepath.Join(dir, "app/.env"))
+	os.Symlink("app/.env", filepath.Join(dir, "link"))
+	if s := read(t, dir); len(s.Keys) != 0 || !strings.Contains(reasons(s)["~/link"], "project's file") {
+		t.Errorf("a link through .env was followed: %q", found(s))
 	}
 }

@@ -13,6 +13,7 @@ conformance/source-inventory.tsv
 deltas/D-013-migrate/D-013-plan.md
 deltas/D-013-migrate/D-013-spec.md
 deltas/D-013-migrate/D-013-status.md
+deltas/D-013-migrate/reviews/T4-review-reply.md
 deltas/D-013-migrate/reviews/T4-review-request.md
 deltas/D-013-migrate/reviews/brief-review-reply.md
 deltas/D-013-migrate/reviews/brief-review-request.md

@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"runtime"
 	"slices"
 	"strings"
 	"syscall"
@@ -23,6 +24,8 @@ var (
 	migrateHome    = os.UserHomeDir
 	migrateTimeout = 5 * time.Minute
 	migrateManaged = chezmoiManages
+
+	migrateSupported = runtime.GOOS == "darwin"
 )
 
 // chezmoiManages reports whether chezmoi could write the file again. Only its own "no" counts as no.
@@ -60,6 +63,7 @@ type migrateRow struct {
 	policy  store.Policy
 	ticked  bool
 	useFile bool
+	seen    store.Seen // what the Keychain held when the list was drawn
 }
 
 func (r *migrateRow) keepsSaved() bool { return r.state == migrateDiffers && !r.useFile }
@@ -76,6 +80,9 @@ func cmdMigrate(s *store.Store, args []string, stdout io.Writer, state renderSta
 	undo := len(args) == 1 && args[0] == "--undo"
 	if len(args) != 0 && !undo {
 		return exit.New(exitUsage, "migrate accepts only --undo\n  envctl migrate --help")
+	}
+	if !migrateSupported {
+		return exit.New(exitUsage, "migrate works on macOS only")
 	}
 	if noInteraction || !state.enabled || os.Getenv("TERM") == "dumb" || !terminalFile(os.Stdin) || !terminalWriter(stdout) {
 		return exit.New(exitUsage, "migrate is a screen for you to use in your own terminal\n  Open one and run: envctl migrate")
@@ -155,6 +162,7 @@ func (m *migration) move() error {
 		row := &migrateRow{name: key.Name, places: key.Places, key: key, policy: store.Export, ticked: key.Likely && !key.Elsewhere}
 		policy, listed := index[key.Name]
 		value, held := values[key.Name]
+		row.seen = store.Seen{Value: value, Found: held}
 		switch {
 		case held && !listed:
 			left = append(left, startup.Left{Name: key.Name, Place: key.Places[0], Reason: "Your Keychain holds it, but envctl's list doesn't. Run: envctl doctor"})
@@ -258,7 +266,7 @@ func (m *migration) copyThenRemove(chosen []*migrateRow) error {
 		if row.state == migrateNew {
 			_, err = m.store.SetWithPolicy(row.name, row.key.Value, row.policy)
 		} else {
-			_, err = m.store.Replace(row.name, row.key.Value, row.policy)
+			_, err = m.store.ReplaceSeen(row.name, row.key.Value, row.policy, row.seen)
 		}
 		if err != nil {
 			m.failed = true
@@ -352,7 +360,12 @@ func (m *migration) remove(ready []*migrateRow, hold *heldSignals) (removed []*m
 			stays = append(stays, startup.Kept{Key: row.key, Reason: "Your Keychain does not hold its value now."})
 			continue
 		}
-		row.policy = policy
+		if policy != row.policy {
+			// The user agreed to a plan for the old scope, which may not have shown the loading line.
+			m.failed = true
+			stays = append(stays, startup.Kept{Key: row.key, Reason: "Its scope changed while envctl was running."})
+			continue
+		}
 		verified = append(verified, row)
 	}
 	changes, kept, err := m.scan.PlanRemoval(moves(verified), envctlOnPath())
@@ -464,7 +477,7 @@ func (m *migration) undo() error {
 		if !held || !listed {
 			reason = "envctl no longer holds this key."
 		} else if at, set := m.scan.SetAt(note.Name); set {
-			reason = "It is set again at " + at.String() + "."
+			reason = "Another line may set it: " + at.String() + "."
 		} else if note.Place.File.ReadOnly != "" {
 			reason = "envctl does not change this file, because " + note.Place.File.ReadOnly + "."
 		}
@@ -505,16 +518,22 @@ func (m *migration) undo() error {
 		return err
 	}
 	defer lock.Close()
+	index, err = m.store.ReadIndex()
+	if err != nil {
+		return err
+	}
 	var restores []startup.Restore
 	m.r.Rule()
 	m.r.Section("✧", "Result")
 	for _, row := range chosen {
 		value, err := m.store.GetLocked(row.name)
-		if err != nil {
+		policy, listed := index[row.name]
+		if err != nil || !listed {
 			m.failed = true
-			m.r.Message(render.Fail, row.name+" was not put back. Your Keychain does not hold it now.", "")
+			m.r.Message(render.Fail, row.name+" was not put back. envctl does not hold it now.", "")
 			continue
 		}
+		row.policy = policy
 		restores = append(restores, startup.Restore{Note: *row.note, Value: value})
 	}
 	var back []string
@@ -531,12 +550,15 @@ func (m *migration) undo() error {
 		}
 		back = append(back, c.Names...)
 	}
+	slices.Sort(back)
+	back = slices.Compact(back)
 	if len(back) > 0 {
 		m.r.Message(render.OK, render.Counted(len(back), "key", "keys")+" put back: "+strings.Join(back, ", ")+".", "")
 		m.r.Line("    envctl still holds a copy.")
 	}
-	for _, row := range chosen {
-		if row.policy != store.Hidden && slices.Contains(back, row.name) {
+	for i, row := range chosen {
+		first := !slices.ContainsFunc(chosen[:i], func(earlier *migrateRow) bool { return earlier.name == row.name })
+		if first && row.policy != store.Hidden && slices.Contains(back, row.name) {
 			m.r.Message(render.Info, "envctl still loads "+row.name+" too, and its value wins if you change the line. To stop that, run:", "")
 			m.r.Line("    envctl scope " + row.name + " command")
 		}

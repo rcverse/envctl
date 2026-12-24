@@ -9,7 +9,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -75,6 +77,10 @@ func driveMenu(t *testing.T, cmd *exec.Cmd, steps ...menuStep) (screen string, c
 func init() {
 	if os.Getenv("ENVCTL_TEST_MIGRATE_HELPER") != "1" {
 		return
+	}
+	migrateSupported = true
+	if path := os.Getenv("ENVCTL_TEST_MIGRATE_PID"); path != "" {
+		os.WriteFile(path, []byte(strconv.Itoa(os.Getpid())), 0o600)
 	}
 	migrateHome = func() (string, error) { return os.Getenv("ENVCTL_TEST_MIGRATE_HOME"), nil }
 	migrateManaged = func(path string) bool { return filepath.Base(path) == os.Getenv("ENVCTL_TEST_MIGRATE_MANAGED") }
@@ -393,7 +399,7 @@ func TestMigrateUndoSkipsWhatItCannotRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 	screen, code := f.run("migrate --undo", nil)
-	wantScreen(t, screen, "0 keys can go back", "envctl no longer holds this key.", "It is set again at ~/.zshrc, line 3.")
+	wantScreen(t, screen, "0 keys can go back", "envctl no longer holds this key.", "Another line may set it: ~/.zshrc, line 3.")
 	f.wantFile(".zshrc", before)
 	if code != exitOK {
 		t.Errorf("exit %d", code)
@@ -401,7 +407,9 @@ func TestMigrateUndoSkipsWhatItCannotRestore(t *testing.T) {
 }
 
 func TestMigrateRefusesAnyoneButAPerson(t *testing.T) {
-	t.Parallel()
+	supported := migrateSupported
+	defer func() { migrateSupported = supported }()
+	migrateSupported = true
 	f := newMigrateFixture(t, map[string]string{".zshrc": twoKeys})
 	refusal := "migrate is a screen for you to use in your own terminal"
 	for _, args := range []string{"--no-tui migrate", "--no-interaction migrate", "--no-interaction --tui migrate --undo"} {
@@ -436,5 +444,176 @@ func TestChezmoiAnswers(t *testing.T) {
 		if got := chezmoiManages("/x"); got != want {
 			t.Errorf("%q: managed %v, want %v", answer, got, want)
 		}
+	}
+}
+
+// While the list is on the screen, another envctl command may save a newer value or change a scope.
+func TestMigrateNoticesOtherChanges(t *testing.T) {
+	t.Parallel()
+	file := "export ONE_KEY=synthetic-one\n"
+	choose, copyKeys, remove := menuStep{wait: "Enter Next", input: "\r"}, menuStep{wait: "Copy now?", input: "y"}, menuStep{wait: "Remove these lines?", input: "y"}
+	t.Run("a missing value is saved again", func(t *testing.T) {
+		t.Parallel()
+		f := newMigrateFixture(t, map[string]string{".zshrc": file})
+		f.store.Set("ONE_KEY", "synthetic-old")
+		os.Remove(filepath.Join(f.keychain, "ONE_KEY"))
+		copyKeys := copyKeys
+		copyKeys.before = func() { f.store.Set("ONE_KEY", "synthetic-new") }
+		screen, code := f.run("migrate", nil, choose, copyKeys)
+		wantScreen(t, screen, "ONE_KEY was not copied: ONE_KEY changed in the Keychain while envctl was running.")
+		f.wantSaved("ONE_KEY", "synthetic-new", store.Export)
+		f.wantFile(".zshrc", file)
+		if code != exitSystem {
+			t.Errorf("exit %d", code)
+		}
+	})
+	t.Run("a different value is replaced again", func(t *testing.T) {
+		t.Parallel()
+		f := newMigrateFixture(t, map[string]string{".zshrc": file})
+		f.store.Set("ONE_KEY", "synthetic-old")
+		copyKeys := copyKeys
+		copyKeys.before = func() { f.store.Set("ONE_KEY", "synthetic-new") }
+		f.run("migrate", nil, menuStep{wait: "Press U to use this one", input: "u\r"}, copyKeys)
+		f.wantSaved("ONE_KEY", "synthetic-new", store.Export)
+		f.wantFile(".zshrc", file)
+	})
+	t.Run("a new name is saved first", func(t *testing.T) {
+		t.Parallel()
+		f := newMigrateFixture(t, map[string]string{".zshrc": file})
+		copyKeys := copyKeys
+		copyKeys.before = func() { f.store.Set("ONE_KEY", "synthetic-new") }
+		f.run("migrate", nil, choose, copyKeys)
+		f.wantSaved("ONE_KEY", "synthetic-new", store.Export)
+		f.wantFile(".zshrc", file)
+	})
+	t.Run("a scope changes after the plan", func(t *testing.T) {
+		t.Parallel()
+		f := newMigrateFixture(t, map[string]string{".zshrc": file})
+		remove := remove
+		remove.before = func() { f.store.SetPolicy("ONE_KEY", store.Export) }
+		screen, code := f.run("migrate", nil, menuStep{wait: "Enter Next", input: "s\r"}, copyKeys, remove)
+		wantScreen(t, screen, "Its scope changed while envctl was running.")
+		f.wantFile(".zshrc", file)
+		if code != exitSystem || strings.Contains(screen, "Add to the end") {
+			t.Errorf("exit %d", code)
+		}
+	})
+	t.Run("undo after the name is gone", func(t *testing.T) {
+		t.Parallel()
+		f := newMigrateFixture(t, map[string]string{".zshrc": movedNote("ONE_KEY")})
+		f.store.Set("ONE_KEY", "synthetic-one")
+		forget := func() { f.store.WriteIndex(map[string]store.Policy{}) }
+		screen, code := f.run("migrate --undo", nil, menuStep{wait: "[ ] ONE_KEY", input: " \r"}, menuStep{wait: "Write these keys back?", before: forget, input: "y"})
+		wantScreen(t, screen, "ONE_KEY was not put back.")
+		f.wantFile(".zshrc", movedNote("ONE_KEY"))
+		if code != exitSystem {
+			t.Errorf("exit %d", code)
+		}
+	})
+	t.Run("undo in two files", func(t *testing.T) {
+		t.Parallel()
+		f := newMigrateFixture(t, map[string]string{".zshrc": movedNote("ONE_KEY"), ".zshenv": movedNote("ONE_KEY")})
+		f.store.Set("ONE_KEY", "synthetic-one")
+		screen, _ := f.run("migrate --undo", nil, menuStep{wait: "[ ] ONE_KEY", input: " " + arrowDown + " \r"}, menuStep{wait: "Write these keys back?", input: "y"})
+		wantScreen(t, screen, "1 key put back: ONE_KEY.")
+		if strings.Count(screen, "envctl scope ONE_KEY command") != 1 {
+			t.Error("the hint is repeated")
+		}
+	})
+}
+
+// A signal during the work finishes the key or file in hand, starts no other, and says what is left.
+func TestMigrateStopSignals(t *testing.T) {
+	t.Parallel()
+	two := map[string]string{".zshrc": "export ONE_KEY=synthetic-one\nsource ~/.secrets\n", ".secrets": "export TWO_KEY=synthetic-two\n"}
+	stop := func(t *testing.T, pidFile string, signal syscall.Signal) {
+		data, err := os.ReadFile(pidFile)
+		pid, convErr := strconv.Atoi(string(data))
+		if err != nil || convErr != nil {
+			t.Errorf("no process to signal: %v %v", err, convErr)
+			return
+		}
+		syscall.Kill(pid, signal)
+		time.Sleep(100 * time.Millisecond)
+	}
+	waitFor := func(path string) {
+		for range 400 {
+			if _, err := os.Stat(path); err == nil {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	}
+	for _, signal := range []syscall.Signal{syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP} {
+		t.Run("copying, "+signal.String(), func(t *testing.T) {
+			t.Parallel()
+			f := newMigrateFixture(t, two)
+			pid, control := filepath.Join(t.TempDir(), "pid"), filepath.Dir(f.keychain)
+			go func() {
+				waitFor(filepath.Join(control, "mutation-ready"))
+				stop(t, pid, signal)
+				os.WriteFile(filepath.Join(control, "mutation-release"), nil, 0o600)
+			}()
+			screen, code := f.run("migrate", []string{"FAKE_SECURITY_PAUSE_ADD=1", "ENVCTL_TEST_MIGRATE_PID=" + pid}, menuStep{wait: "Enter Next", input: "\r"}, menuStep{wait: "Copy now?", input: "y"})
+			wantScreen(t, screen, "ONE_KEY copied and checked.", "TWO_KEY was not copied, because you stopped envctl.")
+			f.wantSaved("ONE_KEY", "synthetic-one", store.Export)
+			f.wantSaved("TWO_KEY", "", "")
+			f.wantFile(".zshrc", two[".zshrc"])
+			f.wantFile(".secrets", two[".secrets"])
+			if code != exitSystem || strings.Contains(screen, "Remove these lines?") {
+				t.Errorf("exit %d", code)
+			}
+		})
+	}
+	for _, args := range []string{"migrate", "migrate --undo"} {
+		t.Run("changing files, "+args, func(t *testing.T) {
+			t.Parallel()
+			f := newMigrateFixture(t, two)
+			question, steps := "Remove these lines?", []menuStep{{wait: "Enter Next", input: "\r"}, {wait: "Copy now?", input: "y"}}
+			if args != "migrate" {
+				question, steps = "Write these keys back?", []menuStep{{wait: "Enter Next", input: " " + arrowDown + " \r"}}
+				f.write(".zshrc", movedNote("ONE_KEY")+"source ~/.secrets\n")
+				f.write(".secrets", movedNote("TWO_KEY"))
+				f.store.Set("ONE_KEY", "synthetic-one")
+				f.store.Set("TWO_KEY", "synthetic-two")
+			}
+			before := map[string]string{}
+			for _, name := range []string{".zshrc", ".secrets"} {
+				data, _ := os.ReadFile(filepath.Join(f.home, name))
+				before[name] = string(data)
+			}
+			pid := filepath.Join(t.TempDir(), "pid")
+			// Holding envctl's lock keeps it waiting just before it changes the files.
+			hold := func() {
+				lock, err := f.store.LockIndex(syscall.LOCK_EX)
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				go func() {
+					time.Sleep(400 * time.Millisecond)
+					stop(t, pid, syscall.SIGHUP)
+					lock.Close()
+				}()
+			}
+			screen, code := f.run(args, []string{"ENVCTL_TEST_MIGRATE_PID=" + pid}, append(steps, menuStep{wait: question, before: hold, input: "y"})...)
+			wantScreen(t, screen, "You stopped envctl before it changed ~/.zshrc.", "You stopped envctl before it changed ~/.secrets.")
+			for name, want := range before {
+				f.wantFile(name, want)
+			}
+			if code != exitSystem {
+				t.Errorf("exit %d", code)
+			}
+		})
+	}
+}
+
+func TestMigrateNeedsMacOS(t *testing.T) {
+	supported := migrateSupported
+	defer func() { migrateSupported = supported }()
+	migrateSupported = false
+	s, _ := newFakeStore(t)
+	if code, _, stderr := runStoreCapture(s, "migrate"); code != exitUsage || !strings.Contains(stderr, "migrate works on macOS only") {
+		t.Errorf("exit %d, stderr %q", code, stderr)
 	}
 }
