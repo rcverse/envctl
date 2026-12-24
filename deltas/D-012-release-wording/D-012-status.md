@@ -6,3 +6,5 @@ D-012-release-wording · opened 2026-12-24
 - 2026-12-24 · settled: after a program prints a key, the agent does not run it with a key again until it stops printing one — otherwise the replacement key would leak the same way
 - 2026-12-24 · settled: if the output does not say which key it shows, the agent lists the keys it passed and does not look for a match — looking would mean reading values
 - 2026-12-24 · settled: the agent skips the old-copy reminder when the user says the copy is already gone — it would be untrue
+- 2026-12-24 · acceptance: approved at 76abcb2 — "accept"
+- 2026-12-24 · close: delta — ready to merge
