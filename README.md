@@ -62,7 +62,7 @@ envctl set OPENAI_API_KEY
 envctl run --only OPENAI_API_KEY -- your-command
 ```
 
-If the key is already in a `.env` file or `~/.zshrc`, [delete that copy](docs/usage.md#move-a-key-out-of-env-or-zshrc) once your program works. Until you do, your agent can still read it there.
+If the key is already in a `.env` file or `~/.zshrc`, [delete that copy](docs/usage.md#move-a-key-out-of-env-or-zshrc) once your program works, then run the program once more, to be sure it wasn’t using that copy. Until you delete it, your agent can still read it there.
 
 The [install guide](docs/install.md) covers Go, building from source, Linux, updating and removing envctl.
 

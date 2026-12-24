@@ -177,6 +177,7 @@ envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data
         <p class="lead">For a key that several of your tools need.</p>
         <p>Add this line to <code>~/.zshrc</code> once. From then on, the key loads in every new terminal, and <mark>programs and agents you start there can read it</mark>.</p>
         <pre class="line">eval "$(envctl export)"</pre>
+        <p>Don’t run <code>envctl export</code> on its own, because it prints your keys.</p>
       </div>
       <div class="case" id="s-command" role="tabpanel" aria-labelledby="t-command">
         <p class="lead">For a key that one test, script or deployment needs.</p>
@@ -207,7 +208,7 @@ envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data
   </div>
   <div class="files">
     <div class="file"><div class="bar"><b>Preview the skill, then install it</b></div><div class="copy"><pre id="p-skill">envctl skill --dry-run
-envctl skill --yes</pre><button type="button" data-copy="p-skill" aria-label="Copy the skill commands">Copy</button></div><p class="hand">an agent can still ignore these instructions</p></div>
+envctl skill --yes</pre><button type="button" data-copy="p-skill" aria-label="Copy the skill commands">Copy</button></div><p class="hand">an agent can still ignore the skill</p></div>
     <div class="file"><div class="bar"><b>Add this to ~/.claude/CLAUDE.md or AGENTS.md</b></div><div class="copy"><pre id="p-standing" class="prose">Use envctl for secrets. Work by name and never ask me to paste a value into chat,
 a file or a command. Recommend a scope, explain what it means and tell me what
 to press before you run `envctl ask NAME`. Let me choose in the window. Wait
@@ -243,11 +244,11 @@ for success before running my requested command with
 
 <section class="limits" id="limits" aria-labelledby="limits-h">
   <div class="head"><h2 id="limits-h">What envctl can’t do</h2>
-  <p class="intro">envctl keeps your keys out of the chat. It is <mark>not a sandbox</mark>. An agent or program running on your Mac may still find a way to read them.</p></div>
+  <p class="intro">envctl helps an agent that follows instructions work without your keys in the chat. It is <mark>not a sandbox</mark>. An agent or program running on your Mac may still find a way to read them.</p></div>
   <ul>
-    <li><h3>It can’t hide your keys from every agent</h3><p>An agent can read your Shell keys if you start it in a terminal that loaded them. An agent that may run any command on your Mac can get at every saved key. Choose <b>Command</b>, and limit what your agent may run.</p></li>
+    <li><h3>It can’t hide your keys from every agent</h3><p>An agent can read your Shell keys if you start it in a terminal that loaded them. Choose <b>Command</b> for a key it shouldn’t get that way. An agent that may run any command on your Mac can get at every saved key, whichever scope you choose. Limit what it may run.</p></li>
     <li><h3>It can’t control a program that has your key</h3><p>The program can print the key or send it anywhere. If it prints the key, your agent sees it. Give keys only to programs you trust.</p></li>
-    <li><h3>It can’t tell you that a backup holds an old key</h3><p>If you replace a key, your last backup still has the old one. <code>envctl doctor</code> won’t warn you, because it compares names and scopes and doesn’t check values. Make another backup yourself. envctl never makes one for you.</p></li>
+    <li><h3>It can’t tell you that a backup holds an old key</h3><p>If you replace a key, your last backup still has the old one. envctl’s health check, <code>envctl doctor</code>, won’t warn you, because it compares names and scopes and doesn’t check values. Make another backup yourself. envctl never makes one for you.</p></li>
     <li><h3>It can’t sync your keys or share them with a team</h3><p>envctl is for one person. To use your keys on another Mac, make a backup and restore it there. On Linux you can load a backup, but you can’t add or change keys.</p></li>
   </ul>
   <p class="more"><a href="https://github.com/rcverse/envctl/blob/main/docs/security.md">Read what envctl protects, and what it doesn’t</a></p>
@@ -258,13 +259,13 @@ for success before running my requested command with
   <div class="ways">
     <div class="way"><h3>With your coding agent</h3><p>Paste this into an agent that runs on your Mac.</p>
       <div class="copy"><pre id="p-agent-2">Read https://github.com/rcverse/envctl/blob/main/docs/for-agents.md and help me install envctl on this Mac. Show me what you’ll change before you install anything.</pre><button type="button" data-copy="p-agent-2" aria-label="Copy the message for your coding agent">Copy</button></div></div>
-    <div class="way"><h3>In the terminal</h3><p>You need a Mac with <a href="https://brew.sh">Homebrew</a>.</p>
+    <div class="way"><h3>In the terminal</h3><p>You need a Mac with <a href="https://brew.sh">Homebrew</a>. <code>envctl set</code> opens a window where you type the key.</p>
       <div class="copy"><pre id="p-cli-2">brew install rcverse/tap/envctl
 envctl set OPENAI_API_KEY
 envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data-copy="p-cli-2" aria-label="Copy the install commands">Copy</button></div>
-      <p class="alt">The program isn’t notarised by Apple. Homebrew checks its published checksum. <a href="https://github.com/rcverse/envctl/blob/main/docs/install.md">Other ways to install, update or remove it</a></p></div>
+      <p class="alt">envctl isn’t notarised by Apple. Homebrew checks its published checksum. <a href="https://github.com/rcverse/envctl/blob/main/docs/install.md">Other ways to install, update or remove it</a></p></div>
   </div>
-  <p class="old">Already have keys in a <code>.env</code> file or <code>~/.zshrc</code>? Save each one with envctl, check that your program still works, then <a href="https://github.com/rcverse/envctl/blob/main/docs/usage.md#move-a-key-out-of-env-or-zshrc">delete the old copy</a>. Until you do, your agent can still read it there.</p>
+  <p class="old">Already have keys in a <code>.env</code> file or <code>~/.zshrc</code>? Save each one with envctl and run your program with it. Then <a href="https://github.com/rcverse/envctl/blob/main/docs/usage.md#move-a-key-out-of-env-or-zshrc">delete the old copy</a> and run the program once more, to be sure it wasn’t using that copy. Until you delete it, your agent can still read it there.</p>
 </section>
 </main>
 

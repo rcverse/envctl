@@ -136,6 +136,7 @@ an `export` line in `~/.zshrc`, any program or agent that can read the file can 
 1. Save it with `envctl set NAME`, using the name the file uses.
 2. Check that your program works with `envctl run --only NAME -- COMMAND`, or from a new terminal if it is a Shell key.
 3. Delete the old line yourself, in your own editor. Do not ask an agent to do it, because it would read the key.
+   Then run your program once more, to be sure it was not using the old copy.
 4. If the key was ever committed to Git, pasted into a chat or shared, replace it at the service that issued it.
    Deleting the line does not remove it from those places.
 
