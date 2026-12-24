@@ -60,7 +60,7 @@ Text needs at least 4.5:1 against its ground. Quiet `#5f5d66` is the lightest gr
 - **Archivo**, large and tight, for headings, menus, tabs and buttons.
 - **STIX Two Text** for sentences.
 - **JetBrains Mono** for characters a person types or a machine prints, and for nothing else.
-- **Nanum Pen Script** for handwritten notes of a few words, in lower case.
+- **Nanum Pen Script** for handwritten notes of a few words, in lower case, and for the signature in the footer.
 
 The fonts are served from `site/fonts/`, each beside its licence.
 
@@ -80,7 +80,7 @@ The fonts are served from `site/fonts/`, each beside its licence.
 - **Slot.** An outlined box where a name or a covered key rests. A place still waiting for a window has a dashed outline.
 - **Copy block.** The text to copy on Wash, joined to a solid **Copy** button that answers **Copied**.
 - **Tabs.** Words with a 3px line beneath the selected one. In the opening demonstration the line fills as it plays.
-- **Handwriting.** Explains the one thing beside it. In *What envctl can’t do*, it is a wrong assumption, struck out.
+- **Handwriting.** Explains the one thing beside it, and signs the footer.
 
 ## Motion
 
@@ -88,7 +88,7 @@ There is one movement: something crosses the centre line because that is what ha
 window, “set” comes back, a covered key moves to Keychain, an encrypted file goes to a new Mac.
 
 - A scene is a function of time in `site/page.js`. Elements say when they appear with `data-at`, `data-until`, `data-type` and `data-fly`, in seconds.
-- What travels leaves from one resting copy and settles exactly on the next, which takes over at that moment. The first crossing begins within two seconds.
+- What travels leaves from one resting copy and settles exactly on the next, which takes over at that moment. A backup file fades out in the window that reads it. Something moves within the first second.
 - Scenes start when they are in view, wait while off screen, play once and end on the finished state. Each has pause and replay.
 - With reduced motion, or without JavaScript, the page shows the finished state. Write the markup as that finished state.
 
@@ -96,7 +96,8 @@ window, “set” comes back, a covered key moves to Keychain, an encrypted file
 
 - Plain words and short sentences. Say what envctl doesn’t protect as clearly as what it does, within what [the security guide](security.md) supports.
 - Text inside a `data-envctl` window is what envctl prints. The acceptance tests run envctl with made-up keys, compare every line, and check every command and flag the page shows.
-- A false claim is never shown without its denial. The struck-out assumptions in *What envctl can’t do* are struck from the start.
+- A heading makes sense without the text beneath it, and a step says who takes it: your agent or you.
+- Each heading in *What envctl can’t do* states the limit itself.
 - The agent’s chat and the test result are made up, and a line beneath the demonstration and the footer say so. No invented users, quotes or numbers.
 - The page loads nothing from anywhere else: no trackers, outside fonts or outside scripts.
 

@@ -130,7 +130,7 @@ def visit(address: str, width: int, height: int, engine: str) -> tuple[str, list
 
         for tab in ("#t-agent", "#t-cli"):
             page.click(tab)
-            follow(13)
+            follow(length)
         for scene in ("#s-how", "#move"):
             page.locator(scene).evaluate("e => e.scrollIntoView()")
             time.sleep(0.1)

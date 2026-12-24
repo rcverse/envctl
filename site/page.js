@@ -13,7 +13,7 @@ class Scene {
     this.seam = $('.seam', home);
     this.shows = all('[data-at], [data-until]').map(el => [el, el.dataset.at ? time(el.dataset.at) : 0, el.dataset.until ? time(el.dataset.until) : Infinity]);
     this.types = all('[data-type]').map(el => [letters(el), ...el.dataset.type.split(' ').map(time)]);
-    this.flies = all('[data-fly]').map(el => [el, ...el.dataset.fly.split('|').map(s => $(s)), ...el.dataset.span.split(' ').map(time)]);
+    this.flies = all('[data-fly]').map(el => [el, ...el.dataset.fly.split('|').map(s => $(s)), ...el.dataset.span.split(' ').map(time), +(el.dataset.fade || 0)]);
     this.steps = all('[data-step]').map(el => [el, ...el.dataset.step.split(' ').map(time)]);
     this.rolls = all('.chat, .shell, .entry .in');
   }
@@ -24,9 +24,9 @@ class Scene {
     for (const [el, a, b] of this.steps) el.style.setProperty('--p', between(t, a, b));
     if (changed) this.rolls.forEach(r => { r.scrollTop = r.scrollHeight; });
     let near = 0, high = 0;
-    for (const [el, from, to, a, b] of this.flies) {
-      const go = t >= a && t < b; el.style.opacity = go ? 1 : 0; if (!go) continue;
-      // It leaves from one resting place and settles exactly on the next, where its resting copy takes over.
+    for (const [el, from, to, a, b, fade] of this.flies) {
+      const go = t >= a && t < b + fade; el.style.opacity = !go ? 0 : t < b ? 1 : 1 - between(t, b, b + fade); if (!go) continue;
+      // It leaves from one resting place and settles exactly on the next, where its resting copy takes over or it fades away.
       if (to.matches('.win .tag')) el.style.fontSize = getComputedStyle(to).fontSize;
       const base = el.offsetParent.getBoundingClientRect(), p = 1 - (1 - between(t, a, b)) ** 3;
       const at = e => { const r = e.getBoundingClientRect(), box = e.matches('.slot-in, .landing'); return [r.left - base.left + (box ? (r.width - el.offsetWidth) / 2 : 0), r.top - base.top + (r.height - el.offsetHeight) / 2]; };

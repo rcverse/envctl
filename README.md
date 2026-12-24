@@ -19,7 +19,7 @@ You’re fixing a checkout timeout, and one test needs a Stripe key.
 >
 > **Agent** I’d choose Command because just the checkout test needs this key. I’ll open a separate terminal. Press the down arrow once for Command, then Enter. Type the key at Value and again at Confirm. I’ll wait here and run the test once the save is confirmed.
 
-![The agent asks for STRIPE_API_KEY and waits. In a separate window, you choose Command and type the key twice, shown as bullets. The agent sees “STRIPE_API_KEY set” and runs the checkout test.](docs/images/command.gif)
+![The agent loads the envctl skill, asks for STRIPE_API_KEY and waits. In a separate window, you choose Command and type the key twice, shown as bullets. The agent sees “STRIPE_API_KEY set” and runs the checkout test.](docs/images/command.gif)
 
 *The key, the conversation and the test result are made up. The text in the window on the right is envctl’s own.*
 

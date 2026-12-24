@@ -60,7 +60,7 @@ guide and user guides should tell one story in one style, each with its own job.
    both install routes, matching README's agent message and `brew install rcverse/tap/envctl` exactly.
 3. Tabs work by click and arrow keys with correct roles. Both timelines can pause and replay. Frames
    keep a constant size. With reduced motion or without script, the finished state is readable.
-4. The story follows README: Command chosen for `STRIPE_API_KEY`; `envctl --no-tui ask STRIPE_API_KEY`
+4. The story follows README: the agent loads the envctl skill; Command chosen for `STRIPE_API_KEY`; `envctl --no-tui ask STRIPE_API_KEY`
    waits; the entry window uses envctl's real wording; the agent gets `STRIPE_API_KEY set`; then
    `envctl run --only STRIPE_API_KEY -- npm run test:checkout`. The terminal tab uses `envctl set`.
 5. Terminal text comes from envctl 0.5.0 source or from runs with synthetic values and isolated state.
