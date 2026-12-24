@@ -1,0 +1,500 @@
+package startup
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"testing"
+)
+
+const hookText = "\n# Load envctl's Shell keys.\n" + Hook + "\n"
+
+func home(t *testing.T, files map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	for name, content := range files {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+func unmanaged(string) bool { return false }
+
+func read(t *testing.T, dir string) *Scan {
+	t.Helper()
+	s, err := Read(Options{Home: dir, Managed: unmanaged})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func content(t *testing.T, dir, name string) string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(dir, name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+func found(s *Scan) string {
+	var out []string
+	for _, k := range s.Keys {
+		for _, p := range k.Places {
+			out = append(out, fmt.Sprintf("%s=%s@%s:%d", k.Name, k.Value, p.File.Shown, p.Line))
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+func reasons(s *Scan) map[string]string {
+	out := map[string]string{}
+	for _, l := range s.Left {
+		name := l.Name
+		if name == "" {
+			name = l.Place.File.Shown
+		}
+		out[name] = l.Reason
+	}
+	return out
+}
+
+func moves(s *Scan, shell bool) []Move {
+	var out []Move
+	for _, k := range s.Keys {
+		out = append(out, Move{Key: k, Shell: shell})
+	}
+	return out
+}
+
+func plan(t *testing.T, s *Scan, moves []Move, onPath bool) ([]Change, []Kept) {
+	t.Helper()
+	changes, kept, err := s.PlanRemoval(moves, onPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return changes, kept
+}
+
+func apply(t *testing.T, changes []Change) {
+	t.Helper()
+	for _, c := range changes {
+		if err := c.Apply(); err != nil {
+			t.Fatalf("%s: %v", c.File.Shown, err)
+		}
+	}
+}
+
+func noLeftovers(t *testing.T, dir string) {
+	t.Helper()
+	filepath.WalkDir(dir, func(path string, _ fs.DirEntry, _ error) error {
+		if strings.HasPrefix(filepath.Base(path), ".envctl-") {
+			t.Errorf("working folder left behind: %s", path)
+		}
+		return nil
+	})
+}
+
+func TestReadFindsPlainExportsOnly(t *testing.T) {
+	s := read(t, home(t, map[string]string{".zshrc": strings.Join([]string{
+		`export GOOD_KEY="v1" # work`,
+		`  export INDENT_TOKEN='v2'`,
+		`export EDITOR=vim`,
+		`if true; then`,
+		`  export IF_KEY=v3`,
+		`fi`,
+		`f() {`,
+		`  export FUNC_KEY=v4`,
+		`}`,
+		`cat <<EOF`,
+		`export HEREDOC_KEY=v5`,
+		`EOF`,
+		`true &&`,
+		`# a comment between`,
+		`export AND_KEY=v6`,
+		`echo \`,
+		`export CONTINUED_KEY=v7`,
+		`X='open`,
+		`export QUOTED_KEY=v8`,
+		`'`,
+		`export COMPUTED_KEY=$(cat x)`,
+		`export VAR_KEY="$OTHER"`,
+		`export ONE_KEY=a TWO_KEY=b`,
+		`PLAIN_KEY=v9`,
+		`# export OLD_KEY=v10`,
+		`# export EMPTY_KEY=`,
+		`alias k="ALIAS_KEY=v11 cmd"`,
+		`[[ -n $X ]] && export GUARD_KEY=v12`,
+		`export ACCENT_KEY="café"`,
+		`export PATH=/usr/bin`,
+		`export ENVCTL_SERVICE=mine`,
+		`export LAST_KEY=v13`,
+	}, "\n")}))
+	want := "GOOD_KEY=v1@~/.zshrc:1 INDENT_TOKEN=v2@~/.zshrc:2 EDITOR=vim@~/.zshrc:3 LAST_KEY=v13@~/.zshrc:32"
+	if got := found(s); got != want {
+		t.Errorf("found\n %s\nwant\n %s", got, want)
+	}
+	why := reasons(s)
+	for name, reason := range map[string]string{
+		"IF_KEY": whyBlock, "FUNC_KEY": whyBlock, "HEREDOC_KEY": whyBlock, "AND_KEY": whyBlock, "CONTINUED_KEY": whyBlock,
+		"QUOTED_KEY": whyBlock, "COMPUTED_KEY": whyComputed, "VAR_KEY": whyComputed, "ONE_KEY": whyUnusual, "TWO_KEY": whyUnusual,
+		"PLAIN_KEY": whyNotExport, "OLD_KEY": whyComment, "ALIAS_KEY": whyNotExport, "GUARD_KEY": whyNotExport, "ACCENT_KEY": whyValue,
+	} {
+		if why[name] != reason {
+			t.Errorf("%s: reason %q, want %q", name, why[name], reason)
+		}
+	}
+	if _, listed := why["EMPTY_KEY"]; listed || len(why) != 15 {
+		t.Errorf("listed %d refused names, want 15: %v", len(why), why)
+	}
+}
+
+// Moving a key that another line also sets would save an old value, and the loading line would then
+// overrule the current one.
+func TestReadRefusesNamesSetAnyOtherWay(t *testing.T) {
+	for name, second := range map[string]string{
+		"plain":    `A_KEY=new`,
+		"block":    "if true; then\n  export A_KEY=new\nfi",
+		"computed": `export A_KEY=$(cat x)`,
+		"differs":  `export A_KEY=new`,
+		"append":   `A_KEY+=more`,
+		"typeset":  `typeset -xu A_KEY=old`,
+		"unset":    `unset A_KEY`,
+		"same":     "if true; then\n  export A_KEY=old\nfi",
+	} {
+		s := read(t, home(t, map[string]string{".zshrc": "export A_KEY=old\n", ".zshenv": second + "\n"}))
+		if len(s.Keys) != 0 || reasons(s)["A_KEY"] == "" {
+			t.Errorf("%s: offered %q, reasons %v", name, found(s), reasons(s))
+		}
+	}
+	s := read(t, home(t, map[string]string{".zshrc": "export A_KEY=old\n", ".zshenv": "export A_KEY='old'\n"}))
+	if len(s.Keys) != 1 || len(s.Keys[0].Places) != 2 || !s.Keys[0].Elsewhere {
+		t.Errorf("identical values should move together: %q", found(s))
+	}
+}
+
+func TestReadFollowsPersonalFilesOnly(t *testing.T) {
+	outside := home(t, map[string]string{"brew.zsh": "export OUTSIDE_KEY=v"})
+	dir := home(t, map[string]string{
+		".zshrc": strings.Join([]string{
+			`source ~/.secrets`,
+			`[[ -f "$HOME/.guarded" ]] && . "$HOME/.guarded"`,
+			`if [ -r ~/.iffed ]; then source ~/.iffed; fi`,
+			`[ -f ~/.other ] && source ~/.mismatch`,
+			`if true; then`,
+			`  source ~/.inblock`,
+			`fi`,
+			`source ~/work/shop/.env`,
+			`. ~/work/shop/.env.local`,
+			`[ -f ~/work/.envrc ] && source ~/work/.envrc`,
+			`source ~/linked`,
+			`source ` + outside + `/brew.zsh`,
+			`source ~/.missing`,
+			`source $ZSH/oh-my-zsh.sh`,
+			`source ~/.zshrc`,
+		}, "\n") + "\n",
+		".secrets": "export S_KEY=v\nsource ~/.nested\n", ".nested": "export N_KEY=v\nsource ~/.secrets\n",
+		".guarded": "export G_KEY=v\n", ".iffed": "export I_KEY=v\n", ".mismatch": "export M_KEY=v\n", ".inblock": "export B_KEY=v\n",
+		"work/shop/.env": "export ENV_KEY=v\n", "work/shop/.env.local": "export LOCAL_KEY=v\n", "work/.envrc": "export RC_KEY=v\n",
+	})
+	if err := os.Symlink(filepath.Join(dir, "work/shop/.env"), filepath.Join(dir, "linked")); err != nil {
+		t.Fatal(err)
+	}
+	// Opening a project file would fail this read, and the reason would change.
+	os.Chmod(filepath.Join(dir, "work/shop/.env"), 0)
+	s := read(t, dir)
+	if got, want := found(s), "S_KEY=v@~/.secrets:1 N_KEY=v@~/.nested:1 G_KEY=v@~/.guarded:1 I_KEY=v@~/.iffed:1"; got != want {
+		t.Errorf("found\n %s\nwant\n %s", got, want)
+	}
+	why := reasons(s)
+	for _, name := range []string{"~/work/shop/.env", "~/work/shop/.env.local", "~/work/.envrc", "~/linked"} {
+		if !strings.Contains(why[name], "project's file. envctl did not open it") {
+			t.Errorf("%s: %q", name, why[name])
+		}
+	}
+	if !strings.Contains(why["~/.zshrc"], "inside a longer command or block") {
+		t.Errorf("the file loaded inside a block was not named: %v", why)
+	}
+}
+
+func TestReadStopsForAnotherZshFolder(t *testing.T) {
+	dir := home(t, map[string]string{".zshenv": "ZDOTDIR=~/.config/zsh\n"})
+	if _, err := Read(Options{Home: dir, Managed: unmanaged}); err == nil || !strings.Contains(err.Error(), "line 1 sets ZDOTDIR") {
+		t.Errorf("ZDOTDIR in a file: %v", err)
+	}
+	dir = home(t, nil)
+	if _, err := Read(Options{Home: dir, ZDotDir: "/elsewhere", Managed: unmanaged}); err == nil {
+		t.Error("ZDOTDIR in the environment was accepted")
+	}
+	if _, err := Read(Options{Home: dir, ZDotDir: dir + "/", Managed: unmanaged}); err != nil {
+		t.Errorf("ZDOTDIR naming the home folder: %v", err)
+	}
+}
+
+func TestReadNeverRunsTheFiles(t *testing.T) {
+	dir := t.TempDir()
+	mark := filepath.Join(dir, "ran")
+	os.WriteFile(filepath.Join(dir, ".zshrc"), []byte("touch "+mark+"\nX=$(touch "+mark+")\nexport A_KEY=v\nreturn\n"), 0o644)
+	s := read(t, dir)
+	plan(t, s, moves(s, true), true)
+	if _, err := os.Stat(mark); len(s.Keys) != 1 || err == nil {
+		t.Fatalf("a startup file ran, or its key was missed: %q", found(s))
+	}
+}
+
+func TestRemovalChangesOnlyTheKeyLines(t *testing.T) {
+	dir := home(t, map[string]string{
+		".zshrc":   "# top\nexport A_KEY=\"v\"   # mine\n\tsetopt autocd\n  export B_KEY=w\nalias ll='ls -l'",
+		".secrets": "export C_KEY=x\n",
+	})
+	os.WriteFile(filepath.Join(dir, ".zprofile"), []byte("source ~/.secrets\n"), 0o644)
+	s := read(t, dir)
+	changes, kept := plan(t, s, moves(s, true), true)
+	if len(kept) != 0 || len(changes) != 2 || changes[0].File.Shown != "~/.zshrc" || !changes[0].AddHook || changes[1].AddHook {
+		t.Fatalf("plan: %d changes, kept %v", len(changes), kept)
+	}
+	apply(t, changes)
+	want := "# top\n# envctl moved A_KEY to your Keychain. To undo: envctl migrate --undo  # mine\n\tsetopt autocd\n" +
+		"  # envctl moved B_KEY to your Keychain. To undo: envctl migrate --undo\nalias ll='ls -l'\n" + hookText
+	if got := content(t, dir, ".zshrc"); got != want {
+		t.Errorf("~/.zshrc is\n%s\nwant\n%s", got, want)
+	}
+	if got := content(t, dir, ".secrets"); got != "# envctl moved C_KEY to your Keychain. To undo: envctl migrate --undo\n" {
+		t.Errorf("~/.secrets is %q", got)
+	}
+	noLeftovers(t, dir)
+
+	again := read(t, dir)
+	if again.hook == 0 || len(again.Keys) != 0 || len(again.Notes) != 3 {
+		t.Fatalf("second read: hook %d, keys %q, notes %d", again.hook, found(again), len(again.Notes))
+	}
+	var restores []Restore
+	for _, n := range again.Notes {
+		restores = append(restores, Restore{Note: n, Value: "it's $" + n.Name})
+	}
+	apply(t, again.PlanRestore(restores))
+	third := read(t, dir)
+	for _, k := range third.Keys {
+		if k.Value != "it's $"+k.Name {
+			t.Errorf("%s came back as %q", k.Name, k.Value)
+		}
+	}
+	if len(third.Keys) != 3 || !strings.Contains(content(t, dir, ".zshrc"), "export A_KEY='it'\\''s $A_KEY' # mine\n") {
+		t.Errorf("undo gave %q", found(third))
+	}
+}
+
+func TestShellKeysStayWithoutAWorkingLoadingLine(t *testing.T) {
+	for name, c := range map[string]struct {
+		zshrc string
+		path  bool
+		stays bool
+		adds  bool
+	}{
+		"added at the end":        {"export A_KEY=v\n", true, false, true},
+		"already there":           {"export A_KEY=v\n" + Hook + "\n", true, false, false},
+		"guarded by envctl":       {"export A_KEY=v\ncommand -v envctl >/dev/null 2>&1 && " + Hook + "\n", true, false, false},
+		"guarded by something":    {"export A_KEY=v\n[[ -n $X ]] && " + Hook + "\n", true, false, true},
+		"inside a function":       {"export A_KEY=v\nload() {\n  " + Hook + "\n}\n", true, false, true},
+		"commented out":           {"export A_KEY=v\n# " + Hook + "\n", true, false, true},
+		"after an early return":   {"export A_KEY=v\nreturn\n" + Hook + "\n", true, true, false},
+		"ends in an exec":         {"export A_KEY=v\nexec fish\n", true, true, false},
+		"ends in an open block":   {"export A_KEY=v\nif true; then\n", true, true, false},
+		"ends in a here-document": {"export A_KEY=v\ncat <<EOF\ntext\n", true, true, false},
+		"envctl not found":        {"export A_KEY=v\n" + Hook + "\n", false, true, false},
+	} {
+		s := read(t, home(t, map[string]string{".zshrc": c.zshrc}))
+		changes, kept := plan(t, s, moves(s, true), c.path)
+		adds := len(changes) > 0 && changes[0].AddHook
+		if (len(kept) > 0) != c.stays || adds != c.adds {
+			t.Errorf("%s: kept %v, adds the line %v", name, kept, adds)
+		}
+	}
+	s := read(t, home(t, map[string]string{".zprofile": "export A_KEY=v\n"}))
+	changes, _ := plan(t, s, moves(s, true), true)
+	if len(changes) != 2 || changes[0].File.Shown != "~/.zshrc" || !changes[0].AddHook {
+		t.Fatalf("a missing ~/.zshrc should be created first: %d changes", len(changes))
+	}
+	apply(t, changes)
+	if got := content(t, s.opts.Home, ".zshrc"); got != hookText {
+		t.Errorf("new ~/.zshrc is %q", got)
+	}
+}
+
+func TestKeysUsedDuringStartupStay(t *testing.T) {
+	for name, c := range map[string]struct {
+		zshrc          string
+		shell, command bool // whether the line stays
+	}{
+		"used before":       {"export A_KEY=v\ntool --key $A_KEY\n" + Hook + "\n", true, true},
+		"used after":        {"export A_KEY=v\n" + Hook + "\ntool --key $A_KEY\n", false, true},
+		"used in a comment": {"export A_KEY=v\n# A_KEY is mine\n" + Hook + "\n", false, false},
+		"longer name":       {"export A_KEY=v\necho $A_KEY_2\n" + Hook + "\n", false, false},
+	} {
+		for _, shell := range []bool{true, false} {
+			s := read(t, home(t, map[string]string{".zshrc": c.zshrc}))
+			_, kept := plan(t, s, moves(s, shell), true)
+			want := c.command
+			if shell {
+				want = c.shell
+			}
+			if (len(kept) > 0) != want {
+				t.Errorf("%s, shell %v: kept %v", name, shell, kept)
+			}
+		}
+	}
+}
+
+func TestFilesEnvctlMustNotChange(t *testing.T) {
+	for name, prepare := range map[string]func(path string){
+		"hard link": func(path string) { os.Link(path, path+".again") },
+		"read-only": func(path string) { os.Chmod(path, 0o400) },
+	} {
+		dir := home(t, map[string]string{".zshrc": "export A_KEY=v\n"})
+		prepare(filepath.Join(dir, ".zshrc"))
+		s := read(t, dir)
+		changes, kept := plan(t, s, moves(s, false), true)
+		if len(s.Keys) != 1 || len(changes) != 0 || len(kept) != 1 {
+			t.Errorf("%s: %d changes, kept %v", name, len(changes), kept)
+		}
+	}
+	dir := home(t, map[string]string{".zshrc": "source ~/.secrets\n", ".secrets": "export A_KEY=v\n"})
+	s, err := Read(Options{Home: dir, Managed: func(path string) bool { return filepath.Base(path) == ".zshrc" }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The loading line cannot be added, so a Shell key's line stays in every file.
+	if changes, kept := plan(t, s, moves(s, true), true); len(changes) != 0 || len(kept) != 1 || !strings.Contains(kept[0].Reason, "chezmoi") {
+		t.Errorf("managed ~/.zshrc: %d changes, kept %v", len(changes), kept)
+	}
+	if changes, kept := plan(t, s, moves(s, false), true); len(changes) != 1 || len(kept) != 0 {
+		t.Errorf("a Command key needs no loading line: %d changes, kept %v", len(changes), kept)
+	}
+}
+
+func TestApplyKeepsLinksModeAndAttributes(t *testing.T) {
+	dir := home(t, map[string]string{"dotfiles/zshrc": "export A_KEY=v\n"})
+	target := filepath.Join(dir, "dotfiles/zshrc")
+	os.Chmod(target, 0o640)
+	if err := os.Symlink("dotfiles/zshrc", filepath.Join(dir, ".zshrc")); err != nil {
+		t.Fatal(err)
+	}
+	s := read(t, dir)
+	if s.Keys[0].Places[0].File.Target != "~/dotfiles/zshrc" {
+		t.Errorf("the link's target is not named: %+v", s.Keys[0].Places[0].File.Target)
+	}
+	attributes := func() string { return "" }
+	if runtime.GOOS == "darwin" {
+		attributes = func() string { return macAttributes(t, target) }
+	}
+	before := attributes()
+	changes, _ := plan(t, s, moves(s, true), true)
+	apply(t, changes)
+	link, err := os.Readlink(filepath.Join(dir, ".zshrc"))
+	info, statErr := os.Stat(target)
+	if err != nil || link != "dotfiles/zshrc" || statErr != nil || info.Mode().Perm() != 0o640 || attributes() != before {
+		t.Errorf("link %q (%v), mode %v (%v), attributes %q then %q", link, err, info.Mode(), statErr, before, attributes())
+	}
+	if strings.Contains(content(t, dir, "dotfiles/zshrc"), "export A_KEY") {
+		t.Error("the key is still in the linked file")
+	}
+}
+
+func TestApplyLeavesTheFileOnAnyFailure(t *testing.T) {
+	const original = "export A_KEY=v\n"
+	first := func(dir string) Change {
+		s := read(t, dir)
+		changes, _ := plan(t, s, moves(s, false), true)
+		return changes[0]
+	}
+	dir := home(t, map[string]string{".zshrc": original})
+	c := first(dir)
+	edited := original + "# my edit\n"
+	os.WriteFile(filepath.Join(dir, ".zshrc"), []byte(edited), 0o644)
+	if err := c.Apply(); !errors.Is(err, ErrChanged) || content(t, dir, ".zshrc") != edited {
+		t.Errorf("a file edited meanwhile: %v, now %q", err, content(t, dir, ".zshrc"))
+	}
+	noLeftovers(t, dir)
+
+	dir = home(t, map[string]string{".zshrc": original})
+	c = first(dir)
+	os.Chmod(dir, 0o500)
+	err := c.Apply()
+	os.Chmod(dir, 0o755)
+	if err == nil || content(t, dir, ".zshrc") != original {
+		t.Errorf("a folder that refuses writes: %v", err)
+	}
+
+	dir = home(t, map[string]string{".zshrc": original})
+	c = first(dir)
+	c.replace[1] = "if"
+	if err := c.Apply(); !errors.Is(err, errParse) || content(t, dir, ".zshrc") != original {
+		t.Errorf("a result that is not valid zsh: %v", err)
+	}
+
+	dir = home(t, map[string]string{".zshrc": original})
+	c = first(dir)
+	beforeSwap = func() {
+		working, _ := filepath.Glob(filepath.Join(dir, ".envctl-*"))
+		if len(working) != 1 {
+			t.Errorf("working folders: %v", working)
+			return
+		}
+		if info, err := os.Stat(working[0]); err != nil || info.Mode().Perm() != 0o700 {
+			t.Errorf("the working folder is not private: %v", info.Mode())
+		}
+		os.RemoveAll(working[0])
+	}
+	defer func() { beforeSwap = func() {} }()
+	if err := c.Apply(); err == nil || content(t, dir, ".zshrc") != original {
+		t.Errorf("a failed swap: %v", err)
+	}
+	noLeftovers(t, dir)
+}
+
+func TestUndoSkipsNamesSetAgain(t *testing.T) {
+	s := read(t, home(t, map[string]string{".zshrc": note("", "A_KEY", "") + "\nexport A_KEY=newer\n" + note("", "B_KEY", "") + "\n"}))
+	if _, set := s.SetAt("A_KEY"); !set {
+		t.Error("A_KEY is set again and was not noticed")
+	}
+	if _, set := s.SetAt("B_KEY"); set || len(s.Notes) != 2 {
+		t.Errorf("B_KEY: set %v, %d notes", set, len(s.Notes))
+	}
+	if !slices.ContainsFunc(s.Keys, func(k *Key) bool { return k.Name == "A_KEY" }) {
+		t.Error("a note must not stop its name from moving again")
+	}
+}
+
+// A check that zsh did not finish must stop the work, not count as an answer.
+func TestNoAnswerFromZshStopsEverything(t *testing.T) {
+	dir := home(t, map[string]string{".zshrc": "export A_KEY=v\nreturn\n"})
+	s := read(t, dir)
+	good := parseTimeout
+	defer func() { parseTimeout = good }()
+	parseTimeout = 0
+	if _, _, err := s.PlanRemoval(moves(s, true), true); err == nil {
+		t.Error("a plan was made without an answer from zsh")
+	}
+	if _, err := Read(Options{Home: dir, Managed: unmanaged}); err == nil {
+		t.Error("the files were read without an answer from zsh")
+	}
+	parseTimeout = good
+	s = read(t, dir)
+	changes, _ := plan(t, s, moves(s, false), true)
+	parseTimeout = 0
+	if err := changes[0].Apply(); err == nil || content(t, dir, ".zshrc") != "export A_KEY=v\nreturn\n" {
+		t.Errorf("a file was changed without an answer from zsh: %v", err)
+	}
+}

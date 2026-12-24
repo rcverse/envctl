@@ -47,53 +47,69 @@ owner then settled the scope: personal keys that the shell loads, never a projec
 1. Choose all keys on one screen, or answer one question per key? I recommend one screen, because you see everything
    before deciding and can change your mind. One at a time is simpler to follow, but slow with ten keys and has no way
    back. Preview: `go run ./.harness/staging/D-013/preview`, and the same with `steps` at the end.
+   **Ruled:** yes, one screen.
 2. Which scope should be chosen at the start? I recommend Shell, because these keys load in every terminal today, so
    nothing breaks. Starting with Command is safer against agents, but each program would stop finding its key until you
    run it with `envctl run --only`.
+   **Ruled:** yes, Shell.
 3. May undo write a key back into your file as plain text? Today envctl never writes a key to a plain file. I recommend
    yes, only for keys you migrated and only after a yes. Without it, a move that breaks something leaves you to put
    the key back by hand.
+   **Ruled:** yes, for migrated keys, after a yes.
 4. May envctl add its loading line, `eval "$(envctl export)"`, to `~/.zshrc`? Today you add it yourself. I recommend
    yes, shown first and covered by the second yes, because moved Shell keys don't load without it. It also loads every
    other Shell key you have saved. Otherwise the command stops halfway while you add the line and run it again.
+   **Ruled:** yes, shown first and covered by the second yes.
 5. Where does this work stop? I recommend merged on this Mac and not pushed, as with 0.5.1. You then type `/release`.
    Pushing first would put `migrate` on the website, and in the skill people download, before the program has it.
+   **Ruled:** yes, merged on this Mac and not pushed; `/release` follows.
 
 ## The working contract
 
 ### Acceptance
-1. `envctl migrate` needs a real terminal on stdin and stdout. Without one, or with `--no-interaction`, it exits 1
-   before opening any startup file. `--no-tui` keeps the same flow without structure. It is macOS-only.
-2. It reads `~/.zshenv`, `~/.zprofile`, `~/.zshrc` and `~/.zlogin`, and regular files those load with a plain
-   `source PATH` or `. PATH`, where PATH is literal or starts with `~/` or `$HOME/`, to any depth, each file once. A
-   name of `.env`, `.env.*` or `.envrc`, before or after resolving links, is reported and never opened. Missing files
-   are skipped, and unreadable ones reported.
-3. It never executes or evaluates startup content. If `ZDOTDIR` is set to another folder, in the environment or in a
-   startup file, it says so and stops.
-4. A movable line is one top-level `export NAME=value`, or `typeset -x`/`declare -x` of one name, whose value is a
-   literal the parser decodes exactly as zsh does and which passes envctl's name and value rules. Everything else that
-   sets a likely key is listed with its reason, including commented-out assignments, which also hold keys.
-5. Likely keys start ticked, judged by name and by well-known value prefixes. Other movable variables are counted and
-   shown on request, unticked. Keys found in `~/.zshenv` start unticked with the warning about scripts.
-6. Every ticked key has a scope, starting at the owner's ruling. A name already in envctl keeps its scope, and keeps
-   its value unless the user chooses the file's for that key. A kept, differing value leaves the line in place.
-7. The same name set more than once moves only if every value is identical, and then all its lines are removed.
-   Differing values are listed for the user.
+1. `envctl migrate` needs a real terminal on stdin and stdout and the structured view. Without them, or with
+   `--no-interaction` or `--no-tui`, it exits 1 before opening any startup file. It is for macOS.
+2. It reads `~/.zshenv`, `~/.zprofile`, `~/.zshrc` and `~/.zlogin`, and regular files inside the home folder that those
+   load by a literal path (starting `/`, `~/` or `$HOME/`) with `source` or `.`, alone or behind a one-line check that
+   the same file exists. Each file is read once. A file loaded inside a block is named and not followed. A name of
+   `.env`, `.env.*` or `.envrc`, before or after resolving links, is named and never opened.
+3. It never executes or evaluates startup content; zsh only parses it. If `ZDOTDIR` points to another folder, in the
+   environment or in a startup file, the command says so and stops.
+4. A movable line is one top-level `export NAME=value`. The value is made of single quotes, double quotes without
+   expansions, backslash escapes and plain characters that mean the same under any zsh option, and passes envctl's name
+   and value rules. Two quoted strings that touch are refused. A line inside a block, a here-document, a longer string
+   or a continued line is refused. Refused likely keys, and commented-out ones, are listed with the reason.
+5. Likely keys are judged by name and by well-known value prefixes and start ticked. Other movable variables are counted
+   and shown on request, unticked. Settings of the shell itself and `ENVCTL_*` are never offered. A key found in, or
+   loaded from, `~/.zshenv`, `~/.zprofile` or `~/.zlogin` starts unticked, with a warning that programs read that file
+   without reading `~/.zshrc`.
+6. Every ticked new key has a scope, starting at Shell. A saved key keeps its scope, which the screen shows and does not
+   change. A saved key with the same value needs no copy and goes on to removal. One with a different value keeps it,
+   and its line, unless the user chooses the file's value. A Keychain item missing from envctl's list is left alone,
+   with a pointer to `envctl doctor`.
+7. A name moves only if every line that sets it, in every file read, is movable and holds the same value, and nothing
+   unsets it. All its lines are then removed together.
 8. Copying uses the existing verified save. A failure for one key is reported, the rest continue, and that key's line
    stays.
-9. Before removal, each value is read from the Keychain again and compared with the file. A mismatch leaves the line.
-10. A Shell key's line is removed only once `~/.zshrc` has the loading line, present already or added in the same
-    confirmed step. The line is written before any key's line is removed, at the end of the file. A Shell key that a
-    startup line before the loading line refers to keeps its old line.
-11. Each file is replaced in one step, keeping mode, owner, links and every other byte. If it changed since it was read,
-    that file is left alone and reported. Temporary files are mode 0600 beside the target and removed on every exit.
-12. A removed line becomes one comment naming the key and its original form, with no part of the value. Trailing
-    comments on the line stay in the file.
+9. Before removal, under envctl's lock, each value is read from the Keychain again and compared with the file. A
+   mismatch leaves the line.
+10. A Shell key's line is removed, in any file, only once `~/.zshrc` has a working loading line: at top level, guarded
+    at most by a check that envctl exists, and not after a top-level `return`, `exit` or `exec`. If it is missing it is
+    added at the end of the file, on its own line, in the same write as that file's removals and before any other
+    file's. If envctl cannot add it, or the shell cannot find envctl, Shell keys are copied and every line stays. A key
+    whose name a startup file uses before the loading line runs keeps its line, and so does a Command key that a
+    startup file uses anywhere.
+11. Each file is replaced in one step, keeping its mode, attributes and every other byte, and must still parse. A link
+    is followed and its target is replaced and named. A file with other hard links, another owner or no write
+    permission is read and never written. If a file changed since it was read, it is left alone and reported. Working
+    copies live in a private folder beside the target and are removed on every exit.
+12. A removed line becomes one comment naming the key, with no part of the value. A trailing comment stays.
 13. `--undo` finds those comments in the same files, uses the same choosing screen with nothing ticked, warns that it
-    writes plain text, and asks once. It writes a correctly quoted line with the value in the Keychain. A key envctl
-    no longer holds is reported and skipped. The Keychain copy and the loading line stay.
-14. A file for which `chezmoi source-path` succeeds is read and never written. The user is told which lines to remove at
-    the source. Without chezmoi, nothing is run.
+    writes plain text, and asks once. It writes a correctly quoted `export` line with the value in the Keychain. A key
+    envctl no longer holds, or one that is set again elsewhere, is reported and skipped. The Keychain copy and the
+    loading line stay, and the result says that envctl's copy still wins for a Shell key until it is removed.
+14. A file that chezmoi manages, or may manage because chezmoi cannot answer, is read and never written. The user is
+    told which lines to remove at the source. Without chezmoi, nothing is run.
 15. Cancelling, timing out or failing at any point leaves each key's value in its file, the Keychain or both, and the
     report says which.
 16. No value or part of one appears in output, errors, notes, envctl's state or temporary files, except in the
@@ -116,7 +132,7 @@ owner then settled the scope: personal keys that the shell loads, never a projec
 
 ### Touched seams
 - CLI: command table, help, renderer's command examples, choosing screen, and a new startup-file module. Store: used
-  as it is. Doctor: its loading-line check is reused.
+  as it is. Doctor: unchanged; its loading-line check is looser than this needs.
 - Operator skill, README, website line on existing keys, and docs: usage, security, agent-setup, for-agents,
   troubleshooting, `public-files.txt`.
 - At close: docs/product.md, docs/design.md, docs/deferrals.md, and a decision record for reading and rewriting startup
