@@ -116,6 +116,9 @@ Each decision is parked deliberately and has a due moment.
 - **Per-binary build attestations** — due when a supply-chain review or users request them.
 - **Apple Developer ID signing and notarisation** — due when a direct-download or cask route needs
   Gatekeeper approval, or users report being blocked.
+- **Starting the Intel file at each release** — 0.5.1's Intel file matches its published checksum and an identical
+  rebuild, but was not started on an Intel processor, because the owner's Mac has no Rosetta. A step on GitHub's
+  Intel machines in the release workflow would cover it. Due: the next release.
 - **Homebrew core submission** — due once envctl meets the notability rules and users request it.
 - **Homebrew on Linux** — due if Linux archive consumers request that install route.
 - **cc-watch tap migration** — move to the shared tap with migration for existing installs before
@@ -123,11 +126,6 @@ Each decision is parked deliberately and has a due moment.
 
 ### Public pages
 
-- **Publish 0.5.1** — `main` holds the skill, restore and Homebrew wording for it, unpushed, because a push
-  updates the website and the skill `npx skills` serves before the matching program is out. Due: now, with
-  `/release`, which sets the version, pushes, publishes and updates the Homebrew formula.
-- **The owner's installed envctl and skill** — update both to 0.5.1 with the owner's go-ahead. Due: once 0.5.1
-  is published.
 - **Scope names in restore** — its plan says "hidden from shell export" and "included in shell export" where the
   rest of envctl says Command and Shell. Due: the next change to restore's attended view.
 - **GitHub social preview** — upload `site/social.png` in the repository settings, which has no API. Due:
