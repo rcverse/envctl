@@ -10,6 +10,9 @@ README.md
 SECURITY.md
 conformance/matrix.tsv
 conformance/source-inventory.tsv
+deltas/D-012-release-wording/D-012-plan.md
+deltas/D-012-release-wording/D-012-spec.md
+deltas/D-012-release-wording/D-012-status.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md
 docs/archive/D-008-cutover-fixes.md

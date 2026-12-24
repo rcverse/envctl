@@ -273,6 +273,7 @@ func TestAttendedRestorePlan(t *testing.T) {
 		{name: "UNLISTED", policy: store.Hidden, value: "synthetic-UNLISTED"},
 		{name: "MATCH", policy: store.Export, value: "synthetic-MATCH"},
 		{name: "MISSING", policy: store.Hidden, value: "synthetic-MISSING"},
+		{name: "NEW", policy: store.Export, value: "synthetic-NEW"},
 	})
 	code, stdout, stderr := runStoreCapture(s, "--tui", "restore", "--dry-run", "--identity", identity, archive)
 	if code != exitUsage || stdout != "" {
@@ -280,7 +281,9 @@ func TestAttendedRestorePlan(t *testing.T) {
 	}
 	for _, want := range []string{
 		"This dry run made no credential changes.", "Destination Keychain service: envctl-test",
-		"Will add (1)\n  MISSING\n    Current: included in shell export (Keychain value missing)\n    Archive: hidden from shell export",
+		"2 credentials to add. 1 credential to update. 1 credential needs a decision. This dry run",
+		"Will add (2)\n  MISSING\n    Current: included in shell export (Keychain value missing)\n    Archive: hidden from shell export\n" +
+			"  NEW\n    Current: not on this Mac\n    Archive: included in shell export",
 		"Already match (1)\n  MATCH",
 		"Will update the credential list (1)\n  UNLISTED\n    The stored value matches.",
 		"Current: no credential list entry", "Needs a decision (1)\n  EXISTING",
@@ -292,6 +295,10 @@ func TestAttendedRestorePlan(t *testing.T) {
 	}
 	if strings.Contains(stderr, "add=") || strings.Contains(stderr, "synthetic-") {
 		t.Error("attended plan exposed a machine record or a fixture value")
+	}
+	code, stdout, stderr = runStoreCapture(s, "--tui", "restore", "--dry-run", "--identity", identity, "--overwrite", "EXISTING", archive)
+	if code != exitOK || stderr != "" || !strings.Contains(stdout, "2 credentials to add. 2 credentials to update. This dry run") {
+		t.Errorf("resolved dry run: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	identity, archive = writeRestoreArchive(t, []archiveRecord{{name: "MATCH", policy: store.Export, value: "synthetic-MATCH"}})
 	code, stdout, stderr = runStoreCapture(s, "--tui", "restore", "--dry-run", "--identity", identity, archive)
