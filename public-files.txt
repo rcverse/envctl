@@ -10,6 +10,8 @@ README.md
 SECURITY.md
 conformance/matrix.tsv
 conformance/source-inventory.tsv
+deltas/D-013-migrate/D-013-spec.md
+deltas/D-013-migrate/D-013-status.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md
 docs/archive/D-008-cutover-fixes.md
