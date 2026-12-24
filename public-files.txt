@@ -87,6 +87,10 @@ internal/cli/load_test.go
 internal/cli/main_test.go
 internal/cli/manifest.go
 internal/cli/manifest_test.go
+internal/cli/migrate.go
+internal/cli/migrate_acceptance_test.go
+internal/cli/migrate_picker.go
+internal/cli/migrate_test.go
 internal/cli/operator_test.go
 internal/cli/passphrase.go
 internal/cli/passphrase_test.go

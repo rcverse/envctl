@@ -10,11 +10,11 @@
   respects Decisions 2, 3 · boundary: the startup-file package · method: TDD · check: `go test -count=1
   ./internal/startup` — red on a changed file overwritten, a lost permission or attribute, a file altered by a failed
   write, and any other byte changed
-- [ ] T3 The command: choosing screen, copy, compare, remove, undo and result — serves A1, A5, A6, A8, A9, A13, A15,
+- [x] T3 The command: choosing screen, copy, compare, remove, undo and result — serves A1, A5, A6, A8, A9, A13, A15,
   A16, A17 · respects Decisions 1, 2, 5 · boundary: CLI command table, help, renderer's command list, new command
   files and their tests · check: `go test -count=1 -run Migrate ./internal/cli` — red on a line removed when the
   Keychain holds another value, and a value on screen
-- [ ] T4 End to end on the real binary and Keychain, with made-up keys and home: before, after, new terminal, undo,
+- [x] T4 End to end on the real binary and Keychain, with made-up keys and home: before, after, new terminal, undo,
   every stopping point, and a search for the values — serves A8 to A17 · boundary: acceptance tests · check:
   `go test -tags=acceptance -count=1 -run Migrate ./internal/cli` — red with the comparison before removal taken out
   review: a security auditor — can this lose a key, save a wrong one, or leak one?

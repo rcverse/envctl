@@ -89,15 +89,28 @@ func (r Renderer) Header(command, title string) {
 
 func (r Renderer) Rule() { fmt.Fprintln(r.w) }
 
-func (r Renderer) Section(emblem, title string) {
-	fmt.Fprintf(r.w, "%s  %s\n", r.accent(emblem), r.bold("", title))
+func (r Renderer) Section(emblem, title string) { fmt.Fprintln(r.w, r.Title(emblem, title)) }
+
+// Title, Row, Hint and Faint style one line of a menu that its caller redraws in place.
+func (r Renderer) Title(emblem, title string) string {
+	return r.accent(emblem) + "  " + r.bold("", title)
 }
+
+func (r Renderer) Row(text string, current bool) string {
+	if current {
+		return r.bold(r.p.accent, text)
+	}
+	return text
+}
+
+func (r Renderer) Hint(text string) string  { return r.paint(r.p.warn, text) }
+func (r Renderer) Faint(text string) string { return r.meta(text) }
 
 // Style executable examples and remedies, leaving prose and version reports alone.
 var commandExample = regexp.MustCompile(
 	`eval "\$\(envctl [^\n]*\)"` +
 		`|envctl scope [A-Za-z_][A-Za-z_0-9]* (?:shell|command)\b` +
-		`|envctl (?:(?:set|ask|peek|list|scope|hide|unhide|remove|skill|export|run|backup|load|restore|doctor|manifest)\b|--|\[--)[^\n]*`)
+		`|envctl (?:(?:set|ask|peek|list|scope|hide|unhide|remove|skill|migrate|export|run|backup|load|restore|doctor|manifest)\b|--|\[--)[^\n]*`)
 
 func (r Renderer) commands(text string) string {
 	if !r.p.enabled || !strings.Contains(text, "envctl ") {
