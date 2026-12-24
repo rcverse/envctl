@@ -46,7 +46,8 @@ type File struct {
 	named    string // the path before following links
 	zsh      *parser
 	root     string
-	rootLine int // the line in the root file that led here; its own line number for a root
+	rootLine int // the line in the root file that led here, 0 for a root file
+	inZshrc  int // the first line of ~/.zshrc that leads here, 0 when none does
 	data     []byte
 	lines    []string // without terminators
 	ends     []string // "\n", or "" on an unterminated last line
@@ -118,7 +119,7 @@ func Read(opts Options) (*Scan, error) {
 			continue
 		}
 		for _, f := range s.files {
-			if f.Shown == "~/.zshrc" {
+			if f.Path == resolved(path) {
 				s.zshrc = f
 			}
 		}
@@ -196,6 +197,9 @@ func (s *Scan) load(path, root string, from *File, line, depth int) error {
 		if at.rootLine == 0 {
 			at.rootLine = line
 		}
+		if root == ".zshrc" {
+			at.inZshrc = at.rootLine
+		}
 		at.maybe = from.maybe || from.stopsBefore(line-1)
 	}
 	leave := func(reason string) error {
@@ -235,7 +239,7 @@ func (s *Scan) load(path, root string, from *File, line, depth int) error {
 		if from != nil {
 			from.loadsNext = append(from.loadsNext, s.files[i])
 		}
-		s.files[i].reachedAgain(root != ".zshrc", at.maybe)
+		s.files[i].reachedAgain(root != ".zshrc", at.maybe, at.inZshrc)
 		return nil
 	}
 	info, err := os.Stat(real)
@@ -270,7 +274,7 @@ func (s *Scan) load(path, root string, from *File, line, depth int) error {
 		if isComment(line) {
 			continue
 		}
-		if _, set := uses(line, "ZDOTDIR"); set {
+		if setsZdotdir(line) {
 			return fmt.Errorf("%s, line %d sets ZDOTDIR, and migrate does not support zsh files in another folder", at.Shown, i+1)
 		}
 		target, plain, found := s.loads(line)
@@ -292,13 +296,17 @@ func (s *Scan) load(path, root string, from *File, line, depth int) error {
 }
 
 // reachedAgain notes a second way to the file, and so to the files it loads.
-func (f *File) reachedAgain(elsewhere, maybe bool) {
-	if (f.elsewhere || !elsewhere) && (f.maybe || !maybe) {
+func (f *File) reachedAgain(elsewhere, maybe bool, inZshrc int) {
+	line := f.inZshrc
+	if line == 0 || inZshrc > 0 && inZshrc < line {
+		line = inZshrc
+	}
+	if f.elsewhere == (f.elsewhere || elsewhere) && f.maybe == (f.maybe || maybe) && f.inZshrc == line {
 		return
 	}
-	f.elsewhere, f.maybe = f.elsewhere || elsewhere, f.maybe || maybe
+	f.elsewhere, f.maybe, f.inZshrc = f.elsewhere || elsewhere, f.maybe || maybe, line
 	for _, next := range f.loadsNext {
-		next.reachedAgain(elsewhere, maybe)
+		next.reachedAgain(elsewhere, maybe, inZshrc)
 	}
 }
 
@@ -385,20 +393,38 @@ var parseTimeout = 30 * time.Second
 // parses reports whether text is complete and well formed. -n parses without running anything, and
 // the text goes through a pipe, so no copy of it reaches the disk or a process listing.
 func (p *parser) parses(text string) bool {
+	complaint, ok := p.check(text)
+	return ok && complaint == ""
+}
+
+// refuses reports whether zsh finds this fault in text. Its message can quote the text, so it is
+// compared and dropped.
+func (p *parser) refuses(text, fault string) bool {
+	complaint, ok := p.check(text)
+	return ok && strings.Contains(complaint, fault)
+}
+
+func (p *parser) check(text string) (complaint string, ok bool) {
 	if p.err != nil {
-		return false
+		return "", false
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), parseTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, zshPath, "-fns")
 	cmd.Env = []string{"PATH=/usr/bin:/bin"}
 	cmd.Stdin = strings.NewReader(text)
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
 	err := cmd.Run()
 	var refused *exec.ExitError
 	if err != nil && (!errors.As(err, &refused) || refused.ExitCode() != 1) {
 		p.err = errors.New("zsh did not finish checking your startup files")
+		return "", false
 	}
-	return err == nil
+	if err != nil {
+		return "refused: " + stderr.String(), true
+	}
+	return "", true
 }
 
 // complete reports whether a new command starts after the first n lines. zsh also accepts text that
@@ -434,11 +460,25 @@ func (f *File) openLine(n int) bool {
 	return false
 }
 
+// isCode reports whether zsh reads line i as commands, in a block or not, and not as the text of an
+// open string or here-document. An unmatched parenthesis in its place is a syntax error only in code.
+// zsh blames it only outside an if, so a few of those are closed first; deeper ones count as text.
+func (f *File) isCode(i int) bool {
+	before := strings.Join(f.lines[:i], "\n") + "\n"
+	for depth := range 4 {
+		if f.zsh.refuses(before+strings.Repeat("fi\n", depth)+")\n", "near `)'") {
+			return true
+		}
+	}
+	return false
+}
+
 // standsAlone reports whether line i is a command of its own at the top level.
 func (f *File) standsAlone(i int) bool { return f.complete(i) }
 
 // stopsBefore reports whether the file can end, or the shell can, before line n runs. A stop behind a
-// condition counts. One inside a function does not: it ends the function, or runs when the user asks.
+// condition counts. A return inside a function ends only that function. An exit or exec there counts
+// when another line of the file calls the function.
 func (f *File) stopsBefore(n int) bool { return f.firstStop(leaves) < n }
 
 func (f *File) firstStop(kind *regexp.Regexp) int {
@@ -450,19 +490,26 @@ func (f *File) firstStop(kind *regexp.Regexp) int {
 		if isComment(line) {
 			continue
 		}
-		if _, bare := code(line); kind.MatchString(bare) && !forScripts.MatchString(line) && !f.inFunction(i) {
-			at = i
-			break
+		_, bare := code(line)
+		if !kind.MatchString(bare) || forScripts.MatchString(line) {
+			continue
 		}
+		if name, start := f.functionAt(i); name != "" && (!leavesAll.MatchString(bare) || !f.calls(name, start)) {
+			continue
+		}
+		at = i
+		break
 	}
 	f.stops[kind] = at
 	return at
 }
 
-func (f *File) inFunction(i int) bool {
+// functionAt names the function that line i belongs to, and the line where it starts.
+func (f *File) functionAt(i int) (string, int) {
 	for start := i; start >= 0; start-- {
 		_, bare := code(f.lines[start])
-		if isComment(f.lines[start]) || !function.MatchString(bare) {
+		header := function.FindStringSubmatch(bare)
+		if header == nil || isComment(f.lines[start]) {
 			continue
 		}
 		// With braces, only a line that closes one can end the function.
@@ -472,6 +519,19 @@ func (f *File) inFunction(i int) bool {
 			ended = (!braces || strings.Contains(last, "}")) && f.finished(start, n)
 		}
 		if !ended {
+			return header[1] + header[2], start
+		}
+	}
+	return "", 0
+}
+
+func (f *File) calls(name string, start int) bool {
+	for i, line := range f.lines {
+		_, bare := code(line)
+		if i == start {
+			_, bare, _ = strings.Cut(bare, "{")
+		}
+		if !isComment(line) && slices.Contains(strings.FieldsFunc(bare, func(c rune) bool { return strings.ContainsRune(" \t;&|(){}", c) }), name) {
 			return true
 		}
 	}
@@ -482,8 +542,8 @@ func (f *File) inFunction(i int) bool {
 func (s *Scan) shellStops() int {
 	at := s.zshrc.firstStop(leaves)
 	for _, f := range s.files {
-		if f.root == ".zshrc" && f != s.zshrc && f.firstStop(leavesAll) < len(f.lines) {
-			at = min(at, f.rootLine-1)
+		if f.inZshrc > 0 && f != s.zshrc && f.firstStop(leavesAll) < len(f.lines) {
+			at = min(at, f.inZshrc-1)
 		}
 	}
 	return at
@@ -520,6 +580,7 @@ func (s *Scan) collect() {
 	type entry struct {
 		value, reason string
 		place         Place
+		text          bool // it may be part of a longer value
 	}
 	byName := map[string][]entry{}
 	var order []string
@@ -537,7 +598,7 @@ func (s *Scan) collect() {
 				if m := commented.FindStringSubmatch(line); m != nil {
 					value := strings.Trim(m[3], "\"' \t\r")
 					if value != "" && !strings.ContainsAny(value[:1], "$<=") && likelyKey(m[2], value) {
-						if m[1] != "" || constant.MatchString(m[2]) {
+						if (m[1] != "" || constant.MatchString(m[2])) && f.isCode(i) {
 							leave(m[2], place, whyComment)
 						} else {
 							leave("", place, whyComment)
@@ -552,7 +613,7 @@ func (s *Scan) collect() {
 				}
 				e := entry{value: a.value, place: place}
 				if !f.standsAlone(i) {
-					e.reason = whyBlock
+					e.reason, e.text = whyBlock, !f.isCode(i)
 				} else if f.maybe || f.stopsBefore(i) {
 					e.reason = whyStopped
 				} else if store.ValidateValue(a.value) != nil {
@@ -601,6 +662,10 @@ func (s *Scan) collect() {
 			if e.reason != "" {
 				why = e.reason
 			}
+			if e.text {
+				leave("", e.place, whyInside)
+				continue
+			}
 			leave(name, e.place, why)
 		}
 	}
@@ -619,7 +684,7 @@ func (s *Scan) leaveLine(line string, place Place, leave func(string, Place, str
 		}
 		// Only the start of a command, or a name spelled like a constant, is surely not a value.
 		surely := m[2] >= 0 || constant.MatchString(name) && after[0] != '='
-		if strings.ContainsRune(bare[m[4]:m[5]], 0) || !surely {
+		if strings.ContainsRune(bare[m[4]:m[5]], 0) || !surely || !place.File.isCode(place.Line-1) {
 			inside = true
 			continue
 		}

@@ -108,6 +108,7 @@ type migration struct {
 	stdout io.Writer
 	state  renderState
 	r      render.Renderer
+	copied bool
 	failed bool
 }
 
@@ -274,6 +275,7 @@ func (m *migration) copyThenRemove(chosen []*migrateRow) error {
 			continue
 		}
 		m.r.Message(render.OK, row.name+" copied and checked.", scopeTitle(row.policy))
+		m.copied = true
 		ready = append(ready, row)
 	}
 
@@ -290,7 +292,7 @@ func (m *migration) copyThenRemove(chosen []*migrateRow) error {
 		return m.removalFailed(err)
 	}
 	if len(changes) == 0 || hold.stopped() {
-		return m.result(nil, append(stays, kept...), chosen)
+		return m.result(nil, append(stays, kept...))
 	}
 	m.r.Rule()
 	m.r.Section("▤", "Step 2 of 2: remove the old lines")
@@ -313,13 +315,13 @@ func (m *migration) copyThenRemove(chosen []*migrateRow) error {
 				stays = append(stays, startup.Kept{Key: row.key, Reason: "You kept it."})
 			}
 		}
-		return m.result(nil, append(stays, kept...), chosen)
+		return m.result(nil, append(stays, kept...))
 	}
 	removed, more, err := m.remove(ready, hold)
 	if err != nil {
 		return m.removalFailed(err)
 	}
-	return m.result(removed, append(stays, more...), chosen)
+	return m.result(removed, append(stays, more...))
 }
 
 func (m *migration) removalFailed(err error) error {
@@ -373,7 +375,7 @@ func (m *migration) remove(ready []*migrateRow, hold *heldSignals) (removed []*m
 		return nil, nil, err
 	}
 	stays = append(stays, kept...)
-	trouble := map[string]string{}
+	trouble := map[string]startup.Kept{}
 	noHook := false
 	for _, c := range changes {
 		var problem string
@@ -392,13 +394,18 @@ func (m *migration) remove(ready []*migrateRow, hold *heldSignals) (removed []*m
 		}
 		m.failed = true
 		noHook = noHook || c.AddHook
-		for _, name := range c.Names {
-			trouble[name] = problem
+		for _, row := range verified {
+			for _, place := range row.places {
+				if place.File == c.File {
+					k := trouble[row.name]
+					trouble[row.name] = startup.Kept{Key: row.key, Reason: problem, Places: append(k.Places, place)}
+				}
+			}
 		}
 	}
 	for _, row := range verified {
-		if reason := trouble[row.name]; reason != "" {
-			stays = append(stays, startup.Kept{Key: row.key, Reason: reason})
+		if k := trouble[row.name]; k.Key != nil {
+			stays = append(stays, k)
 		} else if !slices.ContainsFunc(kept, func(k startup.Kept) bool { return k.Key == row.key }) {
 			removed = append(removed, row)
 		}
@@ -406,14 +413,18 @@ func (m *migration) remove(ready []*migrateRow, hold *heldSignals) (removed []*m
 	return removed, stays, nil
 }
 
-func (m *migration) result(removed []*migrateRow, stays []startup.Kept, chosen []*migrateRow) error {
+func (m *migration) result(removed []*migrateRow, stays []startup.Kept) error {
 	m.r.Rule()
 	m.r.Section("✧", "Result")
 	if len(removed) > 0 {
 		m.r.Message(render.OK, render.Counted(len(removed), "key", "keys")+" moved. The old lines are gone.", "")
 	}
 	for _, k := range stays {
-		m.r.Message(render.Warn, k.Key.Name+" is still in "+(&migrateRow{places: k.Key.Places}).where()+". "+k.Reason, "")
+		places := k.Places
+		if places == nil {
+			places = k.Key.Places
+		}
+		m.r.Message(render.Warn, k.Key.Name+" is still in "+(&migrateRow{places: places}).where()+". "+k.Reason, "")
 	}
 	if len(stays) > 0 {
 		m.r.Line("    Programs can still read it there. When you're ready, run: envctl migrate")
@@ -433,7 +444,7 @@ func (m *migration) result(removed []*migrateRow, stays []startup.Kept, chosen [
 	m.r.Rule()
 	m.r.Message(render.Warn, "These keys were in plain text. Copies may remain in backups or Git history.", "")
 	m.r.Line("    To be safe, replace each one at the service that issued it.")
-	if slices.ContainsFunc(chosen, func(row *migrateRow) bool { return row.state != migrateSame && !row.keepsSaved() }) {
+	if m.copied {
 		mutationFreshnessResult(m.store, m.stdout, m.state, nil)
 	}
 	return m.finish()

@@ -306,7 +306,7 @@ and multi-line certificates in files. envctl does not back up on its own: you de
 
 | Option | Effect |
 |---|---|
-| `--no-interaction` | Refuses prompts. `set`, `ask` and `peek` cannot run with it. Commands with an approval flag, such as `remove --yes`, still need that flag. |
+| `--no-interaction` | Refuses prompts. `set`, `ask`, `peek` and `migrate` cannot run with it. Commands with an approval flag, such as `remove --yes`, still need that flag. |
 | `--no-tui` | Plain output. |
 | `--tui` | Structured output, as shown to a person at a terminal. |
 

@@ -26,3 +26,7 @@ D-013-migrate · opened 2026-12-25
   every way zsh can set a variable
 - 2026-12-25 · settled: if `~/.zshrc` may stop early, by a guarded `exec tmux` for example, envctl copies Shell keys and
   asks the user to place the loading line above that point
+- 2026-12-25 · review: delta — agy reviewer (neon) — contract: 0 must-fix, 4 noted; critic: 5 must-fix, 2 noted; all
+  repaired, except that the product record is written at close, after acceptance
+- 2026-12-25 · settled: a function that ends the shell counts when `~/.zshrc` also calls it — moving a key above it would
+  leave that shell without the key

@@ -153,8 +153,8 @@ func TestReadFindsPlainExportsOnly(t *testing.T) {
 	}
 	why := reasons(s)
 	for name, reason := range map[string]string{
-		"IF_KEY": whyBlock, "FUNC_KEY": whyBlock, "HEREDOC_KEY": whyBlock, "AND_KEY": whyBlock, "CONTINUED_KEY": whyBlock,
-		"QUOTED_KEY": whyBlock, "COMPUTED_KEY": whyComputed, "VAR_KEY": whyComputed, "ONE_KEY": whyUnusual, "TWO_KEY": whyUnusual,
+		"IF_KEY": whyBlock, "FUNC_KEY": whyBlock, "~/.zshrc, line 11": whyInside, "AND_KEY": whyBlock, "CONTINUED_KEY": whyBlock,
+		"~/.zshrc, line 19": whyInside, "COMPUTED_KEY": whyComputed, "VAR_KEY": whyComputed, "ONE_KEY": whyUnusual, "TWO_KEY": whyUnusual,
 		"PLAIN_KEY": whyNotExport, "OLD_KEY": whyComment, "~/.zshrc, line 27": whyInside, "GUARD_KEY": whyNotExport, "ACCENT_KEY": whyValue, "DEAD_KEY": whyStopped,
 	} {
 		if why[name] != reason {
@@ -244,16 +244,19 @@ func TestReadFollowsPersonalFilesOnly(t *testing.T) {
 }
 
 func TestReadStopsForAnotherZshFolder(t *testing.T) {
-	for _, line := range []string{"ZDOTDIR=~/.config/zsh", ": ${ZDOTDIR:=$HOME/.config/zsh}", `export "ZDOTDIR"=~/.config/zsh`} {
+	for _, line := range []string{"ZDOTDIR=~/.config/zsh", ": ${ZDOTDIR:=$HOME/.config/zsh}", `export "ZDOTDIR"=~/.config/zsh`, `: "${ZDOTDIR:=$HOME/.config/zsh}"`} {
 		dir := home(t, map[string]string{".zshenv": line + "\n"})
 		if _, err := Read(Options{Home: dir, Managed: unmanaged}); err == nil || !strings.Contains(err.Error(), "line 1 sets ZDOTDIR") {
 			t.Errorf("%s: %v", line, err)
 		}
 	}
-	dir := home(t, map[string]string{".zshrc": `source "${ZDOTDIR:-$HOME}/.zprezto/init.zsh"` + "\n"})
-	if _, err := Read(Options{Home: dir, Managed: unmanaged}); err != nil {
-		t.Errorf("reading ZDOTDIR: %v", err)
+	for _, line := range []string{`source "${ZDOTDIR:-$HOME}/.zprezto/init.zsh"`, `echo "ZDOTDIR is unset"`} {
+		dir := home(t, map[string]string{".zshrc": line + "\n"})
+		if _, err := Read(Options{Home: dir, Managed: unmanaged}); err != nil {
+			t.Errorf("%s: %v", line, err)
+		}
 	}
+	dir := home(t, nil)
 	if _, err := Read(Options{Home: dir, ZDotDir: "/elsewhere", Managed: unmanaged}); err == nil {
 		t.Error("ZDOTDIR in the environment was accepted")
 	}
@@ -346,6 +349,17 @@ func TestShellKeysStayWithoutAWorkingLoadingLine(t *testing.T) {
 		"a function with its brace below": {"export A_KEY=v\nfunction g()\n{\n  if true; then\n    return\n  fi\n}\n", true, false, true},
 		"a file that exits":               {"export A_KEY=v\nsource ~/.exits\n", true, true, false},
 		"exec for a redirection":          {"export A_KEY=v\nexec 3>&1\n", true, false, true},
+		"an extra condition":              {"export A_KEY=v\n[[ -n $X ]] && command -v envctl >/dev/null && " + Hook + "\n", true, false, true},
+		"a condition after the check":     {"export A_KEY=v\ncommand -v envctl >/dev/null && [[ -n $X ]] && " + Hook + "\n", true, false, true},
+		"guarded by the command table":    {"export A_KEY=v\n(( $+commands[envctl] )) && " + Hook + "\n", true, false, false},
+		"an unnamed function that execs":  {"export A_KEY=v\n() {\n  exec tmux\n}\n", true, true, false},
+		"function with no name":           {"export A_KEY=v\nfunction {\n  exit\n}\n", true, true, false},
+		"exec after a redirection":        {"export A_KEY=v\nexec 2>/dev/null tmux\n", true, true, false},
+		"exec after a spaced redirection": {"export A_KEY=v\nexec 2> /dev/null >&2 tmux\n", true, true, false},
+		"exec for two redirections":       {"export A_KEY=v\nexec 2> /dev/null >&2\n", true, false, true},
+		"exec of a quoted command":        {"export A_KEY=v\nexec \"$SHELL\"\n", true, true, false},
+		"a function called at startup":    {"export A_KEY=v\nstart() {\n  exec tmux\n}\nstart\n", true, true, false},
+		"a function only defined":         {"export A_KEY=v\nstart() {\n  exec tmux\n}\nalias s=start\n", true, false, true},
 		"envctl not found":                {"export A_KEY=v\n" + Hook + "\n", false, true, false},
 	} {
 		s := read(t, home(t, map[string]string{".zshrc": c.zshrc, ".exits": "[[ -n $X ]] && exit\n"}))
@@ -535,7 +549,7 @@ func TestNoAnswerFromZshStopsEverything(t *testing.T) {
 
 // What envctl lists is shown on the screen, so no part of a value may be taken for a name.
 func TestNothingListedComesFromAValue(t *testing.T) {
-	secrets := []string{"prod_signing_secret_9f8a7b6c5d", "MyUltraSecretValue99", "whsec_42_secret", "abc_TOKEN", "inner_secret", "tail_KEY", "multi_line_secret", "word_KEY", "UPPER_SECRET", "pasted_api_KEY", "QUOTED_SECRET"}
+	secrets := []string{"prod_signing_secret_9f8a7b6c5d", "MyUltraSecretValue99", "whsec_42_secret", "abc_TOKEN", "inner_secret", "tail_KEY", "multi_line_secret", "word_KEY", "UPPER_SECRET", "pasted_api_KEY", "QUOTED_SECRET", "BLOB_INNER_KEY", "BLOB_EXPORT_KEY", "BLOB_COMMENT_KEY", "NESTED_DOC_KEY"}
 	s := read(t, home(t, map[string]string{".zshrc": strings.Join([]string{
 		`export JWT_SIGNING_KEY="prod_signing_secret_9f8a7b6c5d=="`,
 		`export EXTRA_AUTH="header; MyUltraSecretValue99=eyJhbGciOiJIUzI1NiJ9"`,
@@ -552,6 +566,16 @@ func TestNothingListedComesFromAValue(t *testing.T) {
 		`EOF`,
 		`)"`,
 		`curl -H 'word_KEY=v' x`,
+		`export MULTI_BLOB="line one`,
+		`BLOB_INNER_KEY=eyJhbGciOiJIUzI1NiJ9`,
+		`export BLOB_EXPORT_KEY=x`,
+		`# export BLOB_COMMENT_KEY=x`,
+		`"`,
+		`if true; then`,
+		`  cat <<EOF`,
+		`NESTED_DOC_KEY=x`,
+		`EOF`,
+		`fi`,
 	}, "\n") + "\n"}))
 	for _, l := range s.Left {
 		for _, secret := range secrets {
@@ -575,6 +599,14 @@ func TestSharedFilesCountForEveryShell(t *testing.T) {
 	s := read(t, home(t, map[string]string{".zshrc": "source ~/.shared\n", ".zlogin": "source ~/.shared\n", ".shared": "source ~/.inner\n", ".inner": "export A_KEY=v\n"}))
 	if len(s.Keys) != 1 || !s.Keys[0].Elsewhere {
 		t.Errorf("a key in a shared file has no warning: %q", found(s))
+	}
+	s = read(t, home(t, map[string]string{".zprofile": "source ~/.shared\n", ".zshrc": "export A_KEY=v\nsource ~/.shared\n", ".shared": "source ~/.inner\n", ".inner": "[[ -o interactive ]] && exec tmux\n"}))
+	if changes, kept := plan(t, s, moves(s, true), true); len(changes) != 0 || len(kept) != 1 {
+		t.Error("a file ~/.zprofile loads first can end the shell inside ~/.zshrc, and that was missed")
+	}
+	s = read(t, home(t, map[string]string{".zprofile": "source ~/.zshrc\n", ".zshrc": "export A_KEY=v\n"}))
+	if changes, _ := plan(t, s, moves(s, true), true); len(changes) != 1 || !changes[0].AddHook {
+		t.Error("~/.zshrc was not recognised after another file loaded it")
 	}
 	s = read(t, home(t, map[string]string{".zshrc": "export A_KEY=v\n" + Hook + "\n", ".zlogin": "tool $A_KEY\n"}))
 	if _, kept := plan(t, s, moves(s, true), true); len(kept) != 1 {

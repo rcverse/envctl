@@ -17,6 +17,8 @@ deltas/D-013-migrate/reviews/T4-review-reply.md
 deltas/D-013-migrate/reviews/T4-review-request.md
 deltas/D-013-migrate/reviews/brief-review-reply.md
 deltas/D-013-migrate/reviews/brief-review-request.md
+deltas/D-013-migrate/reviews/delta-review-reply.md
+deltas/D-013-migrate/reviews/delta-review-request.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md
 docs/archive/D-008-cutover-fixes.md

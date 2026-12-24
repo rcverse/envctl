@@ -353,6 +353,17 @@ func TestMigrateFailuresKeepTheLines(t *testing.T) {
 			t.Errorf("exit %d", code)
 		}
 	})
+	t.Run("one of a key's two files", func(t *testing.T) {
+		t.Parallel()
+		f := newMigrateFixture(t, map[string]string{".zshrc": "source ~/.secrets\nexport ONE_KEY=synthetic-one\n", ".secrets": "export ONE_KEY=synthetic-one\n"})
+		edited := "export ONE_KEY=synthetic-one\n# my edit\n"
+		screen, code := f.run("migrate", nil, choose, copyKeys, menuStep{wait: "Remove these lines?", before: func() { f.write(".secrets", edited) }, input: "y"})
+		wantScreen(t, screen, "ONE_KEY is still in ~/.secrets, line 1. envctl did not change ~/.secrets")
+		f.wantFile(".secrets", edited)
+		if code != exitSystem || strings.Contains(screen, "still in ~/.zshrc") {
+			t.Errorf("exit %d", code)
+		}
+	})
 	t.Run("a file chezmoi manages", func(t *testing.T) {
 		t.Parallel()
 		f := newMigrateFixture(t, one)

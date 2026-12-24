@@ -5,7 +5,11 @@ import (
 	"strings"
 )
 
-const namePattern = `[A-Za-z_][A-Za-z0-9_]*`
+const (
+	namePattern = `[A-Za-z_][A-Za-z0-9_]*`
+	execCommand = `exec(?:[ \t]+(?:[0-9]*|\{\w+\})[<>][<>&|]*[ \t]*[^\s;&|)}]+)*[ \t]+[^\s;&|<>(){}0-9]`
+	envctlFound = `(?:(?:command -v|whence(?: -\w+)?|type|which|hash)[ \t]+envctl(?:[ \t]*(?:[0-9]?>|&>|>&)[ \t]*(?:/dev/null|&[0-9]))*|\(\( ?\$\+commands\[envctl\] ?\)\)|\[\[? -x [^\s;&|]*envctl \]\]?)`
+)
 
 var (
 	plainExport = regexp.MustCompile(`^([ \t]*)export[ \t]+(` + namePattern + `)=(.*)$`)
@@ -18,19 +22,33 @@ var (
 
 	// A line after one of these belongs to the same command. zsh accepts a file that ends here.
 	continues = regexp.MustCompile(`(?:&&|\|\|?&?|\(\))[ \t]*$|\\$|(?:^|[;&|({ \t])function[ \t][^;{(]*$`)
-	leaves    = regexp.MustCompile(`(?:^|[;&|({ \t])(?:return|exit|exec[ \t]+[^0-9{<>& \t]\S*)(?:[ \t;)}]|$)`)
-	leavesAll = regexp.MustCompile(`(?:^|[;&|({ \t])(?:exit|exec[ \t]+[^0-9{<>& \t]\S*)(?:[ \t;)}]|$)`)
-	function  = regexp.MustCompile(`^[ \t]*(?:function[ \t]|[^\s=;&|()]*[ \t]*\([ \t]*\))`)
+	// exec with only redirections keeps the shell; exec with a command replaces it.
+	leavesAll = regexp.MustCompile(`(?:^|[;&|({ \t])(?:exit(?:[ \t;)}]|$)|` + execCommand + `)`)
+	leaves    = regexp.MustCompile(`(?:^|[;&|({ \t])(?:(?:return|exit)(?:[ \t;)}]|$)|` + execCommand + `)`)
+	// A named function's header. zsh runs an unnamed one, () { } or function { }, at once.
+	function = regexp.MustCompile(`^[ \t]*(?:function[ \t]+([^\s{(;]+)|([^\s=;&|()]+)[ \t]*\([ \t]*\))`)
 	// Usual first lines that stop only shells without a prompt, which do not read ~/.zshrc.
 	forScripts = regexp.MustCompile(`^[ \t]*(?:\[\[ -o interactive \]\] \|\| |\[\[ ! -o interactive \]\] && |\[\[ \$- == \*i\* \]\] \|\| |\[\[ \$- != \*i\* \]\] && |\[\[? -z "?\$PS1"? \]\]? && |case \$- in \*i\*\) ?;; \*\) )(?:return|exit)`)
 
 	// The loading line, alone or behind a check that envctl exists.
-	hookLine = regexp.MustCompile(`^[ \t]*(?:[^#'";|]*\benvctl\b[^#'";|]*&&[ \t]*)?eval "\$\(envctl export\)"[ \t]*(?:#.*)?$`)
+	hookLine = regexp.MustCompile(`^[ \t]*(?:` + envctlFound + `[ \t]*&&[ \t]*)?eval "\$\(envctl export\)"[ \t]*(?:#.*)?$`)
 	noteLine = regexp.MustCompile(`^([ \t]*)# envctl moved (` + namePattern + `) to your Keychain\. To undo: envctl migrate --undo(?:  (#.*?))?\r?$`)
 )
 
 // Hook is the line that loads Shell keys in each new interactive zsh.
 const Hook = `eval "$(envctl export)"`
+
+// setsZdotdir reports a line that points zsh at another folder. The name inside a longer text does not.
+func setsZdotdir(line string) bool {
+	if isComment(line) {
+		return false
+	}
+	text, bare := code(line)
+	_, changes := uses(bare, "ZDOTDIR")
+	return changes || quotedZdotdir.MatchString(text)
+}
+
+var quotedZdotdir = regexp.MustCompile(`["']ZDOTDIR["']\+?=|\$\{(?:\([^)]*\))?ZDOTDIR:{0,2}=`)
 
 func note(indent, name, comment string) string {
 	line := indent + "# envctl moved " + name + " to your Keychain. To undo: envctl migrate --undo"

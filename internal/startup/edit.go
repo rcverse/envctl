@@ -22,6 +22,7 @@ type Move struct {
 type Kept struct {
 	Key    *Key
 	Reason string
+	Places []Place // where the key still is, when that is not all its places
 }
 
 // Change is one file's new text. Names lists the keys whose lines change in it.
