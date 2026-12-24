@@ -83,6 +83,8 @@ or `OPENAI_API_KEY rotated` if you replaced one. [Everyday use](usage.md#add-a-k
 envctl does not ask you again each time a key is used. An agent that may run commands can name a key itself.
 
 The skill also tells it to wait for envctl’s confirmation before it carries on, and never to ask for a key in chat.
+If a program prints a key, your agent should stop, tell you which key it was and suggest replacing it. If you
+mentioned an old copy in a `.env` file or `~/.zshrc`, it should remind you to clear that up yourself.
 
 **The skill is guidance, not a lock.** An agent that ignores it, or that may run any command on your Mac, can
 go further. If you run an unrestricted agent, keep keys on Command, leave the automatic loading line out, and

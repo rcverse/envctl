@@ -115,7 +115,7 @@ func TestPublicDocumentationLinksAndExamples(t *testing.T) {
 		"unhide": true, "remove": true, "skill": true, "export": true, "run": true,
 		"backup": true, "load": true, "restore": true, "doctor": true, "manifest": true,
 	}
-	for _, path := range []string{"README.md", "SECURITY.md", "docs/install.md", "docs/agent-setup.md", "docs/for-agents.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/release.md", "docs/cutover.md", "docs/linux-rehearsal.md"} {
+	for _, path := range []string{"README.md", "SECURITY.md", "docs/install.md", "docs/agent-setup.md", "docs/for-agents.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/release.md", "docs/cutover.md", "docs/linux-rehearsal.md", "operator-skill/SKILL.md"} {
 		t.Run(path, func(t *testing.T) {
 			content := readPublicDocument(t, path)
 			for _, match := range markdownLinkPattern.FindAllStringSubmatch(content, -1) {
@@ -129,6 +129,13 @@ func TestPublicDocumentationLinksAndExamples(t *testing.T) {
 				}
 			}
 			for _, match := range markdownLinkPattern.FindAllStringSubmatch(content, -1) {
+				if guide := siteRepositoryPattern.FindStringSubmatch(match[1]); guide != nil {
+					target, err := os.ReadFile(guide[1])
+					if err != nil || (guide[2] != "" && !markdownAnchors(string(target))[guide[2]]) {
+						t.Errorf("link %q points at a page or heading this repository does not have", match[1])
+					}
+					continue
+				}
 				target, anchor, found := strings.Cut(match[1], "#")
 				if !found || strings.Contains(target, "://") {
 					continue

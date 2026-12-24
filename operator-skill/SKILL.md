@@ -100,6 +100,11 @@ Resume authorised work or explain how to use the saved key. A Shell key may need
 fresh terminal with automatic loading configured. Either scope works immediately
 with explicit selection.
 
+If the user mentioned a copy in a `.env` file or `~/.zshrc`, tell them it is still there, and that
+any program or agent that can read the file can read the key. Offer the steps for
+[clearing it up](https://github.com/rcverse/envctl/blob/main/docs/usage.md#move-a-key-out-of-env-or-zshrc).
+Leave the edit to them, and do not open the file.
+
 ## Run the requested program
 
 Select the smallest set of keys the user authorised. Put the exact names
@@ -114,6 +119,10 @@ Without `--only`, envctl adds every Shell key. The program also inherits the exi
 environment and can expose its keys. Never run a command designed to reveal them.
 Report the program’s exit status and the result relevant to the user’s request.
 
+If the output shows a key, the value has entered this session. Stop and tell the user which key it
+was, without repeating the value. Suggest they replace it at the service that issued it, then save
+the new one with envctl.
+
 ## Check health and inventory
 
 Run `envctl doctor` for names-only consistency, installation, shell-hook and backup-coverage findings.
@@ -121,6 +130,8 @@ Doctor never repairs state. Explain findings in terms of the user’s task. A Ma
 keys needs no startup hook. A missing hook can explain why a tool launched normally cannot find
 a Shell key. Offer the user the choice of running it with `run --only` or setting up their own
 shell. Never enable export for them.
+The user’s terminal words these findings differently. The guide to
+[doctor findings](https://github.com/rcverse/envctl/blob/main/docs/troubleshooting.md#doctor-findings) pairs the two.
 
 Run `envctl manifest` for a sorted names-only inventory. It contains `NAME=<configured>` lines, never
 values or fragments. Use `--output PATH` only when the user asks for that file.
@@ -162,6 +173,8 @@ The agent never executes backup, restore or load, and never reads, copies or tra
 When the user wants one of these operations, hand them the exact command to run in their own terminal:
 `envctl backup`, `envctl restore ARCHIVE --dry-run`, or `envctl load --identity PATH ARCHIVE`.
 Recipient and identity modes are human non-interactive paths, not agent exceptions.
+For moving to another Mac, or choosing what a restore replaces, point them to
+[back up and move your keys](https://github.com/rcverse/envctl/blob/main/docs/recovery.md).
 
 ## Offer a standing instruction
 
@@ -193,3 +206,6 @@ Installation changes files, so obtain the user's approval first and show them th
 the user's explicit approval for `--force`; never treat installation approval as replacement approval.
 Expect `installed` or `current` target lines and a successful exit status. Any other result is not a
 successful installation.
+
+If the user would rather set this up themselves, point them to
+[set up your coding agent](https://github.com/rcverse/envctl/blob/main/docs/agent-setup.md).
