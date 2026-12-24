@@ -23,3 +23,5 @@ D-011-communication · opened 2026-12-24
 - 2026-12-24 · settled: the agent section also says that export, backup and restore are commands you run yourself — the skill forbids an agent to run them, so "all actions" would promise too much
 - 2026-12-24 · ruled: the page after the six comments — "lgtm" → T10 and T11 stand; acceptance of the delta still to be asked
 - 2026-12-24 · review: the reworded public pages — fresh Sonnet, a newcomer who sees only those pages — 3 must-fix, 9 noted; the must-fix and most noted points repaired in T12. Left: "4 credentials to update", which is what envctl prints and is on the skill and product list for the next release
+- 2026-12-24 · acceptance: approved at f162753 — "yes to both": merge, then go live (Pages, push of main and the archive tag, live check, homepage)
+- 2026-12-24 · close: delta — ready to merge
