@@ -57,6 +57,7 @@ See [backing up and moving your keys](recovery.md) for the steps.
 ## Where values are stored
 
 - **macOS Keychain holds the values.** They sit in your login Keychain (macOS's encrypted password store) under the service `envctl`, or the one set in `ENVCTL_SERVICE`, and the key name. envctl reads each write back to verify it before it updates its list of names.
+- **`migrate` reads values from your own files.** When you run it, it reads your zsh startup files without running them, and saves the keys you tick. It puts a note with the key's name where each line was. It keeps no copy of the old file. It cannot reach copies in Git history, backups or shell history, so replace a key that was in plain text.
 - **Local files hold no values.** The folder `~/.config/envctl` (or `ENVCTL_DIR`) has envctl's list of names (the names index), which stores only **names and delivery policies** (`export` for Shell, `hidden` for Command), never values or partial values. The backup record holds the backup time and a fingerprint of those names and policies.
 - **Keep tests apart.** Use separate `ENVCTL_DIR` and `ENVCTL_SERVICE` values for testing, away from your real ones.
 - **What a value can be.** A non-empty, single line of printable ASCII. envctl does not accept multiline, non-ASCII, binary or file-shaped secrets, has no full-value display, and accepts no secret through a command flag, environment variable or standard input.
@@ -99,12 +100,13 @@ The program gets the value and can print or transmit it. Command scope requires 
 each time, without prompting you for permission again. An unrestricted agent can run other
 commands on your Mac. envctl provides no sandbox.
 
-## The four ways a full value leaves envctl
+## The five ways a full value leaves envctl
 
 1. `export` prints it, normally for your own shell to evaluate (Command keys excluded).
 2. `load` prints it from a backup file (Command keys excluded).
 3. `run` puts it in the process environment of the program you selected.
 4. `backup` writes it into an `age`-encrypted file.
+5. `migrate --undo` writes it back into your startup file as plain text, for a key you moved, after you agree.
 
 **Hidden credentials** (Command scope) never enter `export`, a default `run`, or `load` output. They
 are still included by `backup`, and by `run --only` when you name them. `run` adds keys without

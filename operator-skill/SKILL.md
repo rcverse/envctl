@@ -101,7 +101,9 @@ fresh terminal with automatic loading configured. Either scope works immediately
 with explicit selection.
 
 If the user mentioned a copy in a `.env` file or `~/.zshrc`, tell them it is still there, and that
-any program or agent that can read the file can read the key. Offer the steps for
+any program or agent that can read the file can read the key. For keys in `~/.zshrc` or another zsh startup
+file, suggest they run `envctl migrate` in their own terminal: they choose the keys, and envctl moves them and
+removes the old lines once they agree. Never run it yourself. For a `.env` file, offer the steps for
 [clearing it up](https://github.com/rcverse/envctl/blob/main/docs/usage.md#move-a-key-out-of-env-or-zshrc).
 Leave the edit to them, and do not open the file.
 If they say the copy is already gone, leave this out.

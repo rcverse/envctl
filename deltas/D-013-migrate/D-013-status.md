@@ -16,3 +16,5 @@ D-013-migrate · opened 2026-12-25
   this keeps agents out
 - 2026-12-25 · settled: a saved key's scope is shown and stays as it is — `envctl scope` changes it
 - 2026-12-25 · settled: a file with hard links, another owner or no write permission is copied from and never changed
+- 2026-12-25 · settled: a key written after a startup file stops, at a top-level `return`, is left alone — it has no effect
+  today, and moving it would switch it on

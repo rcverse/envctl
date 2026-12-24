@@ -50,6 +50,9 @@ type File struct {
 	data     []byte
 	lines    []string // without terminators
 	ends     []string // "\n", or "" on an unterminated last line
+
+	stop      int // the first line where the file stops for good, once stopKnown
+	stopKnown bool
 }
 
 // Place is one line in one file. Line counts from 1.
@@ -326,7 +329,7 @@ func readOnly(info fs.FileInfo) string {
 }
 
 func (f *File) setData(data []byte) {
-	f.data, f.lines, f.ends = data, nil, nil
+	f.data, f.lines, f.ends, f.stopKnown = data, nil, nil, false
 	for line := range strings.Lines(string(data)) {
 		text, terminated := strings.CutSuffix(line, "\n")
 		end := ""
@@ -385,13 +388,19 @@ func (f *File) complete(n int) bool {
 // standsAlone reports whether line i is a command of its own at the top level.
 func (f *File) standsAlone(i int) bool { return f.complete(i) }
 
+// leavesBefore reports whether the file stops for good before line n, at a top-level return, exit or
+// exec. Nothing after that point runs.
 func (f *File) leavesBefore(n int) bool {
-	for i, line := range f.lines[:n] {
-		if leaves.MatchString(line) && f.standsAlone(i) {
-			return true
+	if !f.stopKnown {
+		f.stop, f.stopKnown = len(f.lines), true
+		for i, line := range f.lines {
+			if leaves.MatchString(line) && f.standsAlone(i) {
+				f.stop = i
+				break
+			}
 		}
 	}
-	return false
+	return f.stop < n
 }
 
 func (s *Scan) findHook() int {
@@ -404,6 +413,7 @@ func (s *Scan) findHook() int {
 }
 
 const (
+	whyStopped   = "The file stops before this line, so it has no effect."
 	whyBlock     = "It sits inside a block or a longer command, such as an if."
 	whyComputed  = "A command or another variable works out its value."
 	whyUnusual   = "The line is written in a way envctl can't safely read."
@@ -462,6 +472,8 @@ func (s *Scan) collect() {
 					entry.value = a.value
 					if !f.standsAlone(i) {
 						entry.reason = whyBlock
+					} else if f.leavesBefore(i) {
+						entry.reason = whyStopped
 					} else if store.ValidateValue(a.value) != nil {
 						entry.reason = whyValue
 					}

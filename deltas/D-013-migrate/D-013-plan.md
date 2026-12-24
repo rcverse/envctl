@@ -18,7 +18,7 @@
   every stopping point, and a search for the values — serves A8 to A17 · boundary: acceptance tests · check:
   `go test -tags=acceptance -count=1 -run Migrate ./internal/cli` — red with the comparison before removal taken out
   review: a security auditor — can this lose a key, save a wrong one, or leak one?
-- [ ] T5 Guides, website line, README and skill — serves A18 · boundary: the public pages, the skill and their tests ·
+- [x] T5 Guides, website line, README and skill — serves A18 · boundary: the public pages, the skill and their tests ·
   check: `go test -count=1 ./...` and `scripts/check-site`; each page read against the real command
 
 poke: try `envctl migrate` and its undo in the made-up home folder. Does it feel clear and safe?

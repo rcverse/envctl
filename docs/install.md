@@ -182,7 +182,10 @@ rm "$(go env GOPATH)/bin/envctl"
 
 ### Remove the startup line and the skill
 
-1. If you added `eval "$(envctl export)"` to `~/.zshrc`, remove that line. Keep `PATH` entries
+If you moved keys with `envctl migrate`, your startup files hold only notes in their place. Before you remove envctl, run
+`envctl migrate --undo` if you want the lines back as plain text.
+
+1. If `~/.zshrc` has the line `eval "$(envctl export)"`, remove it. Keep `PATH` entries
    that other tools use.
 2. If you installed the bundled skill to its default places, check that these two paths contain
    only the skill copy and its link, then remove them.

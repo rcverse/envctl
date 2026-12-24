@@ -79,12 +79,13 @@ or `OPENAI_API_KEY rotated` if you replaced one. [Everyday use](usage.md#add-a-k
 | Change a scope when you ask | Running `envctl export`, or adding it to `~/.zshrc` |
 | Remove a key once you’ve approved that name | `backup`, `restore` and `load`, in every form |
 | Run a program you asked for, with the keys you named | Your backup files, identity files and passphrases |
+| Suggest `envctl migrate` for keys in your zsh startup files | Running it, in your own terminal |
 
 envctl does not ask you again each time a key is used. An agent that may run commands can name a key itself.
 
 The skill also tells it to wait for envctl’s confirmation before it carries on, and never to ask for a key in chat.
 If a program prints a key, your agent should stop, tell you which key it was and suggest replacing it. If you
-mentioned an old copy in a `.env` file or `~/.zshrc`, it should remind you to clear that up yourself.
+mentioned an old copy in a `.env` file or `~/.zshrc`, it should remind you that the copy is still there and say how to move it.
 
 **The skill is guidance, not a lock.** An agent that ignores it, or that may run any command on your Mac, can
 go further. If you run an unrestricted agent, keep keys on Command, leave the automatic loading line out, and

@@ -14,7 +14,7 @@ each finding and its remedy before you act. These commands show key names, never
 can still reveal what you use, so check the output before you share it.
 
 **Jump to:** [My program can't find the key](#my-program-cant-find-the-key) ·
-[Entry window](#entry-window-problems) · [Doctor findings](#doctor-findings) ·
+[Entry window](#entry-window-problems) · [Migrate](#migrate-problems) · [Doctor findings](#doctor-findings) ·
 [Backup, restore and load](#backup-restore-and-load-problems) ·
 [Installation and skill](#installation-and-skill-problems) · [Exit codes](#exit-codes)
 
@@ -71,6 +71,30 @@ while the window was open. Check `envctl list` first.
 **`NAME is too short to peek safely`**: values shorter than 12 characters show no fragment, and
 envctl has no way to display a full value. A `peek` that was cancelled, timed out, failed to open
 or did not complete has not identified the key.
+
+## Migrate problems
+
+Until you answer `y` to the second question, `envctl migrate` changes none of your files. After that, a key it could not
+finish is still in its file, in your Keychain, or in both, and the result says which file still has it.
+
+**`migrate is a screen for you to use in your own terminal`**: it does not run in a pipe, in an agent's session, or with
+`--no-tui` or `--no-interaction`. If you turned structured output off with `ENVCTL_TUI`, add `--tui`.
+
+**`NAME is still in ~/.zshrc ...`**: the reason follows on the same line. A file that changed while envctl was running, or
+a value that changed in the Keychain, needs only another `envctl migrate`. For a line your startup files use themselves,
+move that use below the loading line, or change the line by hand.
+
+**`~/.zshrc stops before its last line`** or **`does not end cleanly`**: envctl can't tell that a loading line at the end
+would run. Add `eval "$(envctl export)"` where it will run, then run `envctl migrate` again.
+
+**A key you know is there is not listed:** it may be in a file loaded in a way envctl does not follow, such as a path built
+from another variable. Move it by hand with [these steps](usage.md#keys-in-a-projects-env-file).
+
+**`ZDOTDIR`**: your zsh files are in another folder, which `migrate` does not support. Move the keys by hand.
+
+**A program stopped finding its key after the move:** open a new terminal first. If it runs from a script or an editor, it
+may not read `~/.zshrc`. Start it with `envctl run --only NAME -- COMMAND`, or put the line back with
+`envctl migrate --undo`.
 
 ## Doctor findings
 

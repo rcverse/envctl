@@ -13,6 +13,7 @@ conformance/source-inventory.tsv
 deltas/D-013-migrate/D-013-plan.md
 deltas/D-013-migrate/D-013-spec.md
 deltas/D-013-migrate/D-013-status.md
+deltas/D-013-migrate/reviews/T4-review-request.md
 deltas/D-013-migrate/reviews/brief-review-reply.md
 deltas/D-013-migrate/reviews/brief-review-request.md
 docs/agent-setup.md
@@ -137,6 +138,7 @@ internal/startup/attributes_other_test.go
 internal/startup/edit.go
 internal/startup/parse.go
 internal/startup/parse_test.go
+internal/startup/same_shell_test.go
 internal/startup/scan.go
 internal/startup/startup_test.go
 internal/store/config.go

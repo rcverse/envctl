@@ -28,6 +28,7 @@ func TestOperatorM3SkillProtocolAndVersion(t *testing.T) {
 		"Do not run that program with a key again until it no longer prints one.",
 		"If the user mentioned a copy in a `.env` file or `~/.zshrc`",
 		"do not open the file",
+		"suggest they run `envctl migrate` in their own terminal", "Never run it yourself.",
 		"https://github.com/rcverse/envctl/blob/main/docs/agent-setup.md",
 		"https://github.com/rcverse/envctl/blob/main/docs/recovery.md",
 		"https://github.com/rcverse/envctl/blob/main/docs/usage.md#move-a-key-out-of-env-or-zshrc",

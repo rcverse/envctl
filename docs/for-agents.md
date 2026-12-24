@@ -67,6 +67,9 @@ bundled skill for a single destination or a conflict. Replacing different conten
 Report the version, what doctor found and whether the skill was saved. If setup was the whole request, stop here.
 Editing the user’s global instructions needs its own preview and consent.
 
+If the user says they keep keys in `~/.zshrc` or another zsh startup file, tell them about `envctl migrate`. They run it in
+their own terminal and choose what moves. Do not run it, and do not open the file.
+
 ## 7. Return to the task, if there is one
 
 Check `envctl list --json` for the name. If the key is saved, use it for the requested program, or find out why the

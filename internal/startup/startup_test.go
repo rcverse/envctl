@@ -141,6 +141,8 @@ func TestReadFindsPlainExportsOnly(t *testing.T) {
 		`export PATH=/usr/bin`,
 		`export ENVCTL_SERVICE=mine`,
 		`export LAST_KEY=v13`,
+		`return`,
+		`export DEAD_KEY=v14`,
 	}, "\n")}))
 	want := "GOOD_KEY=v1@~/.zshrc:1 INDENT_TOKEN=v2@~/.zshrc:2 EDITOR=vim@~/.zshrc:3 LAST_KEY=v13@~/.zshrc:32"
 	if got := found(s); got != want {
@@ -150,14 +152,14 @@ func TestReadFindsPlainExportsOnly(t *testing.T) {
 	for name, reason := range map[string]string{
 		"IF_KEY": whyBlock, "FUNC_KEY": whyBlock, "HEREDOC_KEY": whyBlock, "AND_KEY": whyBlock, "CONTINUED_KEY": whyBlock,
 		"QUOTED_KEY": whyBlock, "COMPUTED_KEY": whyComputed, "VAR_KEY": whyComputed, "ONE_KEY": whyUnusual, "TWO_KEY": whyUnusual,
-		"PLAIN_KEY": whyNotExport, "OLD_KEY": whyComment, "ALIAS_KEY": whyNotExport, "GUARD_KEY": whyNotExport, "ACCENT_KEY": whyValue,
+		"PLAIN_KEY": whyNotExport, "OLD_KEY": whyComment, "ALIAS_KEY": whyNotExport, "GUARD_KEY": whyNotExport, "ACCENT_KEY": whyValue, "DEAD_KEY": whyStopped,
 	} {
 		if why[name] != reason {
 			t.Errorf("%s: reason %q, want %q", name, why[name], reason)
 		}
 	}
-	if _, listed := why["EMPTY_KEY"]; listed || len(why) != 15 {
-		t.Errorf("listed %d refused names, want 15: %v", len(why), why)
+	if _, listed := why["EMPTY_KEY"]; listed || len(why) != 16 {
+		t.Errorf("listed %d refused names, want 16: %v", len(why), why)
 	}
 }
 
@@ -479,7 +481,7 @@ func TestUndoSkipsNamesSetAgain(t *testing.T) {
 
 // A check that zsh did not finish must stop the work, not count as an answer.
 func TestNoAnswerFromZshStopsEverything(t *testing.T) {
-	dir := home(t, map[string]string{".zshrc": "export A_KEY=v\nreturn\n"})
+	dir := home(t, map[string]string{".zshrc": "export A_KEY=v\n"})
 	s := read(t, dir)
 	good := parseTimeout
 	defer func() { parseTimeout = good }()
@@ -494,7 +496,7 @@ func TestNoAnswerFromZshStopsEverything(t *testing.T) {
 	s = read(t, dir)
 	changes, _ := plan(t, s, moves(s, false), true)
 	parseTimeout = 0
-	if err := changes[0].Apply(); err == nil || content(t, dir, ".zshrc") != "export A_KEY=v\nreturn\n" {
+	if err := changes[0].Apply(); err == nil || content(t, dir, ".zshrc") != "export A_KEY=v\n" {
 		t.Errorf("a file was changed without an answer from zsh: %v", err)
 	}
 }
