@@ -141,6 +141,8 @@ files and reality goes to the owner.
 - build: `go build ./...` · test: `go test ./...` · run: `go run .` · lint: `go vet ./...`
 - The trusted check — the one the owner believes: `go test -count=1 ./...` and
   `go test -tags=acceptance -count=1 ./...`, using synthetic credentials and isolated state.
+- website: see it with `python3 -m http.server -d site 4180` · after a change to `site/`, `scripts/check-site`, and
+  `scripts/draw-images` when the opening, colours or logo changed
 
 ## Environment quirks
 <!-- a line enters only after something actually broke here: what failed, what to do instead -->

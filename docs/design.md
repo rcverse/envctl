@@ -100,10 +100,24 @@ exported shell can read exported values.
 
 ## Public documentation
 
-The README leads with the Keychain and delivery choices, followed by two scenarios. The Shell clip
-shows masked entry and the paired Command clip shows the agent waiting and resuming. Installation
-offers direct and agent-led routes. A later diagram explains how the saved key reaches a programme. The security guide opens with dangerous
-misunderstandings before explaining storage, value boundaries and custody. Release and cutover runbooks
+Every page has one reader and answers one question. A page opens with what that reader came to do or
+decide, and background follows. A new page is added when a reader’s need has no home.
+
+| Page | Reader | Question |
+|---|---|---|
+| [Website](../site/index.html) | Someone who has just heard of envctl | What is it, and would it help me? |
+| [README](../README.md) | Someone deciding on GitHub | What does it do, how do I start, and where does it stop? |
+| [Install](install.md) | Someone installing another way, updating or removing | How do I get envctl onto, up to date on, or off this machine? |
+| [Agent setup](agent-setup.md) | Someone who works with a coding agent | How do I get my agent to use envctl, and what will it do? |
+| [For agents](for-agents.md) | The coding agent | How do I set envctl up for this person without touching a value? |
+| [Everyday use](usage.md) | Someone with envctl installed | How do I add, use, check, change or remove a key? |
+| [Back up and move](recovery.md) | Someone protecting or moving their keys | How do I back up, restore on another Mac, or load keys on Linux? |
+| [Troubleshooting](troubleshooting.md) | Someone stuck | What does this message mean, and what do I do? |
+| [Security](security.md) | Someone deciding how far to trust it | What can still read my keys, and what must I protect myself? |
+
+The website and the README share one headline, one description, one install command and one agent
+message. The guides repeat the ones they need, and tests compare every copy. User pages say *key*; *credential* appears where envctl
+prints it. The [website design](website-design.md) covers the look they share. Release and cutover runbooks
 separate evidence gates, ordered human steps, rollback and owner decisions so preparation never reads as
 permission to publish or replace the installed product.
 

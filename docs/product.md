@@ -63,6 +63,12 @@ daily installation uses Homebrew. `envctl skill` supplies the copy bundled with 
 and `npx skills` follows the published repository. The source starts at `main.go`, with product
 logic organised by responsibility under `internal/`.
 
+The public pages are a one-page website in `site/`, served at
+`https://rcverse.github.io/envctl/`, the README, and one guide for each reader’s question. The
+[page map](design.md#public-documentation) lists them. The website plays the entry workflow as an
+agent and a terminal user see it, and tests hold envctl’s output, commands and flags on it to the real ones. A GitHub
+workflow checks and publishes it from `main`.
+
 The public repository has an independent Git root. The private development archive is kept
 separately. The release workflow checks and reproduces candidates, then stages a draft for
 the owner’s approval. Native Linux rehearsals exercise the verified bytes on amd64 and arm64.

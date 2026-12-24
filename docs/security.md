@@ -1,71 +1,140 @@
-# Security and threat model
+# What envctl protects, and what it doesn't
 
-envctl is **not a sandbox**. Its purpose is narrower: a cooperating coding agent can manage credentials by name without envctl returning their values, while secret entry and identification stay in your own terminal. The bundled operator skill is part of that trust contract; an agent that ignores the skill or runs with unrestricted local execution can reach boundaries envctl does not control.
+envctl is **not a sandbox**. When your coding agent cooperates, it manages keys by name, envctl does
+not return their values to it, and you type and identify secrets in your own terminal. That keeps
+values out of chat, plain files and command lines. It does not stop software already running as you.
 
-## Dangerous misunderstandings
+The bundled skill (instructions your agent loads) is part of that trust. An agent that ignores the
+skill, or has unrestricted local execution, can reach things envctl does not control.
 
-Before relying on envctl in daily work, check these five common traps:
+## Five common misunderstandings
+
+Check these before you rely on envctl in daily work.
 
 1. **"Using envctl stops my coding agent from reading my secrets."**
-   False if the agent runs inside a shell where you ran `eval "$(envctl export)"`, or has unrestricted local execution on your Mac (where same-user tools can query Keychain or read files on disk). Choose Command scope and use `run --only` to limit which keys envctl adds. Restrict the agent’s execution separately.
-2. **"`envctl run --only` isolates the child command."**
-   False. `run --only` controls only which envctl credentials are added to the child's process environment. The child still inherits your existing shell environment, can read any value it receives, and can print or transmit it. Process environments may also be visible to same-user inspection, crash reports, and debugging tools.
+   False if the agent runs inside a shell where you ran `eval "$(envctl export)"`, or has unrestricted local execution on your Mac (where tools running as you can query Keychain or read files on disk). Choose Command scope and use `run --only` to limit which keys envctl adds. Restrict what the agent can run separately.
+2. **"`envctl run --only` isolates the program it starts."**
+   False. `run --only` controls only which envctl keys are added to that program's process environment (the variables it receives). The program still inherits your existing shell environment, can read any value it receives, and can print or send it. Process environments may also be visible to other processes running as you, crash reports and debugging tools.
 3. **"A green `envctl doctor` check means my rotated secrets are backed up."**
-   False. The backup stamp records archive time and a fingerprint of names and delivery policies—**values are not checked**. Rotating a secret without changing its name or policy leaves the stamp clean.
+   False. The backup record holds the backup time and a fingerprint of names and delivery policies (your key names and their scopes). The **values are not checked**. If you change a secret's value without changing its name or scope, the record still looks current.
 4. **"Closing the `peek` window erases every trace."**
-   False. envctl clears the fresh terminal display and scrollback on Enter, Ctrl-C, or timeout, but cannot erase terminal logging, screen capture, or accessibility recording outside envctl's control. Treat any terminal capture as value-bearing.
-5. **"Non-interactive `--recipient` and `--identity` flags are for agents."**
-   False. Recipient and identity modes serve unattended human backups and headless Linux `load` workflows. Agents never execute `backup`, `restore`, or `load`, and never read, copy, or transmit archive or identity files.
+   False. envctl clears the new terminal's display and scrollback on Enter, Ctrl-C or timeout, but cannot erase terminal logging, screen capture or accessibility recording outside envctl's control. Treat any terminal capture as holding the value.
+5. **"The `--recipient` and `--identity` flags, which need no prompt, are for agents."**
+   False. They serve backups you run without sitting at the keyboard and headless Linux `load`. Never have an agent run `backup`, `restore` or `load`, or read, copy or send backup files or identity files.
 
-## Where secrets live and how they move
+## Who can read a key, and when
 
-### Stored state and names-only metadata
-
-- **macOS Keychain (values):** Credential values are stored in the login Keychain under the selected service (`ENVCTL_SERVICE`, defaulting to `envctl`) and credential name. Keychain writes are read-back verified before the index changes.
-- **Local state (`~/.config/envctl` or `ENVCTL_DIR`):** The index stores only **names and delivery policies** (`export` for Shell or `hidden` for Command), never values or redacted fragments. The backup stamp holds the archive timestamp and a fingerprint of that name-and-policy set. Keep test `ENVCTL_DIR` and `ENVCTL_SERVICE` values separate from live state, and treat names-only files (`index`, `manifest`, `doctor` output) as private because names alone can reveal infrastructure.
-- **Value constraints:** Values must be non-empty, single-line printable ASCII. envctl does not accept multiline, non-ASCII, binary, or file-shaped secrets, has no full-value display, and accepts no secret-bearing CLI flag, environment variable, or stdin mode.
-
-### Fresh-terminal entry and `peek`
-
-`set` and `ask` collect masked, matching double entry in a freshly spawned Ghostty or Terminal.app window. The entered value travels back to envctl over a private, **memory-only** Unix socket—never a regular file.
-
-`peek` displays only the first four and last four characters of values at least 12 characters long in a fresh terminal; shorter values are refused without showing any fragment. The fragment uses the same **memory-only** socket, while caller output receives only a names-only completion receipt.
-
-### The four value exit boundaries
-
-Full secret values leave envctl only through these four doors:
-
-1. `export` stdout, normally evaluated by your own shell (excludes hidden credentials).
-2. `load` stdout from an encrypted archive (excludes hidden credentials).
-3. The selected `run` child process environment.
-4. Age-encrypted `backup` archives.
-
-**Hidden credentials** (Command scope) never enter `export`, default `run` delivery, or archive `load` output. They remain available to `backup` and to `run --only` when you explicitly name them. Because `run` adds credentials without scrubbing inherited variables or restricting the child, choose the smallest `--only` set and choose Command when shell startup would reach too many programs. Switching scope cannot revoke values already inherited by running processes.
-
-## Archive, passphrase, and identity custody
-
-- **In-process encryption:** `backup`, `restore`, and `load` use in-process `filippo.io/age`. No passphrase or external `age` binary crosses a process-command boundary. Passphrases are entered masked in the real calling terminal (twice for `backup`, once for `restore` and `load`).
-- **Archive custody:** `backup` writes archives atomically with `mode 0600`. `restore` and `load` validate the whole archive before any Keychain write or stdout output. Passphrase strength and recipient selection determine who can decrypt an archive; envctl cannot recover a forgotten passphrase or replace a lost recipient identity.
-- **Identity files:** Keep age identity files private with restricted permissions, separate from encrypted archives, and out of agent reach.
-- **Restore semantics:** `restore` never deletes Keychain or index entries absent from the archive and reports per-item write outcomes truthfully. Go `envctl-backup v2` archives preserve delivery policy; imported zsh `envctl-backup v1` records start with Shell scope. Review their names and switch any that need narrower access to Command.
-
-## Platform boundary: macOS vs Linux
-
-- **macOS** is the management platform: Keychain storage, fresh-terminal entry and `peek`, policy changes, `backup`, and `restore`.
-- **Linux** is a read-only archive consumer through `load`: no Keychain dependency, no management backend, and no write-back to names, delivery policies, or backup stamps.
-- **Linux runtime evidence:** Cross-compiling a Linux binary is not runtime proof. Each release's `linux_amd64` and `linux_arm64` binaries pass the real Linux headless-load rehearsal with synthetic fixtures before publication, and the release notes list the checksums rehearsed. See [the Linux rehearsal guide](linux-rehearsal.md).
-- **Release binaries:** Release binaries carry Go's ad-hoc signature and are not Apple-notarised. Their authenticity rests on GitHub's HTTPS download, the release's `SHA256SUMS` and a byte-for-byte rebuild from the release tag, which [the release runbook](release.md#reproduce-a-release) describes. The checksums prove identity with the published files, not who built them.
-
-## Boundary summary
-
-| Threat or capability | Protected by envctl? | Why / owner control |
+| Who | What they can read | When |
 | --- | --- | --- |
-| Secret values in CLI args, flags, logs, or JSON | **Yes** | Names-only CLI output; memory-only socket for entry and `peek` |
-| Hidden keys leaking into shell `export` or `load` | **Yes** | Never enter `export` or `load`; only explicit `run --only NAME` injects them |
-| Agent running in an exported shell or with local execution | **No** | Outside the sandbox boundary; avoid `export` or restrict the agent shell |
-| Malicious child command printing or exfiltrating `run` env | **No** | Child commands can read their own process environment |
-| Terminal logging, screen recording, or accessibility capture | **No** | Clearing scrollback cannot erase software outside envctl |
-| Compromised Keychain, weak passphrase, or stolen identity | **No** | Protect your Mac account, passphrases, and identity files |
-| Team access control, cloud sync, value history, auto-backup | **No** | Single-user local tool; not a team vault |
+| A cooperating agent using envctl | Key names. envctl returns no values to it | |
+| Programs and agents in a shell that ran `eval "$(envctl export)"` | All Shell keys | From when they start there |
+| A program started with `envctl run` | The keys envctl adds (those named in `--only`, otherwise all Shell keys), plus what it inherits from your shell | While it runs. It can print or send them |
+| An agent or tool with unrestricted local execution as you | Can query Keychain or read files on disk | Whenever it runs, whatever the scope |
+| Same-user inspection, crash reports, debugging tools | Process environments may be visible | While a program holds the key |
+| Terminal logging, screen or accessibility recording | Whatever the terminal shows, including `peek` fragments | When it is shown |
+| Anyone with a backup file and its passphrase or identity file | The keys in that backup | At any later time |
 
-Report suspected boundary failures privately using [the security policy](../SECURITY.md). Never include real credentials, private names, identity material, or private-machine details in a report.
+| Threat or capability | Protected by envctl? | Why, and what you control |
+| --- | --- | --- |
+| Secret values in CLI arguments, flags, logs or JSON | **Yes** | Apart from `export` and `load`, which exist to print values, envctl's output shows names only; typed keys and `peek` fragments travel over a memory-only connection |
+| Command keys leaking into shell `export` or `load` | **Yes** | They never enter `export` or `load`; only an explicit `run --only NAME` adds them |
+| Agent running in a shell with exported keys, or with local execution | **No** | envctl is no sandbox; avoid `export` or restrict the agent's shell |
+| A program you run printing or sending what `run` gave it | **No** | A program can read its own process environment |
+| Terminal logging, screen recording or accessibility capture | **No** | Clearing scrollback cannot erase what other software recorded |
+| Compromised Keychain, weak passphrase or stolen identity file | **No** | Protect your Mac account, passphrases and identity files |
+| Team access control, cloud sync, value history, automatic backup | **No** | envctl is a local tool for one person, not a team vault |
+
+## What you need to protect yourself
+
+- **Backups.** `backup` writes each file in one step with mode 0600 (only your account can read or write it). The passphrase's strength and your choice of recipients decide who can decrypt it. envctl cannot recover a forgotten passphrase or replace a lost identity file.
+- **Passphrases.** envctl asks for them, hidden, in the real terminal you run it from: twice for `backup`, once for `restore` and `load`. Encryption is built in (`filippo.io/age`), so no passphrase is passed to another program on a command line and no `age` program is run.
+- **Identity files** (the private keys that open recipient backups). Keep them private with restricted permissions, separate from backups, and out of any agent's reach.
+- **Terminal logs.** Treat any capture of a terminal that showed a value as holding that value.
+- **Names.** Names alone can reveal your infrastructure. Treat the names index, `manifest` output and `doctor` output as private.
+
+See [backing up and moving your keys](recovery.md) for the steps.
+
+## Where values are stored
+
+- **macOS Keychain holds the values.** They sit in your login Keychain (macOS's encrypted password store) under the service `envctl`, or the one set in `ENVCTL_SERVICE`, and the key name. envctl reads each write back to verify it before it updates its list of names.
+- **Local files hold no values.** The folder `~/.config/envctl` (or `ENVCTL_DIR`) has envctl's list of names (the names index), which stores only **names and delivery policies** (`export` for Shell, `hidden` for Command), never values or partial values. The backup record holds the backup time and a fingerprint of those names and policies.
+- **Keep tests apart.** Use separate `ENVCTL_DIR` and `ENVCTL_SERVICE` values for testing, away from your real ones.
+- **What a value can be.** A non-empty, single line of printable ASCII. envctl does not accept multiline, non-ASCII, binary or file-shaped secrets, has no full-value display, and accepts no secret through a command flag, environment variable or standard input.
+
+## How a typed key travels
+
+`set` and `ask` open a new Ghostty or Terminal.app window where you type the value twice, shown as
+bullets. It returns to envctl over a private, **memory-only** connection (a Unix socket), never a
+regular file.
+
+`peek` shows only the first four and last four characters, in a new terminal window, and only for
+values at least 12 characters long. Shorter values are refused without showing any part. The
+fragment uses the same memory-only connection, and the command that called `peek` receives only a
+names-only confirmation.
+
+For example, an agent saving a Stripe test key and running a test with it:
+
+```mermaid
+sequenceDiagram
+    participant A as Coding agent
+    participant E as envctl
+    participant W as Your terminal window
+    participant K as macOS login Keychain
+    participant T as Checkout test
+    A->>E: envctl --no-tui ask STRIPE_API_KEY
+    E->>W: Open a separate window
+    Note over W: Choose Command and enter the key twice
+    W->>E: Send it over a private local socket
+    E->>K: Store and verify the key
+    E-->>A: STRIPE_API_KEY set
+    A->>E: envctl run --only STRIPE_API_KEY -- npm run test:checkout
+    E->>K: Read STRIPE_API_KEY
+    K-->>E: Return the value
+    E->>T: Start with the key in its environment
+    T-->>A: Test output and exit status
+```
+
+**Run programs you trust.** If a program prints a key, the agent that ran it sees the key. The entry window keeps the value out of the agent’s confirmation message.
+The program gets the value and can print or transmit it. Command scope requires a name
+each time, without prompting you for permission again. An unrestricted agent can run other
+commands on your Mac. envctl provides no sandbox.
+
+## The four ways a full value leaves envctl
+
+1. `export` prints it, normally for your own shell to evaluate (Command keys excluded).
+2. `load` prints it from a backup file (Command keys excluded).
+3. `run` puts it in the process environment of the program you selected.
+4. `backup` writes it into an `age`-encrypted file.
+
+**Hidden credentials** (Command scope) never enter `export`, a default `run`, or `load` output. They
+are still included by `backup`, and by `run --only` when you name them. `run` adds keys without
+removing variables the program inherits and without restricting the program, so choose the smallest
+`--only` set, and choose Command when loading at shell startup would reach too many programs.
+Changing a key's scope cannot take back values that running programs already hold.
+
+## Restoring from a backup
+
+`restore` and `load` check the whole file before writing anything to Keychain or printing anything.
+`restore` never deletes Keychain items or names index entries that are absent from the file, and
+reports the outcome of each write. Current `envctl-backup v2` files keep each key's
+scope. Keys imported from a zsh `envctl-backup v1` file start as Shell, so review their names and
+switch any that need narrower access to Command.
+
+## macOS and Linux
+
+- **macOS** is where you manage keys: Keychain storage, typed entry and `peek`, scope changes, `backup` and `restore`.
+- **Linux** can only read a backup, through `load`. It uses no Keychain, manages nothing and writes nothing back to names, scopes or backup records.
+- **Linux testing.** Building a Linux binary does not prove it runs. Each release's `linux_amd64` and `linux_arm64` binaries pass a real Linux headless-load test with made-up data before publication, and the release notes list the checksums tested. See [the Linux rehearsal guide](linux-rehearsal.md).
+
+## Release files
+
+Release binaries carry Go's ad-hoc signature and are not notarised by Apple. Their authenticity
+rests on GitHub's HTTPS download, the release's `SHA256SUMS` and a byte-for-byte rebuild from the
+release tag, which [the release runbook](release.md#reproduce-a-release) describes. The checksums
+show that your file matches the published one, not who built it.
+
+## Report a problem
+
+If you suspect envctl has failed to protect something this page says it protects, report it
+privately using [the security policy](../SECURITY.md). Never include real keys, private names,
+identity files or their contents, or details of a private machine in a report.

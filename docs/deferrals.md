@@ -120,3 +120,14 @@ Each decision is parked deliberately and has a due moment.
 - **Homebrew on Linux** — due if Linux archive consumers request that install route.
 - **cc-watch tap migration** — move to the shared tap with migration for existing installs before
   archiving the old tap. Due: the next cc-watch release that adopts the shared tap.
+
+### Public pages
+
+- **Operator skill and product wording** — the skill should say that a printed key reaches the agent and
+  offer to clear up old copies, and restore's "4 credentials to update" counts additions. The proposed
+  edits are at `git show archive/D-011:deltas/D-011-communication/D-011-skill-suggestions.md`. Due: the
+  next release, because the binary carries its own copy of the skill.
+- **Homebrew description** — it still says "names-only workflows". Due: the next release.
+- **GitHub social preview** — upload `site/social.png` in the repository settings, which has no API. Due:
+  the next time the repository is shared.
+- **Custom domain** — due when the owner wants one.

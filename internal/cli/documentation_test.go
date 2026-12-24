@@ -21,22 +21,35 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 	required := map[string][]string{
 		"README.md": {
 			"# envctl",
-			"docs/images/shell.gif",
 			"docs/images/command.gif",
 			"https://github.com/rcverse/envctl/blob/main/docs/for-agents.md",
 			"macOS",
 			"Linux",
-			"Go 1.27",
-			`go build -trimpath -o "$HOME/.local/bin/envctl" .`,
 			`eval "$(envctl export)"`,
 			"envctl skill --dry-run",
 			"envctl skill --yes",
-			"## Update",
-			"## Uninstall",
+			"docs/install.md",
+			"docs/agent-setup.md",
 			"docs/usage.md",
 			"docs/recovery.md",
 			"docs/troubleshooting.md",
 			"docs/security.md",
+		},
+		"docs/install.md": {
+			"Go 1.27",
+			`go build -trimpath -o "$HOME/.local/bin/envctl" .`,
+			"envctl skill --dry-run",
+			"## Update",
+			"## Uninstall",
+			"macOS",
+			"Linux",
+		},
+		"docs/agent-setup.md": {
+			"https://github.com/rcverse/envctl/blob/main/docs/for-agents.md",
+			"npx skills add rcverse/envctl --skill envctl",
+			"envctl skill --print",
+			"envctl skill --dry-run",
+			"envctl skill --yes",
 		},
 		"docs/for-agents.md": {
 			"../operator-skill/SKILL.md",
@@ -47,6 +60,7 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 			"envctl doctor",
 		},
 		"docs/usage.md": {
+			"images/shell.gif",
 			"envctl scope API_TOKEN command",
 			"envctl scope API_TOKEN shell",
 			"envctl set API_TOKEN",
@@ -101,7 +115,7 @@ func TestPublicDocumentationLinksAndExamples(t *testing.T) {
 		"unhide": true, "remove": true, "skill": true, "export": true, "run": true,
 		"backup": true, "load": true, "restore": true, "doctor": true, "manifest": true,
 	}
-	for _, path := range []string{"README.md", "SECURITY.md", "docs/for-agents.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/release.md", "docs/cutover.md", "docs/linux-rehearsal.md"} {
+	for _, path := range []string{"README.md", "SECURITY.md", "docs/install.md", "docs/agent-setup.md", "docs/for-agents.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/release.md", "docs/cutover.md", "docs/linux-rehearsal.md"} {
 		t.Run(path, func(t *testing.T) {
 			content := readPublicDocument(t, path)
 			for _, match := range markdownLinkPattern.FindAllStringSubmatch(content, -1) {
@@ -112,6 +126,19 @@ func TestPublicDocumentationLinksAndExamples(t *testing.T) {
 				resolved := filepath.Join(filepath.Dir(path), target)
 				if _, err := os.Stat(resolved); err != nil {
 					t.Errorf("link %q does not resolve: %v", match[1], err)
+				}
+			}
+			for _, match := range markdownLinkPattern.FindAllStringSubmatch(content, -1) {
+				target, anchor, found := strings.Cut(match[1], "#")
+				if !found || strings.Contains(target, "://") {
+					continue
+				}
+				page := path
+				if target != "" {
+					page = filepath.Join(filepath.Dir(path), target)
+				}
+				if !markdownAnchors(readPublicDocument(t, page))[anchor] {
+					t.Errorf("link %q points at a heading that does not exist", match[1])
 				}
 			}
 			checkCommand := func(command string) {
@@ -131,6 +158,23 @@ func TestPublicDocumentationLinksAndExamples(t *testing.T) {
 	}
 }
 
+var markdownHeadingPattern = regexp.MustCompile(`(?m)^#{1,6} +(.+?) *$`)
+var markdownIDPattern = regexp.MustCompile(`<a id="([^"]+)">`)
+var markdownSlugPattern = regexp.MustCompile(`[^\p{L}\p{N}_ -]`)
+
+// markdownAnchors lists the headings a link can point at, named the way GitHub names them.
+func markdownAnchors(content string) map[string]bool {
+	anchors := map[string]bool{}
+	for _, match := range markdownHeadingPattern.FindAllStringSubmatch(content, -1) {
+		slug := markdownSlugPattern.ReplaceAllString(strings.ToLower(match[1]), "")
+		anchors[strings.ReplaceAll(slug, " ", "-")] = true
+	}
+	for _, match := range markdownIDPattern.FindAllStringSubmatch(content, -1) {
+		anchors[match[1]] = true
+	}
+	return anchors
+}
+
 func TestPublicDocumentationAgentInstruction(t *testing.T) {
 	readme := readPublicDocument(t, "README.md")
 	_, body, found := strings.Cut(readme, "```markdown\n")
@@ -142,32 +186,44 @@ func TestPublicDocumentationAgentInstruction(t *testing.T) {
 }
 
 func TestPublicDocumentationSourceCommands(t *testing.T) {
-	readme := readPublicDocument(t, "README.md")
-	for _, want := range []string{
-		`go build -trimpath -o "$HOME/.local/bin/envctl" .`,
-		"git pull --ff-only",
-		`rm "$HOME/.local/bin/envctl"`,
-		`rm -rf "$HOME/.agents/skills/envctl"`,
-		`rm -f "$HOME/.claude/skills/envctl"`,
-		"does **not** delete credentials",
-		"git clone https://github.com/rcverse/envctl.git",
-		"brew install rcverse/tap/envctl",
-		"brew upgrade envctl",
-		"brew uninstall envctl",
-		"https://github.com/rcverse/envctl/releases/download/v" + envctlVersion + "/SHA256SUMS",
-		"envctl_" + envctlVersion + "_linux_amd64",
-		"sha256sum -c -",
-		"go install github.com/rcverse/envctl@v" + envctlVersion,
-		"npx skills add rcverse/envctl --skill envctl",
-		"not notarised",
-	} {
-		if !strings.Contains(readme, want) {
-			t.Errorf("README install lifecycle missing %q", want)
-		}
+	required := map[string][]string{
+		"README.md": {
+			"brew install rcverse/tap/envctl",
+			"envctl " + envctlVersion,
+			"not notarised",
+		},
+		"docs/agent-setup.md": {
+			"npx skills add rcverse/envctl --skill envctl",
+		},
+		"docs/install.md": {
+			`go build -trimpath -o "$HOME/.local/bin/envctl" .`,
+			"git pull --ff-only",
+			`rm "$HOME/.local/bin/envctl"`,
+			`rm -rf "$HOME/.agents/skills/envctl"`,
+			`rm -f "$HOME/.claude/skills/envctl"`,
+			"does **not** delete credentials",
+			"git clone https://github.com/rcverse/envctl.git",
+			"brew install rcverse/tap/envctl",
+			"brew upgrade envctl",
+			"brew uninstall envctl",
+			"https://github.com/rcverse/envctl/releases/download/v" + envctlVersion + "/SHA256SUMS",
+			"envctl_" + envctlVersion + "_linux_amd64",
+			"sha256sum -c -",
+			"go install github.com/rcverse/envctl@v" + envctlVersion,
+			"not notarised",
+		},
 	}
-	for _, forbidden := range []string{"curl -fsSL", "not yet chosen", "No repository host"} {
-		if strings.Contains(readme, forbidden) {
-			t.Errorf("README contains unpublished-release wording or a piped installer %q", forbidden)
+	for path, wants := range required {
+		content := readPublicDocument(t, path)
+		for _, want := range wants {
+			if !strings.Contains(content, want) {
+				t.Errorf("%s install lifecycle missing %q", path, want)
+			}
+		}
+		for _, forbidden := range []string{"curl -fsSL", "not yet chosen", "No repository host"} {
+			if strings.Contains(content, forbidden) {
+				t.Errorf("%s contains unpublished-release wording or a piped installer %q", path, forbidden)
+			}
 		}
 	}
 }
@@ -301,7 +357,7 @@ func TestPublicSecurityDocumentation(t *testing.T) {
 			}
 		})
 	}
-	for _, path := range []string{"README.md", "SECURITY.md", "docs/for-agents.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/release.md", "docs/cutover.md", "docs/linux-rehearsal.md"} {
+	for _, path := range []string{"README.md", "SECURITY.md", "docs/install.md", "docs/agent-setup.md", "docs/for-agents.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/release.md", "docs/cutover.md", "docs/linux-rehearsal.md"} {
 		content := readPublicDocument(t, path)
 		for _, forbidden := range []string{"/" + "Users" + "/", "BEGIN AGE " + "PRIVATE KEY", "AGE-SECRET-" + "KEY-"} {
 			if strings.Contains(content, forbidden) {

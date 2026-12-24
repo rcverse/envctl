@@ -1,3 +1,4 @@
 .harness/
 .kimi-code/local.toml
 .DS_Store
+.impeccable/
