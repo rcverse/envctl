@@ -31,7 +31,7 @@ func TestSkillDryRunReportsEveryDifferingTarget(t *testing.T) {
 	if code != exitOK {
 		t.Fatalf("exit code = %d, want %d (stderr %q)", code, exitOK, stderr)
 	}
-	want := "source version: 0.5.0\n" +
+	want := "source version: 0.5.1\n" +
 		"would_replace copy " + shared + "\n" +
 		"would_replace symlink " + claude + " -> " + shared + "\n"
 	if stdout != want {
@@ -55,7 +55,7 @@ func TestRenderedSkill(t *testing.T) {
 		for _, want := range []string{
 			"✦ ENVCTL / SKILL",
 			"Preview skill installation",
-			"Bundled skill version: 0.5.0",
+			"Bundled skill version: 0.5.1",
 			"⇩  Installation targets",
 			"Would install a skill copy.\n    Destination: " + shared,
 			"Would create a link to the shared skill.\n    Destination: " + claude + "\n    Link to: " + shared,
@@ -253,7 +253,7 @@ func TestPlainSkillBytes(t *testing.T) {
 	}
 
 	code, stdout, stderr = runCapture("skill", "--dry-run", "--no-tui")
-	want := "source version: 0.5.0\n" +
+	want := "source version: 0.5.1\n" +
 		"create copy " + shared + "\n" +
 		"create symlink " + claude + " -> " + shared + "\n"
 	if code != exitOK || stdout != want || stderr != "" {
@@ -261,7 +261,7 @@ func TestPlainSkillBytes(t *testing.T) {
 	}
 
 	code, stdout, stderr = runCapture("skill", "--yes", "--no-tui")
-	want = "source version: 0.5.0\n" +
+	want = "source version: 0.5.1\n" +
 		"create copy " + shared + "\n" +
 		"create symlink " + claude + " -> " + shared + "\n" +
 		"installed copy " + shared + "\n" +
@@ -316,7 +316,7 @@ func TestSkillDryRunReportsCurrentCopyAndSymlink(t *testing.T) {
 	if code != exitOK {
 		t.Fatalf("exit code = %d, want %d (stderr %q)", code, exitOK, stderr)
 	}
-	want := "source version: 0.5.0\n" +
+	want := "source version: 0.5.1\n" +
 		"current copy " + shared + "\n" +
 		"current symlink " + claude + " -> " + shared + "\n"
 	if stdout != want {
@@ -347,7 +347,7 @@ func TestSkillDryRunAgentSelection(t *testing.T) {
 		if stderr != "" {
 			t.Errorf("--agent %s: expected empty stderr, got %q", tc.agent, stderr)
 		}
-		if want := "source version: 0.5.0\n" + tc.want; stdout != want {
+		if want := "source version: 0.5.1\n" + tc.want; stdout != want {
 			t.Errorf("--agent %s: dry-run output:\n%s\nwant:\n%s", tc.agent, stdout, want)
 		}
 	}
@@ -770,7 +770,7 @@ func TestSkillInstallYesCreatesDefaultCopyAndSymlink(t *testing.T) {
 		t.Fatalf("expected empty stderr, got %q", stderr)
 	}
 	for _, required := range []string{
-		"source version: 0.5.0\n",
+		"source version: 0.5.1\n",
 		"installed copy " + shared + "\n",
 		"installed symlink " + claude + " -> " + shared + "\n",
 	} {
@@ -807,7 +807,7 @@ func TestSkillDryRunDefaultTargetsCreateWithoutWrites(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected empty stderr, got %q", stderr)
 	}
-	want := "source version: 0.5.0\n" +
+	want := "source version: 0.5.1\n" +
 		"create copy " + shared + "\n" +
 		"create symlink " + claude + " -> " + shared + "\n"
 	if stdout != want {
@@ -867,8 +867,8 @@ func TestSkillPrintRejectsIncompatibleOptions(t *testing.T) {
 }
 
 func TestSkillPrintWritesOnlyBundledNamesOnlySkill(t *testing.T) {
-	if envctlVersion != "0.5.0" {
-		t.Fatalf("compiled version = %q, want 0.5.0", envctlVersion)
+	if envctlVersion != "0.5.1" {
+		t.Fatalf("compiled version = %q, want 0.5.1", envctlVersion)
 	}
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -889,7 +889,7 @@ func TestSkillPrintWritesOnlyBundledNamesOnlySkill(t *testing.T) {
 		t.Error("skill --print must write exactly the bundled SKILL.md and nothing else")
 	}
 	for _, required := range []string{
-		"metadata:\n  envctl-version: 0.5.0\n",
+		"metadata:\n  envctl-version: 0.5.1\n",
 		"envctl list",
 		"envctl ask API_TOKEN",
 		"envctl ask API_TOKEN --hide",

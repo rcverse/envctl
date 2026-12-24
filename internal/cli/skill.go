@@ -13,7 +13,7 @@ import (
 	"github.com/rcverse/envctl/operator-skill"
 )
 
-const envctlVersion = "0.5.0"
+const envctlVersion = "0.5.1"
 
 var skillInput io.Reader = os.Stdin
 

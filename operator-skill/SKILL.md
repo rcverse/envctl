@@ -2,7 +2,7 @@
 name: envctl
 description: Use envctl when a project needs an API key, a tool reports a missing credential, or a secret is about to go into chat, a file or a command. Guide terminal entry, run a requested program with named keys, manage saved keys and delivery scope, diagnose setup, or help with recovery and skill installation.
 metadata:
-  envctl-version: 0.5.0
+  envctl-version: 0.5.1
 ---
 
 # Work with keys by name
