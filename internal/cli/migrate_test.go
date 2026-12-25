@@ -823,3 +823,19 @@ func TestMigrateNeedsMacOS(t *testing.T) {
 		t.Errorf("exit %d, stderr %q", code, stderr)
 	}
 }
+
+// Keys stay on Shell unless the user changes them, because they load in every terminal today. The screen says
+// what that means before anything is agreed.
+func TestMigrateSaysWhoCanReadAShellKey(t *testing.T) {
+	for _, width := range []string{"80", "44"} {
+		f := newMigrateFixture(t, map[string]string{".zshrc": "export ONE_KEY=synthetic-one\nexport TWO_KEY=synthetic-two\n"})
+		screen, _ := f.run("migrate", []string{"NO_COLOR=1", "ENVCTL_TEST_MIGRATE_COLUMNS=" + width}, menuStep{wait: "only when you name it", input: "q"})
+		flat := strings.Join(strings.Fields(screen), " ")
+		if !strings.Contains(flat, "◆ Shell loads in every new terminal, where an agent can read it ◇ Command only when you name it") {
+			t.Errorf("at %s columns:\n%s", width, screen)
+		}
+		if strings.Count(flat, "_KEY ◆ Shell") != 2 {
+			t.Errorf("at %s columns the keys do not start on Shell:\n%s", width, screen)
+		}
+	}
+}

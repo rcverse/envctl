@@ -22,7 +22,7 @@ D-015-safe-defaults · governed by: D-015-spec.md
 - [x] T6 The entry window starts on Command, takes a paste once and shows its length — serves A7, A8, A9 · respects Decision 5 ·
   boundary: the entry script, its caller, their tests · check: terminal tests with typed and pasted input — red on an early paste that
   ends the entry or chooses a scope, on any pasted character shown, and on a save without the final Enter
-- [ ] T7 `migrate` says who can read a Shell key — serves A10 · boundary: migrate's chooser · check: its screen tests at 80 and 44
+- [x] T7 `migrate` says who can read a Shell key — serves A10 · boundary: migrate's chooser · check: its screen tests at 80 and 44
   columns — red on the sentence missing or a changed default
   review: a security auditor — can a key reach anywhere it could not in 0.7.0, through `run`, its reader, the entry window or the state
   files?
