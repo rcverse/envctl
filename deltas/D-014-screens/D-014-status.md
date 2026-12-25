@@ -48,3 +48,6 @@ D-014-screens · opened 2026-12-25
   `envctl skill --print` prints; and the go-ahead to merge, after those lines are seen
 - 2026-12-25 · amendment: "Change plain … output" → the same, except six lines of the agent skill that `envctl skill --print` prints, so that
   an agent names the labels the window has — the owner: "yes, all approve", after seeing the lines
+- 2026-12-25 · acceptance: approved at 0a3af65 — the screens as shown at df09688 ("all look very good"), then the six skill lines and
+  the merge ("yes, all approve")
+- 2026-12-25 · close: delta — ready to merge

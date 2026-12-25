@@ -45,6 +45,19 @@ Each decision is parked deliberately and has a due moment.
   name. Another program could hand old keys to its terminal, and the check after a move would call them loaded.
   Due: when a user reports it, or an editor gains wide use.
 
+## Screens
+
+- **"Credential" and "archive" in help and plain output** — screens say key and backup, while help and the messages that
+  scripts read keep the older words. Due: the next approved change to plain output.
+- **`remove` and a name that was never saved** — it is reported as removed, as its help says. Due: the next change to
+  what `remove` does.
+- **Colour codes in a file** — when only stderr is redirected, an error reaches the file with its colour codes. Due: the
+  next change to how envctl detects a terminal.
+- **Early keys in the entry window** — a key typed in the first few milliseconds, before the window turns echo off, can
+  show on it. Due: the next change to how the window starts.
+- **A concurrent doctor test** — `TestAcceptanceHealthConcurrentSnapshot` failed once under load, when the macOS Keychain
+  listing missed an item saved a moment before. Due: when it fails again, or the next change to doctor's Keychain listing.
+
 ## Review follow-ups
 
 - **Third terminal-flow duplication** — `Peek` and `Prompt`, including their palette setup, test
@@ -140,8 +153,6 @@ Each decision is parked deliberately and has a due moment.
 
 ### Public pages
 
-- **Scope names in restore** — its plan says "hidden from shell export" and "included in shell export" where the
-  rest of envctl says Command and Shell. Due: the next change to restore's attended view.
 - **GitHub social preview** — upload `site/social.png` in the repository settings, which has no API. Due:
   the next time the repository is shared.
 - **Custom domain** — due when the owner wants one.
