@@ -610,6 +610,14 @@ func (s *Scan) Disagrees(key *Key, env []string, saved string, loads func(name s
 	return ""
 }
 
+// ChangedSince reports whether a file envctl read has changed since then, or can no longer be checked.
+func (s *Scan) ChangedSince(then time.Time) bool {
+	return slices.ContainsFunc(s.files, func(f *File) bool {
+		info, err := os.Stat(f.Path)
+		return err != nil || !info.ModTime().Before(then)
+	})
+}
+
 // traceable is the length from which a value inside another variable is no accident.
 const traceable = 8
 

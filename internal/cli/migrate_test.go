@@ -649,6 +649,58 @@ func TestMigrateBelievesTheTerminal(t *testing.T) {
 	wantScreen(t, screen, "2 keys found")
 }
 
+// After a move, the next run says whether the keys load. Only a terminal opened since then can tell.
+func TestMigrateChecksMovedKeys(t *testing.T) {
+	t.Parallel()
+	const loads, missing, differs = "1 moved key loads in this terminal.", "ONE_KEY was moved, but this terminal doesn't have it.", "ONE_KEY was moved, but this terminal has a different value."
+	const older, nested = "Your startup files changed after this terminal opened.", "started from another shell"
+	for name, c := range map[string]struct {
+		opened time.Duration // after the last change to the files
+		env    []string
+		want   string
+	}{
+		"it loads":            {time.Hour, []string{"SHLVL=1"}, loads},
+		"an empty value":      {time.Hour, []string{"SHLVL=1", "ONE_KEY="}, differs},
+		"another value":       {time.Hour, []string{"SHLVL=1", "ONE_KEY=synthetic-new"}, differs},
+		"an old terminal":     {-time.Hour, []string{"SHLVL=1"}, older},
+		"an old one, missing": {-time.Hour, []string{"SHLVL=1", "ONE_KEY=synthetic-new"}, older},
+		"a shell in a shell":  {time.Hour, []string{"SHLVL=2"}, nested},
+		"level unknown":       {time.Hour, []string{"SHLVL="}, nested},
+		"nested, another":     {time.Hour, []string{"SHLVL=2", "ONE_KEY=synthetic-new"}, differs},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			f := newMigrateFixture(t, map[string]string{".zshrc": movedNote("ONE_KEY") + movedNote("TWO_KEY") + movedNote("GONE_KEY") + migrateHook})
+			f.store.Set("ONE_KEY", "synthetic-one")
+			f.store.SetWithPolicy("TWO_KEY", "synthetic-two", store.Hidden)
+			when := time.Now().Add(-c.opened)
+			os.Chtimes(filepath.Join(f.home, ".zshrc"), when, when)
+			screen, code := f.run("migrate", c.env)
+			wantScreen(t, screen, c.want)
+			for _, other := range []string{loads, missing, differs, older, nested, "TWO_KEY", "GONE_KEY"} {
+				if other != c.want && strings.Contains(screen, other) {
+					t.Errorf("the screen also says %q", other)
+				}
+			}
+			if (c.want == differs) != strings.Contains(screen, "envctl migrate --undo") {
+				t.Error("the way back is shown at the wrong time")
+			}
+			if code != exitOK {
+				t.Errorf("exit %d", code)
+			}
+		})
+	}
+	t.Run("not in the terminal", func(t *testing.T) {
+		t.Parallel()
+		f := newMigrateFixture(t, map[string]string{".zshrc": movedNote("LOST_KEY") + migrateHook})
+		f.store.Set("LOST_KEY", "synthetic-one")
+		when := time.Now().Add(-time.Hour)
+		os.Chtimes(filepath.Join(f.home, ".zshrc"), when, when)
+		screen, _ := f.run("migrate", []string{"SHLVL=1"})
+		wantScreen(t, screen, strings.Replace(missing, "ONE_KEY", "LOST_KEY", 1), "envctl migrate --undo")
+	})
+}
+
 func TestMigrateNeedsMacOS(t *testing.T) {
 	supported := migrateSupported
 	defer func() { migrateSupported = supported }()

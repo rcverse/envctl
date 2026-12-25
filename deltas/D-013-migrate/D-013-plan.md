@@ -25,7 +25,7 @@
   tests · method: TDD · check: `go test -count=1 ./internal/startup` and `go test -count=1 -run Migrate ./internal/cli` —
   red on a key moved whose newer value, or a variable built from it, comes from a file loaded in a loop, and on an old
   value copied while a loading line already exists
-- [ ] T7 Say on the next run whether moved Shell keys load in this terminal — serves A17, A19 · respects Decision 7 ·
+- [x] T7 Say on the next run whether moved Shell keys load in this terminal — serves A17, A19 · respects Decision 7 ·
   boundary: `internal/cli/migrate.go`, its unit and acceptance tests · check: `go test -count=1 -run Migrate
   ./internal/cli` and `go test -tags=acceptance -count=1 -run Migrate ./internal/cli`, started from a real zsh — red on
   "loads" shown in a terminal older than the move, and on a missing key passed over

@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -63,11 +64,16 @@ func (f *migrateHomeFixture) read(name string) string {
 	return string(data)
 }
 
+// command types an envctl command in a new terminal, whose zsh has run the made-up startup files.
 func (f *migrateHomeFixture) command(args ...string) *exec.Cmd {
+	return f.terminal("envctl " + strings.Join(args, " "))
+}
+
+func (f *migrateHomeFixture) terminal(script string) *exec.Cmd {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	f.t.Cleanup(cancel)
-	cmd := ptyCommand(ctx, acceptanceBin, args...)
-	cmd.Env = f.env
+	cmd := ptyCommand(ctx, "/bin/zsh", "-lic", script)
+	cmd.Env = append(slices.Clone(f.env), "HOME="+f.home)
 	return cmd
 }
 
@@ -123,6 +129,11 @@ func TestAcceptanceMigrateRoundTrip(t *testing.T) {
 	if f.newTerminal("-lic", "COMMAND_KEY") != "<>" {
 		t.Error("after: a new terminal still gets the Command key")
 	}
+	f.age()
+	checked, code := driveMenu(t, f.command("migrate"))
+	if code != exitOK || !strings.Contains(checked, "2 moved keys load in this terminal.") || strings.Contains(checked, "was moved, but") {
+		t.Errorf("the check in a new terminal: exit %d\n%s", code, checked)
+	}
 	run := runBinary(t, f.env, "", "run", "--only", "COMMAND_KEY", "--", "/bin/sh", "-c", `test "$COMMAND_KEY" = "`+command+`"`)
 	if run.code != exitOK {
 		t.Error("run --only does not deliver the Command key")
@@ -137,6 +148,7 @@ func TestAcceptanceMigrateRoundTrip(t *testing.T) {
 		}
 	}
 	leaks("the screen", []byte(screen))
+	leaks("the check's screen", []byte(checked))
 	for _, folder := range []string{f.home, f.dir} {
 		filepath.WalkDir(folder, func(path string, entry fs.DirEntry, _ error) error {
 			if strings.HasPrefix(entry.Name(), ".envctl-") {
@@ -167,6 +179,49 @@ func TestAcceptanceMigrateRoundTrip(t *testing.T) {
 		if f.newTerminal("-lic", name) != "<"+value+">" {
 			t.Errorf("after undo: a new terminal does not get %s", name)
 		}
+	}
+}
+
+// age makes the startup files older than any terminal opened from here on.
+func (f *migrateHomeFixture) age() {
+	f.t.Helper()
+	files, _ := filepath.Glob(filepath.Join(f.home, ".*"))
+	for _, path := range files {
+		if err := os.Chtimes(path, time.Now().Add(-time.Hour), time.Now().Add(-time.Hour)); err != nil {
+			f.t.Fatal(err)
+		}
+	}
+}
+
+// A folder loaded in a loop hides what it does from envctl, and not from a terminal.
+func TestAcceptanceMigrateBelievesTerminals(t *testing.T) {
+	t.Parallel()
+	loop := "for f in ~/parts/*.zsh; do\n  source \"$f\"\ndone\n"
+	f, _ := newMigrateHome(t, t.TempDir(), "ONE_KEY", "BUILT_KEY")
+	os.Mkdir(filepath.Join(f.home, "parts"), 0o755)
+	f.write("parts/a.zsh", "export ONE_KEY=synthetic-newer\nexport AUTH=\"Bearer $BUILT_KEY\"\n")
+	file := "export ONE_KEY=synthetic-older\nexport BUILT_KEY=synthetic-built\n" + loop
+	f.write(".zshrc", file)
+	screen, _ := driveMenu(t, f.command("migrate"))
+	if !strings.Contains(screen, "This terminal has a different value for it.") || !strings.Contains(screen, "AUTH holds its value too") || f.read(".zshrc") != file {
+		t.Errorf("before the move:\n%s", screen)
+	}
+
+	// The loading line runs before the folder, and the key's own line after it: the file wins only once
+	// that line is gone. The old terminal can't tell, and the new one can.
+	f.write(".zshrc", strings.TrimPrefix(migrateHook, "\n")+loop+"export ONE_KEY=synthetic-older\n")
+	screen, code := driveMenu(t, f.terminal("envctl migrate; envctl migrate"), menuStep{wait: "Enter Next", input: "\r"}, menuStep{wait: "Copy now?", input: "y"},
+		menuStep{wait: "Remove these lines?", input: "y"})
+	if code != exitOK || !strings.Contains(screen, "1 key moved") || !strings.Contains(screen, "Your startup files changed after this terminal opened.") || strings.Contains(screen, "loads in this terminal.") {
+		t.Errorf("in the old terminal: exit %d\n%s", code, screen)
+	}
+	f.age()
+	screen, _ = driveMenu(t, f.command("migrate"))
+	if !strings.Contains(screen, "ONE_KEY was moved, but this terminal has a different value.") {
+		t.Errorf("in a new terminal:\n%s", screen)
+	}
+	if strings.Contains(screen, "synthetic-") {
+		t.Error("the screen shows a value")
 	}
 }
 

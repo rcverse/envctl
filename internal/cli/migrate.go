@@ -10,6 +10,7 @@ import (
 	"os/signal"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -18,6 +19,7 @@ import (
 	"github.com/rcverse/envctl/internal/render"
 	"github.com/rcverse/envctl/internal/startup"
 	"github.com/rcverse/envctl/internal/store"
+	"golang.org/x/sys/unix"
 )
 
 var (
@@ -153,6 +155,9 @@ func (m *migration) move() error {
 	for _, key := range m.scan.Keys {
 		names = append(names, key.Name)
 	}
+	for _, note := range m.scan.Notes {
+		names = append(names, note.Name)
+	}
 	index, values, err := m.saved(names)
 	if err != nil {
 		return err
@@ -200,6 +205,7 @@ func (m *migration) move() error {
 	} else {
 		m.r.Message(render.Info, render.Counted(len(rows), "key", "keys")+" found. Your files stay as they are until you confirm twice.", "")
 	}
+	m.checkMoved(index, values)
 	m.leftForYou(left)
 	if len(rows)+len(others) == 0 {
 		return nil
@@ -214,6 +220,76 @@ func (m *migration) move() error {
 		return m.stopped("You ticked no keys.")
 	}
 	return m.copyThenRemove(chosen)
+}
+
+// checkMoved says whether the Shell keys moved earlier load in this terminal. A terminal opened before
+// the startup files last changed still has the keys they used to set, so it can't tell.
+func (m *migration) checkMoved(index map[string]store.Policy, values map[string]string) {
+	var moved []string
+	for _, note := range m.scan.Notes {
+		if _, held := values[note.Name]; held && index[note.Name] == store.Export && !slices.Contains(moved, note.Name) {
+			moved = append(moved, note.Name)
+		}
+	}
+	if len(moved) == 0 {
+		return
+	}
+	m.r.Rule()
+	m.r.Section("▤", "Keys you moved")
+	if opened, known := terminalOpened(); !known || m.scan.ChangedSince(opened) {
+		m.r.Message(render.Info, "Your startup files changed after this terminal opened.", "")
+		m.r.Line("    To check that the moved keys load, open a new terminal window and run: envctl migrate")
+		return
+	}
+	loaded := 0
+	for _, name := range moved {
+		switch value, found := os.LookupEnv(name); {
+		case !found:
+			m.r.Message(render.Warn, name+" was moved, but this terminal doesn't have it.", "")
+		case value != values[name]:
+			m.r.Message(render.Warn, name+" was moved, but this terminal has a different value.", "")
+		default:
+			loaded++
+		}
+	}
+	if loaded < len(moved) {
+		m.r.Line("    If you changed the key a moment ago, look again in a new terminal. If not, something in your")
+		m.r.Line("    startup files gets in the way. To put the line back, run: envctl migrate --undo")
+	}
+	if loaded == 0 {
+		return
+	}
+	count := render.Counted(loaded, "moved key", "moved keys")
+	// zsh counts the shells above it. The first one in a window has nobody to inherit a key from.
+	if level, err := strconv.Atoi(os.Getenv("SHLVL")); err != nil || level > 1 {
+		m.r.Message(render.Info, count+" found, but this shell was started from another shell and may have them from there.", "")
+		m.r.Line("    To be sure, open a new terminal window and run: envctl migrate")
+		return
+	}
+	verb := " load"
+	if loaded == 1 {
+		verb = " loads"
+	}
+	m.r.Message(render.OK, count+verb+" in this terminal.", "")
+}
+
+// terminalOpened is the time this terminal session's first process started, to the second below.
+func terminalOpened() (time.Time, bool) {
+	leader, err := unix.Getsid(0)
+	if err != nil {
+		return time.Time{}, false
+	}
+	cmd := exec.Command("/bin/ps", "-o", "lstart=", "-p", strconv.Itoa(leader))
+	cmd.Env = []string{"LC_ALL=C"}
+	if zone, set := os.LookupEnv("TZ"); set {
+		cmd.Env = append(cmd.Env, "TZ="+zone)
+	}
+	out, err := cmd.Output()
+	if err != nil {
+		return time.Time{}, false
+	}
+	opened, err := time.ParseInLocation(time.ANSIC, strings.TrimSpace(string(out)), time.Local)
+	return opened, err == nil
 }
 
 func (m *migration) leftForYou(left []startup.Left) {
@@ -443,7 +519,12 @@ func (m *migration) result(removed []*migrateRow, stays []startup.Kept) error {
 	}
 	if len(removed) > 0 {
 		m.r.Rule()
-		m.r.Line("  Open a new terminal and try your programs.")
+		if slices.ContainsFunc(removed, func(row *migrateRow) bool { return row.policy != store.Hidden }) {
+			m.r.Line("  Now open a new terminal window and run envctl migrate again.")
+			m.r.Line("  It checks that the keys load there. Then try your programs.")
+		} else {
+			m.r.Line("  Open a new terminal and try your programs.")
+		}
 		for _, row := range removed {
 			if row.policy == store.Hidden {
 				m.r.Line("  " + row.name + " no longer loads by itself. Name it when you need it:")
