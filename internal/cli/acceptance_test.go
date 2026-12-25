@@ -2843,7 +2843,7 @@ func TestAcceptanceRestoreConcurrentMutationCannotUseStalePlan(t *testing.T) {
 	}
 	select {
 	case result := <-mutation:
-		if result.err != nil || result.run.code != exitOK || result.run.stdout != "ALPHA set\n" || result.run.stderr != "" {
+		if result.err != nil || result.run.code != exitOK || result.run.stdout != "ALPHA set\n" || result.run.stderr != "note: backup holds an older value for ALPHA — run: envctl backup\n" {
 			t.Errorf("concurrent mutation: %v, exit %d, stdout %q, stderr %q", result.err, result.run.code, result.run.stdout, result.run.stderr)
 		}
 	case <-time.After(5 * time.Second):
@@ -2882,7 +2882,7 @@ func TestAcceptanceHealthFindings(t *testing.T) {
 		if r := runSetSynthetic(t, env, "ALPHA", "synthetic-health-alpha\nsynthetic-health-alpha\n", ""); r.code != exitOK {
 			t.Fatalf("seed ALPHA: exit %d", r.code)
 		}
-		stamp := "2026-12-10T14:30:00Z 635abcf1d09346e230d64d3cd05ba9817711d9fd8ce0252b6234c5fb8200823a\n"
+		stamp := "2099-12-10T14:30:00Z 635abcf1d09346e230d64d3cd05ba9817711d9fd8ce0252b6234c5fb8200823a\n"
 		if err := os.WriteFile(filepath.Join(envDir(env), "backup-stamp"), []byte(stamp), 0o600); err != nil {
 			t.Fatal(err)
 		}

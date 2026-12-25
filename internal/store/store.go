@@ -187,27 +187,32 @@ func (s *Store) ensureDir() error {
 
 // writeIndex is called with the state lock held.
 func (s *Store) WriteIndex(index map[string]Policy) error {
-	tmp, err := os.CreateTemp(s.Dir, "names.tmp.*")
-	if err != nil {
-		return exit.New(exit.System, "cannot write the names index")
-	}
-	defer os.Remove(tmp.Name())
 	var b strings.Builder
 	b.WriteString(indexHeader + "\n")
 	for _, name := range slices.Sorted(maps.Keys(index)) {
 		fmt.Fprintf(&b, "%s %s\n", name, index[name])
 	}
-	if _, err := io.WriteString(tmp, b.String()); err != nil {
-		tmp.Close()
-		return exit.New(exit.System, "cannot write the names index")
-	}
-	if err := tmp.Close(); err != nil {
-		return exit.New(exit.System, "cannot write the names index")
-	}
-	if err := os.Rename(tmp.Name(), s.NamesPath()); err != nil {
+	if err := s.replaceFile(s.NamesPath(), b.String()); err != nil {
 		return exit.New(exit.System, "cannot write the names index")
 	}
 	return nil
+}
+
+// replaceFile puts a whole new private file in place of an old one, so no reader sees half of it.
+func (s *Store) replaceFile(path, text string) error {
+	tmp, err := os.CreateTemp(s.Dir, filepath.Base(path)+".tmp.*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := io.WriteString(tmp, text); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
 }
 
 // Keep a stable inode for the advisory lock. The kernel releases ownership
@@ -343,6 +348,11 @@ func (s *Store) saveSeen(name, value string, initialPolicy, expected Policy, see
 	}
 	if !indexed {
 		index[name] = initialPolicy
+	}
+	if oldErr != nil || old != value {
+		if err := s.NoteChanged(index, name); err != nil {
+			return false, s.rollbackSet(lock, name, old, oldErr, "index update failed")
+		}
 	}
 	if err := s.WriteIndex(index); err != nil {
 		return false, s.rollbackSet(lock, name, old, oldErr, "index update failed")

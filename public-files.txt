@@ -126,6 +126,7 @@ internal/cli/terminal_linux.go
 internal/cli/terminal_linux_test.go
 internal/cli/tui.go
 internal/cli/tui_test.go
+internal/cli/value_changes_test.go
 internal/cli/wording.go
 internal/cli/wording_test.go
 internal/doctor/hook.go
@@ -146,6 +147,7 @@ internal/startup/parse_test.go
 internal/startup/same_shell_test.go
 internal/startup/scan.go
 internal/startup/startup_test.go
+internal/store/changes.go
 internal/store/config.go
 internal/store/store.go
 internal/store/validate.go

@@ -220,7 +220,10 @@ func applyRestore(s *store.Store, plan *restorePlan) restoreReport {
 		succeeded := true
 		switch item.action {
 		case restoreAdd, restoreOverwrite:
-			if err := s.AddLocked(plan.lock, item.record.name, item.record.value); err != nil {
+			// Noted first: a write that then fails may still have changed the value.
+			if !item.valueMatches && s.NoteChanged(plan.index, item.record.name) != nil {
+				succeeded = false
+			} else if err := s.AddLocked(plan.lock, item.record.name, item.record.value); err != nil {
 				succeeded = false
 			} else if value, err := s.GetLocked(item.record.name); err != nil || value != item.record.value {
 				succeeded = false
@@ -393,10 +396,23 @@ func cmdRestoreRender(s *store.Store, args []string, stdout, stderr io.Writer, s
 	var stampErr error
 	if len(report.names[restoreFailed]) == 0 {
 		records := make([]archiveRecord, 0, len(plan.items))
+		var same, different []string // whether this Mac has the value the backup holds
 		for _, item := range plan.items {
 			records = append(records, item.record)
+			if item.action == restoreKeep && !item.valueMatches {
+				different = append(different, item.record.name)
+			} else {
+				same = append(same, item.record.name)
+			}
 		}
-		stampErr = writeAtomicPrivateFile(filepath.Join(s.Dir, "backup-stamp"), archiveStamp(records, plan.stampTime))
+		// A step that fails leaves the backup looking older than it is, never newer.
+		stampErr = s.NoteChanged(plan.index, different...)
+		if stampErr == nil {
+			stampErr = writeAtomicPrivateFile(filepath.Join(s.Dir, "backup-stamp"), archiveStamp(records, plan.stampTime))
+		}
+		if stampErr == nil {
+			stampErr = s.NoteCovered(plan.index, same...)
+		}
 	}
 	if state.enabled {
 		writeAttendedRestoreResult(state.page, plan, report)

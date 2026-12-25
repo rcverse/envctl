@@ -7,7 +7,7 @@ D-015-safe-defaults · governed by: D-015-spec.md
   is — serves A11 · respects Decision 4 · boundary: the store's lock and folder checks, their tests · method: TDD · check: store and
   command tests on a read-only folder and an absent one — red on a read that changes the mode, creates a file, or stops waiting for a
   writer; then `run` and `list` in Claude Code's sandbox component
-- [ ] T2 envctl knows which values changed since the last backup — serves A12 · respects Decision 3 · boundary: the store's save, the
+- [x] T2 envctl knows which values changed since the last backup — serves A12 · respects Decision 3 · boundary: the store's save, the
   backup record, restore, doctor and the change warning · method: TDD · check: tests of set, remove and add again, restore with a kept
   value, and a change during a backup — red on a replaced value that still reads as covered, and on a value or digest in any state file
 - [ ] T3 `run --only A=B` — serves A13 · boundary: delivery selection, help · method: TDD · check: delivery tests — red on two sources

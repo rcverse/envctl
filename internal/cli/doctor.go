@@ -2,7 +2,6 @@ package cli
 
 import (
 	"bytes"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -13,7 +12,6 @@ import (
 	"slices"
 	"strings"
 	"syscall"
-	"time"
 
 	"github.com/rcverse/envctl/internal/doctor"
 	"github.com/rcverse/envctl/internal/exit"
@@ -230,7 +228,7 @@ func doctorEnvironment(s *store.Store, report doctorReport) (doctorReport, error
 			"Your backup cannot be checked until envctl's list can be read.")
 		return report, nil
 	}
-	stamp, err := os.ReadFile(filepath.Join(s.Dir, "backup-stamp"))
+	coverage, err := lastBackup(s, report.index)
 	if errors.Is(err, os.ErrNotExist) {
 		if len(report.index) == 0 {
 			report.record(doctorBackup, "ok", "empty state needs no backup", "There are no keys to back up.")
@@ -240,37 +238,16 @@ func doctorEnvironment(s *store.Store, report doctorReport) (doctorReport, error
 		}
 		return report, nil
 	}
-	const invalidStamp = "backup stamp is unreadable or malformed; run: envctl backup"
-	const invalidCoverage = "The record of your last backup could not be read."
 	if err != nil {
-		report.record(doctorBackup, "warn", invalidStamp, invalidCoverage, newBackup)
+		report.record(doctorBackup, "warn", "backup stamp is unreadable or malformed; run: envctl backup",
+			"The record of your last backup could not be read.", newBackup)
 		return report, nil
 	}
-	fields := strings.Fields(string(stamp))
-	valid := len(fields) == 2
-	if valid {
-		_, err = time.Parse(time.RFC3339, fields[0])
-		valid = err == nil
-	}
-	var fingerprint []byte
-	if valid {
-		fingerprint, err = hex.DecodeString(fields[1])
-		valid = err == nil && len(fingerprint) == 32
-	}
-	if !valid {
-		report.record(doctorBackup, "warn", invalidStamp, invalidCoverage, newBackup)
-		return report, nil
-	}
-	records := make([]archiveRecord, 0, len(report.index))
-	for name, policy := range report.index {
-		records = append(records, archiveRecord{name: name, policy: policy})
-	}
-	if fields[1] != archiveCoverageFingerprint(records) {
-		report.record(doctorBackup, "warn", "backup does not cover the current name-and-policy set — run: envctl backup",
-			staleBackup, newBackup)
+	if plain, attended := coverage.warning(); plain != "" {
+		report.record(doctorBackup, "warn", plain, attended, newBackup)
 	} else {
 		report.record(doctorBackup, "ok", "backup covers the current name-and-policy set (values are not checked)",
-			"Your last backup covers every key and its scope.", "This does not check the saved values.")
+			"Your last backup covers every key and its scope.", "envctl has saved no other value since. It cannot see changes made outside envctl.")
 	}
 	return report, nil
 }

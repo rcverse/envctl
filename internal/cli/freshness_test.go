@@ -44,23 +44,6 @@ func TestAttendedBackupFreshnessWarning(t *testing.T) {
 	}
 }
 
-func TestBackupFreshnessRotationUnderSamePolicyStaysQuiet(t *testing.T) {
-	s, _ := newFakeStore(t)
-	if err := s.Set("ALPHA", "synthetic-before"); err != nil {
-		t.Fatal(err)
-	}
-	stamp := "2026-12-10T14:30:00Z 635abcf1d09346e230d64d3cd05ba9817711d9fd8ce0252b6234c5fb8200823a\n"
-	if err := os.WriteFile(filepath.Join(s.Dir, "backup-stamp"), []byte(stamp), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	launcher := &syntheticLauncher{stdin: "synthetic-after\nsynthetic-after\n"}
-	var stdout, stderr strings.Builder
-	code := runStoreEntry(s, testEntry(launcher), []string{"ask", "ALPHA"}, &stdout, &stderr)
-	if code != exitOK || stdout.String() != "ALPHA rotated\n" || stderr.String() != "" {
-		t.Errorf("value rotation: exit %d, stdout %q, stderr %q", code, stdout.String(), stderr.String())
-	}
-}
-
 func TestBackupFreshnessNewNameNotesStale(t *testing.T) {
 	s, _ := newFakeStore(t)
 	if err := s.Set("ALPHA", "synthetic-alpha"); err != nil {

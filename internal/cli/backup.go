@@ -144,8 +144,9 @@ func archiveCoverageFingerprint(records []archiveRecord) string {
 	return fmt.Sprintf("%x", fingerprint)
 }
 
+// The time is exact, because a value can change in the same second.
 func archiveStamp(records []archiveRecord, created time.Time) []byte {
-	return []byte(fmt.Sprintf("%s %s\n", created.UTC().Format(time.RFC3339), archiveCoverageFingerprint(records)))
+	return []byte(fmt.Sprintf("%s %s\n", created.UTC().Format(time.RFC3339Nano), archiveCoverageFingerprint(records)))
 }
 
 func cmdBackupRender(s *store.Store, args []string, stdout io.Writer, state renderState, noInteraction bool) error {

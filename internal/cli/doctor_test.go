@@ -118,7 +118,7 @@ func TestAttendedDoctorFindings(t *testing.T) {
 	}
 	code, stdout, stderr = runStoreCapture(s, "--tui", "doctor")
 	if code != exitOK || stderr != "" || !strings.Contains(stdout, "Your last backup covers every key and its scope.") ||
-		!strings.Contains(stdout, "This does not check the saved values.") {
+		!strings.Contains(stdout, "envctl has saved no other value since.") {
 		t.Errorf("matching coverage: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }
@@ -218,7 +218,7 @@ func TestDoctorEnvironmentHealthy(t *testing.T) {
 		t.Fatal(err)
 	}
 	setupDoctorEnvironment(t)
-	stamp := "2026-12-10T14:30:00Z 635abcf1d09346e230d64d3cd05ba9817711d9fd8ce0252b6234c5fb8200823a\n"
+	stamp := "2099-12-10T14:30:00Z 635abcf1d09346e230d64d3cd05ba9817711d9fd8ce0252b6234c5fb8200823a\n"
 	if err := os.WriteFile(filepath.Join(s.Dir, "backup-stamp"), []byte(stamp), 0o600); err != nil {
 		t.Fatal(err)
 	}
