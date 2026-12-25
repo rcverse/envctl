@@ -130,9 +130,6 @@ Each decision is parked deliberately and has a due moment.
 - **Per-binary build attestations** — due when a supply-chain review or users request them.
 - **Apple Developer ID signing and notarisation** — due when a direct-download or cask route needs
   Gatekeeper approval, or users report being blocked.
-- **Starting the Intel file at each release** — 0.5.1's Intel file matches its published checksum and an identical
-  rebuild, but was not started on an Intel processor, because the owner's Mac has no Rosetta. A step on GitHub's
-  Intel machines in the release workflow would cover it. Due: the next release.
 - **Homebrew core submission** — due once envctl meets the notability rules and users request it.
 - **Homebrew on Linux** — due if Linux archive consumers request that install route.
 - **cc-watch tap migration** — move to the shared tap with migration for existing installs before

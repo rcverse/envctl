@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 The release workflow (`.github/workflows/release.yml`) owns the mechanics: guard, gates, two
 builds compared byte for byte, the Linux headless-load rehearsal on GitHub's amd64 and arm64
-machines, the draft release, and publication once the owner approves the `release` environment.
+machines, the Intel file's start on an Intel Mac, the draft release, and publication once the owner approves the `release` environment.
 This skill owns the judgement around it and the steps that only this Mac can do: the private
 acceptance scan, the local rebuild, and the Homebrew tap push. [The release runbook](../../../docs/release.md)
 is the reference; this skill walks it.
@@ -110,8 +110,7 @@ Done when: `rcverse/homebrew-tap` holds the new formula and its audit passed.
 
 - `brew update`, then `brew upgrade envctl` (or `brew install rcverse/tap/envctl`), `brew test
   envctl` and `envctl --version`.
-- Verify the formula’s Intel URL and checksum against the published `darwin_amd64` file,
-  and run that file’s `--version` under Rosetta on Apple silicon.
+- Verify the formula’s Intel URL and checksum against the published `darwin_amd64` file.
 - Check `brew uninstall envctl` on a disposable Mac installation. Compare the binary,
   config and synthetic Keychain item before and after. Uninstall removes the binary
   and preserves the config and the item. Leave the owner’s installation for their cutover.

@@ -4,7 +4,8 @@ name: release
 #   gh workflow run release.yml -f version=X.Y.Z -f dry_run=true
 # The version must already be on main (scripts/set-version, as an ordinary commit); this
 # workflow never pushes to main. Every run checks, builds the release files twice and compares
-# them, and runs the Linux headless-load rehearsal on GitHub's amd64 and arm64 Linux machines.
+# them, runs the Linux headless-load rehearsal on GitHub's amd64 and arm64 Linux machines, and
+# starts the Intel file on an Intel Mac.
 # A dry run stops there. A real run stages a draft release of exactly those files; publishing it
 # waits for the owner's approval of the `release` environment, and only publication creates the
 # tag. The Homebrew tap is updated from the owner's Mac, never from here.
@@ -131,8 +132,32 @@ jobs:
           grep -qx 'Linux headless-load rehearsal passed' "$RUNNER_TEMP/rehearsal.txt"
           echo "$(uname -m): $(sha256sum "$RUNNER_TEMP/release-files/$binary")" >> "$GITHUB_STEP_SUMMARY"
 
+  start-on-intel:
+    needs: gates
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Rebuild, verify and start the Intel file on an Intel Mac
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          MANIFEST_SHA256: ${{ needs.gates.outputs.manifest_sha256 }}
+        run: |
+          test "$(uname -m)" = x86_64
+          scripts/release-candidate "$RUNNER_TEMP/release-files"
+          cd "$RUNNER_TEMP/release-files"
+          printf '%s  SHA256SUMS\n' "$MANIFEST_SHA256" | shasum -a 256 --strict -c -
+          shasum -a 256 --strict -c SHA256SUMS
+          binary="./envctl_${VERSION}_darwin_amd64"
+          chmod +x "$binary"
+          test "$("$binary" --version)" = "envctl $VERSION"
+          test "$("$binary" skill --print | grep -c "envctl-version: $VERSION")" = 1
+
   stage:
-    needs: [gates, rehearse]
+    needs: [gates, rehearse, start-on-intel]
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
     permissions:
