@@ -573,8 +573,8 @@ const (
 
 const (
 	whyOtherValue = "This terminal has a different value for it. If a new terminal says this too, a line envctl can't see sets the key."
-	whyLogin      = "This terminal doesn't have it. Only a login terminal reads this file. Run envctl migrate in one."
-	whyAbsent     = "This terminal doesn't have it. Open a new terminal and run envctl migrate there."
+	whyLogin      = "This terminal doesn't have it. Only a login terminal reads this file. Start one with zsh -l, then run: envctl migrate"
+	whyAbsent     = "This terminal doesn't have it. Open a new terminal window, then run: envctl migrate"
 )
 
 func whyBuilt(name string) string {

@@ -156,8 +156,8 @@ func (m *migration) move() error {
 		// It still has the keys the files used to set, so it proves nothing about the files as they are.
 		m.r.Header("migrate", "Move keys out of your startup files")
 		m.r.Message(render.Info, "Your startup files changed after this terminal opened.", "")
-		m.r.Line("    Open a new terminal window and run envctl migrate there. It checks the keys you moved,")
-		m.r.Line("    and offers any that are left.")
+		m.r.Line("    Open a new terminal window, to check the keys you moved or move more. There, run:")
+		m.r.Line("    envctl migrate")
 		return childExitCode(exitUsage)
 	}
 	var names []string
@@ -554,8 +554,9 @@ func (m *migration) result(removed []*migrateRow, stays []startup.Kept) error {
 	if len(removed) > 0 {
 		m.r.Rule()
 		if slices.ContainsFunc(removed, func(row *migrateRow) bool { return row.policy != store.Hidden }) {
-			m.r.Line("  Now open a new terminal window and run envctl migrate again.")
-			m.r.Line("  It checks that the keys load there. Then try your programs.")
+			m.r.Line("  Open a new terminal window, to check that the keys load there. In it, run:")
+			m.r.Line("    envctl migrate")
+			m.r.Line("  Then try your programs.")
 		} else {
 			m.r.Line("  Open a new terminal and try your programs.")
 		}
