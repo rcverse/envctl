@@ -9,7 +9,10 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
+
+	"github.com/rcverse/envctl/internal/exit"
 )
 
 // The value-changes file says when envctl last saved a different value for each name, so that a backup
@@ -56,6 +59,27 @@ func (s *Store) NoteCovered(index map[string]Policy, names ...string) error {
 			delete(changes, name)
 		}
 	})
+}
+
+// MendChanges replaces a damaged file with one in which every value has just changed. A backup made after it
+// then covers them all.
+func (s *Store) MendChanges() error {
+	if _, err := s.ValueChanges(); err == nil {
+		return nil
+	}
+	lock, err := s.LockIndex(syscall.LOCK_EX)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	index, err := s.ReadIndex()
+	if err != nil {
+		return err
+	}
+	if s.NoteChanged(index) != nil {
+		return exit.New(exit.System, "cannot write the names index")
+	}
+	return nil
 }
 
 func (s *Store) updateChanges(index map[string]Policy, update func(map[string]time.Time)) error {

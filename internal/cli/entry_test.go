@@ -709,10 +709,10 @@ func TestEntryWindowEndings(t *testing.T) {
 		limit              time.Duration
 		steps              []menuStep
 	}{
-		{"saved", "", "  ✗ This window could not reach envctl. Nothing was saved.", time.Minute, []menuStep{{wait: "loading line", input: arrowDown}, {wait: "> ◆ Shell", input: "\r"}, typed(valueAt, value+"\r"), typed(keepAt, "\r")}},
+		{"saved", "", "  ✗ This window could not reach envctl. Nothing was saved.", time.Minute, []menuStep{{wait: "--only.", input: arrowUp}, {wait: "> ◆ Shell", input: "\r"}, typed(valueAt, value+"\r"), typed(keepAt, "\r")}},
 		{"long value", "shell", "  ✗ This window could not reach envctl. Nothing was saved.", time.Minute, []menuStep{typed(valueAt, long+"xy\x7f\x7f\r"), typed(keepAt, "\r")}},
 		{"cancel at the question", "shell", "  • Cancelled. Nothing was saved.", time.Minute, []menuStep{typed(valueAt, value+"\r"), typed(keepAt, "\x03")}},
-		{"cancel at the menu", "", "  • Cancelled. Nothing was saved.", time.Minute, []menuStep{{wait: "loading line", input: "\x03"}}},
+		{"cancel at the menu", "", "  • Cancelled. Nothing was saved.", time.Minute, []menuStep{{wait: "--only.", input: "\x03"}}},
 		{"cancel at the value", "command", "  • Cancelled. Nothing was saved.", time.Minute, []menuStep{typed(valueAt, "synth\x03")}},
 		{"two lines pasted", "shell", "  ✗ The paste had more than one line. Nothing was saved.", time.Minute, []menuStep{typed(valueAt, "\x1b[200~synth\netic\x1b[201~")}},
 		{"a tab", "shell", "  ✗ The value had a character envctl does not", time.Minute, []menuStep{typed(valueAt, "synth\t")}},

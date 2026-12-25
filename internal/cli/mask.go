@@ -3,8 +3,8 @@ package cli
 import (
 	"bufio"
 	"encoding/json"
-	"errors"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -30,6 +30,9 @@ import (
 const shortestMasked = 8
 
 const maskCommand = "__mask"
+
+// pipeHolds is the most that can wait between a program and its reader.
+const pipeHolds = 8 << 20
 
 type maskedKey struct {
 	Name  string
@@ -198,12 +201,8 @@ func (o *output) start(out, err *os.File, outMasked, errMasked bool, keys []mask
 			file.Close()
 		}
 	}()
-	pipe := func() (r, w *os.File, err error) {
-		r, w, err = os.Pipe()
-		return
-	}
 	stream := func(to *os.File) (*os.File, error) {
-		r, w, err := pipe()
+		r, w, err := programPipe()
 		if err != nil {
 			return nil, err
 		}
@@ -211,12 +210,12 @@ func (o *output) start(out, err *os.File, outMasked, errMasked bool, keys []mask
 		reader.ExtraFiles = append(reader.ExtraFiles, r, to)
 		return w, nil
 	}
-	control, ours, failed := pipe()
+	control, ours, failed := os.Pipe()
 	if failed != nil {
 		return failed
 	}
 	theirs, o.control = append(theirs, control), ours
-	reply, answer, failed := pipe()
+	reply, answer, failed := os.Pipe()
 	if failed != nil {
 		return failed
 	}
@@ -272,20 +271,28 @@ func (o *output) started() {
 	o.pipes = nil
 }
 
-// finish waits until everything the program wrote has reached the caller, and names the keys that were
-// masked. A program left running keeps its reader.
-func (o *output) finish() []string {
+// report is what the reader says once the program has ended.
+type report struct {
+	Masked []string // the names of the keys that the program printed
+	Lost   string   // why output did not reach the caller, when it was not the caller's choice
+}
+
+// finish waits until everything the program wrote has reached the caller. A program left running keeps its
+// reader.
+func (o *output) finish() report {
 	o.started()
 	if o.reader == nil {
-		return nil
+		return report{}
 	}
 	defer o.close()
+	var said report
 	if _, err := o.control.Write([]byte("\n")); err != nil {
-		return nil
+		return report{Lost: "its reader stopped"}
 	}
-	var names []string
-	json.NewDecoder(bufio.NewReader(o.reply)).Decode(&names)
-	return names
+	if err := json.NewDecoder(o.reply).Decode(&said); err != nil {
+		return report{Lost: "its reader stopped"}
+	}
+	return said
 }
 
 func (o *output) close() {
@@ -326,20 +333,26 @@ type readerStream struct {
 	caller callerStream
 	masker *masker
 	open   bool
+	lost   string
 }
 
 // take moves what is there now. At the end of the pipe, or when the caller is gone, it closes both sides, so that
 // the program and the caller each see what they would without a reader.
 func (s *readerStream) take(buf []byte) int {
 	n, err := unix.Read(s.fd, buf)
-	if n > 0 {
-		_, err = s.masker.Write(buf[:n])
-	} else if err == unix.EINTR || err == unix.EAGAIN {
+	if err == unix.EINTR || err == unix.EAGAIN {
 		return 0
-	} else if n == 0 {
-		err = errors.Join(io.EOF, s.masker.flush())
 	}
-	if err != nil {
+	ended := n <= 0
+	if ended {
+		err = s.masker.flush()
+	} else {
+		_, err = s.masker.Write(buf[:n])
+	}
+	if err != nil && err != unix.EPIPE && err != unix.ECONNRESET {
+		s.lost = err.Error()
+	}
+	if ended || err != nil {
 		unix.Close(s.fd)
 		unix.Close(int(s.caller))
 		s.open = false
@@ -412,12 +425,14 @@ func runMaskReader(args []string) int {
 			for _, s := range open {
 				s.drain(buf)
 			}
-			var names []string
-			for name := range seen {
-				names = append(names, name)
+			var said report
+			for _, s := range streams {
+				if s.lost != "" {
+					said.Lost = s.lost
+				}
 			}
-			slices.Sort(names)
-			json.NewEncoder(os.Stdout).Encode(names)
+			said.Masked = slices.Sorted(maps.Keys(seen))
+			json.NewEncoder(os.Stdout).Encode(said)
 			os.Stdout.Close()
 		}
 	}
@@ -427,7 +442,7 @@ func runMaskReader(args []string) int {
 // after more than a pipe can hold. What could be the start of a value stays held for as long as somebody can
 // write the rest of it.
 func (s *readerStream) drain(buf []byte) {
-	for taken := 0; s.open && taken <= 1<<20; {
+	for taken := 0; s.open && taken <= 2*pipeHolds; {
 		ready := []unix.PollFd{{Fd: int32(s.fd), Events: unix.POLLIN}}
 		if n, err := unix.Poll(ready, 0); err == unix.EINTR {
 			continue

@@ -166,6 +166,12 @@ func cmdBackupRender(s *store.Store, args []string, stdout io.Writer, state rend
 	if err != nil {
 		return err
 	}
+	if err := s.CheckWritable(); err != nil {
+		return err
+	}
+	if err := s.MendChanges(); err != nil {
+		return err
+	}
 	created := backupNow().UTC()
 	output, defaultOutput, err := backupOutputPath(options.output, created)
 	if err != nil {

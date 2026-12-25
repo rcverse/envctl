@@ -93,7 +93,10 @@ The owner approved this brief on 2026-12-26.
 3. The backup record notes that a named key changed since the backup, and no digest of a value: a digest would let someone test guesses.
 4. Reads open an existing lock without write access and treat a missing lock as no writer. Writes keep creating it.
 5. Command is the default only where a person chooses in the window. Import paths keep their recorded scopes.
-6. Plain output keeps its older words ("credential", "archive"); only the lines named here are added.
+6. The program writes into a socket pair with room for 8 MB, because a pipe takes 64 KB and Node drops the rest when a program calls
+   `process.exit()`. Claude Code collects output in a file, where nothing was lost before.
+7. In the scope menu Command stands below Shell and the arrows stop at the ends, so that directions from the 0.7.0 skill still end on Command.
+8. Plain output keeps its older words ("credential", "archive"); only the lines named here are added.
 
 ### Touched seams
 - `run` delivery; the entry window; the store's lock and folder checks; the backup record, `doctor` and the change warning; migrate's

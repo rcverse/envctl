@@ -36,3 +36,8 @@ D-015-safe-defaults · governed by: D-015-spec.md
 - [x] T9 0.7.0 beside the new version: each promise shown, everything else the same — serves every item · boundary: none in the product ·
   check: the plain-output comparison against 0.7.0, with only named differences, and `scripts/run-suites`
   poke: does the new entry window look and feel right?
+- [x] T11 The last review's findings, repaired: a program that writes and leaves at once loses nothing, output that cannot be written is an error, the
+  0.7.0 skill's directions still end on Command, `ask` and `backup` refuse a folder they cannot write before they begin, `backup` clears a damaged record,
+  `doctor` and help say what is true, and the guides, skill and conformance matrix are corrected — serves A2, A3, A7, A9, A11, A12, A14 · boundary: masking, the
+  entry script, the store, backup, doctor, help, guides, skill, website, conformance · method: TDD · check: a test for each fault in the program, red on
+  `b3438b8`; documentation and site tests for the rest

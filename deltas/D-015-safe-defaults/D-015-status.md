@@ -20,3 +20,12 @@ D-015-safe-defaults · opened 2026-12-26
 - 2026-12-26 · settled: `run` and `export` still close envctl's folder when others can open it, as 0.7.0 did, and refuse one that others can write
   and envctl cannot close — a sandbox that only forbids writing passes
 - 2026-12-26 · settled: the last characters of an unfinished line can arrive late when they could begin a key — otherwise half a key could slip out
+- 2026-12-26 · review: delta, contract and someone who upgrades from 0.7.0 — a fresh Opus gate-reviewer — contract: 2 must-fix, 1 noted; critic: 7
+  noted. All repaired: a Node program that ends at once lost output that went to a file; output that could not be written went unreported; help,
+  doctor and guides said things that were no longer or never true; the 0.7.0 skill led to Shell instead of Command; `ask` took a key it
+  could not save; a damaged record could not be cleared
+- 2026-12-26 · settled: a program that must move about in its output file, such as ffmpeg making an MP4, needs `--raw-output` — masking has to read the
+  output in order, and the program itself says what is wrong
+- 2026-12-26 · settled: `run` exits with 2 and says why when output could not be written and the program did not know — otherwise a cut file looks whole
+- 2026-12-26 · settled: in the scope menu Command is below Shell, already selected, and arrows stop at the ends — an agent that still has the 0.7.0 skill says
+  "down, then Enter" for Command, and that stays right

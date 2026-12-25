@@ -11,7 +11,7 @@ steps, use made-up values.
 ## Move your keys to another Mac
 
 Your keys are in this Mac's login Keychain, and that alone does not travel. Since macOS 26.4, a copied login Keychain file
-opens on another Mac only together with a [protected system file](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains),
+may open on another Mac only together with a [protected system file](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains),
 so a backup of your home folder may not bring your keys back if this Mac is lost. An envctl backup
 opens anywhere with its passphrase. Make one before you need it, and keep it somewhere other than this Mac.
 
@@ -148,7 +148,7 @@ list is damaged. It never repairs anything. Read the suggested remedy and its ef
 restore or re-enter a key.
 
 envctl notes when it replaces a value. The saved **values are not checked** against the backup, so it cannot see a change
-made outside envctl, such as in Keychain Access, or one made before envctl 0.8.0. If you are unsure, make a new backup.
+made outside envctl, such as in Keychain Access, or one made by envctl before version 0.8.0. If you are unsure, make a new backup.
 To be certain that a backup works, practise a restore.
 
 Dry runs, stops on conflicts and partial failures leave the backup record unchanged.

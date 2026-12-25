@@ -188,14 +188,16 @@ Usage:
   envctl set NAME [--scope shell|command | --hide]
 
 Opens a fresh terminal window (Ghostty when available, otherwise
-Terminal.app) and waits for masked, matching double entry. The window
-names the credential and says whether it is new or an overwrite. A
-five-minute limit applies; Ctrl-C cancels.
+Terminal.app) and waits for one masked entry, typed or pasted. The window
+names the credential and says whether it is new or an overwrite. It shows
+how many characters it has, and Enter saves them. A five-minute limit
+applies; Ctrl-C cancels.
 
 The value is never printed: this command reports only the credential's
 name. Re-setting a name replaces its value without duplicating the
 Keychain item or the index entry.
 Choose Shell or Command in the window for a new key, or pass --scope.
+Command starts selected.
 Shell includes the key in export and default run. Automatic loading
 requires the shell hook. Command requires explicit run --only selection.
 --hide selects Command. Rotation preserves scope. To change it, use
@@ -294,9 +296,11 @@ Usage:
   envctl ask NAME [--scope shell|command | --hide]
 
 Opens a fresh, frontmost terminal window (Ghostty when available, otherwise
-Terminal.app) and waits for masked, matching double entry. A five-minute
+Terminal.app) and waits for one masked entry, typed or pasted. The window
+shows how many characters it has, and Enter saves them. A five-minute
 limit applies; Ctrl-C or end-of-input cancels.
 Choose Shell or Command in the window for a new key, or pass --scope.
+Command starts selected.
 Shell includes the key in export and default run. Automatic loading
 requires the shell hook. Command requires explicit run --only selection.
 --hide selects Command. Rotation preserves scope. To change it, use
@@ -304,7 +308,7 @@ envctl scope NAME shell or envctl scope NAME command.
 
 After the verified Keychain write and index update, a new credential prints
 exactly NAME set; an existing credential prints exactly NAME rotated. No
-value is printed. Cancellation, mismatch, timeout or launcher failure prints
+value is printed. Cancellation, timeout or launcher failure prints
 no stdout, exits 1 and leaves the previous credential and index unchanged.
 
 Exit codes:
@@ -470,7 +474,8 @@ and missing or mismatched installation are health failures with exit 1.
 Doctor also checks the on-PATH binary version and the shell export hook. A
 missing hook is healthy when the readable list has no Shell keys. Otherwise it is a warning. Backup coverage compares the stamp's name-and-policy
 fingerprint with the complete current index; a subset, added or removed name,
-or changed policy is stale. Matching coverage values are not checked. Missing,
+or changed policy is stale, and so is a value that envctl has replaced since.
+Matching coverage values are not checked. Missing,
 stale, subset, malformed or unreadable backup coverage is a warning with exit 0.
 Empty state with no backup is healthy. Unexpected failures exit 2.
 

@@ -112,7 +112,7 @@ for success before running my requested command with
 envctl is not a sandbox. It helps an agent that follows instructions work without your keys in the chat.
 
 - **It can’t hide keys from everything on your Mac.** An agent in a terminal that loaded your Shell keys can read them. So can an agent allowed to run any command.
-- **It can’t control a program you give a key to.** That program can send the key anywhere. If it prints the key, your agent sees `[NAME masked]` instead, unless the program changed the key first. Give keys only to programs you trust.
+- **It can’t control a program you give a key to.** That program can send the key anywhere. If it prints the key, your agent usually sees `[NAME masked]` instead ([when it doesn’t](docs/security.md#how-a-programs-output-is-masked)). Give keys only to programs you trust.
 - **It doesn’t back up, sync or share keys for you.** You [make an encrypted backup](docs/recovery.md) yourself, and use it to move to another Mac.
 - **It manages keys on macOS only.** Linux can load a backup and nothing more.
 - **It stores single-line keys, tokens and passwords.** Keep SSH keys in your SSH agent and certificates in files.

@@ -271,9 +271,9 @@ if [[ -z $scope ]]; then
   }
   draw_scope() {
     menu_height=0
-    scope_row command '◇ Command   ' "$who_command"
     scope_row shell   '◆ Shell     ' "$who_shell"
     scope_row shell   '            ' "$who_shell_more"
+    scope_row command '◇ Command   ' "$who_command"
     if [[ -n $early ]]; then
       print
       (( menu_height += 1 ))
@@ -302,10 +302,9 @@ if [[ -z $scope ]]; then
         ($'\e')
           escape_sequence
           case $sequence in
-            ('[A'|'[B'|OA|OB)
-              if [[ $scope == shell ]]; then scope=command; else scope=shell; fi
-              redraw_scope
-              ;;
+            # The arrows stop at the ends, so that "down, then Enter" is always Command.
+            ('[A'|OA) scope=shell; redraw_scope ;;
+            ('[B'|OB) scope=command; redraw_scope ;;
             ('[200~') skip_paste; early=1; redraw_scope ;;
             ('['*|O*) ;;
             (*) cancel_entry ;;

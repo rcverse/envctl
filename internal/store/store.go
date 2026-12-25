@@ -256,6 +256,18 @@ func (s *Store) LockIndex(operation int) (*os.File, error) {
 	return s.lock(operation, os.O_CREATE|os.O_RDWR)
 }
 
+// CheckWritable fails when nothing could be saved, before a user types a key or waits for a backup.
+func (s *Store) CheckWritable() error {
+	if err := s.ensureDir(); err != nil {
+		return err
+	}
+	file, err := os.OpenFile(filepath.Join(s.Dir, ".index-lock"), os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0o600)
+	if err != nil {
+		return exit.New(exit.System, "index lock unavailable")
+	}
+	return file.Close()
+}
+
 // LockAsFound is a shared lock for doctor, which looks at the folder and repairs nothing.
 func (s *Store) LockAsFound() (*os.File, error) { return s.lock(syscall.LOCK_SH, os.O_RDONLY) }
 

@@ -209,6 +209,9 @@ func enterAndStore(s *store.Store, e *Entry, command, name string, policy store.
 			policy = store.Export
 		}
 	}
+	if err := s.CheckWritable(); err != nil {
+		return false, err
+	}
 	if state.enabled {
 		e = e.announcing(func() {
 			state.page.Title(command, saveTitle(overwrite))

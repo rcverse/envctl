@@ -109,6 +109,8 @@ sends it gets past. Keys under 8 characters are left alone, because they would m
 masked. An agent that reads your terminal's screen, or that runs its commands in a terminal of its own, sees
 what you would see. The envctl skill tells agents to run `envctl run` without one.
 
+A sandbox round your agent, such as Claude Code’s, does not hide saved keys either: a command in it that may run `envctl run` gets the key it names.
+
 **Run programs you trust.** The entry window keeps the value out of the agent’s confirmation message.
 The program gets the value and can transmit it. Command scope requires a name
 each time, without prompting you for permission again. An unrestricted agent can run other

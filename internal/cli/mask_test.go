@@ -327,6 +327,52 @@ func TestSlowCallerWithNonBlockingOutputLosesNothing(t *testing.T) {
 	}
 }
 
+// A full disk, for example. The program has gone, so envctl has to say it.
+func TestOutputThatCannotBeWrittenIsAnError(t *testing.T) {
+	s := maskStore(t)
+	path := filepath.Join(t.TempDir(), "closed")
+	if err := os.WriteFile(path, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	unwritable, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unwritable.Close()
+	for script, want := range map[string]int{"echo lost": exitSystem, "echo lost; exit 7": 7, ":": exitOK} {
+		r, w, err := os.Pipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		code := runStore(s, []string{"run", "--only", "API_KEY", "--", "/bin/sh", "-c", script}, unwritable, w)
+		w.Close()
+		said, _ := io.ReadAll(r)
+		if code != want || strings.HasPrefix(string(said), "envctl: the program's output could not be written: ") != (want != exitOK) {
+			t.Errorf("%q: exit %d, stderr %q", script, code, said)
+		}
+	}
+}
+
+// A caller that has read enough, such as head, is no error.
+func TestCallerThatStopsReadingIsNoError(t *testing.T) {
+	s := maskStore(t)
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	errR, errW, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Close()
+	code := runStore(s, []string{"run", "--only", "API_KEY", "--", "/bin/sh", "-c", "echo hi; exit 0"}, w, errW)
+	w.Close()
+	errW.Close()
+	if said, _ := io.ReadAll(errR); code != exitOK || len(said) != 0 {
+		t.Errorf("exit %d, stderr %q", code, said)
+	}
+}
+
 func TestReaderGetsValuesOnlyThroughItsPipe(t *testing.T) {
 	s := maskStore(t)
 	t.Setenv("API_KEY", printedKey) // what envctl inherits, its reader must not

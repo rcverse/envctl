@@ -64,7 +64,7 @@ Name the key and the task. If your agent supports the skill as a slash command, 
 >
 > **Agent** I’d choose Shell for your three tools. With automatic loading set up, they’ll pick up the key when you start them in a fresh terminal. Other programs you launch there can get it too.
 >
-> I’ll open a separate terminal for OPENAI_API_KEY. Command is selected at first, so press the down arrow once for Shell, then Enter. Paste the key at Value and press Enter. Check the number of characters, then press Enter to save. Ctrl-C cancels. I’ll let you know when it’s saved.
+> I’ll open a separate terminal for OPENAI_API_KEY. Command is selected at first, so press the up arrow once for Shell, then Enter. Paste the key at Value and press Enter. Check the number of characters, then press Enter to save. Ctrl-C cancels. I’ll let you know when it’s saved.
 
 The agent runs `envctl --no-tui ask OPENAI_API_KEY`. The flag gives the agent a plain text reply, and you
 still get the menu in your window. Once envctl has checked the saved key, the agent sees `OPENAI_API_KEY set`,
@@ -116,9 +116,11 @@ Then list the key and its sites in `~/.claude/settings.json`:
 }
 ```
 
-This protects a key better than envctl’s masking does, because a command never holds it. It suits a key that is used over HTTPS with known
-sites. [Claude Code’s guide](https://code.claude.com/docs/en/sandboxing#mask-credentials) has the details and the limits.
-An unsandboxed command can still use a saved key through envctl.
+Commands that read `GH_TOKEN` then find the stand-in. It suits a key that is used over HTTPS with known sites.
+[Claude Code’s settings reference](https://code.claude.com/docs/en/settings-reference#sandbox-credentials-envvars) has the details and the limits.
+
+**This does not take the key away from envctl.** Any command that may run envctl, in the sandbox or not, can still get a saved key with
+`envctl run`. Deny `envctl run` to the agent if it must not have that.
 
 ## What the skill can’t do
 

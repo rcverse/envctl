@@ -220,6 +220,12 @@ func TestDamagedChangeRecordTrustsNoBackup(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantOlder(t, s, "after the next save", "ALPHA, BETA")
+	if err := os.WriteFile(filepath.Join(s.Dir, "value-changes"), []byte("nonsense\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	key, _ := age.GenerateX25519Identity()
+	runStoreCapture(s, "backup", "--recipient", key.Recipient().String(), "--output", filepath.Join(t.TempDir(), "new.age"))
+	wantCovered(t, s, "after the backup that doctor asks for")
 }
 
 // 0.7.0 wrote whole seconds and kept no record of changes.

@@ -80,7 +80,7 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 	const value = "made-up-stripe-value-01"
 	transcript := filepath.Join(t.TempDir(), "window")
 	printed["set"] = drive(syntheticEnv(env, transcript), transcript, [][2]string{
-		{"loading line in ~/.zshrc.", "\r"}, {"  Value     ", value + "\r"}, {"Enter saves.", "\r"},
+		{"envctl run --only.", "\r"}, {"  Value     ", value + "\r"}, {"Enter saves.", "\r"},
 	}, "set", names[0])
 	printed["entry"] = withoutColour(readTranscript(t, transcript))
 	printed["list"] = drive(env, "", nil, "list")
@@ -99,7 +99,7 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 	asked, _ := acceptanceEnv(t, third)
 	transcript = filepath.Join(t.TempDir(), "window")
 	receipt := drive(syntheticEnv(asked, transcript), transcript, [][2]string{
-		{"loading line in ~/.zshrc.", "\r"}, {"  Value     ", value + "\r"}, {"Enter saves.", "\r"},
+		{"envctl run --only.", "\r"}, {"  Value     ", value + "\r"}, {"Enter saves.", "\r"},
 	}, "--no-tui", "ask", names[0])
 	if heard := siteText(siteBlock(t, page, `id="heard-set">`, "<")); !strings.Contains(receipt, heard+"\r\n") || heard != names[0]+" set" {
 		t.Errorf("the site's agent hears %q, and envctl prints %q", heard, receipt)

@@ -51,6 +51,12 @@ run the command again with [`--raw-output`](usage.md#when-a-program-prints-a-key
 output; it was not started`): your Mac refused to start another process, for example because too many are running. Try
 again. `--raw-output` runs the program without masking.
 
+**`Some of the program's output could not be written.`** (`the program's output could not be written`): the reason follows, such as a full disk. Do not
+trust the file or result you have. Fix the cause and run the program again.
+
+**A program says that its output is not seekable:** it needs to move about in the file it writes, and envctl stands between them. Run it with `--raw-output`,
+and mind who can read the file.
+
 ## Entry window problems
 
 The entry window is the separate terminal where you type a key. The command waits for it, so you
@@ -156,7 +162,7 @@ may not read `~/.zshrc`. Start it with `envctl run --only NAME -- COMMAND`, or p
 | `Your Keychain could not be opened.` (`Keychain is inaccessible`) | The login Keychain (macOS's encrypted password store) is locked or refused access. | Unlock it and check access. `ENVCTL_SERVICE` selects which Keychain entries envctl uses; do not point experiments at real keys. |
 | `Your shell cannot find envctl.` or `The envctl your shell finds did not say it is version …` (`on PATH is missing`, `does not match this binary`) | Your shell finds no envctl, or a different version. | Check `command -v envctl`, `envctl --version` and your `PATH`, then see [installation](install.md). |
 | `New terminals do not load your Shell keys.` (`shell export hook is missing`) | The automatic loading line is not in `~/.zshrc`. | Optional. See [My program can't find the key](#my-program-cant-find-the-key). You can leave it out if you use `envctl run --only`. With no Shell keys, no line is needed. |
-| `No backup is recorded for your keys.` or `The record of your last backup could not be read.` (`no backup stamp`, `backup stamp is unreadable or malformed`) | envctl has no usable record of a backup. | Run `envctl backup`. |
+| `No backup is recorded for your keys.` or `The record of your last backup could not be read.` (`no backup stamp`, `backup stamp is unreadable or malformed`) | envctl has no usable record of a backup. | Run `envctl backup`, which also writes a damaged record anew. |
 | `Your last backup no longer matches your keys.` (`backup does not cover the current name-and-policy set`) | Key names or scopes changed since the recorded backup. | Run `envctl backup`. |
 | `Your last backup has an older value for NAME.` (`backup holds an older value for NAME`) | envctl saved another value for that key after the backup. | Run `envctl backup`. |
 

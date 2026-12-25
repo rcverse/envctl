@@ -143,6 +143,17 @@ func writeMasked(stderr io.Writer, state renderState, names []string) {
 	fmt.Fprintf(stderr, "envctl: note: masked %s in the program's output\n", list)
 }
 
+// writeLost says that output is missing. The program has gone, and may not have known.
+func writeLost(stderr io.Writer, state renderState, why string) {
+	if state.enabled {
+		page := state.page.On(stderr)
+		page.Title("run", "Run a program with your keys")
+		page.Message(render.Fail, "Some of the program's output could not be written.", "The reason: "+why)
+		return
+	}
+	fmt.Fprintf(stderr, "envctl: the program's output could not be written: %s\n", why)
+}
+
 type childExitCode int
 
 func (code childExitCode) Error() string {
@@ -232,7 +243,14 @@ func cmdRun(s *store.Store, args []string, stdout, stderr io.Writer, state rende
 		output.started()
 		err = command.Wait()
 	}
-	writeMasked(stderr, state, output.finish())
+	said := output.finish()
+	writeMasked(stderr, state, said.Masked)
+	if said.Lost != "" {
+		writeLost(stderr, state, said.Lost)
+		if err == nil {
+			return childExitCode(exitSystem)
+		}
+	}
 	if err != nil {
 		var childErr *exec.ExitError
 		if errors.As(err, &childErr) {

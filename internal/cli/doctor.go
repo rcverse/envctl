@@ -246,7 +246,7 @@ func doctorEnvironment(s *store.Store, report doctorReport) (doctorReport, error
 		report.record(doctorBackup, "warn", plain, attended, newBackup)
 	} else {
 		report.record(doctorBackup, "ok", "backup covers the current name-and-policy set (values are not checked)",
-			"Your last backup covers every key and its scope.", "envctl has saved no other value since. It cannot see changes made outside envctl.")
+			"Your last backup covers every key and its scope.", "No changed value is noted since then. A change made outside envctl, or before version 0.8.0, does not show.")
 	}
 	return report, nil
 }

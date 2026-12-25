@@ -79,13 +79,16 @@ Enter saves, Ctrl-C to cancel and what happens after saving. Adapt these example
 
 > I’d choose Shell for your three tools. With automatic loading set up, they’ll pick up the key when you start them in a fresh terminal. Other programs you launch there can get it too.
 >
-> I’ll open a separate terminal for OPENAI_API_KEY. Under Who gets it, press the down arrow once for Shell, then Enter. Paste the key at Value and press Enter. You’ll see how many characters arrived. Press Enter again to save, or R to start again. Ctrl-C cancels. I’ll let you know when it’s saved.
+> I’ll open a separate terminal for OPENAI_API_KEY. Under Who gets it, press the up arrow once for Shell, then Enter. Paste the key at Value and press Enter. You’ll see how many characters arrived. Press Enter again to save, or R to start again. Ctrl-C cancels. I’ll let you know when it’s saved.
 
 **Replacement**
 
 > I’ll open a separate terminal to replace STRIPE_API_KEY. It keeps its Command setting, so you’ll go straight to Value. Paste the replacement there and press Enter. Check the number of characters, then press Enter again to save. Ctrl-C cancels. I’ll wait for confirmation.
 
 ### Verify the save
+
+Saving writes to envctl’s own folder and opens a window, so a sandbox can stop it. If `ask` says that it cannot prepare
+the entry or secure the state directory, hand the user `envctl set API_TOKEN` for their own terminal.
 
 Run the selected request once and wait for it to finish. Keep the request open and
 do not poll. Require exit zero and the direct receipt for the expected name and action,
@@ -128,7 +131,7 @@ When a program expects another variable name, give it the saved key under that n
 envctl masks a key that the program prints: you see `[API_TOKEN masked]`, and a note names it. The value did not reach you.
 Tell the user that this program prints the key, because it may also reach logs that envctl does not see.
 envctl masks nothing in a terminal, because that is where people work. Run `envctl run` through your ordinary command tool, without
-a terminal of its own (a PTY). If you must use one, end the command with `2>&1 | cat`.
+a terminal of its own (a PTY). If you must use one, send the output to a file with `> FILE 2>&1` and read the file, so that the exit status stays the program’s.
 Add `--raw-output` only when the user asks for unmasked output, or for a command that writes the key into a file they named.
 Send that output to the file, never to this session.
 

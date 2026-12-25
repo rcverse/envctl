@@ -34,7 +34,7 @@ envctl set API_TOKEN
 envctl opens a separate terminal window for typing the key, called the entry window. It uses
 Ghostty if available and otherwise Terminal.app. In it:
 
-1. Under **Who gets it**, **Command** starts selected. Press ↑ or ↓ to move the `>` to
+1. Under **Who gets it**, **Command** starts selected. Press ↑ to move the `>` to
    **Shell** if you want that, then press Enter. If you paste the key here by mistake, envctl drops
    it and asks you to choose first.
 2. Paste or type the key at **Value** and press Enter. You see one dot per character. Backspace
@@ -94,6 +94,11 @@ but does not ask your permission again.
 
 If a variable with that name is already set, the program gets the value envctl saved.
 
+A name that is unknown or missing from the Keychain gives a warning and is skipped. A system error
+while reading stops envctl before the program starts (exit status 2; a usage error gives 1). Once
+the program has started, `run` returns its exit status, or 128 plus the signal number if a signal
+ended it.
+
 ### When the program wants another name
 
 Two projects may both expect `API_KEY` and need different keys. Save each under its own name, and give
@@ -129,10 +134,9 @@ Some commands write a key into a file on purpose. Pass their output on as it is 
 envctl run --only API_TOKEN --raw-output -- ./write-settings > settings.json
 ```
 
-A name that is unknown or missing from the Keychain gives a warning and is skipped. A system error
-while reading stops envctl before the program starts (exit status 2; a usage error gives 1). Once
-the program has started, `run` returns its exit status, or 128 plus the signal number if a signal
-ended it.
+Use it too when a script reads a key from the program's output, and for a program that must move back and forth in the file
+it writes, such as `ffmpeg` making an MP4. If envctl cannot write some of the output, for example because the disk is full, it says so,
+and exits with 2 if the program itself reported no failure.
 
 <a id="export-in-your-own-shell"></a>
 

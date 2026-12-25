@@ -118,7 +118,7 @@ func TestAttendedDoctorFindings(t *testing.T) {
 	}
 	code, stdout, stderr = runStoreCapture(s, "--tui", "doctor")
 	if code != exitOK || stderr != "" || !strings.Contains(stdout, "Your last backup covers every key and its scope.") ||
-		!strings.Contains(stdout, "envctl has saved no other value since.") {
+		!strings.Contains(stdout, "No changed value is noted since then.") {
 		t.Errorf("matching coverage: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }
