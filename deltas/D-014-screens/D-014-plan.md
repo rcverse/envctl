@@ -1,0 +1,59 @@
+# D-014 — plan
+D-014-screens · governed by: D-014-spec.md
+
+## Arrangement
+Linear. The page comes first, because every screen is drawn on it; the command screens follow in two groups, then the
+fresh windows, then the public pages that quote them all. 0.6.0's plain output is recorded before the first change and
+compared after every slice.
+
+notes: the tools are in `.harness/staging/D-014/`, on this Mac only; its README says how to run each and names the
+traps. The owner approved the demo's plain-words version there, so its text (`demo-approved-words.txt`) and colours are
+the reference for wording and look; a screen the demo does not show takes the same voice. The plain comparison ran clean
+on 0.6.0 against itself: 211 cases, 0 differ.
+
+## Slices
+- S1 The page and the words — serves A1, A2, A3, A4, A9, A10, A11, A18, A20, A21 · slice check: a made-up run drawn on
+  the page keeps one title, the grid, single blank lines and whole words at 80 and 44 columns, and every plain case
+  still matches 0.6.0
+  tasks: T1, T2
+- S2 One-step screens — serves A1, A5, A8, A11, A12, A13, A15, A16, A21 · slice check: `list`, `scope`, `remove`,
+  `doctor`, `manifest`, help, errors, warnings and the callers of the fresh windows, captured, read as in the demo
+  sketch: move each onto the page; a no or a cancel stops being an error page; the waiting line once the window opened
+- S3 Runs with several steps — serves A1, A3, A5, A6, A7, A8, A13, A14, A20 · slice check: `skill`, `backup`,
+  `restore`, `load` and `migrate`, captured with yes, no, cancel, partial failure and conflicts, read as in the demo
+  sketch: `skill` and `backup`; `restore` with its choices; `load`; `migrate` and undo; the old renderer calls go
+- S4 The fresh windows — serves A1, A2, A3, A4, A8, A9, A15, A18, A21 · slice check: every way an entry or a peek can
+  end, captured at 80 and 44 columns, reads as in the demo, and no made-up value shows
+  review: a security auditor — can a value reach the screen, a file, the caller's output or a process list in a way it
+  could not in 0.6.0?
+  sketch: entry window; peek window and its time limit
+- S5 Checks over every screen, and the public pages — serves A17, A19 and every layout rule · slice check: the fault
+  counts are zero on a full capture, the plain comparison is clean, and the website's windows match real output
+  poke: do the finished screens look and feel right in your terminal, and the windows on the website?
+  sketch: a layout check over real screens in the suite; the two suites run in parallel parts by a repository script
+  (`.harness/staging/D-013/suites.sh`, promised in the observations); website, clips, guides, README; a viewer with real
+  0.6.0 screens beside real new ones
+
+## Tasks
+
+- [ ] T1 One page per run in the renderer: it prints the title once, keeps the grid, puts one blank line between parts,
+  ends an unfinished line, wraps at words, sets columns, and draws the marks — serves A1, A2, A3, A4, A9, A18, A20, A21 ·
+  respects Decisions 1, 2, 5 · boundary: the render package · method: TDD · check: `go test -count=1 ./internal/render` —
+  red on a second title, a message printed on a question's line, a command broken across lines, and a column that shifts
+  with its neighbour
+- [ ] T2 Attended words for errors, apart from the plain message — serves A8, A10, A11, A17 · respects Decision 3 ·
+  boundary: the exit package, a wording file in the command package · method: TDD · check: `go test -count=1 -run Wording
+  ./internal/cli` over every message in the source, and the plain comparison — red on a message that still says
+  credential, archive or index, on a key or path that contains one of those words being changed, and on one plain byte
+
+Coverage: every criterion, A1 to A21, is served by a slice, and every slice serves at least one.
+
+notes, for T1: one page is shared by stdout and stderr, because both land in the same terminal. What the last line was
+(title, heading, list or message, question, typing prompt) decides whether a blank line comes before the next; an outcome
+after a list needs the caller to ask for a new part. A question or prompt leaves its line open, and the page ends it
+before anything else unless the caller says Enter was pressed. Raw output between two parts, such as `load`'s exports,
+gets its blank line on stderr. A terminal of unknown width counts as 80 columns.
+
+notes, for T2: change words in the message's format, before the names and paths go in. A key may be called `my_archive`,
+and a path may hold `archive`. A few common messages deserve a sentence of their own; the rest follow the three word
+swaps, a capital and a full stop.

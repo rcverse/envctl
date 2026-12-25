@@ -10,6 +10,7 @@ README.md
 SECURITY.md
 conformance/matrix.tsv
 conformance/source-inventory.tsv
+deltas/D-014-screens/D-014-plan.md
 deltas/D-014-screens/D-014-spec.md
 deltas/D-014-screens/D-014-status.md
 deltas/D-014-screens/findings.md
