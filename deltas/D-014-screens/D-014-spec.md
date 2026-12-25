@@ -5,7 +5,7 @@ After `envctl skill --force` the owner said: "it's awkward, double title, uneven
 just visually weird, especially when there are more than one steps." They asked for one system, investigated in full
 before any design. What every screen does today, and why, is in [findings.md](findings.md).
 
-**Draft.** The owner has ruled on the first drawing. The brief waits for their approval.
+**Draft.** Calls 1, 2, 3, 5 and 6 are ruled. The brief waits for call 4 and the owner's approval.
 
 ## The brief
 
@@ -13,14 +13,16 @@ before any design. What every screen does today, and why, is in [findings.md](fi
 - One run is one page. The title appears once, at the top, whatever happens after it: a passphrase, a question, a
   warning, an error.
 - Everything sits on one grid. A question starts where its answer starts, and one blank line separates parts.
-- Lists are columns. In `restore`, `skill` and `migrate` you read down the action, the name and the scope.
-- A few marks with fixed meanings, always beside their word: `+` adds, `~` replaces, `-` removes, `=` stays, `?` needs
-  your answer, `✎` type here, `→` what to do next, `◆` Shell and `◇` Command.
+- Lists are columns. In `restore`, `skill` and `migrate` you read across: the name, its scope, and what will happen to it
+  in plain words, such as "stays as it is" or "will be replaced by the archive's value".
+- Screens say "key", not "credential", and use short everyday sentences.
+- Five marks, each beside its words: `?` needs your answer, `✎` type here, `→` what to do next, `◆` Shell and
+  `◇` Command.
 - Long lines break between words and continue under their own text, in a narrow window too.
 - After your yes you see only what is new. What failed is named.
 - When you say no, or cancel, envctl says what it did not do, without calling it a failure.
 - `set`, `ask` and `peek` tell the terminal you typed in that a window has opened.
-- Every screen says Shell and Command for scopes, and "credential list" for envctl's list of names.
+- Every screen says Shell and Command for scopes, and "envctl's list" for its list of names.
 - Three faults go: an error printed on the question's own line in `remove`, a shell error in the `peek` window at its
   time limit, and an empty list to choose from in `migrate`.
 
@@ -29,7 +31,8 @@ before any design. What every screen does today, and why, is in [findings.md](fi
 - Change what a question asks, which keys answer it, what counts as yes, the time limits or the exit codes.
 - Drop a safety sentence. `restore` still shows the full plan before you choose and the settled plan before you apply.
 - Change the colours, or what ✓ ⚠ ✗ • mean. `list` and `doctor` keep their groups and their order.
-- Rename "credential" to "key" on screens, change what any command does to your keys, or release anything.
+- Change the help text's own words, because `--help` gives scripts the same text.
+- Change what any command does to your keys, or release anything.
 
 **How you will be shown that it works**
 - Every screen captured again in the same way, old beside new, in your terminal. You judge the look.
@@ -46,13 +49,15 @@ before any design. What every screen does today, and why, is in [findings.md](fi
    **Ruled:** as recommended.
 3. May envctl add one line to the calling terminal while a window is open? I recommended yes.
    **Ruled:** as recommended.
-4. Does the second drawing, with its grid, columns and marks, replace the first? The owner asked for better alignment,
-   structure and icons. I recommend yes. It costs a few signs to learn, so each one always has its word beside it.
-5. Which marks stand for the scopes? I recommend `◆` Shell and `◇` Command: filled means every new terminal has the key,
-   hollow means only when you name it. `$` and `⌘` say more at first sight, but `$ Shell` reads as something to type and
-   `⌘ Command` as a keyboard shortcut. No mark at all is also fine; the words carry the meaning.
-6. May I approve the build plan myself? I recommend yes: it only settles the order of the work, and you see the
-   screens before the merge.
+4. How should a plan read: in plain words, or with the signs `+ ~ - =`? The owner asked to see it played and to have it
+   more natural. I recommend plain words: they read like a person telling you, and there is nothing to learn. The signs
+   are quicker to scan in a very long list, and need no rewriting of messages. Demo:
+   `.harness/staging/D-014/demo.py`, where V switches between the two.
+5. Which marks stand for the scopes? I recommended `◆` Shell and `◇` Command: filled means every new terminal has the key,
+   hollow means only when you name it.
+   **Ruled:** yes.
+6. May I approve the build plan myself? I recommended yes.
+   **Ruled:** yes.
 
 ## The working contract
 
@@ -72,10 +77,11 @@ Attended screens only, unless a line says otherwise. Columns count from 0.
    do not fit, and a key stays with its meaning.
 5. After a yes, or with `--yes` after the plan, the result is an outcome line with its counts. Names or targets appear
    again only when they did not go as planned. When nothing needed changing, `skill` still lists its targets.
-6. `restore`'s plan is one table: action, name, scope. A key to decide also says whether its value differs, and names the
-   archive's scope when that differs. Each conflict takes one line, showing the choice in words after the key press; the
-   legend is printed once and marks the default. The resolved plan is the same table with Add, Overwrite, Keep, No change
-   or Update list for every key, before the question. "Keychain value missing" still marks that fault.
+6. `restore` first shows what is in the archive as one table: name, scope in the archive, and how it compares with this
+   Mac. A key that differs says whether the value, the scope or both differ. Each conflict takes one line, showing the
+   choice in words after the key press; the legend is printed once and marks the default. A second table says what will
+   happen to every key, with the scope it will have, before the question. A key that will be overwritten is said to be
+   replaced or changed, in the warning colour. A listed key with no Keychain value is still named as that fault.
 7. Both of `restore`'s ways to apply print the same question. Each keeps the input it takes today.
 8. A no, a Q or a Ctrl-C that envctl catches prints `• Cancelled.` and what was not done. Time-outs, mismatches and
    refused input stay ✗. Exit codes and streams stay.
@@ -83,11 +89,11 @@ Attended screens only, unless a line says otherwise. Columns count from 0.
    shortens a command, path or name in running text. With no known width it uses 80; below 40 it leaves wrapping to the
    terminal. Both fresh windows do the same.
 10. Paths in the home folder show `~`, as `migrate` does today.
-11. Shell and Command name the scopes, "credential list" names the list, sentences start with a capital and end with a
-    full stop, and a key's name is never altered. A plan names its actions, and a dry run says it made no changes.
+11. Shell and Command name the scopes, "envctl's list" names the list, "key" replaces "credential", sentences start with a capital and end with a
+    full stop, and a key's name is never altered. A plan says what will happen, and a dry run says it made no changes.
     "Replacement requires --force" appears only when `--force` was not given.
-12. `set`, `ask` and `peek` print the title, and `✎ Type the value in the window that just opened.` or its `peek` form,
-    once the window has opened.
+12. `set`, `ask` and `peek` print the title, and `✎ A new window is open. Type the value there.` or its `peek` form, once
+    the window has opened.
 13. `run`, `export` and `load` end their warnings with one blank line on stderr. Their stdout is unchanged.
 14. `migrate` with no keys to move offers only A and Q; `--undo` with nothing to put back says so, and a stopped undo
     says no file was changed.
@@ -100,18 +106,19 @@ Attended screens only, unless a line says otherwise. Columns count from 0.
 20. A list with more than one fact per item is set in columns, padded to its longest entry, three spaces apart:
     `restore`'s plans and choices, `skill`'s targets, `migrate`'s lists and chooser, `doctor`'s counts. Labels and values
     under a result line up the same way. A last column that does not fit goes under its row at column 4.
-21. `+` adds, `~` replaces, `-` removes, `=` stays, `?` needs an answer, `✎` is a place to type, `→` heads next steps.
-    Scope marks follow call 5 and head the groups in `list`. The word is always beside the mark, so no meaning rests on a
+21. `?` needs an answer, `✎` is a place to type, `→` heads next steps, `◆` is Shell and `◇` is Command, also as the group
+    heads in `list`. The word is always beside the mark, so no meaning rests on a
     mark or a colour alone. Commands to copy keep a line of their own with nothing in front.
 
 ### Decisions
 1. One page per run owns the title, the blank lines, the columns and the wrapping; commands hand it parts. Fixing each
    command by hand would leave the cause in place, and the next command would repeat it.
 2. A question or prompt is a part of the page. Its attended text is separate from the plain text, which stays fixed.
-3. An error keeps its plain message and may carry an attended one. Only messages that name the list or a scope, or say
-   the user stopped, need one.
+3. An error keeps its plain message and may carry an attended one. Messages that say credential, name the list or a
+   scope, or say the user stopped need one.
 4. The fresh windows keep their own scripts and follow the same page rules, held to them by tests.
-5. The same marks and columns serve every plan, so `skill` and `migrate` read like `restore`.
+5. Every plan is told the same way: the thing, then what will happen to it. Words carry the meaning and colour only
+   draws the eye, so nothing is lost without colour.
 6. The layout rules become checks that run over every attended screen, so a new command cannot drift.
 
 ### Touched seams
@@ -119,12 +126,12 @@ Attended screens only, unless a line says otherwise. Columns count from 0.
   `migrate`'s chooser; the entry and peek windows; help.
 - Tests that name attended layout: about 135 lines in 16 files.
 - Website windows `set`, `list`, `entry`, `backup` and `restore`; the two README clips, drawn from the website; the guides on
-  recovery, usage and troubleshooting.
+  recovery, usage and troubleshooting, which quote messages and explain that a credential is a key.
 - At close: docs/design.md (Design grammar gains the page rules, grid, columns and marks, and loses
   the dropped headings), docs/product.md and docs/deferrals.md.
 
 ### Deferrals
-- "Credential" on most screens and "key" in `migrate` and the guides — the next change to the words on the website.
+- "Credential" in help and plain messages — the next approved change to the plain output.
 - `remove` reports a name that was never saved as removed, as its help says — the next change to what `remove` does.
 - Colour codes reach a file when only stderr is redirected — the next change to how envctl detects a terminal.
 Ledger: "Scope names in restore" settled here. "Palette and theme configurability" and "Third terminal-flow
