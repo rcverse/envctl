@@ -29,7 +29,9 @@ hard cores - given the agent-led nature".
   time limit, and an empty list to choose from in `migrate`.
 
 **What it will not do**
-- Change plain, JSON, `export`, `load` or `manifest` output. Agents and scripts read the same bytes as in 0.6.0.
+- Change plain, JSON, `export`, `load` or `manifest` output. Agents and scripts read the same bytes as in 0.6.0. The one
+  exception, which the owner allowed on 2026-12-25: `envctl skill --print` prints the agent skill, whose six lines that name the
+  entry window's labels follow the window.
 - Change what a question asks, which keys answer it, what counts as yes, the time limits or the exit codes.
 - Drop a safety sentence. `restore` still shows the full plan before you choose and the settled plan before you apply.
 - Change the colours, or what ✓ ⚠ ✗ • mean. `list` and `doctor` keep their groups and their order.

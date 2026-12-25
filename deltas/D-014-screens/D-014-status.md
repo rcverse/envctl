@@ -46,3 +46,5 @@ D-014-screens · opened 2026-12-25
 - 2026-12-25 · ruled: do the finished screens look and feel right, in the terminal and on the website (shown at df09688) — "all look very
   good" → the S5 poke is answered, nothing to change · open: may the bundled skill's window labels change, which changes what
   `envctl skill --print` prints; and the go-ahead to merge, after those lines are seen
+- 2026-12-25 · amendment: "Change plain … output" → the same, except six lines of the agent skill that `envctl skill --print` prints, so that
+  an agent names the labels the window has — the owner: "yes, all approve", after seeing the lines
