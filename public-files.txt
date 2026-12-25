@@ -10,17 +10,6 @@ README.md
 SECURITY.md
 conformance/matrix.tsv
 conformance/source-inventory.tsv
-deltas/D-013-migrate/D-013-plan.md
-deltas/D-013-migrate/D-013-spec.md
-deltas/D-013-migrate/D-013-status.md
-deltas/D-013-migrate/reviews/T4-review-reply.md
-deltas/D-013-migrate/reviews/T4-review-request.md
-deltas/D-013-migrate/reviews/T6-T9-review-reply.md
-deltas/D-013-migrate/reviews/T6-T9-review-request.md
-deltas/D-013-migrate/reviews/brief-review-reply.md
-deltas/D-013-migrate/reviews/brief-review-request.md
-deltas/D-013-migrate/reviews/delta-review-reply.md
-deltas/D-013-migrate/reviews/delta-review-request.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md
 docs/archive/D-008-cutover-fixes.md
@@ -28,6 +17,7 @@ docs/archive/D-009-attended-output.md
 docs/archive/D-010-public-release.md
 docs/archive/D-011-communication.md
 docs/archive/D-012-release-wording.md
+docs/archive/D-013-migrate.md
 docs/context.md
 docs/cutover.md
 docs/decisions/2026-11-07-memory-only-entry-transport.md
