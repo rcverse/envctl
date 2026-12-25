@@ -2,7 +2,10 @@ package cli
 
 import (
 	"errors"
+	"fmt"
+	"github.com/rcverse/envctl/internal/entry"
 	"io"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -42,10 +45,10 @@ func TestPeekShortValueRefusesWithoutShowingAnyPart(t *testing.T) {
 		t.Fatalf("Peek error = %v, want the names-only short-value refusal", err)
 	}
 	transcript := readEntryTranscript(t, log)
-	if strings.Contains(transcript, "✓ Peek complete") {
+	if strings.Contains(transcript, "✓") {
 		t.Error("short-value refusal closes with a success message")
 	}
-	for _, want := range []string{"⚠  Safety check", "Too short to peek safely", "✧  Result"} {
+	for _, want := range []string{"\n  ✗ MY_TOKEN is too short to show any of it safely.\n", "\n  ✗ MY_TOKEN is too short, so none of it was shown.\n"} {
 		if !strings.Contains(transcript, want) {
 			t.Errorf("short-value window missing %q", want)
 		}
@@ -149,8 +152,8 @@ func TestPeekTimeoutClearsWindow(t *testing.T) {
 	if strings.Contains(transcript, "abcdefghijkl") {
 		t.Error("window transcript contains the full synthetic value")
 	}
-	closing := readEntryFailureTranscript(t, log, "Peek timed out")
-	for _, want := range []string{"✧  Result", "✗ Peek timed out"} {
+	closing := readEntryFailureTranscript(t, log, "Time ran out")
+	for _, want := range []string{"\x1b[H✦ ENVCTL / PEEK\n", "  ✗ Time ran out. The key is no longer shown.\n"} {
 		if !strings.Contains(closing, want) {
 			t.Errorf("timeout window missing %q", want)
 		}
@@ -186,8 +189,8 @@ func TestPeekEndOfInputCancelsAndClears(t *testing.T) {
 	if strings.Contains(transcript, "abcdefghijkl") {
 		t.Error("window transcript contains the full synthetic value")
 	}
-	closing := readEntryFailureTranscript(t, log, "Peek cancelled")
-	for _, want := range []string{"✧  Result", "✗ Peek cancelled"} {
+	closing := readEntryFailureTranscript(t, log, "Cancelled.")
+	for _, want := range []string{"Cancelled. The key is no longer shown."} {
 		if !strings.Contains(closing, want) {
 			t.Errorf("cancellation window missing %q", want)
 		}
@@ -200,8 +203,8 @@ func TestPeekRenderedColour(t *testing.T) {
 		term string
 		want string
 	}{
-		{term: "xterm-256color", want: "\x1b[1;38;5;223m✦ ENVCTL\x1b[0m \x1b[38;5;250m/ PEEK\x1b[0m\n\x1b[1mIdentify a credential\x1b[0m"},
-		{term: "xterm", want: "\x1b[1;33m✦ ENVCTL\x1b[0m \x1b[90m/ PEEK\x1b[0m\n\x1b[1mIdentify a credential\x1b[0m"},
+		{term: "xterm-256color", want: "\x1b[1;38;5;223m✦ ENVCTL\x1b[0m \x1b[38;5;250m/ PEEK\x1b[0m\n  \x1b[1mCheck a saved key\x1b[0m"},
+		{term: "xterm", want: "\x1b[1;33m✦ ENVCTL\x1b[0m \x1b[90m/ PEEK\x1b[0m\n  \x1b[1mCheck a saved key\x1b[0m"},
 	} {
 		t.Run(tc.term, func(t *testing.T) {
 			t.Setenv("TERM", tc.term)
@@ -225,20 +228,11 @@ func TestPeekDisplaysFragmentAndClearsOnAcknowledgement(t *testing.T) {
 		t.Fatalf("Peek: %v", err)
 	}
 	transcript := readEntryTranscript(t, log)
-	for _, want := range []string{
-		"✦ ENVCTL / PEEK",
-		"Identify a credential",
-		"◇  Credential",
-		"MY_TOKEN",
-		"◈  Permitted fragment",
-		"abcd…ijkl",
-		"↻  Finish",
-		"✧  Result",
-		"✓ Peek complete",
-	} {
-		if !strings.Contains(transcript, want) {
-			t.Errorf("window transcript missing %q", want)
-		}
+	want := "✦ ENVCTL / PEEK\n  Check a saved key\n\n◇ Key\n  MY_TOKEN\n\n◈ Its first and last four characters\n  abcd…ijkl\n\n" +
+		"  • Press Enter to finish. Ctrl-C cancels.\n" + "\x1b[2J\x1b[3J\x1b[H" +
+		"✦ ENVCTL / PEEK\n  Check a saved key\n\n  ✓ Done. The key is no longer shown.\n    You can close this window.\n"
+	if transcript != want {
+		t.Errorf("window =\n%s\nwant\n%s", transcript, want)
 	}
 	if strings.Contains(transcript, "abcdefghijkl") {
 		t.Error("window transcript contains the full synthetic value")
@@ -247,5 +241,57 @@ func TestPeekDisplaysFragmentAndClearsOnAcknowledgement(t *testing.T) {
 	clearAt := strings.Index(transcript, "\x1b[2J\x1b[3J\x1b[H")
 	if fragmentAt < 0 || clearAt <= fragmentAt {
 		t.Error("window must show the fragment before clearing display and scrollback")
+	}
+}
+
+// Whatever ends a peek, the cleared window holds one short page of envctl's own lines. At the time limit
+// the caller has gone and taken the shared folder with it.
+func TestPeekWindowEndings(t *testing.T) {
+	open := menuStep{wait: "Ctrl-C cancels."}
+	typed := func(keys string) menuStep { return menuStep{wait: open.wait, input: keys} }
+	for _, ending := range []struct {
+		label, want string
+		safe        bool
+		limit       time.Duration
+		step        menuStep
+	}{
+		{"seen", "  ✓ Done. The key is no longer shown.\n", true, time.Minute, typed("\r")},
+		{"too short", "  ✗ MY_TOKEN is too short, so none of it was shown.\n", false, time.Minute, typed("\r")},
+		{"cancelled", "  • Cancelled. The key is no longer shown.\n", true, time.Minute, typed("\x03")},
+		{"time limit", "  ✗ Time ran out. The key is no longer shown.\n", true, 700 * time.Millisecond, typed("x")},
+	} {
+		for _, width := range []int{80, 44} {
+			t.Run(fmt.Sprintf("%s at %d", ending.label, width), func(t *testing.T) {
+				t.Parallel()
+				dir, err := os.MkdirTemp("", "envctl-peek-test-") // a socket's path must be short
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer os.RemoveAll(dir)
+				listener, err := net.Listen("unix", filepath.Join(dir, "peek.sock"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer listener.Close()
+				go func() {
+					if conn, err := listener.Accept(); err == nil {
+						io.WriteString(conn, "abcd…ijkl\n")
+						conn.Close()
+					}
+				}()
+				ending.step.before = func() { os.RemoveAll(dir) }
+				pages := windowScreens(t, width, entry.PeekScript(dir, "MY_TOKEN", ending.safe, ending.limit), ending.step)
+				if len(pages) != 2 {
+					t.Fatalf("%d pages, want one before the window clears and one after: %q", len(pages), pages)
+				}
+				wantLayout(t, ending.label, pages[1], width)
+				if want := "✦ ENVCTL / PEEK\n  Check a saved key\n\n" + ending.want + "    You can close this window.\n"; width == 80 && pages[1] != want {
+					t.Errorf("closing page =\n%s\nwant\n%s", pages[1], want)
+				}
+				if strings.Contains(pages[1], "abcd") || strings.Contains(pages[0], "abcd…ijkl") != ending.safe {
+					t.Errorf("the fragment is in the wrong place: %q", pages)
+				}
+			})
+		}
 	}
 }

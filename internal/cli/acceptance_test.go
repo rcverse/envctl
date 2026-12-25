@@ -472,8 +472,8 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 		window := readTranscript(t, transcript)
 		layout := withoutColour(window)
 		for _, want := range []string{
-			"✦ ENVCTL / ENTRY", "Store a credential", "◇  Credential", "New credential",
-			"✎  Value", "↻  Confirmation", "✧  Result", "•", "\b \b", "25 characters",
+			"✦ ENVCTL / ENTRY", "  Save a key\n", "◇ Key\n  FRESH_CRED   new\n",
+			"\n\n✎ Value   One dot per character", "\n  Again     •", "•", "\b \b", "  ✓ Got it: 25 characters.\n",
 		} {
 			if !strings.Contains(layout, want) {
 				t.Errorf("set window missing %q", want)
@@ -497,7 +497,7 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 			t.Fatalf("rendered fresh ask: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 		}
 		window = readTranscript(t, transcript)
-		for _, want := range []string{"✦ ENVCTL / ENTRY", "Replace a credential", "◇  Credential", "Overwrite", "✧  Result", "28 characters"} {
+		for _, want := range []string{"✦ ENVCTL / ENTRY", "Replace a key's value", "FRESH_CRED   replaces the saved value", "28 characters"} {
 			if !strings.Contains(window, want) {
 				t.Errorf("ask window missing %q", want)
 			}
@@ -521,7 +521,7 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 			t.Fatalf("mismatch: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 		}
 		window := readTranscript(t, transcript)
-		if !strings.Contains(window, "✧  Result") || !strings.Contains(window, "✗ Entries did not match") || strings.Contains(window, "synthetic-acc-first") || strings.Contains(window, "synthetic-acc-second") {
+		if !strings.Contains(window, "\n\n  ✗ The two did not match. Nothing was saved.\n") || strings.Contains(window, "synthetic-acc-first") || strings.Contains(window, "synthetic-acc-second") {
 			t.Error("mismatch window lacks its failure closing or exposes an entered value")
 		}
 
@@ -530,7 +530,7 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 		if r.code != exitUsage || r.stdout != "" || !strings.Contains(r.stderr, "cancelled") {
 			t.Fatalf("cancellation: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 		}
-		if window := readTranscript(t, transcript); !strings.Contains(window, "✧  Result") || !strings.Contains(window, "✗ Entry cancelled") {
+		if window := readTranscript(t, transcript); !strings.Contains(window, "\n\n  • Cancelled. Nothing was saved.\n") {
 			t.Error("cancellation window missing its failure closing")
 		}
 
@@ -569,8 +569,8 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 		window := readTranscript(t, transcript)
 		layout := withoutColour(window)
 		for _, want := range []string{
-			"✦ ENVCTL / PEEK", "Identify a credential", "◇  Credential", "◈  Permitted fragment",
-			"synt…peek", "↻  Finish", "✧  Result", "✓ Peek complete", "\x1b[2J\x1b[3J\x1b[H",
+			"✦ ENVCTL / PEEK", "Check a saved key", "◇ Key\n  PEEK_CRED\n", "◈ Its first and last four characters\n  synt…peek\n",
+			"• Press Enter to finish.", "✓ Done. The key is no longer shown.", "\x1b[2J\x1b[3J\x1b[H",
 		} {
 			if !strings.Contains(layout, want) {
 				t.Errorf("peek window missing %q", want)
@@ -596,7 +596,7 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 			t.Fatalf("peek cancellation: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 		}
 		window = readTranscript(t, transcript)
-		if !strings.Contains(withoutColour(window), "✧  Result") || !strings.Contains(withoutColour(window), "✗ Peek cancelled") || !strings.Contains(window, "\x1b[2J\x1b[3J\x1b[H") {
+		if !strings.Contains(withoutColour(window), "• Cancelled. The key is no longer shown.") || !strings.Contains(window, "\x1b[2J\x1b[3J\x1b[H") {
 			t.Error("cancelled peek did not close and clear correctly")
 		}
 
@@ -607,7 +607,7 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 			t.Fatalf("short peek: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 		}
 		window = readTranscript(t, transcript)
-		if !strings.Contains(window, "⚠  Safety check") || !strings.Contains(window, "✧  Result") || !strings.Contains(window, "✗ Too short to peek safely") || strings.Contains(window, "✓ Peek complete") ||
+		if !strings.Contains(window, "✗ SHORT_CRED is too short to show any of it safely.") || strings.Contains(window, "✓") ||
 			!strings.Contains(window, "\x1b[2J\x1b[3J\x1b[H") || strings.Contains(window, "\x1b[1;") {
 			t.Error("short peek did not preserve its no-colour refusal and clearing")
 		}
@@ -1218,7 +1218,7 @@ func TestAcceptanceSetRoundTripThroughRealKeychain(t *testing.T) {
 		t.Errorf("expected empty stderr, got %q", r.stderr)
 	}
 	window := readTranscript(t, transcript)
-	if !strings.Contains(window, "MY_TOKEN") || !strings.Contains(window, "New credential") {
+	if !strings.Contains(window, "MY_TOKEN   new") {
 		t.Errorf("prompt must name the credential and identify a new credential (A2), transcript %q", window)
 	}
 	if strings.Contains(window, value) {
@@ -1236,7 +1236,7 @@ func TestAcceptanceSetRoundTripThroughRealKeychain(t *testing.T) {
 	if r.code != exitOK {
 		t.Fatalf("re-set: exit %d, want %d (stderr %q)", r.code, exitOK, r.stderr)
 	}
-	if !strings.Contains(readTranscript(t, transcript2), "Overwrite") {
+	if !strings.Contains(readTranscript(t, transcript2), "replaces the saved value") {
 		t.Error("prompt must identify an overwrite (A2)")
 	}
 	if got := indexContent(t, dir); got != "envctl-index v1\nMY_TOKEN export\n" {
@@ -1863,7 +1863,7 @@ func TestAcceptanceAskNewRotationAndLeakCheck(t *testing.T) {
 		t.Fatalf("new ask: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 	}
 	window := readTranscript(t, transcript)
-	if !strings.Contains(window, "ASK_CRED") || !strings.Contains(window, "New credential") {
+	if !strings.Contains(window, "ASK_CRED   new") {
 		t.Error("new ask prompt must name the credential and its kind")
 	}
 	if strings.Contains(window, first) || strings.Contains(r.stdout, first) || strings.Contains(r.stderr, first) {
@@ -1883,7 +1883,7 @@ func TestAcceptanceAskNewRotationAndLeakCheck(t *testing.T) {
 		t.Fatalf("rotating ask: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 	}
 	window = readTranscript(t, transcript)
-	if !strings.Contains(window, "Overwrite") {
+	if !strings.Contains(window, "replaces the saved value") {
 		t.Error("rotating ask prompt must identify the overwrite")
 	}
 	if strings.Contains(window, second) || strings.Contains(r.stdout, second) || strings.Contains(r.stderr, second) {
@@ -2089,7 +2089,7 @@ func TestAcceptancePeekLengthBoundaryAndUnchangedState(t *testing.T) {
 				t.Error("window does not show the contracted fragment")
 			}
 			if !tc.safe {
-				if !strings.Contains(window, "Too short to peek safely") {
+				if !strings.Contains(window, "too short to show any of it safely") {
 					t.Error("short-value window does not explain the refusal")
 				}
 				for _, part := range []string{"abcd", "hijk"} {

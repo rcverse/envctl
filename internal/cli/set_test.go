@@ -202,8 +202,8 @@ func TestSetPromptIdentifiesNewVersusOverwrite(t *testing.T) {
 		seeded bool
 		want   string
 	}{
-		"new":       {false, "New credential"},
-		"overwrite": {true, "Overwrite"},
+		"new":       {false, "MY_TOKEN   new\n"},
+		"overwrite": {true, "replaces the saved value"},
 	}
 	for label, tc := range cases {
 		if !tc.seeded {

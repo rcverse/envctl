@@ -26,7 +26,7 @@ on 0.6.0 against itself: 211 cases, 0 differ.
   end, captured at 80 and 44 columns, reads as in the demo, and no made-up value shows
   review: a security auditor — can a value reach the screen, a file, the caller's output or a process list in a way it
   could not in 0.6.0?
-  sketch: entry window; peek window and its time limit
+  tasks: T8
 - S5 Checks over every screen, and the public pages — serves A17, A19 and every layout rule · slice check: the fault
   counts are zero on a full capture, the plain comparison is clean, and the website's windows match real output
   poke: do the finished screens look and feel right in your terminal, and the windows on the website?
@@ -61,6 +61,10 @@ on 0.6.0 against itself: 211 cases, 0 differ.
 - [x] T7 `migrate` and `--undo` on the page; the old renderer goes — serves A1, A3, A4, A5, A8, A9, A14, A20 · boundary: `migrate`,
   its chooser, the render package · check: its screen tests — red on a chooser with no rows, on "Nothing was copied" after a stopped
   undo, on a no without what was not done
+- [x] T8 The entry and peek windows follow the page, with one set of page rules in both scripts — serves A1, A2, A3, A4, A8, A9,
+  A15, A18, A21 · respects Decision 4 · boundary: the window scripts and their tests, and the layout check the tests use · check: every
+  ending at 80 and 44 columns through the layout check — red on a heading over a closing line, on a shell error at the time limit, on dots
+  that go back to the far left — and no made-up value in any transcript
 
 notes, until S5: `TestAcceptanceSiteShowsRealOutput` is red, because the website still shows 0.6.0's windows; S5 redraws them. No
 other test may be red at a commit.

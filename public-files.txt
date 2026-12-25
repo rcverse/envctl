@@ -83,6 +83,7 @@ internal/cli/freshness_test.go
 internal/cli/help.go
 internal/cli/launch.go
 internal/cli/launch_test.go
+internal/cli/layout_test.go
 internal/cli/load.go
 internal/cli/load_test.go
 internal/cli/main_test.go
