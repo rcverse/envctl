@@ -40,7 +40,7 @@ envctl run --only STRIPE_API_KEY -- npm run test:checkout
 brew install rcverse/tap/envctl
 ```
 
-Then run `envctl --version`, which should print `envctl 0.6.0`, and `envctl doctor`, which checks your setup.
+Then run `envctl --version`, which should print `envctl 0.7.0`, and `envctl doctor`, which checks your setup.
 The binary is not notarised by Apple. Homebrew checks it against the release’s published checksum.
 
 ### With your coding agent
