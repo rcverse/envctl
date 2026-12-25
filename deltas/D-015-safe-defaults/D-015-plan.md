@@ -41,3 +41,9 @@ D-015-safe-defaults · governed by: D-015-spec.md
   `doctor` and help say what is true, and the guides, skill and conformance matrix are corrected — serves A2, A3, A7, A9, A11, A12, A14 · boundary: masking, the
   entry script, the store, backup, doctor, help, guides, skill, website, conformance · method: TDD · check: a test for each fault in the program, red on
   `b3438b8`; documentation and site tests for the rest
+
+notes: every task is done and both reviews are answered. What is left is acceptance, then the close: `docs/product.md`, `docs/design.md`,
+`docs/deferrals.md` and `docs/decisions/` still describe 0.7.0. For acceptance, `.harness/staging/D-015/show.sh` shows each promise beside 0.7.0
+(its output is in `show.txt`), and `play.sh` opens the new entry window with made-up keys. `plain.py OLD NEW` and `server.py BINARY` need the stand-ins that
+`.harness/staging/D-014/README.md` says how to build. Not run: the tests on Linux, which GitHub runs after a push, real Terminal.app and Ghostty windows, and Claude
+Code itself with its sandbox on.
