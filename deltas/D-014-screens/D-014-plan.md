@@ -66,13 +66,10 @@ on 0.6.0 against itself: 211 cases, 0 differ.
 - [x] T9 Every command's real screens are held to the page's rules in the suite, and one repository script runs both suites in parallel
   parts — serves every layout rule, A17 · respects Decision 6 · boundary: tests, `scripts/` · check: the new test at 80 and 44 columns — red
   on a screen with a planted fault and on a command that has no screen there — and the script's part lists hold every test once
-- [ ] T10 The website's windows, the README and its clips, and the guides show the new output — serves A19 · boundary: `site/`, `docs/`,
+- [x] T10 The website's windows, the README and its clips, and the guides show the new output — serves A19 · boundary: `site/`, `docs/`,
   `README.md`, `scripts/draw-images`, the site test · check: the site test against real output, `scripts/check-site`, and the clips looked at
-- [ ] T11 Every screen captured again as in the findings, with the same counts, and a viewer with 0.6.0 beside the new screens — serves
+- [x] T11 Every screen captured again as in the findings, with the same counts, and a viewer with 0.6.0 beside the new screens — serves
   every layout rule · boundary: `.harness/staging/D-014/` · check: each count is zero, by a counter that still finds 0.6.0's own faults
-
-notes, until S5: `TestAcceptanceSiteShowsRealOutput` is red, because the website still shows 0.6.0's windows; S5 redraws them. No
-other test may be red at a commit.
 
 Coverage: every criterion, A1 to A21, is served by a slice, and every slice serves at least one.
 

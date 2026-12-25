@@ -228,7 +228,7 @@ func TestMigrateMovesAndUndoes(t *testing.T) {
 	f.wantSaved("TWO_KEY", "synthetic-two", store.Hidden)
 
 	f.age(".zshrc")
-	screen, code = f.run("migrate", []string{"SHLVL=1"}, menuStep{wait: "◇ 1 variable is probably not a key   A Show   Q Quit", input: "q"})
+	screen, code = f.run("migrate", []string{"SHLVL=1"}, menuStep{wait: "◇ Look further   A Show   Q Quit\r\n  1 variable is probably not a key.", input: "q"})
 	wantScreen(t, screen, "No keys to move", "1 moved key loads in this terminal.")
 	if code != exitOK || strings.Contains(screen, "Cancelled") || strings.Contains(screen, "Space Tick") {
 		t.Errorf("only checking: exit %d\n%s", code, screen)

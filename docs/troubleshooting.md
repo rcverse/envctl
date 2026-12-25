@@ -18,6 +18,9 @@ can still reveal what you use, so check the output before you share it.
 [Backup, restore and load](#backup-restore-and-load-problems) ·
 [Installation and skill](#installation-and-skill-problems) · [Exit codes](#exit-codes)
 
+In your own terminal envctl answers in whole sentences. In a pipe, a script or an agent's session it prints a
+shorter message, given here in brackets.
+
 ## My program can't find the key
 
 Check the key's name and **Scope** with `envctl list`.
@@ -30,9 +33,9 @@ Check the key's name and **Scope** with `envctl list`.
   (the file zsh reads when a terminal starts) only if you accept that programs and agents in that
   terminal can read them. See [everyday use](usage.md).
 
-**`envctl: warning: NAME is not in the names index; skipping`** or
-**`NAME is indexed but missing from the Keychain; skipping`**: the key was not passed on. The
-"names index" is envctl's own list of key names and scopes. Check `envctl list` and
+**`Skipped NAME. It is not in envctl's list.`** (`NAME is not in the names index; skipping`) or
+**`Skipped NAME. It is in envctl's list, but not in your Keychain.`** (`NAME is indexed but missing from
+the Keychain; skipping`): the key was not passed on. envctl's list holds key names and scopes. Check `envctl list` and
 `envctl doctor`. If the Keychain cannot be read at all, envctl stops before it prints exports or
 starts your program.
 
@@ -45,30 +48,33 @@ environment that holds keys in order to debug it.
 The entry window is the separate terminal where you type a key. The command waits for it, so you
 do not need your own polling.
 
-**`cannot open a terminal window to enter NAME`**, or no fresh terminal appears: check that Ghostty
+**`No window opened for NAME`** (`cannot open a terminal window to enter NAME`), or no fresh terminal appears: check that Ghostty
 or Terminal.app works. `ENVCTL_TERMINAL` must be `auto`, `ghostty` or `terminal`.
 
-**`set requires interaction in a fresh terminal window`** (also `ask` and `peek`): remove
+**`This opens a window for you, so it cannot run with --no-interaction.`** (`set requires interaction in
+a fresh terminal window`; also `ask` and `peek`): remove
 `--no-interaction`.
 
-**`entry cancelled`**, **`the two entries did not match`** or **`timed out waiting for entry`**
-(the limit is five minutes), each ending **`nothing was stored`**: run `envctl set NAME` or
+**`Cancelled.`**, **`The two did not match.`** or **`Time ran out.`** (the limit is five minutes), each
+followed by **`Nothing was saved.`** (`entry cancelled`, `the two entries did not match`, `timed out waiting
+for entry`): run `envctl set NAME` or
 `envctl ask NAME` again if you want another try.
 
-**`invalid value for NAME: use printable ASCII`**: a value must be a single line of printable
-ASCII. Nothing was stored.
+**`The value had a character envctl does not take`** (`invalid value for NAME: use printable ASCII`): a
+value is a single line of letters, digits and the signs on an English keyboard. Nothing was saved.
 
-**`entry for NAME did not complete`**, or the window closed and you got no `NAME set` or
+**`The window for NAME did not finish.`** (`entry for NAME did not complete`), or the window closed and you got no `NAME set` or
 `NAME rotated` confirmation: do not treat the key as saved. Try again.
 
-**`NAME already exists; use envctl scope NAME ...`**: you gave a scope for a saved key. To replace
+**`NAME is already saved.`** (`NAME already exists; use envctl scope NAME ...`): you gave a scope for a saved key. To replace
 the value, run `envctl set NAME` with no `--scope` or `--hide`. To change only the scope, run
 `envctl scope NAME command` or `envctl scope NAME shell`.
 
-**`NAME was removed or its scope changed during entry; try again`**: something else changed the key
+**`NAME was removed or changed scope while you typed.`** (`NAME was removed or its scope changed during
+entry; try again`): something else changed the key
 while the window was open. Check `envctl list` first.
 
-**`NAME is too short to peek safely`**: values shorter than 12 characters show no fragment, and
+**`NAME is too short to show any of it safely.`** (`NAME is too short to peek safely`): values shorter than 12 characters show no fragment, and
 envctl has no way to display a full value. A `peek` that was cancelled, timed out, failed to open
 or did not complete has not identified the key.
 
@@ -77,7 +83,8 @@ or did not complete has not identified the key.
 Until you answer `y` to the second question, `envctl migrate` changes none of your files. After that, a key it could not
 finish is still in its file, in your Keychain, or in both, and the result says which file still has it.
 
-**`migrate is a screen for you to use in your own terminal`**: it does not run in a pipe, in an agent's session, or with
+**`This is a screen for you to use in your own terminal.`** (`migrate is a screen for you to use in your own
+terminal`): it does not run in a pipe, in an agent's session, or with
 `--no-tui` or `--no-interaction`. If you turned structured output off with `ENVCTL_TUI`, add `--tui`.
 
 **`NAME is still in ~/.zshrc ...`**: the reason follows on the same line. A file that changed while envctl was running, or
@@ -126,56 +133,53 @@ may not read `~/.zshrc`. Start it with `envctl run --only NAME -- COMMAND`, or p
 
 ## Doctor findings
 
-In a terminal, doctor prints the wording below. In a pipe or an agent's session it prints the shorter
-wording in brackets.
-
 | What doctor says | What it means | What to do |
 |---|---|---|
-| `NAME is listed but missing from the Keychain.` (`indexed but missing from Keychain`) | The name is in envctl's list, but its value is gone. | Run `envctl set NAME` to enter it again, or restore it from a backup you have reviewed. Removing the name does not recover the value. |
-| `NAME is in the Keychain but missing from the credential list.` (`Keychain items not in the index`) | A value is in the Keychain, but envctl's list lacks its name. | Run `envctl set NAME` to replace the value and list it. If you mean to delete it, run `envctl remove NAME`. |
-| `The credential list is malformed.` (`names index is malformed`) | envctl's list of names cannot be read. | Restore or rebuild it by hand. Until then, doctor cannot work out missing names or scopes, or check backup coverage. |
-| `Envctl could not access the Keychain.` (`Keychain is inaccessible`) | The login Keychain (macOS's encrypted password store) is locked or refused access. | Unlock it and check access. `ENVCTL_SERVICE` selects which Keychain entries envctl uses; do not point experiments at real keys. |
-| `Your shell cannot find envctl.` or `Envctl on PATH did not report the expected version.` (`on PATH is missing`, `does not match this binary`) | Your shell finds no envctl, or a different version. | Check `command -v envctl`, `envctl --version` and your `PATH`, then see [installation](install.md). |
-| `Shell keys won’t load automatically via ~/.zshrc.` (`shell export hook is missing`) | The automatic loading line is not in `~/.zshrc`. | Optional. See [My program can't find the key](#my-program-cant-find-the-key). You can leave it out if you use `envctl run --only`. With no Shell keys, no line is needed. |
-| `No backup coverage is recorded for these credentials.` or `Envctl could not read the backup coverage record.` (`no backup stamp`, `backup stamp is unreadable or malformed`) | envctl has no usable record of a backup. | Run `envctl backup`. |
-| `Backup coverage differs from the current credential list or its shell-export settings.` (`backup does not cover the current name-and-policy set`) | Key names or scopes changed since the recorded backup. | Run `envctl backup`. |
+| `NAME is in envctl's list, but not in your Keychain.` (`indexed but missing from Keychain`) | The name is in envctl's list, but its value is gone. | Run `envctl set NAME` to enter it again, or restore it from a backup you have reviewed. Removing the name does not recover the value. |
+| `NAME is in your Keychain, but not in envctl's list.` (`Keychain items not in the index`) | A value is in the Keychain, but envctl's list lacks its name. | Run `envctl set NAME` to replace the value and list it. If you mean to delete it, run `envctl remove NAME`. |
+| `The file with envctl's list is damaged.` (`names index is malformed`) | envctl's list of names cannot be read. | Restore or rebuild it by hand. Until then, doctor cannot work out missing names or scopes, or check backup coverage. |
+| `Your Keychain could not be opened.` (`Keychain is inaccessible`) | The login Keychain (macOS's encrypted password store) is locked or refused access. | Unlock it and check access. `ENVCTL_SERVICE` selects which Keychain entries envctl uses; do not point experiments at real keys. |
+| `Your shell cannot find envctl.` or `The envctl your shell finds did not say it is version …` (`on PATH is missing`, `does not match this binary`) | Your shell finds no envctl, or a different version. | Check `command -v envctl`, `envctl --version` and your `PATH`, then see [installation](install.md). |
+| `New terminals do not load your Shell keys.` (`shell export hook is missing`) | The automatic loading line is not in `~/.zshrc`. | Optional. See [My program can't find the key](#my-program-cant-find-the-key). You can leave it out if you use `envctl run --only`. With no Shell keys, no line is needed. |
+| `No backup is recorded for your keys.` or `The record of your last backup could not be read.` (`no backup stamp`, `backup stamp is unreadable or malformed`) | envctl has no usable record of a backup. | Run `envctl backup`. |
+| `Your last backup no longer matches your keys.` (`backup does not cover the current name-and-policy set`) | Key names or scopes changed since the recorded backup. | Run `envctl backup`. |
 
-The same backup warning can follow a change you make, as a `note:` line. Coverage compares names
+The same backup warning can follow a change you make. In plain output it is a `note:` line. Coverage compares names
 and scopes only. **Values are not checked**, so replacing a key's value does not mark your backup
 as out of date.
 
-**`index lock unavailable`:** another envctl command is changing the list, or a restore is waiting
+**`The file that guards envctl's list is busy or cannot be opened.`** (`index lock unavailable`): another envctl command is changing the list, or a restore is waiting
 for your confirmation. Let it finish or cancel it, then retry. The lock holds no key value.
 
-**A save fails with `read-back failed`, `read-back mismatch` or `index update failed`:** read the
-rest of the message. It says whether the previous Keychain value was restored or the new item
-removed. If it says the Keychain and the index might disagree, run `envctl doctor`.
+**`NAME could not be saved.`** (`read-back failed`, `read-back mismatch` or `index update failed`): read the
+rest of the message. It says whether your Keychain is as it was. If it says your Keychain and envctl's list
+may differ, run `envctl doctor`.
 
 ## Backup, restore and load problems
 
-A backup is one encrypted `.age` file, called an "archive" in commands and messages. The steps are
+A backup is one encrypted `.age` file. envctl's help and plain output call it an "archive", and a key a "credential". The steps are
 in [back up and move your keys](recovery.md).
 
-**`cannot back up an empty names index`**: there are no saved keys to back up.
+**`There are no keys to back up.`** (`cannot back up an empty names index`): save a key first.
 
-**A passphrase prompt fails** (cancelled, mismatched, empty or timed out): no archive is created or
+**A passphrase prompt fails** (cancelled, mismatched, empty or timed out): no backup is made or
 replaced, and nothing changes. Never put a passphrase in a command argument, chat or log.
-**`requires a real terminal for passphrase entry`**: run the command in your own terminal.
+**`You type the passphrase in a terminal window, and this is not one.`** (`requires a real terminal for
+passphrase entry`): run the command in your own terminal.
 
-**`cannot decrypt archive`**: check the passphrase or identity file, and whether the file is
+**`The backup did not open.`** (`cannot decrypt archive`): check the passphrase or identity file, and whether the file is
 damaged.
 
-**`unresolved restore conflicts`** or **`Choose how to handle the credentials that differ`**:
-nothing was restored. Review the whole plan from `envctl restore ARCHIVE --dry-run`, then choose
+**`Say which to keep for these`** (`unresolved restore conflicts`): nothing was restored. Review the whole plan from `envctl restore ARCHIVE --dry-run`, then choose
 `--overwrite` or `--keep` for the names listed. Restore never deletes keys that are absent from the
 backup.
 
 **A restore reports failed items:** it did not fully succeed, and a key marked as failed may
-already have changed. Read the report for each key, fix the cause and run a new dry run before you
+already have changed. The result names each one. Fix the cause and run a new dry run before you
 retry.
 
-**`coverage stamp could not be written`** or **`could not record ... coverage`** after a backup or
-restore: the archive was saved, or the keys were restored, but doctor will not count this run.
+**`could not note what it covers`** or **`could not note that this backup matches them`** (`coverage
+stamp could not be written`) after a backup or restore: the backup was saved, or the keys were restored, but doctor will not count this run.
 
 **`envctl load` prints nothing:** a damaged file, wrong passphrase or identity, or invalid record
 produces empty output. A warning that a name is skipped means it is missing from the backup or has
@@ -185,7 +189,7 @@ Loading on Linux only reads the backup. It changes nothing on your Mac.
 
 ## Installation and skill problems
 
-**`skill installation would replace ...`**: a file at that path differs from the bundled skill. Run
+**`The skill would replace what is already at ...`** (`skill installation would replace ...`): a file at that path differs from the bundled skill. Run
 `envctl skill --dry-run` and review it. Use `--force` only if you want it replaced.
 
 **`skill target changed since the installation plan`**: something changed after the preview. Run

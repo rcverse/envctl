@@ -236,7 +236,8 @@ func (p *picker) draw(m *migration) {
 	}
 	title := p.title
 	if len(p.rows) == 0 {
-		title, keys, foot = render.Counted(len(p.others), "variable is probably not a key", "variables are probably not keys"), "A Show   Q Quit", nil
+		title, keys = "Look further", "A Show   Q Quit"
+		foot = []string{"  " + render.Counted(len(p.others), "variable is probably not a key.", "variables are probably not keys.")}
 	} else if len(p.others) > 0 {
 		more := "Press A to show " + render.Counted(len(p.others), "variable that is probably not a key.", "variables that are probably not keys.")
 		for _, line := range render.Wrap(more, width-3) {

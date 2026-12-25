@@ -96,6 +96,7 @@ type screenRun struct {
 	label, args string
 	steps       []menuStep
 	raw         string // what follows the page and is not envctl's
+	zshrc       string // in place of the usual startup file
 }
 
 // screens lists at least one run of every command, by the ways a run can go. A new command fails
@@ -131,6 +132,7 @@ var screens = []screenRun{
 	{label: "migrate, all of it", args: "migrate", steps: []menuStep{{wait: "to show 1 variable", input: arrowDown + "s\r"}, {wait: "[y/N] ", input: "y"}, {wait: "lines?", input: ""}, {wait: "[y/N] ", input: "y"}}},
 	{label: "migrate, no removal", args: "migrate", steps: []menuStep{{wait: "to show 1 variable", input: "\r"}, {wait: "[y/N] ", input: "y"}, {wait: "lines?", input: ""}, {wait: "[y/N] ", input: "n"}}},
 	{label: "migrate, quit", args: "migrate", steps: []menuStep{{wait: "to show 1 variable", input: "q"}}},
+	{label: "migrate, no keys", args: "migrate", zshrc: "export EDITOR=vim\n", steps: []menuStep{{wait: "Q Quit", input: "q"}}},
 	{label: "migrate, nothing to undo", args: "migrate --undo"},
 	// These open no window here, because the terminal they ask for does not exist. The page a window
 	// opens on has its own tests.
@@ -152,6 +154,9 @@ func TestEveryScreenFollowsThePage(t *testing.T) {
 			t.Run(fmt.Sprintf("%s at %d", screen.label, width), func(t *testing.T) {
 				t.Parallel()
 				f := newScreenFixture(t, strings.HasPrefix(screen.args, "migrate"))
+				if screen.zshrc != "" {
+					f.write(".zshrc", screen.zshrc)
+				}
 				args := strings.NewReplacer("HOME", f.home, "RECIPIENT", f.recipient).Replace(screen.args)
 				shown, code := f.run(args, []string{"ENVCTL_TERMINAL=none", "ENVCTL_TEST_MIGRATE_COLUMNS=" + strconv.Itoa(width)}, screen.steps...)
 				shown = settle(shown, width)

@@ -64,7 +64,7 @@ Name the key and the task. If your agent supports the skill as a slash command, 
 >
 > **Agent** I’d choose Shell for your three tools. With automatic loading set up, they’ll pick up the key when you start them in a fresh terminal. Other programs you launch there can get it too.
 >
-> I’ll open a separate terminal for OPENAI_API_KEY. Shell is already selected, so press Enter. Type the key at Value, then again at Confirm, pressing Enter each time. You’ll see bullets as you type. Ctrl-C cancels. I’ll let you know when it’s saved.
+> I’ll open a separate terminal for OPENAI_API_KEY. Shell is already selected, so press Enter. Type the key at Value, then once more at Again, pressing Enter each time. You’ll see dots as you type. Ctrl-C cancels. I’ll let you know when it’s saved.
 
 The agent runs `envctl --no-tui ask OPENAI_API_KEY`. The flag gives the agent a plain text reply, and you
 still get the menu in your window. Once envctl has checked the saved key, the agent sees `OPENAI_API_KEY set`,

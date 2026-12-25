@@ -47,7 +47,7 @@ h1 {{ position: absolute; top: {top}px; margin: 0; font-size: {size}px; white-sp
 .tag {{ position: absolute; left: 50%; top: {row}px; transform: translate(-50%, -50%); font-size: {tag}px; }}
 .c {{ position: absolute; top: {row}px; transform: translateY(-50%); padding: .3em .7em; background: #16191d; color: #ece8de; border: 1px solid #6b6972; font: 500 {mono}px/1.4 var(--mono); }} .c b {{ color: #ffd7af; font-weight: 600; }} .c i {{ color: #afd7ff; font-style: normal; }}
 </style><img class="logo" src="{mark}"><div class="side"></div><h1 class="a">Your agent asks.</h1><h1 class="b">You type the key.</h1>
-<div class="path"></div><span class="c" style="left:{pad}px"><b>envctl ask</b></span><span class="tag">STRIPE_API_KEY</span><span class="c" style="right:{pad}px">Value: <i>••••••••••••</i></span>"""
+<div class="path"></div><span class="c" style="left:{pad}px"><b>envctl ask</b></span><span class="tag">STRIPE_API_KEY</span><span class="c" style="right:{pad}px">Value <i>••••••••••••</i></span>"""
 
 
 def stills(folder: Path) -> None:
