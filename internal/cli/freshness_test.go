@@ -53,7 +53,7 @@ func TestBackupFreshnessNewNameNotesStale(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(s.Dir, "backup-stamp"), []byte(stamp), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	launcher := &syntheticLauncher{stdin: "synthetic-beta\nsynthetic-beta\n"}
+	launcher := &syntheticLauncher{stdin: "synthetic-beta\n\n"}
 	var stdout, stderr strings.Builder
 	code := runStoreEntry(s, testEntry(launcher), []string{"set", "BETA"}, &stdout, &stderr)
 	if code != exitOK || stdout.String() != "BETA set\n" || stderr.String() != staleBackupNote {

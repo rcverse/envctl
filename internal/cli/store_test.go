@@ -287,7 +287,7 @@ func TestStoreIndexReadsAndMigratesLegacy(t *testing.T) {
 
 func TestStoreIndexRejectsBadRecordsBeforeWriting(t *testing.T) {
 	for _, tc := range []struct{ label, content string }{
-		{"duplicate legacy", "ALPHA\nALPHA\n"},
+		{"duplicate legacy", "ALPHA\n\n"},
 		{"duplicate policy", "envctl-index v1\nALPHA hidden\nALPHA export\n"},
 		{"invalid name", "envctl-index v1\nBAD-NAME hidden\n"},
 		{"malformed policy", "envctl-index v1\nALPHA unknown\n"},

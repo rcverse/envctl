@@ -89,7 +89,6 @@ var said = map[string]string{
 	"cannot prepare the restore conflict menu":                                                "This terminal could not be prepared for a question. Nothing was restored.",
 	"entry cancelled for %s; nothing was stored":                                              "Cancelled. Nothing was saved.",
 	"timed out waiting for entry of %s; nothing was stored":                                   "Time ran out. Nothing was saved.",
-	"the two entries did not match for %s; nothing was stored":                                "The two did not match. Nothing was saved.",
 	"invalid value for %s: use printable ASCII; nothing was stored":                           "The value had a character envctl does not take, such as a tab or an accent. Nothing was saved.",
 	"entry for %s did not complete":                                                           "The window for %s did not finish. Nothing was saved.",
 	"cannot prepare entry for %s":                                                             "The window for %s could not be prepared. Nothing was saved.",

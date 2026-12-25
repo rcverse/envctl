@@ -289,10 +289,10 @@ func (s *Store) ReplaceSeen(name, value string, expected Policy, seen Seen) (boo
 	return s.saveSeen(name, value, "", expected, &seen)
 }
 
-// SaveShellEntry allows a concurrent Shell creation to become a rotation.
-// The write must still honour the scope confirmed in the entry window.
-func (s *Store) SaveShellEntry(name, value string) (bool, error) {
-	return s.save(name, value, Export, Export)
+// SaveChosen allows a concurrent creation with the scope chosen in the entry window to become a rotation.
+// The write must still honour the scope confirmed there.
+func (s *Store) SaveChosen(name, value string, chosen Policy) (bool, error) {
+	return s.save(name, value, chosen, chosen)
 }
 
 func (s *Store) save(name, value string, initialPolicy, expected Policy) (bool, error) {

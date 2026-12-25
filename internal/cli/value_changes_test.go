@@ -62,7 +62,7 @@ func wantOlder(t *testing.T, s *store.Store, when, names string) {
 
 func TestReplacedValueMakesTheBackupOutOfDate(t *testing.T) {
 	s, _, _ := backedUp(t)
-	launcher := &syntheticLauncher{stdin: "synthetic-after\nsynthetic-after\n"}
+	launcher := &syntheticLauncher{stdin: "synthetic-after\n\n"}
 	var stdout, stderr strings.Builder
 	code := runStoreEntry(s, testEntry(launcher), []string{"ask", "ALPHA"}, &stdout, &stderr)
 	if code != exitOK || stdout.String() != "ALPHA rotated\n" ||

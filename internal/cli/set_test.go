@@ -112,7 +112,7 @@ func runSetCapture(s *store.Store, e *Entry, args ...string) (code int, stdout, 
 func TestSetNewCompletionStoresValueAndPrintsNameOnly(t *testing.T) {
 	s, _ := newFakeStore(t)
 	value := "synthetic-new-value-1"
-	l := &syntheticLauncher{stdin: value + "\n" + value + "\n"}
+	l := &syntheticLauncher{stdin: value + "\n\n"}
 	code, stdout, stderr := runSetCapture(s, testEntry(l), "set", "MY_TOKEN")
 	if code != exitOK {
 		t.Fatalf("exit code = %d, want %d (stderr %q)", code, exitOK, stderr)
@@ -145,7 +145,7 @@ func TestSetOverwriteReplacesValueWithoutDuplicating(t *testing.T) {
 		t.Fatalf("seed MY_TOKEN: %v", err)
 	}
 	value := "synthetic-new-value-2"
-	l := &syntheticLauncher{stdin: value + "\n" + value + "\n"}
+	l := &syntheticLauncher{stdin: value + "\n\n"}
 	code, stdout, stderr := runSetCapture(s, testEntry(l), "set", "MY_TOKEN")
 	if code != exitOK {
 		t.Fatalf("exit code = %d, want %d (stderr %q)", code, exitOK, stderr)
@@ -172,7 +172,7 @@ func TestSetOverwriteReplacesValueWithoutDuplicating(t *testing.T) {
 func TestSetCallerOutputNeverContainsValue(t *testing.T) {
 	s, _ := newFakeStore(t)
 	marker := "synthetic-marker-set-4d5e6f"
-	l := &syntheticLauncher{stdin: marker + "\n" + marker + "\n"}
+	l := &syntheticLauncher{stdin: marker + "\n\n"}
 	code, stdout, stderr := runSetCapture(s, testEntry(l), "set", "LEAK_CHECK")
 	if code != exitOK {
 		t.Fatalf("exit code = %d, want %d (stderr %q)", code, exitOK, stderr)
@@ -211,7 +211,7 @@ func TestSetPromptIdentifiesNewVersusOverwrite(t *testing.T) {
 		}
 		log := filepath.Join(t.TempDir(), "window.log")
 		l := &syntheticLauncher{
-			stdin:  "synthetic-set-value-3\nsynthetic-set-value-3\n",
+			stdin:  "synthetic-set-value-3\n\n",
 			outLog: log,
 		}
 		if code, _, stderr := runSetCapture(s, testEntry(l), "set", "MY_TOKEN"); code != exitOK {
@@ -244,15 +244,15 @@ func assertSetEntryFailure(t *testing.T, s *store.Store, code int, stdout, stder
 	}
 }
 
-func TestSetMismatchStoresNothing(t *testing.T) {
+func TestSetCancelledAfterAValueStoresNothing(t *testing.T) {
 	s, _ := newFakeStore(t)
-	l := &syntheticLauncher{stdin: "first-marker-value\nsecond-marker-value\n"}
+	l := &syntheticLauncher{stdin: "first-marker-value\n\x03"}
 	code, stdout, stderr := runSetCapture(s, testEntry(l), "set", "MY_TOKEN")
 	assertSetEntryFailure(t, s, code, stdout, stderr, "MY_TOKEN", exitUsage)
-	if !strings.Contains(stderr, "did not match") {
-		t.Errorf("stderr must report the mismatch, got %q", stderr)
+	if !strings.Contains(stderr, "cancelled") {
+		t.Errorf("stderr must report the cancellation, got %q", stderr)
 	}
-	for _, marker := range []string{"first-marker-value", "second-marker-value"} {
+	for _, marker := range []string{"first-marker-value"} {
 		if strings.Contains(stderr, marker) {
 			t.Errorf("stderr must never contain an entered value, got %q", stderr)
 		}
@@ -318,7 +318,7 @@ func TestSetReadBackFailureExits2(t *testing.T) {
 	// read-back comparison fails: the write must not be trusted (A4).
 	t.Setenv("FAKE_SECURITY_MANGLE_ADD", "1")
 	value := "synthetic-mangled-value"
-	l := &syntheticLauncher{stdin: value + "\n" + value + "\n"}
+	l := &syntheticLauncher{stdin: value + "\n\n"}
 	code, stdout, stderr := runSetCapture(s, testEntry(l), "set", "MY_TOKEN")
 	assertSetEntryFailure(t, s, code, stdout, stderr, "MY_TOKEN", exitSystem)
 	if !strings.Contains(stderr, "read-back") {
@@ -343,7 +343,7 @@ func TestSetIndexFailureRemovesNewKeychainItem(t *testing.T) {
 	s, _ := newFakeStore(t)
 	blockIndex(t, s)
 	value := "synthetic-new-value-5"
-	l := &syntheticLauncher{stdin: value + "\n" + value + "\n"}
+	l := &syntheticLauncher{stdin: value + "\n\n"}
 	code, stdout, stderr := runSetCapture(s, testEntry(l), "set", "MY_TOKEN")
 	assertSetEntryFailure(t, s, code, stdout, stderr, "MY_TOKEN", exitSystem)
 	if !strings.Contains(stderr, "index update failed") {
@@ -370,7 +370,7 @@ func TestSetIndexFailureRestoresPreviousValue(t *testing.T) {
 	}
 	blockIndex(t, s)
 	value := "synthetic-replacement-value"
-	l := &syntheticLauncher{stdin: value + "\n" + value + "\n"}
+	l := &syntheticLauncher{stdin: value + "\n\n"}
 	code, stdout, stderr := runSetCapture(s, testEntry(l), "set", "MY_TOKEN")
 	assertSetEntryFailure(t, s, code, stdout, stderr, "MY_TOKEN", exitSystem)
 	if !strings.Contains(stderr, "index update failed") || !strings.Contains(stderr, "restored") {
@@ -392,7 +392,7 @@ func TestSetIndexFailureWithFailedRestoreReportsDisagreement(t *testing.T) {
 	// envctl must still exit non-zero and never report false success (A4).
 	t.Setenv("FAKE_SECURITY_EXIT_DELETE", "1")
 	value := "synthetic-new-value-6"
-	l := &syntheticLauncher{stdin: value + "\n" + value + "\n"}
+	l := &syntheticLauncher{stdin: value + "\n\n"}
 	code, stdout, stderr := runSetCapture(s, testEntry(l), "set", "MY_TOKEN")
 	assertSetEntryFailure(t, s, code, stdout, stderr, "MY_TOKEN", exitSystem)
 	if !strings.Contains(stderr, "might disagree") {

@@ -100,6 +100,7 @@ internal/cli/migrate_test.go
 internal/cli/operator_test.go
 internal/cli/passphrase.go
 internal/cli/passphrase_test.go
+internal/cli/paste_test.go
 internal/cli/peek.go
 internal/cli/peek_test.go
 internal/cli/pty_test.go

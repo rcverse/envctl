@@ -75,7 +75,7 @@ func TestAskUsageFailuresOpenNoTerminal(t *testing.T) {
 func TestAskNewEntryStoresAndPrintsExactCompletion(t *testing.T) {
 	s, _ := newFakeStore(t)
 	marker := "synthetic-ask-new-marker"
-	l := &syntheticLauncher{stdin: marker + "\n" + marker + "\n"}
+	l := &syntheticLauncher{stdin: marker + "\n\n"}
 	var stdout, stderr strings.Builder
 	code := runStoreEntry(s, testEntry(l), []string{"ask", "ASK_NEW"}, &stdout, &stderr)
 	if code != exitOK {
@@ -117,7 +117,7 @@ func TestAskRotationReplacesAndPrintsExactCompletion(t *testing.T) {
 		t.Fatalf("seed ASK_ROTATE: %v", err)
 	}
 	marker := "synthetic-ask-rotated-marker"
-	l := &syntheticLauncher{stdin: marker + "\n" + marker + "\n"}
+	l := &syntheticLauncher{stdin: marker + "\n\n"}
 	var stdout, stderr strings.Builder
 	code := runStoreEntry(s, testEntry(l), []string{"ask", "ASK_ROTATE"}, &stdout, &stderr)
 	if code != exitOK {
@@ -152,7 +152,7 @@ func TestAskFailedRotationPreservesPreviousState(t *testing.T) {
 		wantErr string
 	}{
 		{"cancellation", "", "cancelled"},
-		{"mismatch", "synthetic-first\nsynthetic-second\n", "did not match"},
+		{"cancellation after a value", "synthetic-first\n\x03", "cancelled"},
 	} {
 		t.Run(tc.label, func(t *testing.T) {
 			s, _ := newFakeStore(t)

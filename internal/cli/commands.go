@@ -224,8 +224,8 @@ func enterAndStore(s *store.Store, e *Entry, command, name string, policy store.
 	}
 	if existing {
 		selected = ""
-	} else if policy == "" && selected == store.Export {
-		return s.SaveShellEntry(name, value)
+	} else if policy == "" {
+		return s.SaveChosen(name, value, selected)
 	}
 	return s.SetWithPolicy(name, value, selected)
 }

@@ -168,7 +168,7 @@ func TestHiddenEntryPreservesPolicyAndRejectsExisting(t *testing.T) {
 	s, _ := newFakeStore(t)
 	runEntry := func(command, value string, flags ...string) (int, string, *syntheticLauncher) {
 		var stdout, stderr strings.Builder
-		l := &syntheticLauncher{stdin: value + "\n" + value + "\n"}
+		l := &syntheticLauncher{stdin: value + "\n\n"}
 		args := append([]string{command, "PRIVATE_NAME"}, flags...)
 		code := runStoreEntry(s, testEntry(l), args, &stdout, &stderr)
 		return code, stdout.String(), l
@@ -271,8 +271,10 @@ func TestAskReceiptReflectsTheVerifiedWrite(t *testing.T) {
 		t.Fatal("ask did not reach the entry window")
 	}
 	defer launcher.stdin.Close()
-	setForListExport(t, s, name, "synthetic-concurrent-value")
-	if _, err := io.WriteString(launcher.stdin, "synthetic-rotated-value\nsynthetic-rotated-value\n"); err != nil {
+	if _, err := s.SetWithPolicy(name, "synthetic-concurrent-value", store.Hidden); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.WriteString(launcher.stdin, "synthetic-rotated-value\n\n"); err != nil {
 		t.Fatal(err)
 	}
 	launcher.stdin.Close()
@@ -426,7 +428,7 @@ func TestRenderedReceipts(t *testing.T) {
 			if tc.command == "peek" {
 				launcher = &syntheticLauncher{stdin: "\n"}
 			} else {
-				launcher = &syntheticLauncher{stdin: tc.value + "\n" + tc.value + "\n"}
+				launcher = &syntheticLauncher{stdin: tc.value + "\n\n"}
 			}
 			code, stdout, stderr := runStoreEntryCapture(s, testEntry(launcher), tc.command, "RECEIPT_TOKEN")
 			if code != exitOK || stderr != "" {
@@ -533,7 +535,7 @@ func TestPlainCallerBytes(t *testing.T) {
 		}
 		stdin := "\n"
 		if tc.command != "peek" {
-			stdin = tc.value + "\n" + tc.value + "\n"
+			stdin = tc.value + "\n\n"
 		}
 		code, stdout, stderr := runStoreEntryCapture(s, testEntry(&syntheticLauncher{stdin: stdin}), tc.command, tc.name, "--no-tui")
 		if code != exitOK || stdout != tc.want || stderr != "" {
@@ -545,13 +547,11 @@ func TestPlainCallerBytes(t *testing.T) {
 		t.Errorf("plain list: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	code, stdout, stderr = runStoreCapture(s, "list", "--json", "--no-tui")
-	if code != exitOK || stdout != "{\"names\":[\"PLAIN_ASK\",\"PLAIN_PEEK\",\"PLAIN_SET\"],\"hidden\":[]}\n" || stderr != "" {
+	if code != exitOK || stdout != "{\"names\":[\"PLAIN_ASK\",\"PLAIN_PEEK\",\"PLAIN_SET\"],\"hidden\":[\"PLAIN_ASK\",\"PLAIN_SET\"]}\n" || stderr != "" {
 		t.Errorf("plain JSON: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	code, stdout, stderr = runStoreCapture(s, "export", "--no-tui")
-	wantExport := "export PLAIN_ASK='synthetic-plain-ask'\n" +
-		"export PLAIN_PEEK='synthetic-plain-peek'\n" +
-		"export PLAIN_SET='synthetic-plain-set'\n"
+	const wantExport = "export PLAIN_PEEK='synthetic-plain-peek'\n"
 	if code != exitOK || stdout != wantExport || stderr != "" {
 		t.Errorf("plain export: exit %d, stdout bytes %d, stderr %q", code, len(stdout), stderr)
 	}
@@ -794,7 +794,7 @@ func TestAttendedSetReceiptDistinguishesRotation(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	s, _ := newFakeStore(t)
 	for _, want := range []string{"✓ Saved ALPHA.", "✓ Saved the new value of ALPHA."} {
-		launcher := &syntheticLauncher{stdin: "synthetic-input\nsynthetic-input\n"}
+		launcher := &syntheticLauncher{stdin: "synthetic-input\n\n"}
 		code, stdout, stderr := runSetCapture(s, testEntry(launcher), "--tui", "set", "ALPHA")
 		if code != exitOK || stderr != "" || !strings.Contains(stdout, want) || strings.Contains(stdout, "synthetic-input") {
 			t.Errorf("set receipt for %q: exit %d, stdout %q, stderr %q", want, code, stdout, stderr)

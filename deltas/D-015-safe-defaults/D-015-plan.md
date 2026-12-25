@@ -19,7 +19,7 @@ D-015-safe-defaults · governed by: D-015-spec.md
 - [x] T5 A program left running keeps running and stays masked — serves A4 · respects Decision 2 · boundary: `run` delivery, a private
   reader mode · check: a test with a child that leaves a writer behind — red on `run` waiting, on the writer being stopped, and on a
   value in the reader's arguments, environment or files
-- [ ] T6 The entry window starts on Command, takes a paste once and shows its length — serves A7, A8, A9 · respects Decision 5 ·
+- [x] T6 The entry window starts on Command, takes a paste once and shows its length — serves A7, A8, A9 · respects Decision 5 ·
   boundary: the entry script, its caller, their tests · check: terminal tests with typed and pasted input — red on an early paste that
   ends the entry or chooses a scope, on any pasted character shown, and on a save without the final Enter
 - [ ] T7 `migrate` says who can read a Shell key — serves A10 · boundary: migrate's chooser · check: its screen tests at 80 and 44
