@@ -109,6 +109,7 @@ internal/cli/restore_menu_test.go
 internal/cli/restore_test.go
 internal/cli/restore_view.go
 internal/cli/run.go
+internal/cli/run_test.go
 internal/cli/scope.go
 internal/cli/scope_entry_test.go
 internal/cli/scope_test.go

@@ -134,12 +134,46 @@ func (code childExitCode) Error() string {
 	return fmt.Sprintf("child exited with status %d", code)
 }
 
+// runKey is a saved key and the variable that the program finds it in.
+type runKey struct {
+	variable string
+	name     string
+}
+
+// runSelection reads --only NAME or VARIABLE=NAME, and the names it needs from the store. A nil list means
+// every Shell key.
+func runSelection(args []string) (keys []runKey, names []string, err error) {
+	if len(args) != 2 || args[0] != "--only" || !strings.Contains(args[1], "=") {
+		names, err = deliverySelection("run", args)
+		return nil, names, err
+	}
+	for _, choice := range strings.Split(args[1], ",") {
+		variable, name, renamed := strings.Cut(choice, "=")
+		if !renamed {
+			name = variable
+		}
+		if store.ValidateName(variable) != nil || store.ValidateName(name) != nil {
+			return nil, nil, exit.New(exitUsage, "--only requires valid credential names separated by commas\n  envctl %s --help", "run")
+		}
+		key := runKey{variable, name}
+		if slices.Contains(keys, key) {
+			continue
+		}
+		if slices.ContainsFunc(keys, func(k runKey) bool { return k.variable == variable }) {
+			return nil, nil, exit.New(exitUsage, "--only names two keys for one variable, %s\n  envctl run --help", variable)
+		}
+		keys, names = append(keys, key), append(names, name)
+	}
+	slices.Sort(names)
+	return keys, slices.Compact(names), nil
+}
+
 func cmdRun(s *store.Store, args []string, stdout, stderr io.Writer, state renderState) error {
 	separator := slices.Index(args, "--")
 	if separator < 0 || separator+1 == len(args) || args[separator+1] == "" {
 		return exit.New(exitUsage, "run requires a command after --\n  envctl run -- ./my-command")
 	}
-	only, err := deliverySelection("run", args[:separator])
+	keys, only, err := runSelection(args[:separator])
 	if err != nil {
 		return err
 	}
@@ -151,7 +185,14 @@ func cmdRun(s *store.Store, args []string, stdout, stderr io.Writer, state rende
 	command := exec.Command(args[separator+1], args[separator+2:]...)
 	command.Env = os.Environ()
 	for _, credential := range values {
-		command.Env = append(command.Env, credential.name+"="+credential.value)
+		if keys == nil {
+			command.Env = append(command.Env, credential.name+"="+credential.value)
+		}
+		for _, key := range keys {
+			if key.name == credential.name {
+				command.Env = append(command.Env, key.variable+"="+credential.value)
+			}
+		}
 	}
 	command.Stdin, command.Stdout, command.Stderr = os.Stdin, stdout, stderr
 	if err := command.Run(); err != nil {

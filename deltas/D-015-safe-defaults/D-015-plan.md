@@ -10,7 +10,7 @@ D-015-safe-defaults · governed by: D-015-spec.md
 - [x] T2 envctl knows which values changed since the last backup — serves A12 · respects Decision 3 · boundary: the store's save, the
   backup record, restore, doctor and the change warning · method: TDD · check: tests of set, remove and add again, restore with a kept
   value, and a change during a backup — red on a replaced value that still reads as covered, and on a value or digest in any state file
-- [ ] T3 `run --only A=B` — serves A13 · boundary: delivery selection, help · method: TDD · check: delivery tests — red on two sources
+- [x] T3 `run --only A=B` — serves A13 · boundary: delivery selection, help · method: TDD · check: delivery tests — red on two sources
   for one variable reaching the Keychain, and on `export` or `backup` taking the form
 - [ ] T4 Masking in `run`: per stream, split at any byte, both streams in order, inherited keys, short values, the line that names them,
   `--raw-output` — serves A1, A2, A3, A5, A6 · respects Decisions 1, 6 · boundary: `run` delivery, help · method: TDD · check: tests over

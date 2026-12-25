@@ -34,6 +34,7 @@ var said = map[string]string{
 	"scope expects exactly one credential name and shell or command\n  envctl scope API_TOKEN shell": "Name one key, then shell or command.\n  envctl scope API_TOKEN shell",
 	"use --only with a comma-separated list of credential names\n  envctl %s --help":                 "Give --only the keys' names, with commas between them.\n  envctl %s --help",
 	"--only requires valid credential names separated by commas\n  envctl %s --help":                 "Give --only the keys' names, with commas between them.\n  envctl %s --help",
+	"--only names two keys for one variable, %s\n  envctl run --help":                                "Two keys were named for %s, and a program can have one.\n  envctl run --help",
 	"run requires a command after --\n  envctl run -- ./my-command":                                  "Say which program to run, after two dashes.\n  envctl run -- ./my-command",
 	"backup --output requires one path\n  envctl backup --help":                                      "Give --output one path.\n  envctl backup --help",
 	"backup accepts --only once\n  envctl backup --help":                                             "Give --only once.\n  envctl backup --help",

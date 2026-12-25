@@ -130,6 +130,9 @@ to select names explicitly, including hidden names. Unknown and
 Keychain-missing names warn and are skipped. System read failures halt
 before launch.
 
+VARIABLE=NAME gives the child the credential NAME in another variable, for
+a program that expects its own name. It changes nothing that is saved.
+
 The child inherits the existing environment plus the selected credentials.
 Its arguments and the parent environment stay unchanged.
 
@@ -141,6 +144,7 @@ Exit codes:
 Examples:
   envctl run -- ./my-command
   envctl run --only API_TOKEN -- ./my-command --verbose
+  envctl run --only API_KEY=SHOP_API_KEY -- ./my-command
 `
 
 const peekHelp = `envctl peek — identify a stored credential in a fresh terminal.
