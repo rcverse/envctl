@@ -1,0 +1,33 @@
+# D-015 — plan
+D-015-safe-defaults · governed by: D-015-spec.md
+
+## Tasks
+
+- [x] T1 Reads need no write access: an existing lock is opened read-only, a missing one means no writer, and the folder is left as it
+  is — serves A11 · respects Decision 4 · boundary: the store's lock and folder checks, their tests · method: TDD · check: store and
+  command tests on a read-only folder and an absent one — red on a read that changes the mode, creates a file, or stops waiting for a
+  writer; then `run` and `list` in Claude Code's sandbox component
+- [ ] T2 envctl knows which values changed since the last backup — serves A12 · respects Decision 3 · boundary: the store's save, the
+  backup record, restore, doctor and the change warning · method: TDD · check: tests of set, remove and add again, restore with a kept
+  value, and a change during a backup — red on a replaced value that still reads as covered, and on a value or digest in any state file
+- [ ] T3 `run --only A=B` — serves A13 · boundary: delivery selection, help · method: TDD · check: delivery tests — red on two sources
+  for one variable reaching the Keychain, and on `export` or `backup` taking the form
+- [ ] T4 Masking in `run`: per stream, split at any byte, both streams in order, inherited keys, short values, the line that names them,
+  `--raw-output` — serves A1, A2, A3, A5, A6 · respects Decisions 1, 6 · boundary: `run` delivery, help · method: TDD · check: tests over
+  every split point and with real child programs — red on a value split across writes, changed order, a changed exit code, and one byte of
+  difference when nothing is masked
+- [ ] T5 A program left running keeps running and stays masked — serves A4 · respects Decision 2 · boundary: `run` delivery, a private
+  reader mode · check: a test with a child that leaves a writer behind — red on `run` waiting, on the writer being stopped, and on a
+  value in the reader's arguments, environment or files
+  review: a security auditor — can a key reach anywhere it could not in 0.7.0, through `run`, its reader, the entry window or the state
+  files?
+- [ ] T6 The entry window starts on Command, takes a paste once and shows its length — serves A7, A8, A9 · respects Decision 5 ·
+  boundary: the entry script, its caller, their tests · check: terminal tests with typed and pasted input — red on an early paste that
+  ends the entry or chooses a scope, on any pasted character shown, and on a save without the final Enter
+- [ ] T7 `migrate` says who can read a Shell key — serves A10 · boundary: migrate's chooser · check: its screen tests at 80 and 44
+  columns — red on the sentence missing or a changed default
+- [ ] T8 Guides, skill, website and pictures match — serves A6, A14 · boundary: `docs/`, README, `operator-skill/`, `site/`, their tests ·
+  check: documentation and site tests, `scripts/check-site`, `scripts/draw-images`, and a search for each old statement
+- [ ] T9 0.7.0 beside the new version: each promise shown, everything else the same — serves every item · boundary: none in the product ·
+  check: the plain-output comparison against 0.7.0, with only named differences, and `scripts/run-suites`
+  poke: does the new entry window look and feel right?

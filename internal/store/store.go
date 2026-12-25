@@ -212,11 +212,22 @@ func (s *Store) WriteIndex(index map[string]Policy) error {
 
 // Keep a stable inode for the advisory lock. The kernel releases ownership
 // on last close, including when a writer and its mutation subprocess exit.
+//
+// A shared lock is for reading, and takes the folder as it finds it, because a sandbox may let envctl
+// read the folder and not write it. Every write makes the lock file first, so where there is none no
+// write is under way: the lock is then nil, which is safe to close.
 func (s *Store) LockIndex(operation int) (*os.File, error) {
-	if err := s.ensureDir(); err != nil {
-		return nil, err
+	flags := os.O_RDONLY
+	if operation != syscall.LOCK_SH {
+		if err := s.ensureDir(); err != nil {
+			return nil, err
+		}
+		flags = os.O_CREATE | os.O_RDWR
 	}
-	file, err := os.OpenFile(filepath.Join(s.Dir, ".index-lock"), os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0o600)
+	file, err := os.OpenFile(filepath.Join(s.Dir, ".index-lock"), flags|syscall.O_NOFOLLOW, 0o600)
+	if operation == syscall.LOCK_SH && errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, exit.New(exit.System, "index lock unavailable")
 	}

@@ -48,28 +48,6 @@ func (report *doctorReport) record(section, kind, plain, summary string, details
 
 var doctorUserHomeDir = os.UserHomeDir
 
-func doctorLock(s *store.Store) (*os.File, error) {
-	file, err := os.OpenFile(filepath.Join(s.Dir, ".index-lock"), os.O_RDWR|syscall.O_NOFOLLOW, 0)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, exit.New(exitSystem, "index lock unavailable")
-	}
-	deadline := time.Now().Add(5 * time.Second)
-	for {
-		err := syscall.Flock(int(file.Fd()), syscall.LOCK_SH|syscall.LOCK_NB)
-		if err == nil {
-			return file, nil
-		}
-		if (!errors.Is(err, syscall.EWOULDBLOCK) && !errors.Is(err, syscall.EINTR)) || time.Now().After(deadline) {
-			file.Close()
-			return nil, exit.New(exitSystem, "index lock unavailable")
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
-}
-
 func keychainNames(s *store.Store) ([]string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
@@ -125,7 +103,7 @@ func keychainNames(s *store.Store) ([]string, error) {
 var errKeychainInaccessible = errors.New("Keychain inaccessible")
 
 func doctorStorage(s *store.Store) (doctorReport, error) {
-	lock, err := doctorLock(s)
+	lock, err := s.LockIndex(syscall.LOCK_SH)
 	if err != nil {
 		return doctorReport{}, err
 	}

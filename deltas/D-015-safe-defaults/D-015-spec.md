@@ -6,6 +6,8 @@ its defaults give a key to more programs than most people need, an agent can see
 backup can look current when it holds an old value. Test results are in [findings.md](findings.md). This is the work for
 0.8.0.
 
+The owner approved this brief on 2026-12-26.
+
 ## The brief
 
 **What you will get**
@@ -40,14 +42,18 @@ backup can look current when it holds an old value. Test results are in [finding
 1. May you type or paste a key once, where envctl now asks twice? I recommend yes. Pasting the same thing twice proves
    nothing, and the character count catches a cut-off paste. The cost: a typing mistake in a hand-typed password shows only
    when you use it, or with `envctl peek`.
+   **Ruled:** as recommended ("approve all").
 2. Should `migrate` also start each key on Command? I recommend no: keep Shell there, and say on the screen that an agent in your
    terminal can read a Shell key. Those keys load in every terminal today, and changing that silently could stop your tools.
+   **Ruled:** as recommended.
 3. May there be a way to turn masking off for one command, `--raw-output`? I recommend yes. Some commands write a key into a
    file on purpose, and masking would break that file. The cost: an agent could use it too, though it can already read a
    key it is allowed to use.
+   **Ruled:** as recommended.
 4. May the work run overnight without you, up to your acceptance? I recommend yes. It stays on its own branch on this Mac: nothing
    is merged, pushed or published. Anything that needs you waits, and the rest goes on. The second check goes to a fresh Opus
    reviewer, because Codex has reached its usage limit.
+   **Ruled:** as recommended.
 
 ## The working contract
 
