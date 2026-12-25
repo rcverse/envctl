@@ -130,6 +130,9 @@ Each decision is parked deliberately and has a due moment.
 - **Per-binary build attestations** — due when a supply-chain review or users request them.
 - **Apple Developer ID signing and notarisation** — due when a direct-download or cask route needs
   Gatekeeper approval, or users report being blocked.
+- **GitHub's Intel Macs** — the release workflow starts the Intel file on `macos-15-intel`, which GitHub plans to
+  stop supporting in autumn 2027. Move to its successor, or decide whether to keep an Intel file. Due: the first
+  release after mid-2027, or when that job stops starting.
 - **Homebrew core submission** — due once envctl meets the notability rules and users request it.
 - **Homebrew on Linux** — due if Linux archive consumers request that install route.
 - **cc-watch tap migration** — move to the shared tap with migration for existing installs before
