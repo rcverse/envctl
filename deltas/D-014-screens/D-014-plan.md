@@ -58,7 +58,7 @@ on 0.6.0 against itself: 211 cases, 0 differ.
 - [x] T6 `restore`: what is in the backup, a choice in words, what will happen to every key, one line of result — serves A1, A5, A6,
   A7, A8, A20 · boundary: `restore` and its menu · check: whole-screen tests with conflicts, flags, a dry run, a failure — red on a
   difference that does not say value or scope, on a scope that is not the one the key will have, and on a fault that is not named
-- [ ] T7 `migrate` and `--undo` on the page; the old renderer goes — serves A1, A3, A4, A5, A8, A9, A14, A20 · boundary: `migrate`,
+- [x] T7 `migrate` and `--undo` on the page; the old renderer goes — serves A1, A3, A4, A5, A8, A9, A14, A20 · boundary: `migrate`,
   its chooser, the render package · check: its screen tests — red on a chooser with no rows, on "Nothing was copied" after a stopped
   undo, on a no without what was not done
 

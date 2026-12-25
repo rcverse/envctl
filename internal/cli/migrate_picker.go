@@ -27,7 +27,7 @@ const (
 )
 
 var (
-	errMenuStopped  = errors.New("Stopped.")
+	errMenuStopped  = errors.New("Cancelled.")
 	errMenuTimedOut = errors.New("Time ran out.")
 )
 
@@ -134,17 +134,18 @@ func readMenu(stdin *os.File, timeout time.Duration, show func(), handle func(ke
 // confirm asks a yes-or-no question where anything but y means no.
 func (m *migration) confirm(question string) error {
 	yes := false
-	err := readMenu(os.Stdin, migrateTimeout, func() { fmt.Fprint(m.stdout, "\r\n  "+question) }, func(key menuKey, char byte) bool {
+	err := readMenu(os.Stdin, migrateTimeout, func() { m.page.On(rawLines{m.stdout}).Question(question) }, func(key menuKey, char byte) bool {
 		yes = char == 'y' || char == 'Y'
 		return yes || key == keyEnter || char == 'n' || char == 'N'
 	})
 	if err == nil && !yes {
 		err = errMenuStopped
 	}
-	if err == nil {
-		fmt.Fprintln(m.stdout, "y")
-	} else {
-		fmt.Fprintln(m.stdout, "n")
+	switch err {
+	case nil:
+		m.page.Answer("y")
+	case errMenuStopped:
+		m.page.Answer("n")
 	}
 	return err
 }
@@ -169,7 +170,7 @@ func (p *picker) chosen() []*migrateRow {
 }
 
 func (p *picker) run(m *migration) error {
-	return readMenu(os.Stdin, migrateTimeout, func() { p.draw(m) }, func(key menuKey, char byte) bool {
+	return readMenu(os.Stdin, migrateTimeout, func() { m.page.On(rawLines{m.stdout}).Menu(); p.draw(m) }, func(key menuKey, char byte) bool {
 		var row *migrateRow
 		if len(p.rows) > 0 {
 			row = p.rows[p.at]
@@ -213,7 +214,7 @@ func (r *migrateRow) hint() string {
 	return ""
 }
 
-// draw replaces the previous drawing. Lines are cut to the window and rows scroll within it, because
+// draw replaces the previous drawing. No line is wider than the window and rows scroll within it, because
 // moving the cursor up only works for lines that are still on the screen.
 func (p *picker) draw(m *migration) {
 	width, height := 80, 24
@@ -228,21 +229,28 @@ func (p *picker) draw(m *migration) {
 	}
 	nameWidth = min(nameWidth, max(12, width/2-8))
 	keys := "↑↓ Go   Space Tick   Enter Next   Q Quit"
-	foot := []string{}
+	var foot []string
 	if p.scopes {
 		keys = "↑↓ Go   Space Tick   S Scope   Enter Next   Q Quit"
-		foot = append(foot, "", "  Shell: loads in every new terminal.  Command: only when you name it.")
+		foot = append(foot, "", "  ◆ Shell     loads in every new terminal", "  ◇ Command   only when you name it")
 	}
-	if len(p.others) > 0 {
-		foot = append(foot, "  Press A to show "+render.Counted(len(p.others), "variable that is probably not a key.", "variables that are probably not keys."))
+	title := p.title
+	if len(p.rows) == 0 {
+		title, keys, foot = render.Counted(len(p.others), "variable is probably not a key", "variables are probably not keys"), "A Show   Q Quit", nil
+	} else if len(p.others) > 0 {
+		more := "Press A to show " + render.Counted(len(p.others), "variable that is probably not a key.", "variables that are probably not keys.")
+		for _, line := range render.Wrap(more, width-3) {
+			foot = append(foot, "  "+line)
+		}
 	}
-	head := []string{"", "  " + keys}
-	room := max(1, height-len(head)-len(foot)-3)
+	heading := func(title string) []string {
+		return m.page.HeadingLines("◇", fit(title, width-3), keys, width-1)
+	}
+	room := max(1, height-len(heading(title+" (10 to 20 of 20)"))-len(foot)-2)
 
-	type block struct{ lines []string }
-	var blocks []block
+	var blocks [][]string
 	for i, row := range p.rows {
-		pointer, tick, scope := "  ", "[ ]", "       "
+		pointer, tick, scope := "  ", "[ ]", ""
 		if i == p.at {
 			pointer = "> "
 		}
@@ -250,29 +258,45 @@ func (p *picker) draw(m *migration) {
 			tick = "[x]"
 		}
 		if p.scopes && (row.ticked || row.state != migrateNew) {
-			scope = fmt.Sprintf("%-7s", scopeTitle(row.policy))
+			scope = scopeName(row.policy)
 		}
-		text := fmt.Sprintf("%s%s %-*s %s  %s", pointer, tick, nameWidth, fit(row.name, nameWidth), scope, row.where())
-		b := block{lines: []string{m.r.Row(fit(text, width-1), i == p.at)}}
+		text := fmt.Sprintf("  %s%s %-*s   ", pointer, tick, nameWidth, fit(row.name, nameWidth))
+		if p.scopes {
+			text += fmt.Sprintf("%-9s   ", scope)
+		}
+		lines, under := []string{text + row.where()}, []string{}
+		if render.Width(lines[0]) >= width {
+			lines[0], under = strings.TrimRight(text, " "), append(under, "    "+row.where())
+		}
+		paint := func(line string) string { return fit(line, width-1) }
+		if i == p.at {
+			paint = func(line string) string { return m.page.Current(fit(line, width-1)) }
+		}
+		block := []string{paint(lines[0])}
+		for _, line := range under {
+			block = append(block, paint(line))
+		}
 		if hint := row.hint(); hint != "" {
-			b.lines = append(b.lines, m.r.Hint(fit("      "+hint, width-1)))
+			for _, line := range render.Wrap(hint, width-5) {
+				block = append(block, "    "+m.page.Toned(render.Warn, line))
+			}
 		}
-		blocks = append(blocks, b)
+		blocks = append(blocks, block)
 	}
 	// Show the chosen row and as many neighbours as fit.
 	first, last := p.at, p.at
 	if len(blocks) > 0 {
-		used := len(blocks[p.at].lines)
+		used := len(blocks[p.at])
 		for grew := true; grew; {
 			grew = false
-			if last+1 < len(blocks) && used+len(blocks[last+1].lines) <= room {
+			if last+1 < len(blocks) && used+len(blocks[last+1]) <= room {
 				last++
-				used += len(blocks[last].lines)
+				used += len(blocks[last])
 				grew = true
 			}
-			if first > 0 && used+len(blocks[first-1].lines) <= room {
+			if first > 0 && used+len(blocks[first-1]) <= room {
 				first--
-				used += len(blocks[first].lines)
+				used += len(blocks[first])
 				grew = true
 			}
 		}
@@ -281,27 +305,29 @@ func (p *picker) draw(m *migration) {
 	if p.height > 0 {
 		fmt.Fprintf(&out, "\r\x1b[%dA\x1b[J", p.height)
 	}
-	title := p.title
 	if len(blocks) > 0 && last-first+1 < len(blocks) {
 		title += fmt.Sprintf(" (%d to %d of %d)", first+1, last+1, len(blocks))
 	}
-	lines := []string{m.r.Title("◇", fit(title, width-5)), m.r.Faint(fit(head[1], width-1))}
+	lines := heading(title)
 	for i := first; i <= last && i < len(blocks); i++ {
-		lines = append(lines, blocks[i].lines...)
+		lines = append(lines, blocks[i]...)
 	}
 	for _, line := range foot {
-		lines = append(lines, m.r.Faint(fit(line, width-1)))
+		lines = append(lines, m.page.Toned(render.Info, fit(line, width-1)))
 	}
 	p.height = len(lines)
 	out.WriteString(strings.Join(lines, "\r\n") + "\r\n")
 	io.WriteString(m.stdout, out.String())
 }
 
-// fit cuts text to a number of characters.
+// fit cuts text to a number of columns.
 func fit(text string, width int) string {
-	runes := []rune(text)
-	if width < 1 || len(runes) <= width {
+	if width < 1 || render.Width(text) <= width {
 		return text
 	}
-	return string(runes[:width-1]) + "…"
+	runes := []rune(text)
+	for len(runes) > 0 && render.Width(string(runes)) >= width {
+		runes = runes[:len(runes)-1]
+	}
+	return string(runes) + "…"
 }

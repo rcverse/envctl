@@ -19,13 +19,13 @@ type Page struct {
 }
 
 type sheet struct {
-	Renderer // its colours only; its writer is never used
-	width    func() int
-	titled   bool
-	open     bool // the last line has no end yet, such as a question that waits for its answer
-	part     bool // the caller asked for a blank line before whatever comes next
-	last     lineKind
-	err      error // the first write that failed
+	ink
+	width  func() int
+	titled bool
+	open   bool // the last line has no end yet, such as a question that waits for its answer
+	part   bool // the caller asked for a blank line before whatever comes next
+	last   lineKind
+	err    error // the first write that failed
 }
 
 // Err reports whether the user can have seen the page so far.
@@ -51,7 +51,7 @@ const (
 
 // NewPage starts a page. width reports the terminal's columns, or 0 when nobody knows.
 func NewPage(w io.Writer, mode ColourMode, width func() int) Page {
-	return Page{w: w, sheet: &sheet{Renderer: New(io.Discard, mode), width: width}}
+	return Page{w: w, sheet: &sheet{ink: ink{emberPalette(mode)}, width: width}}
 }
 
 // On is the same page, written to another stream of the same terminal.
@@ -98,7 +98,7 @@ func (p Page) Title(command, task string) {
 	p.titled = true
 	p.start(titleLine)
 	p.line(p.bold(p.p.heading, "✦ ENVCTL") + " " + p.meta("/ "+strings.ToUpper(command)))
-	for _, line := range p.wrapWords(2, task) {
+	for _, line := range Wrap(task, p.columns()-2) {
 		if task != "" {
 			p.line("  " + p.strong(line)) // a help title names its command, which is no command to copy
 		}
@@ -122,31 +122,44 @@ func (p Page) Gap() {
 // Heading stands over a list or a menu. Its keys go beside it, or below it when they do not fit.
 func (p Page) Heading(emblem, text, keys string) {
 	p.start(headingLine)
-	for _, line := range p.HeadingLines(emblem, text, keys) {
+	for _, line := range p.HeadingLines(emblem, text, keys, p.columns()) {
 		p.line(line)
 	}
 }
 
 // HeadingLines are a heading's lines, for a menu that its caller redraws.
-func (p Page) HeadingLines(emblem, text, keys string) []string {
+func (p Page) HeadingLines(emblem, text, keys string, width int) []string {
 	head := p.accent(emblem) + " " + p.strong(text)
 	if keys == "" {
 		return []string{head}
 	}
-	if 2+Width(text)+3+Width(keys) <= p.columns() {
+	if 2+Width(text)+3+Width(keys) <= width {
 		return []string{head + "   " + p.meta(keys)}
 	}
 	lines := []string{head}
-	for _, row := range p.gather(2, strings.Split(keys, "   ")) {
+	for _, row := range gather(width-2, strings.Split(keys, "   ")) {
 		lines = append(lines, "  "+p.meta(row))
 	}
 	return lines
 }
 
+// Menu starts a menu that its caller draws and redraws, line by line, with these colours.
+func (p Page) Menu() {
+	p.start(headingLine)
+	p.last = bodyLine
+}
+
+func (p Page) Current(text string) string { return p.bold(p.p.accent, text) }
+
+func (p Page) Toned(tone MessageKind, text string) string {
+	_, role := p.mark(tone)
+	return p.paint(role, text)
+}
+
 // Message is one marked sentence. Each detail goes on a line of its own under it.
 func (p Page) Message(kind MessageKind, text string, details ...string) {
 	p.start(bodyLine)
-	icon, role := p.messageStyle(kind)
+	icon, role := p.mark(kind)
 	p.flow("  "+p.paint(role, icon)+" ", 4, text, p.plain)
 	for _, detail := range details {
 		p.Detail(detail)
@@ -180,7 +193,7 @@ type Columns struct {
 func (p Page) Columns(rows ...Row) Columns {
 	c := Columns{page: p}
 	for _, row := range rows {
-		for i, cell := range row.Cells {
+		for i, cell := range row.Cells[:len(row.Cells)-1] { // nothing stands after the last
 			if i == len(c.widths) {
 				c.widths = append(c.widths, 0)
 			}
@@ -204,11 +217,11 @@ func (c Columns) Row(row Row) {
 	p.start(bodyLine)
 	lead, at := "  ", 2
 	if row.Kind != Bare {
-		icon, role := p.messageStyle(row.Kind)
+		icon, role := p.mark(row.Kind)
 		lead, at = "  "+p.paint(role, icon)+" ", 4
 	}
 	last := len(row.Cells) - 1
-	_, tone := p.messageStyle(row.Tone)
+	_, tone := p.mark(row.Tone)
 	var before string // every cell but the last, in columns
 	for i, cell := range row.Cells[:last] {
 		before += pad(cell, c.widths[i]) + "   "
@@ -222,7 +235,7 @@ func (c Columns) Row(row Row) {
 		p.flow("    ", 4, row.Cells[last], end)
 	default:
 		p.line(lead + row.Cells[0])
-		rest := p.gather(4, row.Cells[1:])
+		rest := gather(p.columns()-4, row.Cells[1:])
 		for _, text := range rest[:len(rest)-1] {
 			p.line("    " + text)
 		}
@@ -355,16 +368,16 @@ func Whole(text string) string { return strings.ReplaceAll(text, " ", held) }
 // wrap breaks text between words. A command, or a Whole text, that is wider than the window is left to
 // the terminal.
 func (p Page) wrap(at int, text string) []string {
-	return p.wrapWords(at, commandExample.ReplaceAllStringFunc(text, Whole))
+	return Wrap(commandExample.ReplaceAllStringFunc(text, Whole), p.columns()-at)
 }
 
-func (p Page) wrapWords(at int, text string) []string {
+// Wrap breaks text between words, for lines of the given width.
+func Wrap(text string, width int) []string {
 	words := strings.Split(text, " ")
 	var lines []string
 	line := words[0]
-	room := p.columns() - at
 	for _, word := range words[1:] {
-		if Width(line)+1+Width(word) > room {
+		if Width(line)+1+Width(word) > width {
 			lines = append(lines, line)
 			line = word
 		} else {
@@ -375,10 +388,10 @@ func (p Page) wrapWords(at int, text string) []string {
 }
 
 // gather puts pieces that must stay whole on as few lines as hold them.
-func (p Page) gather(at int, pieces []string) []string {
+func gather(width int, pieces []string) []string {
 	var lines []string
 	for i, piece := range pieces {
-		if i > 0 && at+Width(lines[len(lines)-1])+3+Width(piece) <= p.columns() {
+		if i > 0 && Width(lines[len(lines)-1])+3+Width(piece) <= width {
 			lines[len(lines)-1] += "   " + piece
 		} else {
 			lines = append(lines, piece)
