@@ -30,9 +30,7 @@ on 0.6.0 against itself: 211 cases, 0 differ.
 - S5 Checks over every screen, and the public pages — serves A17, A19 and every layout rule · slice check: the fault
   counts are zero on a full capture, the plain comparison is clean, and the website's windows match real output
   poke: do the finished screens look and feel right in your terminal, and the windows on the website?
-  sketch: a layout check over real screens in the suite; the two suites run in parallel parts by a repository script
-  (`.harness/staging/D-013/suites.sh`, promised in the observations); website, clips, guides, README; a viewer with real
-  0.6.0 screens beside real new ones
+  tasks: T9, T10, T11
 
 ## Tasks
 
@@ -65,6 +63,13 @@ on 0.6.0 against itself: 211 cases, 0 differ.
   A15, A18, A21 · respects Decision 4 · boundary: the window scripts and their tests, and the layout check the tests use · check: every
   ending at 80 and 44 columns through the layout check — red on a heading over a closing line, on a shell error at the time limit, on dots
   that go back to the far left — and no made-up value in any transcript
+- [x] T9 Every command's real screens are held to the page's rules in the suite, and one repository script runs both suites in parallel
+  parts — serves every layout rule, A17 · respects Decision 6 · boundary: tests, `scripts/` · check: the new test at 80 and 44 columns — red
+  on a screen with a planted fault and on a command that has no screen there — and the script's part lists hold every test once
+- [ ] T10 The website's windows, the README and its clips, and the guides show the new output — serves A19 · boundary: `site/`, `docs/`,
+  `README.md`, `scripts/draw-images`, the site test · check: the site test against real output, `scripts/check-site`, and the clips looked at
+- [ ] T11 Every screen captured again as in the findings, with the same counts, and a viewer with 0.6.0 beside the new screens — serves
+  every layout rule · boundary: `.harness/staging/D-014/` · check: each count is zero, by a counter that still finds 0.6.0's own faults
 
 notes, until S5: `TestAcceptanceSiteShowsRealOutput` is red, because the website still shows 0.6.0's windows; S5 redraws them. No
 other test may be red at a commit.

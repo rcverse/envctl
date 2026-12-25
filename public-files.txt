@@ -113,6 +113,7 @@ internal/cli/run.go
 internal/cli/scope.go
 internal/cli/scope_entry_test.go
 internal/cli/scope_test.go
+internal/cli/screens_test.go
 internal/cli/set_test.go
 internal/cli/site_acceptance_test.go
 internal/cli/site_test.go
@@ -161,6 +162,7 @@ scripts/linux-headless-rehearsal
 scripts/package-smoke
 scripts/release-candidate
 scripts/release-guard
+scripts/run-suites
 scripts/set-version
 site/favicon.svg
 site/fonts/Archivo-OFL.txt

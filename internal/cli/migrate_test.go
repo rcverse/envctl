@@ -91,6 +91,11 @@ func init() {
 		ago, _ := time.ParseDuration(raw)
 		terminalOpened = func() (time.Time, bool) { return time.Now().Add(-ago), true }
 	}
+	if columns := os.Getenv("ENVCTL_TEST_MIGRATE_COLUMNS"); columns != "" {
+		size := exec.Command("/bin/stty", "cols", columns, "rows", "60")
+		size.Stdin = os.Stdin
+		size.Run()
+	}
 	s := store.New(store.Config{Dir: os.Getenv("ENVCTL_DIR"), Service: "envctl-test"})
 	s.SecurityBin = os.Getenv("ENVCTL_TEST_MIGRATE_SECURITY")
 	os.Exit(runStore(s, strings.Fields(os.Getenv("ENVCTL_TEST_MIGRATE_ARGS")), os.Stdout, os.Stderr))

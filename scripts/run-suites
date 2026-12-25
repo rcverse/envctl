@@ -1,0 +1,36 @@
+#!/bin/zsh
+# Run both trusted suites, in parts that do not depend on each other, side by side.
+#
+#     scripts/run-suites
+#
+# The parts hold the same tests as `go test -count=1 ./...` and `go test -tags=acceptance -count=1 ./...`,
+# each exactly once, and finish in about 40 seconds. Run nothing heavy beside them: some tests allow
+# only a few seconds for a window to answer.
+cd ${0:A:h}/.. || exit 1
+logs=$(mktemp -d)
+others=($(go list ./... | grep -v '/internal/cli$'))
+go test -list . ./internal/cli | grep '^Test' > $logs/plain.list || exit 1
+go test -tags=acceptance -list . ./internal/cli | grep '^Test' > $logs/acceptance.list || exit 1
+
+part() {
+  local name=$1 began=$SECONDS outcome=ok
+  shift
+  "$@" > $logs/$name.log 2>&1 || { outcome=FAILED; print -r -- $name >> $logs/failed; }
+  print -r -- "$outcome  $name  $((SECONDS - began))s"
+}
+# share LIST NUMBER OF: every OFth name of the list, as a pattern that matches those tests alone.
+share() { print -r -- "^($(awk -v n=$2 -v of=$3 'NR % of == n' $logs/$1.list | paste -sd'|' -))\$" }
+
+part vet go vet ./... &
+part vet-acceptance go vet -tags=acceptance ./... &
+part plain-others go test -count=1 $others &
+part acceptance-others go test -tags=acceptance -count=1 $others &
+for n in 0 1 2; do part plain-$n go test -count=1 -run "$(share plain $n 3)" ./internal/cli & done
+for n in 0 1 2 3 4; do part acceptance-$n go test -tags=acceptance -count=1 -run "$(share acceptance $n 5)" ./internal/cli & done
+wait
+
+print -r -- "$(wc -l < $logs/plain.list | tr -d ' ') plain and $(wc -l < $logs/acceptance.list | tr -d ' ') acceptance tests in internal/cli"
+[[ ! -e $logs/failed ]] && exit 0
+for name in $(<$logs/failed); do print -r -- "== $name"; grep -vE '^(ok|PASS)' $logs/$name.log | tail -60; done
+print -r -- "logs: $logs"
+exit 1
