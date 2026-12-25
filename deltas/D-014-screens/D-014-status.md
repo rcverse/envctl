@@ -43,3 +43,6 @@ D-014-screens · opened 2026-12-25
 - 2026-12-25 · settled: pressing Enter with nothing typed says "You typed nothing, so nothing was saved.", in the window and in the terminal
 - 2026-12-25 · settled: a help paragraph with a line too wide for the window breaks again as a whole, so no short line is left in its middle —
   every word stays
+- 2026-12-25 · ruled: do the finished screens look and feel right, in the terminal and on the website (shown at df09688) — "all look very
+  good" → the S5 poke is answered, nothing to change · open: may the bundled skill's window labels change, which changes what
+  `envctl skill --print` prints; and the go-ahead to merge, after those lines are seen
