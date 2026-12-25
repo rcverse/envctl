@@ -135,7 +135,7 @@ an `export` line in `~/.zshrc`, any program or agent that can read the file can 
 
 ### Keys in your zsh startup files
 
-Run this in your own terminal:
+Open a new terminal and run:
 
 ```sh
 envctl migrate
@@ -151,7 +151,8 @@ It looks in `~/.zshenv`, `~/.zprofile`, `~/.zshrc` and `~/.zlogin`, and in perso
 3. **Remove.** Answer `y` again and envctl removes the old lines, each only if your Keychain holds that exact value. A
    note with the key's name takes its place. If a Shell key needs it, envctl also adds the
    [loading line](#load-shell-keys-in-every-new-terminal) to the end of `~/.zshrc`. That line loads all your Shell keys.
-4. Open a new terminal and try your programs.
+4. **Check.** Open a new terminal window and run `envctl migrate` again. It says whether the Shell keys you moved load
+   there. Then try your programs.
 
 You can stop at any step and run it again later. If envctl already holds a different value for a name, it keeps its own
 unless you press U.
@@ -162,6 +163,10 @@ programs would lose the key. Tick one only if you know what uses it.
 envctl leaves a key where it is when it can't move it safely, and says why. That covers a value worked out by a
 command, a line inside an `if`, a name set to two different values, and a key your startup files use themselves. It
 also covers a file that chezmoi manages: remove the line from chezmoi's own copy yourself.
+
+envctl can't follow every file yours load, such as a folder loaded in a loop. Your terminal has already loaded them all, so
+envctl compares each key with it. If the terminal has a different value, or another variable holds the key too, the line
+stays and envctl says why.
 
 To put lines back, run `envctl migrate --undo`. It writes the keys as plain text again and keeps envctl's copy.
 

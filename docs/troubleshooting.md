@@ -94,8 +94,23 @@ from another variable. Move it by hand with [these steps](usage.md#keys-in-a-pro
 **`Another line may set or unset it`**: your files name this key in another place, and envctl can't tell which value wins.
 Decide which one you want, remove the rest by hand, then run `envctl migrate` again.
 
-**A program your startup files run may also set the key.** envctl reads the files and does not run them, so it cannot see
-that. If a new terminal has an older value after the move, save the right one with `envctl set NAME`.
+**`This terminal has a different value for it`** or **`doesn't have it`**: the terminal may have been open since before you
+changed the file. Open a new one and run `envctl migrate` there. If it says the same, a file envctl can't follow sets or
+removes the key, such as one loaded in a loop. Find it, keep the line you want, and remove the other by hand.
+
+**`NAME holds its value too in this terminal`**: another variable is built from the key, in a place envctl can't see. If the
+line moved, that variable could lose the key. Leave it, or set that variable in `~/.zshrc` below the loading line.
+
+**`NAME was moved, but this terminal doesn't have it`** or **`has a different value`**: something in your startup files ends
+early or sets the key again. Put the line back with `envctl migrate --undo`, or find that place and change it. If you have
+just saved a new value with `envctl set`, only a new terminal has it.
+
+**`Your startup files changed after this terminal opened`** or **`started from another shell`**: this terminal may still hold
+keys from before the move, so it can't show that they load. Open a new terminal window, outside tmux.
+
+**A program that runs while your terminal starts** may use a key without naming it in your files. envctl can't see that,
+before the move or after it. If something your terminal does at the start stops working, put the line back with
+`envctl migrate --undo`.
 
 **`ZDOTDIR`**: your zsh files are in another folder, which `migrate` does not support. Move the keys by hand.
 

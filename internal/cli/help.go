@@ -215,6 +215,11 @@ with its own yes:
 Step 2 also adds eval "$(envctl export)" to the end of ~/.zshrc when a Shell key
 needs it and it is missing. Every new terminal then loads all your Shell keys.
 
+Run it in a terminal you have just opened. That terminal has loaded your startup
+files, so envctl compares each key with it before it offers the key. After a
+move, open another terminal and run migrate again: it says whether the moved
+Shell keys load there.
+
 A key envctl can't move safely stays where it is, with the reason. You can stop
 at any point and run migrate again.
 
