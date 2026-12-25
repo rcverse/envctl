@@ -279,8 +279,9 @@ func TestPeekWindowEndings(t *testing.T) {
 						conn.Close()
 					}
 				}()
-				ending.step.before = func() { os.RemoveAll(dir) }
-				pages := windowScreens(t, width, entry.PeekScript(dir, "MY_TOKEN", ending.safe, ending.limit), ending.step)
+				step := ending.step // each width has its own folder to lose
+				step.before = func() { os.RemoveAll(dir) }
+				pages := windowScreens(t, width, entry.PeekScript(dir, "MY_TOKEN", ending.safe, ending.limit), step)
 				if len(pages) != 2 {
 					t.Fatalf("%d pages, want one before the window clears and one after: %q", len(pages), pages)
 				}
@@ -292,6 +293,34 @@ func TestPeekWindowEndings(t *testing.T) {
 					t.Errorf("the fragment is in the wrong place: %q", pages)
 				}
 			})
+		}
+	}
+}
+
+// A signal between Enter and the clearing must not leave the fragment on the screen, or the caller waiting.
+func TestPeekClearsWhenASignalFollowsEnter(t *testing.T) {
+	for _, signal := range []string{"TERM", "INT", "HUP", "QUIT"} {
+		log := filepath.Join(t.TempDir(), "window.log")
+		launcher := launcherFunc(func(script string) error {
+			text, err := os.ReadFile(script)
+			if err != nil {
+				return err
+			}
+			slow := strings.Replace(string(text), "  clear_peek\n  titled=", "  kill -"+signal+" $$\n  sleep 0.1\n  clear_peek\n  titled=", 1)
+			if slow == string(text) {
+				t.Fatal("the script has no place to signal at")
+			}
+			if err := os.WriteFile(script, []byte(slow), 0o700); err != nil {
+				return err
+			}
+			return (&syntheticLauncher{stdin: "\n", outLog: log}).Launch(script)
+		})
+		if err := testEntry(launcher).Peek("MY_TOKEN", "abcdefghijkl"); err != nil {
+			t.Errorf("%s: the caller heard %v", signal, err)
+		}
+		window, _ := os.ReadFile(log)
+		if _, after, cleared := strings.Cut(string(window), "\x1b[2J\x1b[3J\x1b[H"); !cleared || strings.Contains(after, "abcd") {
+			t.Errorf("%s: the fragment is still on the screen: %q", signal, window)
 		}
 	}
 }

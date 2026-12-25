@@ -14,6 +14,8 @@ deltas/D-014-screens/D-014-plan.md
 deltas/D-014-screens/D-014-spec.md
 deltas/D-014-screens/D-014-status.md
 deltas/D-014-screens/findings.md
+deltas/D-014-screens/reviews/S4-review-reply.md
+deltas/D-014-screens/reviews/S4-review-request.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md
 docs/archive/D-008-cutover-fixes.md

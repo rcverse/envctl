@@ -11,6 +11,9 @@ func ShellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
+// Both scripts start with zsh -f, so that nothing in the user's ~/.zshenv can stop the window or trace what
+// is typed.
+
 // pageRules are the fresh windows' own form of render.Page: emblems at column 0, names and marks at
 // column 2, the text after a mark at column 4, and words that wrap at the window's width. Text here is
 // ASCII, because the window's locale decides how zsh counts anything else.
@@ -110,7 +113,7 @@ func Script(dir, name string, overwrite bool, timeout time.Duration, scope strin
 	if overwrite {
 		title, kind, colour = "Replace a key's value", "replaces the saved value", "warn_colour"
 	}
-	return "#!/bin/zsh\nemulate -L zsh\nunsetopt BG_NICE\numask 077\n" +
+	return "#!/bin/zsh -f\nemulate -L zsh\nunsetopt BG_NICE\numask 077\n" +
 		"entry_dir=" + ShellQuote(dir) + "\n" +
 		"key_name=" + ShellQuote(name) + "\n" +
 		"key_kind=" + ShellQuote(kind) + "\n" +
@@ -164,6 +167,7 @@ read_masked() {
   return 1
 }
 end_entry() {
+  trap '' INT TERM HUP USR1
   [[ -z $typing ]] || print
   closing "$2" "$3" "$4"
   { print -r -- "$1" > "$entry_dir/status"; } 2>/dev/null
@@ -181,6 +185,8 @@ cleanup_entry() {
     wait "$watchdog" 2>/dev/null
   fi
   if [[ -n $entry_tty ]]; then
+    # The rest of a paste must not stay behind for whatever reads this terminal next.
+    while IFS= read -rs -t 0 -k 1 -u 0 _; do :; done 2>/dev/null
     /bin/stty "$entry_tty" <&0 2>/dev/null
   fi
 }
@@ -283,7 +289,7 @@ closing '✓' "$ok_colour" "Got it: $counted."
 `
 
 func PeekScript(dir, name string, safe bool, timeout time.Duration) string {
-	return "#!/bin/zsh\nemulate -L zsh\numask 077\n" +
+	return "#!/bin/zsh -f\nemulate -L zsh\numask 077\n" +
 		"entry_dir=" + ShellQuote(dir) + "\n" +
 		"key_name=" + ShellQuote(name) + "\n" +
 		"page_name=PEEK\npage_title='Check a saved key'\n" +
@@ -296,7 +302,7 @@ const peekBody = `clear_peek() {
 }
 # end_peek clears the window, which ends its page, so the closing line gets a page of its own.
 end_peek() {
-  trap - INT TERM HUP
+  trap '' INT TERM HUP QUIT # nothing may end the script before the window is clear
   kill $watchdog 2>/dev/null
   clear_peek
   titled=
@@ -306,7 +312,7 @@ end_peek() {
 }
 cancel() { end_peek cancelled '•' "$meta" 'Cancelled. The key is no longer shown.'; }
 timeout_peek() { end_peek timeout '✗' "$fail_colour" 'Time ran out. The key is no longer shown.'; }
-trap cancel INT HUP
+trap cancel INT HUP QUIT
 trap timeout_peek TERM
 (
   sleep $limit

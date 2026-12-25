@@ -753,3 +753,41 @@ func TestEntryWindowEndings(t *testing.T) {
 		}
 	}
 }
+
+// The user's own zsh settings cannot stop the window or show what is typed.
+func TestEntryWindowIgnoresTheUsersShellSettings(t *testing.T) {
+	home := t.TempDir()
+	settings := "alias say=true heading=true closing=true\ntypeset -r columns=9 window=9\nsetopt xtrace\n"
+	if err := os.WriteFile(filepath.Join(home, ".zshenv"), []byte(settings), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	script := filepath.Join(dir, "entry.command")
+	if err := os.WriteFile(script, []byte(entry.Script(dir, "MY_TOKEN", false, 5*time.Second, "shell")), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(script) // as a terminal starts it, by its first line
+	cmd.Env = append(os.Environ(), "HOME="+home, "ZDOTDIR="+home, "NO_COLOR=1")
+	cmd.Stdin = strings.NewReader("synthetic-one\nsynthetic-two\n")
+	window, err := cmd.CombinedOutput()
+	if err != nil || !strings.Contains(string(window), "The two did not match.") || strings.Contains(string(window), "synthetic") {
+		t.Errorf("error %v, window\n%s", err, window)
+	}
+	wantLayout(t, "with the user's settings", string(window), 80)
+}
+
+// A paste that ends the entry early leaves nothing for the next program that reads the terminal.
+func TestEntryWindowDropsTheRestOfAPaste(t *testing.T) {
+	dir := t.TempDir()
+	script := filepath.Join(dir, "entry.command")
+	if err := os.WriteFile(script, []byte(entry.Script(dir, "MY_TOKEN", false, 5*time.Second, "shell")), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	cmd := ptyCommand(ctx, "/bin/zsh", "-fc", entry.ShellQuote(script)+`; IFS= read -r -t 1 left; print -r -- "left <$left>"`)
+	screen, _ := driveMenu(t, cmd, menuStep{wait: "Value     ", input: "synth\tetic-rest\n"})
+	if !strings.Contains(screen, "left <>") || strings.Contains(screen, "etic-rest") {
+		t.Errorf("the rest of the paste is still there:\n%s", screen)
+	}
+}
