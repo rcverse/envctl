@@ -72,18 +72,18 @@ func deliveryValues(s *store.Store, only []string, allowHidden bool) ([]delivery
 	for _, name := range names {
 		policy, found := index[name]
 		if !found {
-			warnings = append(warnings, deliveryWarning{name, "is not in the names index", "It is missing from the credential list."})
+			warnings = append(warnings, deliveryWarning{name, "is not in the names index", "It is not in envctl's list."})
 			continue
 		}
 		if policy == store.Hidden && (only == nil || !allowHidden) {
 			if only != nil {
-				warnings = append(warnings, deliveryWarning{name, "is hidden", "It is hidden from shell export."})
+				warnings = append(warnings, deliveryWarning{name, "is hidden", "Its scope is ◇ Command, so export leaves it out."})
 			}
 			continue
 		}
 		value, err := s.GetLocked(name)
 		if errors.Is(err, store.ErrNotFound) {
-			warnings = append(warnings, deliveryWarning{name, "is indexed but missing from the Keychain", "It is listed but missing from the Keychain."})
+			warnings = append(warnings, deliveryWarning{name, "is indexed but missing from the Keychain", "It is in envctl's list, but not in your Keychain."})
 			continue
 		}
 		if err != nil {
@@ -99,11 +99,12 @@ func writeDeliveryWarnings(stderr io.Writer, state renderState, command, title s
 		return
 	}
 	if state.enabled {
-		r := render.New(stderr, state.colour)
-		r.Header(command, title)
+		page := state.page.On(stderr)
+		page.Title(command, title)
 		for _, warning := range warnings {
-			r.Message(render.Warn, "Skipped "+warning.name+". "+warning.explanation, "")
+			page.Message(render.Warn, "Skipped "+warning.name+". "+warning.explanation)
 		}
+		page.Gap() // the program's own output comes next
 		return
 	}
 	for _, warning := range warnings {
@@ -120,7 +121,7 @@ func cmdExportRender(s *store.Store, args []string, stdout, stderr io.Writer, st
 	if err != nil {
 		return err
 	}
-	writeDeliveryWarnings(stderr, state, "export", "Export warnings", warnings)
+	writeDeliveryWarnings(stderr, state, "export", "Load your Shell keys", warnings)
 	for _, credential := range values {
 		fmt.Fprintf(stdout, "export %s=%s\n", credential.name, entry.ShellQuote(credential.value))
 	}
@@ -146,7 +147,7 @@ func cmdRun(s *store.Store, args []string, stdout, stderr io.Writer, state rende
 	if err != nil {
 		return err
 	}
-	writeDeliveryWarnings(stderr, state, "run", "Run warnings", warnings)
+	writeDeliveryWarnings(stderr, state, "run", "Run a program with your keys", warnings)
 	command := exec.Command(args[separator+1], args[separator+2:]...)
 	command.Env = os.Environ()
 	for _, credential := range values {
@@ -164,11 +165,4 @@ func cmdRun(s *store.Store, args []string, stdout, stderr io.Writer, state rende
 		return exit.New(exitSystem, "cannot start the child command; check the executable path")
 	}
 	return nil
-}
-
-func deliverySetting(policy store.Policy) string {
-	if policy == store.Hidden {
-		return "hidden from shell export"
-	}
-	return "included in shell export"
 }

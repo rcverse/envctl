@@ -91,6 +91,14 @@ func init() {
 		ago, _ := time.ParseDuration(raw)
 		terminalOpened = func() (time.Time, bool) { return time.Now().Add(-ago), true }
 	}
+	if columns := os.Getenv("ENVCTL_TEST_MIGRATE_COLUMNS"); columns != "" {
+		size := exec.Command("/bin/stty", "cols", columns, "rows", "60")
+		size.Stdin = os.Stdin
+		size.Run()
+	}
+	if delay, err := time.ParseDuration(os.Getenv("ENVCTL_TEST_MIGRATE_DELAY")); err == nil {
+		time.Sleep(delay) // so that what a test types comes before anything envctl shows
+	}
 	s := store.New(store.Config{Dir: os.Getenv("ENVCTL_DIR"), Service: "envctl-test"})
 	s.SecurityBin = os.Getenv("ENVCTL_TEST_MIGRATE_SECURITY")
 	os.Exit(runStore(s, strings.Fields(os.Getenv("ENVCTL_TEST_MIGRATE_ARGS")), os.Stdout, os.Stderr))
@@ -191,10 +199,12 @@ func (f *migrateFixture) wantSaved(name, value string, policy store.Policy) {
 	}
 }
 
+// wantScreen looks for text on the screen. A text without a line's end may stand wrapped.
 func wantScreen(t *testing.T, screen string, wants ...string) {
 	t.Helper()
+	flat := func(text string) string { return strings.Join(strings.Fields(text), " ") }
 	for _, want := range wants {
-		if !strings.Contains(screen, want) {
+		if !strings.Contains(screen, want) && (strings.Contains(want, "\n") || !strings.Contains(flat(screen), flat(want))) {
 			t.Errorf("the screen lacks %q:\n%s", want, screen)
 		}
 	}
@@ -213,17 +223,17 @@ func TestMigrateMovesAndUndoes(t *testing.T) {
 	if code != exitOK {
 		t.Errorf("exit %d", code)
 	}
-	wantScreen(t, screen, "2 keys found", "ONE_KEY copied and checked. Shell", "TWO_KEY copied and checked. Command", "~/.zshrc, line 3",
-		"Add to the end of ~/.zshrc: eval \"$(envctl export)\"", "2 keys moved. The old lines are gone.", "envctl run --only TWO_KEY -- COMMAND", "envctl migrate --undo", "replace each one")
+	wantScreen(t, screen, "2 keys found", "  ONE_KEY   ◆ Shell\n  TWO_KEY   ◇ Command\n", "  ✓ ONE_KEY   copied and checked\n  ✓ TWO_KEY   copied and checked\n", "  TWO_KEY   ~/.zshrc, line 3\n",
+		"  • This line goes at the end of ~/.zshrc, so new terminals load your Shell\n    keys:\n    eval \"$(envctl export)\"\n", "2 keys moved. The old lines are gone.", "\n\n→ Next\n", "    envctl run --only TWO_KEY -- COMMAND\n", "    envctl migrate --undo\n", "replace each one")
 	moved := movedNote("ONE_KEY") + "export EDITOR=vim\n" + strings.TrimSuffix(movedNote("TWO_KEY"), "\n") + "  # work\n" + migrateHook
 	f.wantFile(".zshrc", moved)
 	f.wantSaved("ONE_KEY", "synthetic-one", store.Export)
 	f.wantSaved("TWO_KEY", "synthetic-two", store.Hidden)
 
 	f.age(".zshrc")
-	screen, code = f.run("migrate", []string{"SHLVL=1"}, menuStep{wait: "to show 1 variable", input: "q"})
+	screen, code = f.run("migrate", []string{"SHLVL=1"}, menuStep{wait: "◇ Look further   A Show   Q Quit\r\n  1 variable is probably not a key.", input: "q"})
 	wantScreen(t, screen, "No keys to move", "1 moved key loads in this terminal.")
-	if code != exitOK || strings.Contains(screen, "Stopped") {
+	if code != exitOK || strings.Contains(screen, "Cancelled") || strings.Contains(screen, "Space Tick") {
 		t.Errorf("only checking: exit %d\n%s", code, screen)
 	}
 
@@ -234,12 +244,36 @@ func TestMigrateMovesAndUndoes(t *testing.T) {
 	if code != exitOK {
 		t.Errorf("undo: exit %d", code)
 	}
-	wantScreen(t, screen, "2 keys can go back", "as plain text", "2 keys put back", "envctl scope ONE_KEY command")
+	wantScreen(t, screen, "2 keys can go back", "as plain text", "✓ 2 keys put back.\n", "envctl scope ONE_KEY command")
 	if strings.Contains(screen, "envctl scope TWO_KEY") {
 		t.Error("undo warns about a Command key, which envctl does not load")
 	}
 	f.wantFile(".zshrc", strings.ReplaceAll(twoKeys, "=synthetic-one", "='synthetic-one'")+migrateHook)
 	f.wantSaved("ONE_KEY", "synthetic-one", store.Export)
+}
+
+func TestMigrateSaysWhatDidNotHappen(t *testing.T) {
+	t.Parallel()
+	f := newMigrateFixture(t, map[string]string{".zshrc": "export EDITOR=vim\n"})
+	screen, code := f.run("migrate --undo", nil)
+	wantScreen(t, screen, "  • Nothing to put back. envctl has moved no keys out of these files.\n")
+	if code != exitOK || strings.Contains(screen, "◇") {
+		t.Errorf("undo with nothing to undo: exit %d\n%s", code, screen)
+	}
+	f = newMigrateFixture(t, map[string]string{".zshrc": movedNote("ONE_KEY")})
+	if err := f.store.Set("ONE_KEY", "synthetic-one"); err != nil {
+		t.Fatal(err)
+	}
+	for _, steps := range [][]menuStep{
+		{{wait: "[ ] ONE_KEY", input: "q"}},
+		{{wait: "[ ] ONE_KEY", input: " \r"}, {wait: "Write these keys back?", input: "n"}},
+	} {
+		screen, code = f.run("migrate --undo", nil, steps...)
+		wantScreen(t, screen, "\n\n  • Cancelled. No file was changed.\n")
+		if code != exitUsage || strings.Contains(screen, "copied") || strings.Count(screen, "ENVCTL") != 1 {
+			t.Errorf("a stopped undo: exit %d\n%s", code, screen)
+		}
+	}
 }
 
 func TestMigrateStopsWithoutLoss(t *testing.T) {
@@ -250,19 +284,19 @@ func TestMigrateStopsWithoutLoss(t *testing.T) {
 			f := newMigrateFixture(t, map[string]string{".zshrc": twoKeys})
 			if stop.name != "no" && stop.name != "enter" {
 				screen, code := f.run("migrate", nil, menuStep{wait: "to show 1 variable", input: stop.key})
-				wantScreen(t, screen, "Nothing was copied and no file was changed.")
+				wantScreen(t, screen, "• Cancelled. Nothing was copied and no file was changed.")
 				if code != exitUsage {
 					t.Errorf("at the list: exit %d", code)
 				}
 			}
 			screen, code := f.run("migrate", nil, menuStep{wait: "to show 1 variable", input: "\r"}, menuStep{wait: "Copy now?", input: stop.key})
-			wantScreen(t, screen, "Nothing was copied and no file was changed.")
+			wantScreen(t, screen, "• Cancelled. Nothing was copied and no file was changed.")
 			f.wantSaved("ONE_KEY", "", "")
 			if code != exitUsage {
 				t.Errorf("before copying: exit %d", code)
 			}
 			screen, code = f.run("migrate", nil, menuStep{wait: "to show 1 variable", input: "\r"}, menuStep{wait: "Copy now?", input: "y"}, menuStep{wait: "Remove these lines?", input: stop.key})
-			wantScreen(t, screen, "ONE_KEY is still in ~/.zshrc, line 1. You kept it.", "run: envctl migrate")
+			wantScreen(t, screen, "• Cancelled. Your files are unchanged. envctl also holds the 2 keys you copied.", "move the keys: envctl migrate", "replace each one")
 			f.wantSaved("ONE_KEY", "synthetic-one", store.Export)
 			f.wantFile(".zshrc", twoKeys)
 			if code != exitOK || strings.Contains(screen, "moved. The old lines are gone") {
@@ -270,7 +304,7 @@ func TestMigrateStopsWithoutLoss(t *testing.T) {
 			}
 			// Running again picks up where it stopped, with nothing left to copy.
 			screen, code = f.run("migrate", nil, menuStep{wait: "to show 1 variable", input: "\r"}, menuStep{wait: "Remove these lines?", input: "y"})
-			wantScreen(t, screen, "already saved, Shell", "2 keys moved")
+			wantScreen(t, screen, "  ONE_KEY   ◆ Shell   is already saved\n", "2 keys moved")
 			if code != exitOK || strings.Contains(screen, "Copy now?") {
 				t.Errorf("second run: exit %d", code)
 			}
@@ -280,7 +314,7 @@ func TestMigrateStopsWithoutLoss(t *testing.T) {
 		t.Parallel()
 		f := newMigrateFixture(t, map[string]string{".zshrc": twoKeys})
 		screen, code := f.run("migrate", []string{"ENVCTL_TEST_MIGRATE_TIMEOUT=200ms"})
-		wantScreen(t, screen, "Time ran out. Nothing was copied")
+		wantScreen(t, screen, "✗ Time ran out. Nothing was copied")
 		if code != exitUsage {
 			t.Errorf("exit %d", code)
 		}
@@ -296,11 +330,11 @@ func TestMigrateKeepsADifferentSavedValue(t *testing.T) {
 		t.Fatal(err)
 	}
 	screen, _ := f.run("migrate", nil, menuStep{wait: "Press U to use this one", input: "s\r"})
-	wantScreen(t, screen, "keep envctl's value", "ONE_KEY is still in ~/.zshrc, line 1. envctl holds a different value.")
+	wantScreen(t, screen, "stays as envctl has it", "ONE_KEY is still in ~/.zshrc, line 1. envctl holds a different value.")
 	f.wantSaved("ONE_KEY", "synthetic-old", store.Hidden)
 	f.wantFile(".zshrc", file)
 
-	screen, code := f.run("migrate", nil, menuStep{wait: "Press U to use this one", input: "u\r"}, menuStep{wait: "replace envctl's value, Command", input: ""},
+	screen, code := f.run("migrate", nil, menuStep{wait: "Press U to use this one", input: "u\r"}, menuStep{wait: "◇ Command   will replace envctl's value", input: ""},
 		menuStep{wait: "Copy now?", input: "y"}, menuStep{wait: "Remove these lines?", input: "y"})
 	f.wantSaved("ONE_KEY", "synthetic-new", store.Hidden)
 	f.wantFile(".zshrc", movedNote("ONE_KEY"))
@@ -318,7 +352,7 @@ func TestMigrateFailuresKeepTheLines(t *testing.T) {
 		t.Parallel()
 		f := newMigrateFixture(t, one)
 		screen, code := f.run("migrate", []string{"FAKE_SECURITY_MANGLE_ADD=1"}, choose, copyKeys)
-		wantScreen(t, screen, "ONE_KEY was not copied: read-back mismatch", "ONE_KEY is still in ~/.zshrc, line 1. It was not copied.")
+		wantScreen(t, screen, "✗ ONE_KEY   not copied\n    ONE_KEY could not be saved. Your Keychain is as it was.\n", "ONE_KEY is still in ~/.zshrc, line 1. It was not copied.")
 		f.wantFile(".zshrc", one[".zshrc"])
 		f.wantSaved("ONE_KEY", "", "")
 		if code != exitSystem {
@@ -405,7 +439,7 @@ func TestMigrateScreen(t *testing.T) {
 	}
 	screen, _ := f.run("migrate", nil, menuStep{wait: "Choose what to move (1 to ", input: arrowUp}, menuStep{wait: "to 26 of 26)", input: "q"})
 	for _, drawing := range strings.Split(screen, "\x1b[J")[1:] {
-		if lines := strings.Count(strings.Split(drawing, "Stopped.")[0], "\n"); lines > 23 {
+		if lines := strings.Count(strings.Split(drawing, "Cancelled.")[0], "\n"); lines > 23 {
 			t.Errorf("a drawing of %d lines does not fit 24", lines)
 		}
 	}
@@ -435,14 +469,14 @@ func TestMigrateScreenOnASlowTerminal(t *testing.T) {
 	}
 	f.write(".zshrc", file.String())
 	const presses = 150
-	screen, _ := f.run("migrate", nil, menuStep{wait: "only when you name it.", input: strings.Repeat(arrowDown, presses)},
+	screen, _ := f.run("migrate", nil, menuStep{wait: "only when you name it", input: strings.Repeat(arrowDown, presses)},
 		menuStep{before: func() { time.Sleep(time.Second) }}, menuStep{input: "q"})
 	drawings := strings.Split(screen, "\x1b[J")[1:]
 	if len(drawings) != presses {
 		t.Errorf("%d drawings for %d presses", len(drawings), presses)
 	}
 	for i, drawing := range drawings {
-		if rows := strings.Count(drawing, "_KEY"); rows != 12 || !strings.Contains(drawing, "only when you name it.") {
+		if rows := strings.Count(drawing, "_KEY"); rows != 12 || !strings.Contains(drawing, "only when you name it") {
 			t.Fatalf("drawing %d has %d of 12 rows", i+1, rows)
 		}
 	}
@@ -456,7 +490,7 @@ func TestMigrateUndoSkipsWhatItCannotRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 	screen, code := f.run("migrate --undo", nil)
-	wantScreen(t, screen, "0 keys can go back", "envctl no longer holds this key.", "Another line may set it: ~/.zshrc, line 3.")
+	wantScreen(t, screen, "No keys can go back.", "envctl no longer holds this key.", "Another line may set it: ~/.zshrc, line 3.")
 	f.wantFile(".zshrc", before)
 	if code != exitOK {
 		t.Errorf("exit %d", code)
@@ -468,7 +502,7 @@ func TestMigrateRefusesAnyoneButAPerson(t *testing.T) {
 	defer func() { migrateSupported = supported }()
 	migrateSupported = true
 	f := newMigrateFixture(t, map[string]string{".zshrc": twoKeys})
-	refusal := "migrate is a screen for you to use in your own terminal"
+	refusal := "is a screen for you to use in your own terminal"
 	for _, args := range []string{"--no-tui migrate", "--no-interaction migrate", "--no-interaction --tui migrate --undo"} {
 		screen, code := f.run(args, nil)
 		wantScreen(t, screen, refusal)
@@ -517,7 +551,7 @@ func TestMigrateNoticesOtherChanges(t *testing.T) {
 		copyKeys := copyKeys
 		copyKeys.before = func() { f.store.Set("ONE_KEY", "synthetic-new") }
 		screen, code := f.run("migrate", nil, choose, copyKeys)
-		wantScreen(t, screen, "ONE_KEY was not copied: ONE_KEY changed in the Keychain while envctl was running.")
+		wantScreen(t, screen, "✗ ONE_KEY   not copied\n    ONE_KEY changed in the Keychain while envctl was running.")
 		f.wantSaved("ONE_KEY", "synthetic-new", store.Export)
 		f.wantFile(".zshrc", file)
 		if code != exitSystem {
@@ -551,7 +585,7 @@ func TestMigrateNoticesOtherChanges(t *testing.T) {
 		screen, code := f.run("migrate", nil, menuStep{wait: "Enter Next", input: "s\r"}, copyKeys, remove)
 		wantScreen(t, screen, "Its scope changed while envctl was running.")
 		f.wantFile(".zshrc", file)
-		if code != exitSystem || strings.Contains(screen, "Add to the end") {
+		if code != exitSystem || strings.Contains(screen, "goes at the end") {
 			t.Errorf("exit %d", code)
 		}
 	})
@@ -572,7 +606,7 @@ func TestMigrateNoticesOtherChanges(t *testing.T) {
 		f := newMigrateFixture(t, map[string]string{".zshrc": movedNote("ONE_KEY"), ".zshenv": movedNote("ONE_KEY")})
 		f.store.Set("ONE_KEY", "synthetic-one")
 		screen, _ := f.run("migrate --undo", nil, menuStep{wait: "[ ] ONE_KEY", input: " " + arrowDown + " \r"}, menuStep{wait: "Write these keys back?", input: "y"})
-		wantScreen(t, screen, "1 key put back: ONE_KEY.")
+		wantScreen(t, screen, "✓ 1 key put back.")
 		if strings.Count(screen, "envctl scope ONE_KEY command") != 1 {
 			t.Error("the hint is repeated")
 		}
@@ -612,7 +646,7 @@ func TestMigrateStopSignals(t *testing.T) {
 				os.WriteFile(filepath.Join(control, "mutation-release"), nil, 0o600)
 			}()
 			screen, code := f.run("migrate", []string{"FAKE_SECURITY_PAUSE_ADD=1", "ENVCTL_TEST_MIGRATE_PID=" + pid}, menuStep{wait: "Enter Next", input: "\r"}, menuStep{wait: "Copy now?", input: "y"})
-			wantScreen(t, screen, "ONE_KEY copied and checked.", "TWO_KEY was not copied, because you stopped envctl.")
+			wantScreen(t, screen, "✓ ONE_KEY   copied and checked", "⚠ TWO_KEY   not copied, because you stopped envctl")
 			f.wantSaved("ONE_KEY", "synthetic-one", store.Export)
 			f.wantSaved("TWO_KEY", "", "")
 			f.wantFile(".zshrc", two[".zshrc"])

@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/rcverse/envctl/internal/render"
 	"io/fs"
 	"maps"
 	"os"
@@ -65,6 +66,9 @@ type Place struct {
 	File *File
 	Line int
 }
+
+// whole is String for a sentence: a line of the screen never breaks inside the path.
+func (p Place) whole() string { return fmt.Sprintf("%s, line %d", render.Whole(p.File.Shown), p.Line) }
 
 func (p Place) String() string { return fmt.Sprintf("%s, line %d", p.File.Shown, p.Line) }
 
@@ -285,7 +289,7 @@ func (s *Scan) load(path, root string, from *File, line, depth int) error {
 		if (!plain || !at.standsAlone(i)) && !projectFile(target) {
 			inHome := strings.HasPrefix(s.show(target), "~/")
 			if _, err := os.Stat(target); err == nil && inHome {
-				s.Left = append(s.Left, Left{Place: Place{File: at, Line: i + 1}, Reason: "It loads " + s.show(target) + " inside a longer command or block. envctl did not check that file."})
+				s.Left = append(s.Left, Left{Place: Place{File: at, Line: i + 1}, Reason: "It loads " + render.Whole(s.show(target)) + " inside a longer command or block. envctl did not check that file."})
 			}
 			continue
 		}
@@ -644,7 +648,7 @@ func (s *Scan) ChangedSince(then time.Time) bool {
 const traceable = 8
 
 func whyOther(at Place) string {
-	return "Another line may set or unset it in a way envctl can't move: " + at.String() + "."
+	return "Another line may set or unset it in a way envctl can't move: " + at.whole() + "."
 }
 
 // collect sorts every line that sets a likely key into those that can move and those left alone. A

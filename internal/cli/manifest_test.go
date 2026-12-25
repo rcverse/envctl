@@ -84,14 +84,14 @@ func TestAttendedManifestWriteReceipt(t *testing.T) {
 	}
 	output := filepath.Join(t.TempDir(), "manifest")
 	code, stdout, stderr := runStoreCapture(s, "--tui", "manifest", "--output", output)
-	if code != exitOK || stderr != "" || !strings.Contains(stdout, "✓ Saved a manifest of 1 credential.\n  Path: "+output) {
+	if code != exitOK || stderr != "" || !strings.Contains(stdout, "✓ Saved a list of 1 name, without any values.\n    File:") {
 		t.Errorf("manifest receipt: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	if data, err := os.ReadFile(output); err != nil || string(data) != "ALPHA=<configured>\n" {
 		t.Errorf("manifest contents changed: %q, %v", data, err)
 	}
 	code, stdout, stderr = runStoreCapture(s, "--tui", "manifest", "--help")
-	if code != exitOK || stderr != "" || strings.Contains(stdout, "manifest: N names -> PATH") || !strings.Contains(stdout, "shows where the file was saved") {
+	if code != exitOK || stderr != "" || strings.Contains(stdout, "manifest: N names -> PATH") || !strings.Contains(strings.Join(strings.Fields(stdout), " "), "shows where the file was saved") {
 		t.Errorf("manifest help: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }

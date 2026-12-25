@@ -2,6 +2,7 @@ package cli
 
 import (
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -89,6 +90,15 @@ func TestLoadSelectionWarningsAndShellQuoting(t *testing.T) {
 	}
 	if strings.Contains(stdout, "synthetic-private") {
 		t.Error("hidden record entered load output")
+	}
+
+	// On a screen, what is for the person comes first and the exports stand apart below it.
+	t.Setenv("NO_COLOR", "1")
+	var screen, exports strings.Builder
+	code = runStore(nil, []string{"--tui", "load", "--identity", identityPath, "--only", "UNKNOWN,ALPHA", archivePath}, io.MultiWriter(&screen, &exports), &screen)
+	want := "✦ ENVCTL / LOAD\n  Load a backup\n\n  ⚠ Skipped UNKNOWN. This backup has no ◆ Shell key with that name.\n\nexport ALPHA='synthetic-alpha'\n"
+	if code != exitOK || screen.String() != want || exports.String() != "export ALPHA='synthetic-alpha'\n" {
+		t.Errorf("attended load: exit %d, screen\n%s\nwant\n%s", code, screen.String(), want)
 	}
 }
 

@@ -6,8 +6,9 @@ Personal secrets leak into plaintext dotfiles, command lines and process listing
 increasingly operate in the credential loop, so envctl gives them a management workflow without
 giving them secret values.
 
-The primary user is an individual developer who works with coding agents daily. The product is
-public and built for individual use. The agent workflow handles credential names. Headless
+The primary user is an individual who works with coding agents daily. Because the agent runs most
+commands, envctl is for ordinary users as well as terminal experts, so its screens explain themselves in
+everyday words. The product is public and built for individual use. The agent workflow handles credential names. Headless
 Linux machines, VMs and containers are read-only consumers.
 
 **Manage keys with your agent by name.** Human secret entry in
@@ -85,11 +86,11 @@ The private acceptance scan checks known identifiers alongside the public generi
 See the [release runbook](release.md) for the gates and [cutover record](cutover.md) for the
 owner’s installation.
 
-Attended output leads with the outcome and groups names, paths and next steps. Restore presents
-the full plan before asking about conflicts, counts keys to add apart from keys to update, and
-separates credential-list updates from changes to stored values. Doctor groups findings by what it checked. Backup and skill receipts distinguish
-completed work from coverage or installation failures. The ENVCTL-led hierarchy uses light
-Japanese-inspired colours and content emblems. Rendering auto-detects real input and output
+On a terminal, one run is one page with one title, whatever happens after it. Lists are columns, and a plan
+says in words what will happen to each thing. Restore shows how the backup compares with this Mac, asks about
+each key that differs, then shows what will happen to every key before the final question. After a yes, a
+screen adds only what is new and names what failed. The caller's terminal says when a window has opened.
+[Design](design.md#design-grammar) holds the page's rules, and a test holds every command's screens to them. Rendering auto-detects real input and output
 terminals. `ENVCTL_TUI` and `--tui`/`--no-tui` override it, while `NO_COLOR` removes colour without
 removing structure. Fresh entry and peek windows always render their structure. Plain, JSON,
 export and agent output remains byte-stable.
@@ -159,8 +160,8 @@ The wider workflow below is product direction; features not named as current rem
 - **Terminal launcher:** owns secret entry and `peek`, with a detection chain and Terminal.app as the
   floor. It spawns a fresh, frontmost user terminal on macOS.
 - **Output surfaces:** a byte-stable machine surface for pipes and agents, and a rendered attended
-  surface composed by a small standard-library line renderer. The two surfaces share command logic
-  without sharing presentation bytes.
+  surface in which one page per run owns the title, spacing, columns and wrapping. The two surfaces share
+  command logic without sharing presentation bytes or, for errors, words.
 
 The agent surface is names-only apart from blocking human-action requests. Secret entry, `peek` and
 passphrases happen only in the user's real terminal. Archives are validated whole before any write.

@@ -76,7 +76,7 @@ func TestGlobalTUI(t *testing.T) {
 				continue
 			}
 			if tt.rendered {
-				for _, want := range []string{"✦ ENVCTL / LIST", "2 stored credentials", "  ALPHA\n  ZEBRA\n"} {
+				for _, want := range []string{"✦ ENVCTL / LIST", "2 saved keys", "  ALPHA\n  ZEBRA\n"} {
 					if !strings.Contains(stdout, want) {
 						t.Errorf("%v: rendered stdout missing %q: %q", tt.args, want, stdout)
 					}

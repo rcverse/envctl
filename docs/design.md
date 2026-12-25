@@ -16,27 +16,38 @@ entry and identification, and the plain printed output consumed by agents and pi
 
 ## Design grammar
 
-- The header leads with a small ✦ and bold light-ember `ENVCTL`; muted `/ COMMAND` metadata follows.
-  A bold, uncoloured task title sits below, then a blank rule.
-- Lead with the outcome. Group related names or paths under a heading, omit empty groups and put
-  suggested commands on separate lines so they can be copied.
-- Small content emblems mark body sections without implying numbered procedures: ◇ for credentials,
-  ✎ for value entry, ↻ for confirmation, ▤ for plans and reference, ⇩ for installation targets and
-  ◈ for permitted fragments. A ✧ section marks a distinct result.
-- Message kinds are ok, warn, fail and info: ✓, ⚠, ✗ and • respectively, one line each, with words
-  and icons carrying the meaning without colour.
-- The light, low-saturation Japanese-inspired palette uses light ember for the primary heading, pale
-  wasurenagusa blue for emblems and input accents, pale matcha for success, pale kinako for warnings,
-  soft coral for failures and warm sumi for metadata. Basic-colour and no-colour forms retain the
-  same hierarchy.
-- Wizard-shaped flows validate, plan, confirm, apply and summarise, with idempotent re-runs. `set`
-  double-prompts and distinguishes storing a credential from rotating one. `restore` shows the full
-  plan before conflict choices and the resolved plan before applying. It names stored-value
-  differences and delivery settings where they matter, counts additions apart from updates, and
-  reports credential-list updates separately from changes to stored values. Fault wording such as
-  "Keychain value missing" is kept for faults; a key new to the Mac reads "not on this Mac". `backup` reports the archive path, source service and
-  whether it covered the full list or a selection. `skill` shows each destination and its action,
-  and reports earlier successes if another destination fails.
+**One run is one page.** Commands hand the page parts, in the order the user reads them. The page owns the
+title, the blank lines, the columns and the wrapping, so a new command follows these rules by using it.
+
+- **Title.** A small ✦ and bold light-ember `ENVCTL`, then muted `/ COMMAND`, with the bold task title under it.
+  It appears once, first. A warning, an error, a cancel or a limit after it joins the page. An error before any
+  page opens gets `✦ ENVCTL / ERROR` and no task title.
+- **Grid.** Emblems stand at column 0; headings' text, names and marks at column 2; the text after a mark, and
+  details, at column 4. A question starts where its answer starts.
+- **Space.** One blank line between parts, none inside a part. An unfinished line ends before anything follows.
+- **Headings** stand over a list or a menu. A single question or outcome has none. A menu's keys go beside its
+  heading, or below when they do not fit.
+- **Columns.** A list with more than one fact per item is set in columns three spaces apart. A last fact that
+  does not fit goes under its row at column 4.
+- **Wrapping.** Words wrap at the window's width and go on under their own text. Commands, paths and names stay
+  whole. An unknown width counts as 80; below 40 the terminal wraps.
+- **Marks**, each beside its words: ✓ ok, ⚠ warning, ✗ failure, • information; `?` needs an answer, `✎` is a
+  place to type, `→` heads next steps, `◆` is Shell and `◇` is Command. ▤, ⇩ and ◈ head plans and reference,
+  installation places and the peeked characters. No meaning rests on a mark or a colour alone.
+- **Words.** Short everyday sentences, with a capital and a full stop: "key", "backup", "envctl's list", Shell and
+  Command. An error keeps its plain message for scripts and has its own sentence on a screen. A key's name is
+  never altered.
+- **A plan** gives the thing, then what will happen to it, such as "stays as it is" or "will be replaced by the
+  backup's value". What differs or will change is in the warning colour.
+- **After a yes** a screen adds only what is new: one outcome line with its counts, and the name of anything that
+  failed. A no or a cancel says what was not done, with •, because it is no failure. A limit or a mismatch is ✗.
+- **Colour.** Light ember for the title and for commands to copy, pale wasurenagusa blue for emblems and for what
+  the user chooses or types, pale matcha for success, pale kinako for warnings, soft coral for failures and warm
+  sumi for metadata. Basic-colour and no-colour forms have the same layout.
+
+Flows validate, plan, confirm, apply and summarise, and can be run again safely. `restore` shows the full comparison
+before the choices and the settled plan before the last question; with nothing to choose, it shows the plan alone.
+A listed key with no Keychain value is named as that fault, apart from a key new to this Mac.
 
 `migrate` is the one choosing screen in the caller's own terminal: a list with ↑↓ to go, Space to tick, S for
 scope and Enter for the next step. What envctl leaves alone is listed above it, each with its place and the
@@ -45,13 +56,14 @@ means no. A name appears only where it cannot be part of a value; otherwise the 
 The result says which keys moved, which stayed and where, and gives the way back. A suggested command ends
 its line, because the renderer colours to the end of it.
 
-A small standard-library line renderer composes caller output. The fresh-terminal scripts use the
-same grammar and palette, and always render structure because they are themselves human terminals.
+The page is `internal/render/page.go`. The fresh windows run zsh scripts with the same rules, and always render
+structure because they are themselves human terminals. `internal/cli/screens_test.go` holds real screens of every
+command to these rules, at 80 and 44 columns, and fails for a command that has none there.
 
 The attended list leads with the count and groups names under Shell and Command, omitting empty
 groups. Doctor separates scope counts from startup-hook detection and groups findings by Keychain
-and credential list, installation and shell setup, and backup coverage. Delivery warnings give the name and reason on stderr so shell assignments and
-child output retain their own streams. Removal names the credential and both stores in the caller's
+and envctl's list, installation and shell setup, and backup. Delivery warnings give the name and reason on stderr so shell assignments and
+child output retain their own streams, and end with a blank line before the program's own output. Removal names the credential and both stores in the caller's
 confirmation prompt. Success gets a separate receipt after reconciliation. `--no-interaction`
 suppresses prompts, and supported operations can proceed with explicit `--yes`.
 
@@ -59,11 +71,11 @@ suppresses prompts, and supported operations can proceed with explicit `--yes`.
 
 The freshly spawned terminal window is the trust signal. It is visibly the user's own terminal,
 frontmost and running only the entry or identification prompt. Entry is masked, and the prompt names
-its subject. First entry begins at a vertical Delivery scope menu with Shell selected. The
-`>` marker and highlight move together across the selected row, and command examples use an
-accent colour. An explicit scope or rotation goes directly to the value prompt with the scope
+its subject. First entry begins at a vertical menu, Who gets it, with Shell selected. The
+`>` marker and highlight move together across the selected row. An explicit scope or rotation goes directly to the value prompt with the scope
 displayed. The entry window resolves independently after five minutes and rejects unsupported
-input without echoing it. `set`, `ask` and `peek` prefer Ghostty and fall back to Terminal.app;
+input without echoing it. Both windows start without the user's `~/.zshenv`, so nothing in it can stop them or trace
+what is typed, and a value wider than the window goes on under its own first dot. `set`, `ask` and `peek` prefer Ghostty and fall back to Terminal.app;
 `ENVCTL_TERMINAL=ghostty` or `terminal` selects either explicitly without storing a preference. Entry
 values and identification fragments travel through a private, memory-only Unix socket, never a
 regular file. The attended receipt says whether envctl stored or rotated the credential. On the
@@ -128,8 +140,8 @@ decide, and background follows. A new page is added when a reader’s need has n
 | [Security](security.md) | Someone deciding how far to trust it | What can still read my keys, and what must I protect myself? |
 
 The website and the README share one headline, one description, one install command and one agent
-message. The guides repeat the ones they need, and tests compare every copy. User pages say *key*; *credential* appears where envctl
-prints it. The [website design](website-design.md) covers the look they share. Release and cutover runbooks
+message. The guides repeat the ones they need, and tests compare every copy. User pages say *key* and *backup*; *credential* and *archive* appear where help and
+plain output print them. The [website design](website-design.md) covers the look they share. Release and cutover runbooks
 separate evidence gates, ordered human steps, rollback and owner decisions so preparation never reads as
 permission to publish or replace the installed product.
 

@@ -4,11 +4,8 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"slices"
-	"strings"
 
 	"github.com/rcverse/envctl/internal/exit"
-	"github.com/rcverse/envctl/internal/render"
 	"github.com/rcverse/envctl/internal/store"
 )
 
@@ -24,7 +21,7 @@ const (
 
 func Run(args []string, stdout, stderr io.Writer) int {
 	args, controls, err := parseGlobalControls(args, os.LookupEnv)
-	state := resolveCallerRender(args, controls.mode, stdout)
+	state := resolveCallerRender(controls.mode, stdout, stderr)
 	if err != nil {
 		return exitErrRender(err, stderr, state)
 	}
@@ -51,17 +48,15 @@ func runStore(s *store.Store, args []string, stdout, stderr io.Writer) int {
 // synthetic launcher while production supplies NewEntry (Decision 3).
 func runStoreEntry(s *store.Store, e *Entry, args []string, stdout, stderr io.Writer) int {
 	args, controls, err := parseGlobalControls(args, os.LookupEnv)
-	state := resolveCallerRender(args, controls.mode, stdout)
+	state := resolveCallerRender(controls.mode, stdout, stderr)
 	if err != nil {
 		return exitErrRender(err, stderr, state)
 	}
 	return exitErrRender(runErr(s, e, args, stdout, stderr, state, controls.noInteraction), stderr, state)
 }
 
-func resolveCallerRender(args []string, mode renderMode, stdout io.Writer) renderState {
-	state := resolveRender(mode, terminalFile(os.Stdin), terminalWriter(stdout), os.LookupEnv)
-	state.preserveDiagnostics = len(args) > 1 && args[0] == "list" && slices.Contains(args[1:], "--json")
-	return state
+func resolveCallerRender(mode renderMode, stdout, stderr io.Writer) renderState {
+	return resolveRender(mode, terminalFile(os.Stdin), terminalWriter(stdout), os.LookupEnv).onPage(stdout, stderr)
 }
 
 func exitErrRender(err error, stderr io.Writer, state renderState) int {
@@ -71,41 +66,21 @@ func exitErrRender(err error, stderr io.Writer, state renderState) int {
 	if code, ok := err.(childExitCode); ok {
 		return int(code)
 	}
+	code := exitSystem
+	message := "envctl: " + err.Error()
 	if ce, ok := err.(*exit.Error); ok {
-		if state.enabled {
-			writeError(stderr, state, ce.Message)
-		} else {
-			fmt.Fprintln(stderr, ce.Message)
-		}
-		return ce.Code
+		code, message = ce.Code, ce.Message
 	}
 	if state.enabled {
-		writeError(stderr, state, "envctl: "+err.Error())
+		kind, text, details := attended(err)
+		page := state.page.On(stderr)
+		page.Title("error", "")
+		page.Part()
+		page.Message(kind, text, details...)
 	} else {
-		fmt.Fprintln(stderr, "envctl: "+err.Error())
+		fmt.Fprintln(stderr, message)
 	}
-	return exitSystem
-}
-
-func writeError(w io.Writer, state renderState, message string) {
-	r := render.New(w, state.colour)
-	r.Header("error", "Command failed")
-	r.Section("✧", "Result")
-	lines := strings.Split(message, "\n")
-	lines[0] = strings.TrimPrefix(lines[0], "envctl: ")
-	for i := 1; i < len(lines); i++ {
-		lines[i] = strings.TrimSpace(lines[i])
-	}
-	if state.preserveDiagnostics {
-		r.Message(render.Fail, lines[0], strings.Join(lines[1:], " "))
-		return
-	}
-	r.Message(render.Fail, lines[0], "")
-	for _, line := range lines[1:] {
-		if line != "" {
-			r.Line("    " + line)
-		}
-	}
+	return code
 }
 
 func writeRootInfo(stdout io.Writer, state renderState, args []string) bool {

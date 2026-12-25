@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"slices"
+	"strings"
 	"time"
 
 	"filippo.io/age"
@@ -14,6 +15,8 @@ import (
 	"github.com/rcverse/envctl/internal/exit"
 	"github.com/rcverse/envctl/internal/store"
 )
+
+const loadTitle = "Load a backup"
 
 var loadPromptTimeout = 5 * time.Minute
 
@@ -77,7 +80,7 @@ func cmdLoadRender(args []string, stdout, stderr io.Writer, state renderState, n
 		identities, err = archive.ReadIdentities(options.identity)
 	} else {
 		var passphrase string
-		passphrase, err = promptArchivePassphrase("load", "Load an archive", false, os.Stdin, stderr, state, loadPromptTimeout)
+		passphrase, err = promptArchivePassphrase("load", loadTitle, false, os.Stdin, stderr, state, loadPromptTimeout)
 		if err != nil {
 			return err
 		}
@@ -113,17 +116,26 @@ func cmdLoadRender(args []string, stdout, stderr io.Writer, state renderState, n
 			names = append(names, record.name)
 		}
 	}
+	var exports strings.Builder
 	var warnings []deliveryWarning
 	for _, name := range names {
 		record, found := byName[name]
 		if !found || record.policy == store.Hidden {
 			if options.only != nil {
-				warnings = append(warnings, deliveryWarning{name, "is not in the export-visible archive selection", "The archive does not make this credential available for shell export."})
+				warnings = append(warnings, deliveryWarning{name, "is not in the export-visible archive selection", "This backup has no ◆ Shell key with that name."})
 			}
 			continue
 		}
-		fmt.Fprintf(stdout, "export %s=%s\n", record.name, entry.ShellQuote(record.value))
+		fmt.Fprintf(&exports, "export %s=%s\n", record.name, entry.ShellQuote(record.value))
 	}
-	writeDeliveryWarnings(stderr, state, "load", "Load warnings", warnings)
+	if state.enabled {
+		// Everything for the person comes first, and the exports stand apart below it.
+		writeDeliveryWarnings(stderr, state, "load", loadTitle, warnings)
+		state.page.On(stderr).Gap()
+		io.WriteString(stdout, exports.String())
+		return nil
+	}
+	io.WriteString(stdout, exports.String())
+	writeDeliveryWarnings(stderr, state, "load", loadTitle, warnings)
 	return nil
 }

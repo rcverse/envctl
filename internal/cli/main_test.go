@@ -134,7 +134,7 @@ func TestRenderedHelp(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Fatalf("rendered root help: exit %d, stderr %q", code, stderr)
 	}
-	if !strings.HasPrefix(stdout, "✦ ENVCTL / HELP\nenvctl help\n\n▤  Command reference\n") {
+	if !strings.HasPrefix(stdout, "✦ ENVCTL / HELP\n  envctl — a macOS personal secrets CLI for developers who work with coding\n  agents.\n\nUsage:\n") {
 		t.Errorf("root help lacks the shared header and rule: %q", stdout)
 	}
 	for _, want := range []string{"Usage:", "Examples:", "•", "--no-tui"} {
@@ -150,7 +150,7 @@ func TestRenderedHelp(t *testing.T) {
 			t.Errorf("%s help: exit %d, stderr %q", command, code, stderr)
 			continue
 		}
-		if !strings.HasPrefix(stdout, "✦ ENVCTL / HELP\nenvctl "+command+" help\n\n▤  Command reference\n") {
+		if !strings.HasPrefix(stdout, "✦ ENVCTL / HELP\n  envctl "+command+" — ") {
 			t.Errorf("%s help lacks the shared header and rule: %q", command, stdout)
 		}
 		for _, want := range []string{"Usage:", "Examples:", "•", "--no-tui"} {
@@ -169,7 +169,7 @@ func TestRenderedErrors(t *testing.T) {
 	if code != exitUsage || stdout != "" {
 		t.Fatalf("rendered argument error: exit %d, stdout %q", code, stdout)
 	}
-	for _, want := range []string{"✦ ENVCTL / ERROR\nCommand failed\n\n✧  Result\n", "✗ unknown option \"--bogus\"", "\n    envctl list\n    envctl list --help\n"} {
+	for _, want := range []string{"✦ ENVCTL / ERROR\n\n  ✗ \"--bogus\" is not an option here.\n    envctl list --help\n"} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("rendered argument error missing %q: %q", want, stderr)
 		}
@@ -181,7 +181,7 @@ func TestRenderedErrors(t *testing.T) {
 	if code != exitSystem || stdout != "" {
 		t.Fatalf("rendered system error: exit %d, stdout %q", code, stdout)
 	}
-	for _, want := range []string{"✦ ENVCTL / ERROR", "✗ cannot resolve home directory; set ENVCTL_DIR"} {
+	for _, want := range []string{"✦ ENVCTL / ERROR", "✗ Your home folder could not be found. Set ENVCTL_DIR."} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("rendered system error missing %q: %q", want, stderr)
 		}
@@ -192,7 +192,7 @@ func TestAttendedListHelpAndJSONBoundary(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	s, _ := newFakeStore(t)
 	code, stdout, stderr := runStoreCapture(s, "--tui", "list", "--help", "--bogus")
-	if code != exitOK || stderr != "" || !strings.HasPrefix(stdout, "✦ ENVCTL / HELP\nenvctl list help\n") {
+	if code != exitOK || stderr != "" || !strings.HasPrefix(stdout, "✦ ENVCTL / HELP\n  envctl list — ") {
 		t.Errorf("list help: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	code, stdout, stderr = runStoreCapture(s, "--tui", "list", "--json", "--help")
@@ -200,7 +200,7 @@ func TestAttendedListHelpAndJSONBoundary(t *testing.T) {
 		t.Errorf("JSON help: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	code, stdout, stderr = runStoreCapture(s, "--tui", "list", "--json", "--bogus")
-	want := "✦ ENVCTL / ERROR\nCommand failed\n\n✧  Result\n  ✗ unknown option \"--bogus\" envctl list envctl list --help\n"
+	want := "✦ ENVCTL / ERROR\n\n  ✗ \"--bogus\" is not an option here.\n    envctl list --help\n"
 	if code != exitUsage || stdout != "" || stderr != want {
 		t.Errorf("JSON usage failure: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}

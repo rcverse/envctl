@@ -141,6 +141,7 @@ files and reality goes to the owner.
 - build: `go build ./...` · test: `go test ./...` · run: `go run .` · lint: `go vet ./...`
 - The trusted check — the one the owner believes: `go test -count=1 ./...` and
   `go test -tags=acceptance -count=1 ./...`, using synthetic credentials and isolated state.
+  `scripts/run-suites` runs the same tests in parallel parts, in about 40 seconds; run nothing heavy beside it.
 - website: see it with `python3 -m http.server -d site 4180` · after a change to `site/`, `scripts/check-site`, and
   `scripts/draw-images` when the opening, colours or logo changed
 

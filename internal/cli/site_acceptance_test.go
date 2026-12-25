@@ -35,7 +35,8 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer output.Close()
-		command := ptyCommand(ctx, acceptanceBin, args...)
+		// The site's windows are 60 columns wide.
+		command := ptyCommand(ctx, "/bin/zsh", append([]string{"-fc", `/bin/stty cols 60 rows 60; exec "$@"`, "site", acceptanceBin}, args...)...)
 		command.Env = append([]string{"HOME=" + os.Getenv("HOME"), "TERM=xterm-256color", "ENVCTL_TUI=always"}, env...)
 		command.Stdout, command.Stderr = output, output
 		input, err := command.StdinPipe()
@@ -79,7 +80,7 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 	const value = "made-up-stripe-value-01"
 	transcript := filepath.Join(t.TempDir(), "window")
 	printed["set"] = drive(syntheticEnv(env, transcript), transcript, [][2]string{
-		{"with envctl run --only.", "\x1b[B"}, {"> Command", "\r"}, {"  Value: ", value + "\r"}, {"  Confirm: ", value + "\r"},
+		{"envctl run --only.", "\x1b[B"}, {"> ◇ Command", "\r"}, {"  Value     ", value + "\r"}, {"  Again     ", value + "\r"},
 	}, "set", names[0])
 	printed["entry"] = withoutColour(readTranscript(t, transcript))
 	printed["list"] = drive(env, "", nil, "list")
@@ -90,7 +91,7 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 	}
 	const passphrase = "made up words only\r"
 	archive := filepath.Join(dir, "my-keys.age")
-	printed["backup"] = drive(env, "", [][2]string{{"Passphrase: ", passphrase}, {"Confirm passphrase: ", passphrase}}, "backup", "--output", archive)
+	printed["backup"] = drive(env, "", [][2]string{{"Passphrase: ", passphrase}, {"Type it again: ", passphrase}}, "backup", "--output", archive)
 	printed["restore"] = drive(otherEnv, "", [][2]string{{"Passphrase: ", passphrase}, {"[y/N] ", "y\r"}}, "restore", archive)
 
 	third := newThrowawayService(t)
@@ -98,7 +99,7 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 	asked, _ := acceptanceEnv(t, third)
 	transcript = filepath.Join(t.TempDir(), "window")
 	receipt := drive(syntheticEnv(asked, transcript), transcript, [][2]string{
-		{"with envctl run --only.", "\x1b[B"}, {"> Command", "\r"}, {"  Value: ", value + "\r"}, {"  Confirm: ", value + "\r"},
+		{"envctl run --only.", "\x1b[B"}, {"> ◇ Command", "\r"}, {"  Value     ", value + "\r"}, {"  Again     ", value + "\r"},
 	}, "--no-tui", "ask", names[0])
 	if heard := siteText(siteBlock(t, page, `id="heard-set">`, "<")); !strings.Contains(receipt, heard+"\r\n") || heard != names[0]+" set" {
 		t.Errorf("the site's agent hears %q, and envctl prints %q", heard, receipt)
@@ -106,7 +107,7 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 
 	for window, output := range printed {
 		real := map[string]bool{}
-		for _, line := range strings.FieldsFunc(output, func(r rune) bool { return r == '\n' || r == '\r' }) {
+		for _, line := range strings.FieldsFunc(terminalCodes.ReplaceAllString(output, ""), func(r rune) bool { return r == '\n' || r == '\r' }) {
 			real[strings.TrimRight(line, " ")] = true
 		}
 		shown := 0

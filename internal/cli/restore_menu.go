@@ -13,7 +13,7 @@ import (
 	"golang.org/x/term"
 )
 
-func readRestoreMenuKey(stdin *os.File, stdout io.Writer, prompt string, deadline time.Time) (byte, error) {
+func readRestoreMenuKey(stdin *os.File, prompt openLine, deadline time.Time) (byte, error) {
 	fd := int(stdin.Fd())
 	oldState, err := term.MakeRaw(fd)
 	if err != nil {
@@ -28,7 +28,7 @@ func readRestoreMenuKey(stdin *os.File, stdout io.Writer, prompt string, deadlin
 		return 0, exit.New(exitUsage, "cannot prepare the restore conflict menu")
 	}
 	defer unix.FcntlInt(uintptr(fd), unix.F_SETFL, flags)
-	if _, err := fmt.Fprint(stdout, prompt); err != nil {
+	if err := prompt.show(); err != nil {
 		return 0, exit.New(exitSystem, "cannot display the restore conflict menu")
 	}
 	one := make([]byte, 1)
@@ -38,7 +38,7 @@ func readRestoreMenuKey(stdin *os.File, stdout io.Writer, prompt string, deadlin
 			return 0, exit.New(exitUsage, "restore cancelled; nothing was restored")
 		}
 		if time.Now().After(deadline) {
-			fmt.Fprint(stdout, "\r\n")
+			prompt.end()
 			return 0, exit.New(exitUsage, "restore conflict menu timed out; nothing was restored")
 		}
 		if readErr != nil || n == 0 {
@@ -47,29 +47,38 @@ func readRestoreMenuKey(stdin *os.File, stdout io.Writer, prompt string, deadlin
 		}
 		switch one[0] {
 		case 0x03, 0x04:
-			fmt.Fprint(stdout, "\r\n")
+			prompt.end()
 			return 0, exit.New(exitUsage, "restore cancelled; nothing was restored")
 		case '\r', '\n':
-			fmt.Fprint(stdout, "\r\n")
+			prompt.end()
 			return 0, nil
 		default:
-			fmt.Fprint(stdout, "\r\n")
+			prompt.end()
 			return one[0], nil
 		}
 	}
 }
 
+// resolveRestoreMenu asks about every key that differs, then about the whole plan. It reports whether
+// the user said yes.
 func resolveRestoreMenu(plan *restorePlan, stdin *os.File, stdout io.Writer, state renderState, timeout time.Duration) (bool, error) {
+	page := state.page
 	if state.enabled {
-		writeRestorePlanSurface(stdout, plan, state, false)
+		page.Title("restore", restoreTitle(restoreOptions{}))
+		writeRestoreBackup(page, plan)
 	}
 	if stdin == nil || !term.IsTerminal(int(stdin.Fd())) {
 		return false, exit.New(exitUsage, "restore conflicts require a real terminal or explicit --overwrite/--keep")
 	}
+	// On a page the line stays open until the choice stands on it, in words.
+	raw := page.On(rawLines{stdout})
+	waiting := openLine{show: func() error { return nil }, end: func() {}}
+	width := 0
+	for _, name := range restorePlanNames(plan.items, restoreConflict) {
+		width = max(width, render.Width(name))
+	}
 	if state.enabled {
-		r := render.New(stdout, state.colour)
-		r.Rule()
-		r.Section("↻", "Conflict choices")
+		page.Heading("?", "Which do you want?", "Enter/k This Mac's (default)   o The backup's   q Cancel")
 	}
 	deadline := time.Now().Add(timeout)
 	for i := range plan.items {
@@ -77,58 +86,62 @@ func resolveRestoreMenu(plan *restorePlan, stdin *os.File, stdout io.Writer, sta
 		if item.action != restoreConflict {
 			continue
 		}
+		line := plainLine(stdout, fmt.Sprintf("%s: archived policy %s; keep current (default) [k] / overwrite archived [o]? ", item.record.name, item.record.policy))
 		if state.enabled {
-			writeRestoreSettings(render.New(stdout, state.colour), *item)
+			line = openLine{show: func() error { return raw.Choice(item.record.name, width) }, end: waiting.end}
 		}
-		for {
-			prompt := fmt.Sprintf("%s: archived policy %s; keep current (default) [k] / overwrite archived [o]? ", item.record.name, item.record.policy)
-			if state.enabled {
-				prompt = fmt.Sprintf("  %s: Enter/k: keep current (default) · o: use archive · q: cancel: ", item.record.name)
-			}
-			key, err := readRestoreMenuKey(stdin, stdout, prompt, deadline)
+		for item.action == restoreConflict {
+			key, err := readRestoreMenuKey(stdin, line, deadline)
 			if err != nil {
 				return false, err
 			}
+			choice := "this Mac's"
 			switch key {
 			case 0, 'k', 'K':
 				item.action = restoreKeep
 			case 'o', 'O':
-				item.action = restoreOverwrite
+				item.action, choice = restoreOverwrite, "the backup's"
 			case 'q', 'Q':
 				return false, exit.New(exitUsage, "restore cancelled; nothing was restored")
 			default:
+				if state.enabled {
+					line = waiting // it is on the screen already
+				}
 				continue
 			}
 			if state.enabled {
-				choice := "Keep the current credential"
-				if item.action == restoreOverwrite {
-					choice = "Use the archived credential"
-				}
-				render.New(stdout, state.colour).Message(render.Info, choice+" for "+item.record.name+".", "")
+				page.Answer(choice)
 			} else {
 				fmt.Fprintf(stdout, "%s: %s\n", item.record.name, item.action)
 			}
-			break
 		}
 	}
+	line := plainLine(stdout, "Apply restore plan: [y/N] ")
 	if state.enabled {
-		r := render.New(stdout, state.colour)
-		r.Rule()
-		r.Section("▤", "Resolved plan")
-		writeAttendedRestoreGroups(r, plan)
+		writeRestoreOutcomes(page, plan, true)
+		line = openLine{show: func() error { return askRestore(raw) }, end: waiting.end}
 	} else {
 		writeRestorePlan(stdout, plan)
 	}
 	for {
-		key, err := readRestoreMenuKey(stdin, stdout, "Apply restore plan: [y/N] ", deadline)
+		key, err := readRestoreMenuKey(stdin, line, deadline)
 		if err != nil {
 			return false, err
 		}
 		switch key {
 		case 'y', 'Y':
+			if state.enabled {
+				page.Answer("y")
+			}
 			return true, nil
 		case 0, 'n', 'N', 'q', 'Q':
+			if state.enabled {
+				page.Answer("n")
+			}
 			return false, nil
+		}
+		if state.enabled {
+			line = waiting
 		}
 	}
 }

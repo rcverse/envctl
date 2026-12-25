@@ -36,7 +36,7 @@ your session. The separate entry window keeps its interactive controls.
 
 | Situation | What the user sees | What to run after explaining |
 | --- | --- | --- |
-| New name, user chooses in the window | Delivery scope with Shell selected | `envctl --no-tui ask API_TOKEN` |
+| New name, user chooses in the window | Who gets it, with Shell selected | `envctl --no-tui ask API_TOKEN` |
 | New name, user explicitly requested a scope | Requested scope and Value | `envctl --no-tui ask API_TOKEN --scope command` or `--scope shell` |
 | Replacement | Saved scope and Value | `envctl --no-tui ask API_TOKEN` |
 
@@ -71,25 +71,25 @@ after saving. Adapt these examples to the task.
 
 > I’d choose Command because just the checkout test needs this key. Your Mac saves it for reuse. I can give it to the test by name without loading it in every terminal.
 >
-> I’ll open a separate terminal for STRIPE_API_KEY. Under Delivery scope, the `>` starts beside Shell. Press the down arrow once to highlight Command, then Enter.
+> I’ll open a separate terminal for STRIPE_API_KEY. Under Who gets it, the `>` starts beside Shell. Press the down arrow once to highlight Command, then Enter.
 >
-> Type the key at Value and press Enter. Type it again at Confirm and press Enter. You’ll see bullets as you type. Ctrl-C cancels. I’ll wait here and run the test once the save is confirmed.
+> Type the key at Value and press Enter. Type it once more at Again and press Enter. You’ll see dots as you type. Ctrl-C cancels. I’ll wait here and run the test once the save is confirmed.
 
 **Several everyday tools**
 
 > I’d choose Shell for your three tools. With automatic loading set up, they’ll pick up the key when you start them in a fresh terminal. Other programs you launch there can get it too.
 >
-> I’ll open a separate terminal for OPENAI_API_KEY. Shell is already selected, so press Enter. Type the key at Value, then again at Confirm, pressing Enter each time. You’ll see bullets as you type. Ctrl-C cancels. I’ll let you know when it’s saved.
+> I’ll open a separate terminal for OPENAI_API_KEY. Shell is already selected, so press Enter. Type the key at Value, then once more at Again, pressing Enter each time. You’ll see dots as you type. Ctrl-C cancels. I’ll let you know when it’s saved.
 
 **Replacement**
 
-> I’ll open a separate terminal to replace STRIPE_API_KEY. It keeps its Command setting, so you’ll go straight to Value. Type the replacement there and again at Confirm, pressing Enter each time. You’ll see bullets as you type. Ctrl-C cancels. I’ll wait for confirmation.
+> I’ll open a separate terminal to replace STRIPE_API_KEY. It keeps its Command setting, so you’ll go straight to Value. Type the replacement there and once more at Again, pressing Enter each time. You’ll see dots as you type. Ctrl-C cancels. I’ll wait for confirmation.
 
 ### Verify the save
 
 Run the selected request once and wait for it to finish. Keep the request open and
 do not poll. Require exit zero and the direct receipt for the expected name and action,
-such as `API_TOKEN set` or `API_TOKEN rotated`. The window’s **Entry complete** means
+such as `API_TOKEN set` or `API_TOKEN rotated`. The window’s **Got it** means
 typing is finished. The receipt confirms verified storage and the index update.
 A name in `envctl list` cannot prove replacement.
 

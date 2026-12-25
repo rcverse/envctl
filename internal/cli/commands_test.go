@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"os"
@@ -87,7 +88,7 @@ func TestRenderedList(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Fatalf("rendered empty list: exit %d, stderr %q", code, stderr)
 	}
-	for _, want := range []string{"✦ ENVCTL / LIST", "No stored credentials", "envctl set NAME"} {
+	for _, want := range []string{"✦ ENVCTL / LIST\n  No saved keys\n\n  • To save one: envctl set NAME\n"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("rendered empty list missing %q: %q", want, stdout)
 		}
@@ -102,11 +103,8 @@ func TestRenderedList(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Fatalf("rendered list: exit %d, stderr %q", code, stderr)
 	}
-	if !strings.Contains(stdout, "✦ ENVCTL / LIST\n2 stored credentials\n\n◇  Shell\n") {
-		t.Errorf("rendered list lacks shared hierarchy: %q", stdout)
-	}
-	if !strings.Contains(stdout, "  ALPHA\n\n◇  Command\n  ZEBRA\n") {
-		t.Errorf("rendered list lacks scope groups: %q", stdout)
+	if stdout != "✦ ENVCTL / LIST\n  2 saved keys\n\n◆ Shell\n  ALPHA\n\n◇ Command\n  ZEBRA\n" {
+		t.Errorf("rendered list = %q", stdout)
 	}
 	code, stdout, stderr = runStoreCapture(s, "list", "--json")
 	if code != exitOK || stdout != "{\"names\":[\"ALPHA\",\"ZEBRA\"],\"hidden\":[\"ZEBRA\"]}\n" || stderr != "" {
@@ -416,13 +414,12 @@ func TestRenderedReceipts(t *testing.T) {
 	s, _ := newFakeStore(t)
 	for _, tc := range []struct {
 		command string
-		title   string
-		receipt string
+		want    string
 		value   string
 	}{
-		{command: "set", title: "Credential stored", receipt: "Stored RECEIPT_TOKEN.", value: "synthetic-receipt-set"},
-		{command: "ask", title: "Credential stored", receipt: "Rotated RECEIPT_TOKEN.", value: "synthetic-receipt-ask"},
-		{command: "peek", title: "Credential identified", receipt: "Finished identifying RECEIPT_TOKEN in your terminal.", value: ""},
+		{command: "set", want: "✦ ENVCTL / SET\n  Save a key\n\n  ✎ A new window is open. Type the value there.\n\n  ✓ Saved RECEIPT_TOKEN.\n", value: "synthetic-receipt-set"},
+		{command: "ask", want: "✦ ENVCTL / ASK\n  Replace a key's value\n\n  ✎ A new window is open. Type the value there.\n\n  ✓ Saved the new value of RECEIPT_TOKEN.\n", value: "synthetic-receipt-ask"},
+		{command: "peek", want: "✦ ENVCTL / PEEK\n  Check a saved key\n\n  • A new window is open. Look at the key there.\n\n  ✓ You looked at RECEIPT_TOKEN. The window no longer shows it.\n"},
 	} {
 		t.Run(tc.command, func(t *testing.T) {
 			var launcher *syntheticLauncher
@@ -435,15 +432,86 @@ func TestRenderedReceipts(t *testing.T) {
 			if code != exitOK || stderr != "" {
 				t.Fatalf("%s receipt: exit %d, stderr %q", tc.command, code, stderr)
 			}
-			for _, want := range []string{"✦ ENVCTL / " + strings.ToUpper(tc.command), tc.title, "✧  Result", "✓ " + tc.receipt} {
-				if !strings.Contains(stdout, want) {
-					t.Errorf("rendered %s receipt missing %q: %q", tc.command, want, stdout)
-				}
+			if stdout != tc.want {
+				t.Errorf("rendered %s =\n%s\nwant\n%s", tc.command, stdout, tc.want)
 			}
 			if tc.value != "" && strings.Contains(stdout, tc.value) {
 				t.Errorf("rendered %s receipt contains the synthetic value", tc.command)
 			}
 		})
+	}
+}
+
+// A window that never opened must not be announced, and one that did must be, before the user is done.
+func TestTheCallerSaysAWindowOpenedOnlyOnceItHas(t *testing.T) {
+	t.Setenv("ENVCTL_TUI", "always")
+	t.Setenv("NO_COLOR", "1")
+	s, _ := newFakeStore(t)
+	for _, tc := range []struct {
+		label, want string
+		launcher    Launcher
+	}{
+		{"launch failure", "✦ ENVCTL / ERROR\n\n  ✗ No window opened for A_KEY. Synthetic launch failure.\n", failingLauncher{}},
+		{"cancel", "✦ ENVCTL / SET\n  Save a key\n\n  ✎ A new window is open. Type the value there.\n\n  • Cancelled. Nothing was saved.\n", &syntheticLauncher{stdin: "\x03"}},
+	} {
+		var screen bytes.Buffer
+		if code := runStoreEntry(s, testEntry(tc.launcher), []string{"set", "A_KEY"}, &screen, &screen); code != exitUsage || screen.String() != tc.want {
+			t.Errorf("%s: exit %d, screen\n%s\nwant\n%s", tc.label, code, screen.String(), tc.want)
+		}
+	}
+	var screen bytes.Buffer
+	checked := launcherFunc(func(script string) error {
+		if screen.Len() > 0 {
+			t.Errorf("the page spoke before the window opened: %q", screen.String())
+		}
+		return errors.New("synthetic launch failure")
+	})
+	runStoreEntry(s, testEntry(checked), []string{"set", "A_KEY"}, &screen, &screen)
+}
+
+type launcherFunc func(string) error
+
+func (launch launcherFunc) Launch(script string) error { return launch(script) }
+
+type failingLauncher struct{}
+
+func (failingLauncher) Launch(string) error { return errors.New("synthetic launch failure") }
+
+// withStdin gives envctl typed text through a pipe, which shows nothing on the screen.
+func withStdin(t *testing.T, text string) {
+	t.Helper()
+	read, write, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := write.WriteString(text); err != nil {
+		t.Fatal(err)
+	}
+	write.Close()
+	old := os.Stdin
+	os.Stdin = read
+	t.Cleanup(func() { os.Stdin = old; read.Close() })
+}
+
+func TestRemoveIsOnePage(t *testing.T) {
+	t.Setenv("ENVCTL_TUI", "always")
+	t.Setenv("NO_COLOR", "1")
+	const question = "✦ ENVCTL / REMOVE\n  Remove a key\n\n  ? Remove A_KEY from your Keychain and envctl's list? [y/N] \n\n"
+	for _, tc := range []struct {
+		answer, want string
+		code         int
+	}{
+		{"n\n", question + "  • Cancelled. Nothing was removed.\n", exitUsage},
+		{"yes\n", question + "  ✓ Removed A_KEY.\n", exitOK},
+		{"", question + "  • Cancelled. Nothing was removed.\n", exitUsage},
+	} {
+		s, _ := newFakeStore(t)
+		setForListExport(t, s, "A_KEY", "synthetic-a")
+		withStdin(t, tc.answer)
+		var screen bytes.Buffer
+		if code := runStoreEntry(s, NewEntry(), []string{"remove", "A_KEY"}, &screen, &screen); code != tc.code || screen.String() != tc.want {
+			t.Errorf("answer %q: exit %d, screen\n%s\nwant\n%s", tc.answer, code, screen.String(), tc.want)
+		}
 	}
 }
 
@@ -717,17 +785,15 @@ func TestRenderedExportWarning(t *testing.T) {
 	if code != exitOK || stdout != "export PRESENT='present-synthetic-value'\n" {
 		t.Fatalf("rendered export changed operational output: exit %d, stdout %q", code, stdout)
 	}
-	for _, want := range []string{"✦ ENVCTL / EXPORT", "Export warnings", "⚠ Skipped GHOST. It is listed but missing from the Keychain."} {
-		if !strings.Contains(stderr, want) {
-			t.Errorf("rendered export warning missing %q: %q", want, stderr)
-		}
+	if want := "✦ ENVCTL / EXPORT\n  Load your Shell keys\n\n  ⚠ Skipped GHOST. It is in envctl's list, but not in your Keychain.\n\n"; stderr != want {
+		t.Errorf("rendered export warning = %q, want %q", stderr, want)
 	}
 }
 
 func TestAttendedSetReceiptDistinguishesRotation(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	s, _ := newFakeStore(t)
-	for _, want := range []string{"Stored ALPHA.", "Rotated ALPHA."} {
+	for _, want := range []string{"✓ Saved ALPHA.", "✓ Saved the new value of ALPHA."} {
 		launcher := &syntheticLauncher{stdin: "synthetic-input\nsynthetic-input\n"}
 		code, stdout, stderr := runSetCapture(s, testEntry(launcher), "--tui", "set", "ALPHA")
 		if code != exitOK || stderr != "" || !strings.Contains(stdout, want) || strings.Contains(stdout, "synthetic-input") {

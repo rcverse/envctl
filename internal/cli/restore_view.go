@@ -2,177 +2,219 @@ package cli
 
 import (
 	"fmt"
-	"io"
 	"strings"
 
 	"github.com/rcverse/envctl/internal/render"
+	"github.com/rcverse/envctl/internal/store"
 )
 
-// Updating the list for an already-matching Keychain value is work in the
-// attended view. The plain contract continues to report it as a skip.
-const restoreListUpdate restoreAction = "list update"
-
-var attendedRestoreGroups = []struct {
-	action restoreAction
-	plan   string
-	result string
-}{
-	{restoreAdd, "Will add", "Added"},
-	{restoreOverwrite, "Will overwrite", "Overwritten"},
-	{restoreKeep, "Keep current", "Kept current"},
-	{restoreSkip, "Already match", "Already matched"},
-	{restoreListUpdate, "Will update the credential list", "Updated the credential list"},
-	{restoreConflict, "Needs a decision", ""},
-	{restoreFailed, "", "Could not finish"},
+func restoreTitle(options restoreOptions) string {
+	if options.dryRun {
+		return "Preview a restore"
+	}
+	return "Restore a backup"
 }
 
-func attendedRestoreAction(item restoreItem, action restoreAction) restoreAction {
-	if action == restoreSkip && !item.indexed {
-		return restoreListUpdate
+// comparison says how a key in the backup relates to this Mac.
+func (item restoreItem) comparison() (string, render.MessageKind) {
+	here := scopeName(item.currentPolicy)
+	sameScope := item.currentPolicy == item.record.policy
+	switch {
+	case !item.exists && !item.indexed:
+		return "new on this Mac", render.OK
+	case !item.exists:
+		return "in envctl's list, but not in your Keychain", render.Warn
+	case item.valueMatches && !item.indexed:
+		return "the same value, but not in envctl's list", render.Warn
+	case item.valueMatches && sameScope:
+		return "the same as here", render.Info
+	case item.valueMatches:
+		return "the same value, but " + here + " here", render.Warn
+	case !item.indexed:
+		return "a different value from the one here, which is not in envctl's list", render.Warn
+	case sameScope:
+		return "a different value from the one here", render.Warn
+	default:
+		return "a different value from the one here, and " + here + " here", render.Warn
 	}
-	return action
 }
 
-func writeRestorePlanSurface(w io.Writer, plan *restorePlan, state renderState, dryRun bool) {
-	if !state.enabled {
-		writeRestorePlan(w, plan)
-		return
+// outcome says what will happen to a key, and the scope it will have afterwards. compared is false when
+// the user has not seen how the backup differs.
+func (item restoreItem) outcome(compared bool) (store.Policy, string, render.MessageKind) {
+	scope, change := item.record.policy, ""
+	if item.indexed && item.currentPolicy != scope {
+		change = scopeName(item.currentPolicy)
 	}
-	r := render.New(w, state.colour)
-	title := "Restore an archive"
-	if dryRun {
-		title = "Preview a restore"
-	}
-	r.Header("restore", title)
-	additions, updates, decisions, matches := 0, 0, 0, 0
-	for _, item := range plan.items {
-		switch attendedRestoreAction(item, item.action) {
-		case restoreAdd:
-			additions++
-		case restoreConflict:
-			decisions++
-		case restoreSkip:
-			matches++
-		case restoreKeep:
-			if !item.indexed {
-				updates++
-			}
+	switch item.action {
+	case restoreAdd:
+		switch {
+		case !item.indexed:
+			return scope, "will be added", render.OK
+		case change != "":
+			return scope, "will get the value your Keychain is missing, and change from " + change, render.Warn
 		default:
-			updates++
+			return scope, "will get the value your Keychain is missing", render.Warn
+		}
+	case restoreOverwrite:
+		switch {
+		case item.valueMatches:
+			return scope, "will change from " + change, render.Warn
+		case !item.indexed:
+			return scope, "will be replaced by the backup's value, and join envctl's list", render.Warn
+		case change != "":
+			return scope, "will be replaced by the backup's value, and change from " + change, render.Warn
+		default:
+			return scope, "will be replaced by the backup's value", render.Warn
 		}
 	}
-	var summary []string
-	if matches == 1 && len(plan.items) == 1 {
-		summary = append(summary, "The credential already matches the archive.")
-	} else if matches > 0 && matches == len(plan.items) {
-		summary = append(summary, fmt.Sprintf("All %d credentials already match the archive.", matches))
-	} else {
-		if additions > 0 {
-			summary = append(summary, render.Counted(additions, "credential to add", "credentials to add")+".")
+	if !item.indexed {
+		if !item.valueMatches {
+			return scope, "keeps its value, not the backup's, and will join envctl's list", render.Warn
 		}
-		if updates > 0 {
-			summary = append(summary, render.Counted(updates, "credential to update", "credentials to update")+".")
-		}
-		if decisions > 0 {
-			summary = append(summary, render.Counted(decisions, "credential needs a decision", "credentials need a decision")+".")
-		}
-		if len(summary) == 0 {
-			summary = append(summary, "The plan keeps the current credentials.")
+		return scope, "keeps its value, and will join envctl's list", render.Warn
+	}
+	words := "stays as it is"
+	if item.action == restoreKeep && !compared {
+		switch {
+		case change == "":
+			words += "; the backup has a different value"
+		case item.valueMatches:
+			words += "; the backup has it as " + scopeName(scope)
+		default:
+			words += "; the backup has a different value, and " + scopeName(scope)
 		}
 	}
-	if dryRun {
-		summary = append(summary, "This dry run made no credential changes.")
-	}
-	r.Message(render.Info, strings.Join(summary, " "), "")
-	r.Line("  Destination Keychain service: " + plan.service)
-	writeAttendedRestoreGroups(r, plan)
+	return item.currentPolicy, words, render.Info
 }
 
-func writeAttendedRestoreGroups(r render.Renderer, plan *restorePlan) {
-	groups := make(map[restoreAction][]restoreItem)
+// writeRestoreSummary counts how the backup compares with this Mac.
+func writeRestoreSummary(page render.Page, plan *restorePlan) {
+	counts := map[string]int{}
+	const isNew, same, different = "new here", "the same", "different"
+	const missing, unlisted = "missing from your Keychain", "missing from envctl's list"
 	for _, item := range plan.items {
-		action := attendedRestoreAction(item, item.action)
-		groups[action] = append(groups[action], item)
-	}
-	for _, group := range attendedRestoreGroups {
-		items := groups[group.action]
-		if len(items) == 0 {
-			continue
+		switch {
+		case !item.exists && !item.indexed:
+			counts[isNew]++
+		case !item.exists:
+			counts[missing]++
+		case item.valueMatches && !item.indexed:
+			counts[unlisted]++
+		case item.valueMatches && item.currentPolicy == item.record.policy:
+			counts[same]++
+		default:
+			counts[different]++
 		}
-		r.Rule()
-		r.Section("▤", fmt.Sprintf("%s (%d)", group.plan, len(items)))
-		for _, item := range items {
-			r.Line("  " + item.record.name)
-			switch group.action {
-			case restoreAdd, restoreConflict, restoreOverwrite, restoreListUpdate:
-				writeRestoreSettings(r, item)
-			case restoreKeep:
-				if !item.indexed {
-					r.Line("    Keep the stored value and add its archived delivery setting to the credential list.")
-					writeRestoreSettings(r, item)
-				}
+	}
+	total := len(plan.items)
+	var parts []string
+	for _, kind := range []string{isNew, same, different, missing, unlisted} {
+		switch n := counts[kind]; {
+		case n == 0:
+		case n == total && n == 1:
+			parts = append(parts, "It is "+kind)
+		case n == total && n == 2:
+			parts = append(parts, "Both are "+kind)
+		case n == total:
+			parts = append(parts, fmt.Sprintf("All %d are %s", n, kind))
+		case n == 1:
+			parts = append(parts, "1 is "+kind)
+		default:
+			parts = append(parts, fmt.Sprintf("%d are %s", n, kind))
+		}
+	}
+	page.Message(render.Info, render.Counted(total, "key", "keys")+" in this backup. "+strings.Join(parts, ", ")+".", "Keychain service: "+plan.service)
+}
+
+// writeRestoreBackup shows what is in the backup beside what is on this Mac, for a choice to come. The
+// keys to choose between stand last, next to the question.
+func writeRestoreBackup(page render.Page, plan *restorePlan) {
+	writeRestoreSummary(page, plan)
+	page.Heading("▤", "In the backup", "")
+	var rows []render.Row
+	for _, action := range []restoreAction{restoreAdd, restoreSkip, restoreOverwrite, restoreKeep, restoreConflict} {
+		for _, item := range plan.items {
+			if item.action == action {
+				words, tone := item.comparison()
+				rows = append(rows, render.Row{Cells: []string{item.record.name, scopeName(item.record.policy), words}, Tone: tone})
 			}
 		}
 	}
+	page.Rows(rows...)
 }
 
-func writeRestoreSettings(r render.Renderer, item restoreItem) {
-	if item.exists {
-		if item.valueMatches {
-			r.Line("    The stored value matches.")
-		} else {
-			r.Line("    The stored value differs from the archive.")
-		}
-	}
-	current := "no credential list entry"
-	if item.indexed {
-		current = deliverySetting(item.currentPolicy)
-	}
-	if !item.exists {
-		if item.indexed {
-			current += " (Keychain value missing)"
-		} else {
-			current = "not on this Mac"
-		}
-	}
-	r.Line("    Current: " + current)
-	r.Line("    Archive: " + deliverySetting(item.record.policy))
-}
-
-func writeAttendedRestoreResult(r render.Renderer, plan *restorePlan, report restoreReport, stampErr error) {
-	r.Rule()
-	r.Section("✧", "Result")
-	if len(report.names[restoreFailed]) > 0 {
-		r.Message(render.Fail, "Restore finished with failures.", "")
-	} else if stampErr != nil {
-		r.Message(render.Warn, "Credential work completed. Backup coverage could not be recorded.", "")
-	} else {
-		r.Message(render.OK, "Restore complete.", "")
-	}
-	byName := make(map[string]restoreItem, len(plan.items))
-	for _, item := range plan.items {
-		byName[item.record.name] = item
-	}
-	groups := make(map[restoreAction][]restoreItem)
-	for action, names := range report.names {
-		for _, name := range names {
-			item := byName[name]
-			shown := attendedRestoreAction(item, action)
-			groups[shown] = append(groups[shown], item)
-		}
-	}
-	for _, group := range attendedRestoreGroups {
-		items := groups[group.action]
-		if len(items) == 0 {
-			continue
-		}
-		r.Rule()
-		r.Section("◇", fmt.Sprintf("%s (%d)", group.result, len(items)))
-		for _, item := range items {
-			r.Line("  " + item.record.name)
-			if group.action == restoreKeep && !item.indexed {
-				r.Line("    Added to the credential list. The stored value was kept.")
+// writeRestoreOutcomes shows every key with what will happen to it, changes first.
+func writeRestoreOutcomes(page render.Page, plan *restorePlan, compared bool) {
+	page.Heading("▤", "What will happen", "")
+	var rows []render.Row
+	for _, action := range []restoreAction{restoreAdd, restoreOverwrite, restoreKeep, restoreSkip} {
+		for _, item := range plan.items {
+			if item.action == action {
+				scope, words, tone := item.outcome(compared)
+				rows = append(rows, render.Row{Cells: []string{item.record.name, scopeName(scope), words}, Tone: tone})
 			}
 		}
 	}
+	page.Rows(rows...)
+}
+
+func askRestore(page render.Page) error { return page.Question("Restore these keys?") }
+
+// writeAttendedRestoreResult counts what happened. Only a key that went wrong is named again.
+func writeAttendedRestoreResult(page render.Page, plan *restorePlan, report restoreReport) {
+	var added, replaced, changed, listed, left int
+	failed := map[string]bool{}
+	for _, name := range report.names[restoreFailed] {
+		failed[name] = true
+	}
+	for _, item := range plan.items {
+		switch {
+		case failed[item.record.name]:
+		case item.action == restoreAdd:
+			added++
+		case item.action == restoreOverwrite && item.valueMatches:
+			changed++
+		case item.action == restoreOverwrite:
+			replaced++
+		case !item.indexed:
+			listed++
+		default:
+			left++
+		}
+	}
+	var counts []string
+	count := func(n int, one, many string) {
+		if n == 0 {
+			return
+		}
+		number := fmt.Sprint(n)
+		if len(counts) == 0 {
+			number = render.Counted(n, "key", "keys")
+		}
+		if n > 1 {
+			one = many
+		}
+		counts = append(counts, number+" "+one)
+	}
+	count(added, "added", "added")
+	count(replaced, "replaced", "replaced")
+	count(changed, "changed", "changed")
+	count(listed, "put in envctl's list", "put in envctl's list")
+	count(left, "left as it was", "left as they were")
+	count(len(failed), "not restored", "not restored")
+	kind, outcome := render.OK, "Restored. "
+	switch {
+	case len(failed) > 0:
+		kind, outcome = render.Fail, "Not every key was restored. "
+	case left == len(plan.items):
+		outcome = "Nothing had to change. "
+	}
+	page.Part()
+	page.Message(kind, outcome+strings.Join(counts, ", ")+".")
+	var rows []render.Row
+	for _, name := range report.names[restoreFailed] {
+		rows = append(rows, render.Row{Kind: render.Fail, Cells: []string{name, "was not restored"}})
+	}
+	page.Rows(rows...)
 }

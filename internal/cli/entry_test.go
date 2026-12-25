@@ -136,8 +136,8 @@ func TestEntryPromptNamesCredentialAndKind(t *testing.T) {
 		overwrite bool
 		want      string
 	}{
-		"new":       {false, "New credential"},
-		"overwrite": {true, "Overwrite"},
+		"new":       {false, "MY_TOKEN   new\n"},
+		"overwrite": {true, "MY_TOKEN   replaces the saved value\n"},
 	}
 	for label, tc := range cases {
 		log := filepath.Join(t.TempDir(), "window.log")
@@ -166,8 +166,8 @@ func TestEntryRenderedPresentation(t *testing.T) {
 		heading   string
 		kind      string
 	}{
-		{label: "new", heading: "Store a credential", kind: "New credential"},
-		{label: "overwrite", overwrite: true, heading: "Replace a credential", kind: "Overwrite · replaces the existing value"},
+		{label: "new", heading: "Save a key", kind: "new"},
+		{label: "overwrite", overwrite: true, heading: "Replace a key's value", kind: "replaces the saved value"},
 	} {
 		t.Run(tc.label, func(t *testing.T) {
 			log := filepath.Join(t.TempDir(), "window.log")
@@ -179,21 +179,15 @@ func TestEntryRenderedPresentation(t *testing.T) {
 				t.Fatalf("Prompt: %v", err)
 			}
 			transcript := readEntryTranscript(t, log)
-			for _, want := range []string{
-				"✦ ENVCTL / ENTRY",
-				tc.heading,
-				"◇  Credential",
-				"MY_TOKEN",
-				tc.kind,
-				"✎  Value",
-				"↻  Confirmation",
-				"✧  Result",
-				"✓ Entry complete",
-			} {
-				if !strings.Contains(transcript, want) {
-					t.Errorf("window transcript missing %q", want)
-				}
+			dots := strings.Repeat("•", 19)
+			want := "✦ ENVCTL / ENTRY\n  " + tc.heading + "\n\n◇ Key\n  MY_TOKEN   " + tc.kind + "\n\n" +
+				"▤ Who gets it\n  ◆ Shell   Every new terminal, and envctl run.\n            Needs envctl's loading line in ~/.zshrc.\n\n" +
+				"✎ Value   One dot per character   Backspace Erase   Ctrl-C Cancel\n  Value     " + dots + "\n  Again     " + dots + "\n\n" +
+				"  ✓ Got it: 19 characters.\n    You can close this window.\n"
+			if transcript != want {
+				t.Errorf("window =\n%s\nwant\n%s", transcript, want)
 			}
+			wantLayout(t, tc.label, transcript, 80)
 			if strings.Contains(transcript, "\x1b[") {
 				t.Error("NO_COLOR window contains ANSI colour")
 			}
@@ -207,8 +201,8 @@ func TestEntryRenderedColour(t *testing.T) {
 		term string
 		want string
 	}{
-		{term: "xterm-256color", want: "\x1b[1;38;5;223m✦ ENVCTL\x1b[0m \x1b[38;5;250m/ ENTRY\x1b[0m\n\x1b[1mStore a credential\x1b[0m"},
-		{term: "xterm", want: "\x1b[1;33m✦ ENVCTL\x1b[0m \x1b[90m/ ENTRY\x1b[0m\n\x1b[1mStore a credential\x1b[0m"},
+		{term: "xterm-256color", want: "\x1b[1;38;5;223m✦ ENVCTL\x1b[0m \x1b[38;5;250m/ ENTRY\x1b[0m\n  \x1b[1mSave a key\x1b[0m"},
+		{term: "xterm", want: "\x1b[1;33m✦ ENVCTL\x1b[0m \x1b[90m/ ENTRY\x1b[0m\n  \x1b[1mSave a key\x1b[0m"},
 	} {
 		t.Run(tc.term, func(t *testing.T) {
 			t.Setenv("TERM", tc.term)
@@ -256,7 +250,7 @@ func TestEntryReportsOnlyCharacterCount(t *testing.T) {
 		t.Fatalf("Prompt: %v", err)
 	}
 	transcript := readEntryTranscript(t, log)
-	if !strings.Contains(transcript, "Entry complete — 19 characters") {
+	if !strings.Contains(transcript, "✓ Got it: 19 characters.") {
 		t.Errorf("window transcript missing the submitted character count: %q", transcript)
 	}
 	if strings.Contains(transcript, marker) {
@@ -285,8 +279,8 @@ func TestEntryRenderedMismatch(t *testing.T) {
 	if _, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export); err == nil {
 		t.Fatal("Prompt succeeded on mismatch")
 	}
-	transcript := readEntryFailureTranscript(t, log, "Nothing was stored")
-	for _, want := range []string{"✧  Result", "✗ Entries did not match", "You can close this window."} {
+	transcript := readEntryFailureTranscript(t, log, "Nothing was saved")
+	for _, want := range []string{"\n\n  ✗ The two did not match. Nothing was saved.\n    You can close this window.\n"} {
 		if !strings.Contains(transcript, want) {
 			t.Errorf("mismatch window missing %q", want)
 		}
@@ -320,7 +314,7 @@ func TestEntryRenderedCancellation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read cancellation transcript: %v", err)
 	}
-	for _, want := range []string{"✧  Result", "✗ Entry cancelled"} {
+	for _, want := range []string{"\n  Value     \n\n  • Cancelled. Nothing was saved.\n    You can close this window.\n"} {
 		if !strings.Contains(string(data), want) {
 			t.Errorf("cancellation window missing %q: %q", want, data)
 		}
@@ -364,7 +358,7 @@ func TestEntryWindowTimesOutWithoutCaller(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the window did not finish without a caller: %v", err)
 	}
-	if !strings.Contains(string(window), "Entry timed out") || !strings.Contains(string(window), "MY_TOKEN") {
+	if !strings.Contains(string(window), "✗ Time ran out. Nothing was saved.") || !strings.Contains(string(window), "MY_TOKEN") {
 		t.Error("the window did not show a names-only timeout")
 	}
 	if status, err := os.ReadFile(filepath.Join(dir, "status")); err != nil || string(status) != "timeout\n" {
@@ -382,7 +376,7 @@ func TestAttendedEntryWindowReturnFailure(t *testing.T) {
 	cmd := exec.Command("/bin/zsh", script)
 	cmd.Stdin = strings.NewReader("synthetic-input\nsynthetic-input\n")
 	window, err := cmd.CombinedOutput()
-	if err != nil || !bytes.Contains(window, []byte("✧  Result\n  ✗ Could not return the entry")) || bytes.Contains(window, []byte("synthetic-input")) {
+	if err != nil || !bytes.Contains(window, []byte("\n\n  ✗ This window could not reach envctl. Nothing was saved.\n")) || bytes.Contains(window, []byte("synthetic-input")) {
 		t.Errorf("entry return failure: %v, output %q", err, window)
 	}
 	if status, err := os.ReadFile(filepath.Join(dir, "status")); err != nil || string(status) != "failed\n" {
@@ -400,7 +394,7 @@ func TestEntryRejectsUnsupportedByteInCLocale(t *testing.T) {
 		t.Errorf("unsupported input must be reported: %v", err)
 	}
 	window := readEntryTranscript(t, log)
-	if !strings.Contains(window, "Unsupported input") || strings.Contains(window, "\xff") {
+	if !strings.Contains(window, "a character envctl does not take") || strings.Contains(window, "\xff") {
 		t.Error("the window did not reject the byte without echoing it")
 	}
 }
@@ -411,11 +405,11 @@ func TestEntryTTYRejectsUnsupportedByteBeforeEnter(t *testing.T) {
 		key   byte
 		want  string
 	}{
-		{"non-ASCII", 0xff, "Unsupported input"},
-		{"flow-control", 0x11, "Unsupported input"},
-		{"suspend", 0x1a, "Unsupported input"},
-		{"interrupt", 0x03, "Entry cancelled"},
-		{"end-of-input", 0x04, "Entry cancelled"},
+		{"non-ASCII", 0xff, "a character envctl does not take"},
+		{"flow-control", 0x11, "a character envctl does not take"},
+		{"suspend", 0x1a, "a character envctl does not take"},
+		{"interrupt", 0x03, "Cancelled. Nothing was saved."},
+		{"end-of-input", 0x04, "Cancelled. Nothing was saved."},
 	} {
 		t.Run(tc.label, func(t *testing.T) {
 			checkEntryTTYByte(t, tc.key, tc.want)
@@ -447,14 +441,12 @@ func checkEntryTTYByte(t *testing.T, key byte, want string) {
 	}
 	defer cmd.Wait()
 	reader := bufio.NewReader(output)
-	for {
-		prefix, err := reader.ReadString(':')
+	for seen := ""; !strings.HasSuffix(seen, "  Value     "); {
+		one, err := reader.ReadByte()
 		if err != nil {
 			t.Fatalf("could not read the PTY entry prompt: %v", err)
 		}
-		if strings.HasSuffix(prefix, "Value:") {
-			break
-		}
+		seen += string(one)
 	}
 	if _, err := input.Write([]byte{key}); err != nil {
 		t.Fatal(err)
@@ -685,10 +677,10 @@ func TestEntryScopeMenu(t *testing.T) {
 	t.Setenv("TERM", "xterm-256color")
 	for _, colour := range []bool{false, true} {
 		t.Setenv("NO_COLOR", "1")
-		marker := "> Shell     Include in envctl export and envctl run."
+		marker := "  > ◆ Shell     Every new terminal, and envctl run.\n"
 		if colour {
 			t.Setenv("NO_COLOR", "")
-			marker = "\x1b[1m\x1b[38;5;153m> Shell     Include in \x1b[1;38;5;223menvctl export"
+			marker = "  \x1b[1m\x1b[38;5;153m> ◆ Shell     \x1b[0m\x1b[1m\x1b[38;5;153mEvery new terminal, and envctl run.\x1b[0m\n"
 		}
 		log := filepath.Join(t.TempDir(), "window.log")
 		launcher := &syntheticLauncher{stdin: "synthetic\nsynthetic\n", outLog: log}
@@ -696,11 +688,118 @@ func TestEntryScopeMenu(t *testing.T) {
 			t.Fatal(err)
 		}
 		view := readEntryTranscript(t, log)
-		if !strings.Contains(view, marker) || !strings.Contains(view, "    Command   Supply by name with ") || !strings.Contains(view, "envctl run --only") {
-			t.Error("scope marker and command examples must appear in the menu rows")
+		if !strings.Contains(view, marker) || !strings.Contains(view, "    ◇ Command   Only a program you name it for, with envctl run --only.\n") {
+			t.Error("the menu does not show both scopes, with the first chosen")
 		}
 		if !colour && strings.Contains(view, "\x1b[") {
 			t.Error("colour disabled but found ANSI styling")
 		}
+	}
+}
+
+// windowScreens runs a window's script on a real terminal of the given width and returns each page.
+// A step's keys go in once its text is on the screen.
+func windowScreens(t *testing.T, width int, script string, steps ...menuStep) []string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "window.command")
+	if err := os.WriteFile(path, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	cmd := ptyCommand(ctx, "/bin/zsh", "-fc", fmt.Sprintf("/bin/stty cols %d rows 40; exec /bin/zsh %s", width, entry.ShellQuote(path)))
+	cmd.Env = append(os.Environ(), "TERM=xterm-256color", "NO_COLOR=1")
+	screen, _ := driveMenu(t, cmd, steps...)
+	return strings.Split(screen, "\x1b[2J\x1b[3J\x1b[H")
+}
+
+// Whatever ends an entry, the window stays one page: one title, the grid, and one marked closing line.
+func TestEntryWindowEndings(t *testing.T) {
+	const value = "synthetic-window-value"
+	long := strings.Repeat("synthetic-", 10)
+	valueAt, againAt := menuStep{wait: "\n  Value     "}, menuStep{wait: "\n  Again     "}
+	typed := func(step menuStep, keys string) menuStep { step.input = keys; return step }
+	for _, ending := range []struct {
+		label, scope, want string
+		limit              time.Duration
+		steps              []menuStep
+	}{
+		{"saved", "", "  ✗ This window could not reach envctl. Nothing was saved.", time.Minute, []menuStep{{wait: "--only.", input: arrowDown}, {wait: "> ◇ Command", input: "\r"}, typed(valueAt, value+"\r"), typed(againAt, value+"\r")}},
+		{"long value", "shell", "  ✗ This window could not reach envctl. Nothing was saved.", time.Minute, []menuStep{typed(valueAt, long+"\r"), typed(againAt, long+"xy\x7f\x7f\r")}},
+		{"mismatch", "shell", "  ✗ The two did not match. Nothing was saved.", time.Minute, []menuStep{typed(valueAt, value+"\r"), typed(againAt, "other\r")}},
+		{"cancel at the menu", "", "  • Cancelled. Nothing was saved.", time.Minute, []menuStep{{wait: "--only.", input: "\x03"}}},
+		{"cancel at the value", "command", "  • Cancelled. Nothing was saved.", time.Minute, []menuStep{typed(valueAt, "synth\x03")}},
+		{"a key that is no choice", "", "  ✗ First choose who gets the key,", time.Minute, []menuStep{{wait: "--only.", input: "x"}}},
+		{"a tab", "shell", "  ✗ The value had a character envctl does not", time.Minute, []menuStep{typed(valueAt, "synth\t")}},
+		{"time limit", "shell", "  ✗ Time ran out. Nothing was saved.", 300 * time.Millisecond, []menuStep{typed(valueAt, "synth")}},
+	} {
+		for _, width := range []int{80, 44} {
+			t.Run(fmt.Sprintf("%s at %d", ending.label, width), func(t *testing.T) {
+				t.Parallel()
+				pages := windowScreens(t, width, entry.Script(filepath.Join(t.TempDir(), "gone"), "MY_TOKEN", false, ending.limit, ending.scope), ending.steps...)
+				screen := pages[len(pages)-1]
+				if redrawn := strings.LastIndex(screen, "\x1b[J"); redrawn >= 0 { // the menu after its last redraw
+					screen = "✦ ENVCTL / ENTRY\n\n▤ Who gets it\n" + screen[redrawn+len("\x1b[J"):]
+				}
+				wantLayout(t, ending.label, screen, width)
+				flat := strings.Join(strings.Fields(screen), " ")
+				if len(pages) != 1 || !strings.Contains(flat, strings.Join(strings.Fields(ending.want), " ")) || !strings.HasSuffix(screen, "\n    You can close this window.\n") {
+					t.Errorf("%s: %d pages, the last\n%s", ending.label, len(pages), screen)
+				}
+				if strings.Contains(screen, "synth") {
+					t.Error("the window shows what was typed")
+				}
+			})
+		}
+	}
+}
+
+// The user's own zsh settings cannot stop the window or show what is typed.
+func TestEntryWindowIgnoresTheUsersShellSettings(t *testing.T) {
+	home := t.TempDir()
+	settings := "alias say=true heading=true closing=true\ntypeset -r columns=9 window=9\nsetopt xtrace\n"
+	if err := os.WriteFile(filepath.Join(home, ".zshenv"), []byte(settings), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	script := filepath.Join(dir, "entry.command")
+	if err := os.WriteFile(script, []byte(entry.Script(dir, "MY_TOKEN", false, 5*time.Second, "shell")), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(script) // as a terminal starts it, by its first line
+	cmd.Env = append(os.Environ(), "HOME="+home, "ZDOTDIR="+home, "NO_COLOR=1")
+	cmd.Stdin = strings.NewReader("synthetic-one\nsynthetic-two\n")
+	window, err := cmd.CombinedOutput()
+	if err != nil || !strings.Contains(string(window), "The two did not match.") || strings.Contains(string(window), "synthetic") {
+		t.Errorf("error %v, window\n%s", err, window)
+	}
+	wantLayout(t, "with the user's settings", string(window), 80)
+}
+
+// A paste that ends the entry early leaves nothing for the next program that reads the terminal.
+func TestEntryWindowDropsTheRestOfAPaste(t *testing.T) {
+	dir := t.TempDir()
+	script := filepath.Join(dir, "entry.command")
+	if err := os.WriteFile(script, []byte(entry.Script(dir, "MY_TOKEN", false, 5*time.Second, "shell")), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	cmd := ptyCommand(ctx, "/bin/zsh", "-fc", entry.ShellQuote(script)+`; IFS= read -r -t 1 left; print -r -- "left <$left>"`)
+	screen, _ := driveMenu(t, cmd, menuStep{wait: "Value     ", input: "synth\tetic-rest\n"})
+	if !strings.Contains(screen, "left <>") || strings.Contains(screen, "etic-rest") {
+		t.Errorf("the rest of the paste is still there:\n%s", screen)
+	}
+}
+
+func TestEntryOfNothingSaysSo(t *testing.T) {
+	t.Setenv("ENVCTL_TUI", "always")
+	t.Setenv("NO_COLOR", "1")
+	s, _ := newFakeStore(t)
+	log := filepath.Join(t.TempDir(), "window.log")
+	const words = "\n\n  ✗ You typed nothing, so nothing was saved.\n"
+	code, stdout, stderr := runSetCapture(s, testEntry(&syntheticLauncher{stdin: "\n\n", outLog: log}), "set", "A_KEY", "--scope", "shell")
+	if window := readEntryTranscript(t, log); code != exitUsage || !strings.Contains(window, words) || stderr != strings.TrimPrefix(words, "\n") {
+		t.Errorf("exit %d, stdout %q, stderr %q, window\n%s", code, stdout, stderr, window)
 	}
 }

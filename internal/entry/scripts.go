@@ -11,77 +11,13 @@ func ShellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
-// Script renders the prompt script run inside the fresh window. The
-// prompt names the credential and identifies new versus overwrite (A2).
-// The script, its argv and the status file are names-only; the entered
-// value leaves the window only through the in-memory unix socket.
-func Script(dir, name string, overwrite bool, timeout time.Duration, scope string) string {
-	kind := "New credential"
-	heading := "Store a credential"
-	if overwrite {
-		kind = "Overwrite · replaces the existing value"
-		heading = "Replace a credential"
-	}
-	return fmt.Sprintf(`#!/bin/zsh
-emulate -L zsh
-unsetopt BG_NICE
-umask 077
-entry_dir=%s
-read_masked() {
-  entered=
-  local key
-  local -i byte
-  local -x LC_ALL=C
-  while IFS= read -rs -k 1 -u 0 key; do
-    case $key in
-      ($'\n'|$'\r')
-        print
-        return 0
-        ;;
-      ($'\003'|$'\004')
-        fail_entry cancelled 'Entry cancelled'
-        ;;
-      ($'\177'|$'\b')
-        if [[ -n $entered ]]; then
-          entered=${entered[1,-2]}
-          print -rn -- $'\b \b'
-        fi
-        ;;
-      (*)
-        printf -v byte '%%d' "'$key"
-        if (( byte < 32 || byte > 126 )); then
-          fail_entry invalid 'Unsupported input — use printable ASCII'
-        fi
-        entered+=$key
-        print -rn -- "${accent}•${reset}"
-        ;;
-    esac
-  done
-  return 1
-}
-fail_entry() {
-  print
-  print -r -- "${accent}✧${reset}  ${bold}Result${reset}"
-  print -r -- "  ${fail_colour}✗${reset} $2"
-  print -r -- "  ${meta}Nothing was stored. You can close this window.${reset}"
-  { print -r -- "$1" > "$entry_dir/status"; } 2>/dev/null
-  exit 0
-}
-trap 'fail_entry cancelled "Entry cancelled"' INT TERM HUP
-trap 'fail_entry timeout "Entry timed out"' USR1
-entry_tty=
-watchdog=
-cleanup_entry() {
-  if [[ -n $watchdog ]]; then
-    kill -TERM "$watchdog" 2>/dev/null
-    wait "$watchdog" 2>/dev/null
-  fi
-  if [[ -n $entry_tty ]]; then
-    /bin/stty "$entry_tty" <&0 2>/dev/null
-  fi
-}
-trap cleanup_entry EXIT
-reset=
+// Both scripts start with zsh -f, so that nothing in the user's ~/.zshenv can stop the window or trace what
+// is typed.
+
+// pageRules are the fresh windows' own form of render.Page: emblems at column 0, names and marks at
+// column 2, the text after a mark at column 4, and words that wrap at the window's width. Text here is
+// ASCII, because the window's locale decides how zsh counts anything else.
+const pageRules = `reset=
 bold=
 heading_colour=
 accent=
@@ -108,202 +44,306 @@ if [[ -z ${NO_COLOR:-} && ${TERM:-dumb} != dumb ]]; then
     fail_colour=$'\033[31m'
   fi
 fi
-zmodload zsh/zselect || fail_entry failed 'Could not prepare the entry timer'
+window=80
+if [[ -t 0 ]]; then
+  window=$(/bin/stty size <&0 2>/dev/null)
+  window=${window##* }
+  (( window > 0 )) || window=80
+fi
+columns=$window
+(( columns >= 40 )) || columns=100000
+menu_height=0
+# say LEAD COLUMN STYLE TEXT: the lead stands before the text, which goes on at COLUMN. An underscore
+# between two backslashes is a space that must not break.
+say() {
+  local lead=$1 style=$3 line= word
+  local -i at=$2
+  for word in ${(s: :)4} ''; do
+    if [[ -n $word && ( -z $line || $(( at + ${#line} + 1 + ${#${word//\\_\\/ }} )) -le columns ) ]]; then
+      line=${line:+$line }${word//\\_\\/ }
+      continue
+    fi
+    print -r -- "${lead}${style}${line}${style:+$reset}"
+    (( menu_height += 1 + (at + ${#line} - 1) / window ))
+    lead=${(l:at:)}
+    line=${word//\\_\\/ }
+  done
+}
+# heading EMBLEM TEXT [KEY...]: the keys go beside the text, or below it when they do not fit.
+heading() {
+  local head="${accent}$1${reset} ${bold}$2${reset}" keys row= key
+  local -i used=$(( 2 + ${#2} + 3 ))
+  shift 2
+  keys="${(j:   :)@}"
+  if (( $# && used + ${#${keys//↑↓/xx}} <= columns )); then
+    print -r -- "$head   ${meta}$keys${reset}"
+    return
+  fi
+  print -r -- "$head"
+  for key; do
+    if [[ -n $row ]] && (( 2 + ${#${row//↑↓/xx}} + 3 + ${#${key//↑↓/xx}} > columns )); then
+      print -r -- "  ${meta}$row${reset}"
+      row=
+    fi
+    row=${row:+$row   }$key
+  done
+  [[ -z $row ]] || print -r -- "  ${meta}$row${reset}"
+}
+titled=
+title_page() {
+  titled=1
+  print -r -- "${heading_colour}✦ ENVCTL${reset} ${meta}/ $page_name${reset}"
+  say '  ' 2 "$bold" "$page_title"
+}
+# closing MARK COLOUR TEXT: the last line of a page.
+closing() {
+  [[ -n $titled ]] || title_page
+  print
+  say "  $2$1${reset} " 4 '' "$3"
+  say '    ' 4 "$meta" 'You can close this window.'
+}
+`
+
+// Script renders the prompt script run inside the fresh window. The
+// prompt names the credential and identifies new versus overwrite (A2).
+// The script, its argv and the status file are names-only; the entered
+// value leaves the window only through the in-memory unix socket.
+func Script(dir, name string, overwrite bool, timeout time.Duration, scope string) string {
+	title, kind, colour := "Save a key", "new", "meta"
+	if overwrite {
+		title, kind, colour = "Replace a key's value", "replaces the saved value", "warn_colour"
+	}
+	return "#!/bin/zsh -f\nemulate -L zsh\nunsetopt BG_NICE\numask 077\n" +
+		"entry_dir=" + ShellQuote(dir) + "\n" +
+		"key_name=" + ShellQuote(name) + "\n" +
+		"key_kind=" + ShellQuote(kind) + "\n" +
+		"page_name=ENTRY\npage_title=" + ShellQuote(title) + "\n" +
+		"scope=" + ShellQuote(scope) + "\n" +
+		fmt.Sprintf("limit=%d\n", max(1, (timeout+10*time.Millisecond-1)/(10*time.Millisecond))) +
+		pageRules + "kind_colour=$" + colour + "\n" + entryBody
+}
+
+const entryBody = `typing=
+# read_masked shows one dot for each character. A long value goes on under its own first dot.
+read_masked() {
+  entered=
+  typing=1
+  local key
+  local -i byte row=$(( columns - 13 ))
+  local -x LC_ALL=C
+  while IFS= read -rs -k 1 -u 0 key; do
+    case $key in
+      ($'\n'|$'\r')
+        typing=
+        print
+        return 0
+        ;;
+      ($'\003'|$'\004')
+        cancel_entry
+        ;;
+      ($'\177'|$'\b')
+        if [[ -n $entered ]]; then
+          entered=${entered[1,-2]}
+          print -rn -- $'\b \b'
+          if [[ -n $entered && ${TERM:-dumb} != dumb ]] && (( ${#entered} % row == 0 )); then
+            print -rn -- $'\033[A\033['"${columns}G"
+          fi
+        fi
+        ;;
+      (*)
+        printf -v byte '%d' "'$key"
+        if (( byte < 32 || byte > 126 )); then
+          fail_entry invalid 'The value had a character envctl does not take, such as a tab or an accent. Nothing was saved.'
+        fi
+        if [[ -n $entered && ${TERM:-dumb} != dumb ]] && (( ${#entered} % row == 0 )); then
+          print
+          print -rn -- '            '
+        fi
+        entered+=$key
+        print -rn -- "${accent}•${reset}"
+        ;;
+    esac
+  done
+  return 1
+}
+end_entry() {
+  trap '' INT TERM HUP USR1
+  [[ -z $typing ]] || print
+  closing "$2" "$3" "$4"
+  { print -r -- "$1" > "$entry_dir/status"; } 2>/dev/null
+  exit 0
+}
+fail_entry() { end_entry "$1" '✗' "$fail_colour" "$2"; }
+cancel_entry() { end_entry cancelled '•' "$meta" 'Cancelled. Nothing was saved.'; }
+trap cancel_entry INT TERM HUP
+trap 'fail_entry timeout "Time ran out. Nothing was saved."' USR1
+entry_tty=
+watchdog=
+cleanup_entry() {
+  if [[ -n $watchdog ]]; then
+    kill -TERM "$watchdog" 2>/dev/null
+    wait "$watchdog" 2>/dev/null
+  fi
+  if [[ -n $entry_tty ]]; then
+    # The rest of a paste must not stay behind for whatever reads this terminal next.
+    while IFS= read -rs -t 0 -k 1 -u 0 _; do :; done 2>/dev/null
+    /bin/stty "$entry_tty" <&0 2>/dev/null
+  fi
+}
+trap cleanup_entry EXIT
+zmodload zsh/zselect 2>/dev/null || fail_entry failed 'This window could not start its timer. Nothing was saved.'
 (
-  zselect -t %d
+  zselect -t $limit
   kill -USR1 $$ 2>/dev/null
 ) </dev/null >/dev/null 2>&1 &
 watchdog=$!
 if [[ -t 0 ]]; then
-  entry_tty=$(/bin/stty -g <&0) || fail_entry failed 'Could not prepare masked input'
-  /bin/stty raw -echo opost <&0 || fail_entry failed 'Could not prepare masked input'
+  entry_tty=$(/bin/stty -g <&0) || fail_entry failed 'This window could not hide what you type. Nothing was saved.'
+  /bin/stty raw -echo opost <&0 || fail_entry failed 'This window could not hide what you type. Nothing was saved.'
 fi
-print -r -- "${heading_colour}✦ ENVCTL${reset} ${meta}/ ENTRY${reset}"
-print -r -- "${bold}%s${reset}"
+title_page
 print
-print -r -- "${accent}◇${reset}  ${bold}Credential${reset}"
-print -r -- "  %s"
-print -r -- "  ${meta}%s${reset}"
+heading '◇' 'Key'
+if (( 2 + ${#key_name} + 3 + ${#key_kind} <= columns )); then
+  print -r -- "  ${key_name}   ${kind_colour}${key_kind}${reset}"
+else
+  print -r -- "  ${key_name}"
+  say '    ' 4 "$kind_colour" "$key_kind"
+fi
 print
-scope=%s
+who_shell='Every new terminal, and envctl\_\run.'
+who_shell_more="Needs envctl's loading line in ~/.zshrc."
+who_command='Only a program you name it for, with envctl\_\run\_\--only.'
 if [[ -z $scope ]]; then
   scope=shell
-  print -r -- "${accent}▤${reset}  ${bold}Delivery scope${reset}   ${meta}↑↓ Choose   Enter Next   Ctrl-C Cancel${reset}"
-  scope_line() {
-    local option=$1 row=$2 marker='  ' style=
+  heading '▤' 'Who gets it' '↑↓ Choose' 'Enter Next' 'Ctrl-C Cancel'
+  scope_row() {
+    local marker='  ' style= option=$1 label=$2 text=$3
     if [[ $option == $scope ]]; then
       style="${bold}${accent}"
-      [[ $row == ' '* ]] || marker='> '
+      [[ $label == ' '* ]] || marker='> '
     fi
-    # Count wrapped lines before adding colour sequences.
-    (( menu_height += 1 + (3 + ${#row}) / width ))
-    row=${row//envctl export/${heading_colour}envctl export${reset}${style}}
-    row=${row//envctl run --only/${heading_colour}envctl run --only${reset}${style}}
-    row=${row//envctl run./${heading_colour}envctl run${reset}${style}.}
-    print -r -- "  ${style}${marker}${row}${reset}"
+    say "  ${style}${marker}${label}${style:+$reset}" 16 "$style" "$text"
   }
   draw_scope() {
     menu_height=0
-    scope_line shell   'Shell     Include in envctl export and envctl run.'
-    scope_line shell   '          Automatic loading needs the shell startup hook.'
-    scope_line command 'Command   Supply by name with envctl run --only.'
+    scope_row shell   '◆ Shell     ' "$who_shell"
+    scope_row shell   '            ' "$who_shell_more"
+    scope_row command '◇ Command   ' "$who_command"
   }
-  width=80
-  if [[ -t 0 ]]; then
-    size=$(/bin/stty size <&0 2>/dev/null)
-    width=${size##* }
-    (( width > 0 )) || width=80
-  fi
   draw_scope
   if [[ -t 0 ]]; then
     while true; do
-      IFS= read -rs -k 1 -u 0 key || fail_entry cancelled 'Entry cancelled'
+      IFS= read -rs -k 1 -u 0 key || cancel_entry
       case $key in
         ($'\n'|$'\r') break ;;
-        ($'\003'|$'\004') fail_entry cancelled 'Entry cancelled' ;;
+        ($'\003'|$'\004') cancel_entry ;;
         ($'\e')
-          IFS= read -rs -k 1 -u 0 prefix || fail_entry cancelled 'Entry cancelled'
-          [[ $prefix == '[' || $prefix == 'O' ]] || fail_entry cancelled 'Entry cancelled'
-          IFS= read -rs -k 1 -u 0 arrow || fail_entry cancelled 'Entry cancelled'
+          IFS= read -rs -k 1 -u 0 prefix || cancel_entry
+          [[ $prefix == '[' || $prefix == 'O' ]] || cancel_entry
+          IFS= read -rs -k 1 -u 0 arrow || cancel_entry
           case $arrow in
             (A|B)
               if [[ $scope == shell ]]; then scope=command; else scope=shell; fi
               if [[ ${TERM:-dumb} != dumb ]]; then
-                print -rn -- $'\033['"${menu_height}A"$'\r'
+                print -rn -- $'\033['"${menu_height}A"$'\r\033[J'
               fi
               draw_scope
               ;;
-            (*) fail_entry cancelled 'Entry cancelled' ;;
+            (*) cancel_entry ;;
           esac
           ;;
-        (*) fail_entry cancelled 'Choose a scope before entering a value' ;;
+        (*) fail_entry cancelled 'First choose who gets the key, with the arrow keys and Enter. Nothing was saved.' ;;
       esac
     done
   fi
 else
-  print -r -- "${accent}▤${reset}  ${bold}Delivery scope${reset}"
-  print -r -- "  ${(C)scope}"
-fi
-print
-print -r -- "${accent}✎${reset}  ${bold}Value${reset}"
-print -r -- '  One bullet per character; backspace erases. Ctrl-C cancels.'
-print -rn -- '  Value: '
-read_masked || fail_entry cancelled 'Entry cancelled'
-first=$entered
-print
-print -r -- "${accent}↻${reset}  ${bold}Confirmation${reset}"
-print -rn -- '  Confirm: '
-read_masked || fail_entry cancelled 'Entry cancelled'
-second=$entered
-if [[ $first != $second ]]; then
-  fail_entry mismatch 'Entries did not match'
-fi
-zmodload zsh/net/socket
-if ! zsocket "$entry_dir/value.sock" 2>/dev/null; then
-  fail_entry failed 'Could not return the entry'
-fi
-print -rn -- "$first" >&$REPLY
-print
-print -r -- "${accent}✧${reset}  ${bold}Result${reset}"
-print -r -- "$scope" > "$entry_dir/status"
-print -r -- "  ${ok_colour}✓${reset} Entry complete — ${#first} characters"
-print -r -- "  ${meta}You can close this window.${reset}"
-`, ShellQuote(dir), max(1, (timeout+10*time.Millisecond-1)/(10*time.Millisecond)), heading, name, kind, ShellQuote(scope))
-}
-
-func PeekScript(dir, name string, safe bool, timeout time.Duration) string {
-	return fmt.Sprintf(`#!/bin/zsh
-emulate -L zsh
-umask 077
-entry_dir=%s
-show_fragment=%t
-reset=
-bold=
-heading_colour=
-accent=
-meta=
-ok_colour=
-fail_colour=
-if [[ -z ${NO_COLOR:-} && ${TERM:-dumb} != dumb ]]; then
-  reset=$'\033[0m'
-  bold=$'\033[1m'
-  if [[ $TERM == *256color* ]]; then
-    heading_colour=$'\033[1;38;5;223m'
-    accent=$'\033[38;5;153m'
-    meta=$'\033[38;5;250m'
-    ok_colour=$'\033[38;5;193m'
-    fail_colour=$'\033[38;5;174m'
+  heading '▤' 'Who gets it'
+  if [[ $scope == shell ]]; then
+    say '  ◆ Shell   ' 12 '' "$who_shell"
+    say '            ' 12 '' "$who_shell_more"
   else
-    heading_colour=$'\033[1;33m'
-    accent=$'\033[34m'
-    meta=$'\033[90m'
-    ok_colour=$'\033[32m'
-    fail_colour=$'\033[31m'
+    say '  ◇ Command   ' 14 '' "$who_command"
   fi
 fi
-clear_peek() {
+print
+heading '✎' 'Value' 'One dot per character' 'Backspace Erase' 'Ctrl-C Cancel'
+print -rn -- '  Value     '
+read_masked || cancel_entry
+first=$entered
+print -rn -- '  Again     '
+read_masked || cancel_entry
+second=$entered
+if [[ $first != $second ]]; then
+  fail_entry mismatch 'The two did not match. Nothing was saved.'
+fi
+zmodload zsh/net/socket 2>/dev/null
+if ! zsocket "$entry_dir/value.sock" 2>/dev/null; then
+  fail_entry failed 'This window could not reach envctl. Nothing was saved.'
+fi
+print -rn -- "$first" >&$REPLY
+{ print -r -- "$scope" > "$entry_dir/status"; } 2>/dev/null
+if [[ -z $first ]]; then
+  closing '✗' "$fail_colour" 'You typed nothing, so nothing was saved.'
+  exit 0
+fi
+counted="${#first} characters"
+[[ $counted != '1 characters' ]] || counted='1 character'
+closing '✓' "$ok_colour" "Got it: $counted."
+`
+
+func PeekScript(dir, name string, safe bool, timeout time.Duration) string {
+	return "#!/bin/zsh -f\nemulate -L zsh\numask 077\n" +
+		"entry_dir=" + ShellQuote(dir) + "\n" +
+		"key_name=" + ShellQuote(name) + "\n" +
+		"page_name=PEEK\npage_title='Check a saved key'\n" +
+		fmt.Sprintf("show_fragment=%t\nlimit=%.3f\n", safe, timeout.Seconds()) +
+		pageRules + peekBody
+}
+
+const peekBody = `clear_peek() {
   printf '\033[2J\033[3J\033[H'
 }
-cancel() {
-  trap - INT TERM HUP
+# end_peek clears the window, which ends its page, so the closing line gets a page of its own.
+end_peek() {
+  trap '' INT TERM HUP QUIT # nothing may end the script before the window is clear
   kill $watchdog 2>/dev/null
   clear_peek
-  print -r -- "${accent}✧${reset}  ${bold}Result${reset}"
-  print -r -- "  ${fail_colour}✗${reset} Peek cancelled"
-  print -r -- "  ${meta}You can close this window.${reset}"
-  print -r -- cancelled > "$entry_dir/status"
+  titled=
+  closing "$2" "$3" "$4"
+  { print -r -- "$1" > "$entry_dir/status"; } 2>/dev/null
   exit 0
 }
-timeout_peek() {
-  trap - INT TERM HUP
-  clear_peek
-  print -r -- "${accent}✧${reset}  ${bold}Result${reset}"
-  print -r -- "  ${fail_colour}✗${reset} Peek timed out"
-  print -r -- "  ${meta}You can close this window.${reset}"
-  print -r -- timeout > "$entry_dir/status"
-  exit 0
-}
-trap cancel INT HUP
+cancel() { end_peek cancelled '•' "$meta" 'Cancelled. The key is no longer shown.'; }
+timeout_peek() { end_peek timeout '✗' "$fail_colour" 'Time ran out. The key is no longer shown.'; }
+trap cancel INT HUP QUIT
 trap timeout_peek TERM
 (
-  sleep %.3f
+  sleep $limit
   kill -TERM $$ 2>/dev/null
-) &
+) </dev/null >/dev/null 2>&1 &
 watchdog=$!
-zmodload zsh/net/socket
-if ! zsocket "$entry_dir/peek.sock"; then
-  print -r -- failed > "$entry_dir/status"
-  exit 0
+zmodload zsh/net/socket 2>/dev/null
+if ! zsocket "$entry_dir/peek.sock" 2>/dev/null; then
+  end_peek failed '✗' "$fail_colour" 'This window could not reach envctl. Nothing was shown.'
 fi
 IFS= read -r fragment <&$REPLY || cancel
-print -r -- "${heading_colour}✦ ENVCTL${reset} ${meta}/ PEEK${reset}"
-print -r -- "${bold}Identify a credential${reset}"
+title_page
 print
-print -r -- "${accent}◇${reset}  ${bold}Credential${reset}"
-print -r -- '  %s'
+heading '◇' 'Key'
+print -r -- "  $key_name"
 print
-result=short
 if [[ $show_fragment == true ]]; then
-  print -r -- "${accent}◈${reset}  ${bold}Permitted fragment${reset}"
+  heading '◈' 'Its first and last four characters'
   print -r -- "  ${accent}$fragment${reset}"
-  result=ok
 else
-  print -r -- "${accent}⚠${reset}  ${bold}Safety check${reset}"
-  print -r -- "  ${fail_colour}✗${reset} Too short to peek safely; no fragment is shown."
+  say "  ${fail_colour}✗${reset} " 4 '' "$key_name is too short to show any of it safely."
 fi
 print
-print -r -- "${accent}↻${reset}  ${bold}Finish${reset}"
-print -r -- '  Press Enter to finish; Ctrl-C cancels.'
+say "  ${meta}•${reset} " 4 '' 'Press Enter to finish. Ctrl-C cancels.'
 IFS= read -r _ || cancel
-kill $watchdog 2>/dev/null
-clear_peek
-print -r -- "${accent}✧${reset}  ${bold}Result${reset}"
-if [[ $result == ok ]]; then
-  print -r -- "  ${ok_colour}✓${reset} Peek complete"
-else
-  print -r -- "  ${fail_colour}✗${reset} Peek refused — value too short"
+if [[ $show_fragment == true ]]; then
+  end_peek ok '✓' "$ok_colour" 'Done. The key is no longer shown.'
 fi
-print -r -- "  ${meta}You can close this window.${reset}"
-print -r -- "$result" > "$entry_dir/status"
-`, ShellQuote(dir), safe, timeout.Seconds(), name)
-}
+end_peek short '✗' "$fail_colour" "$key_name is too short, so none of it was shown."
+`

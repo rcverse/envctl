@@ -99,11 +99,11 @@ func TestAttendedDoctorFindings(t *testing.T) {
 		t.Fatalf("doctor: exit %d, stderr %q", code, stderr)
 	}
 	for _, want := range []string{
-		"2 failed checks and 1 warning.", "Keychain and credential list",
-		"MISSING is listed but missing from the Keychain.\n    Re-enter it with: envctl set MISSING",
-		"UNLISTED is in the Keychain but missing from the credential list.\n    Replace the value and add it to the list: envctl set UNLISTED\n    Remove the Keychain item: envctl remove UNLISTED",
-		"Installation and shell setup", "✓ Your shell finds envctl", "Backup coverage",
-		"Create a backup with: envctl backup",
+		"2 failed checks and 1 warning.", "\n\n◇ Keychain and envctl's list\n",
+		"MISSING is in envctl's list, but not in your Keychain.\n    To type it in again: envctl set MISSING",
+		"UNLISTED is in your Keychain, but not in envctl's list.\n    To type it in again and list it: envctl set UNLISTED\n    To remove it from your Keychain: envctl remove UNLISTED",
+		"\n\n▤ Scopes\n  ◆ Shell     1 key\n  ◇ Command   0 keys\n\n▤ Installation and shell setup\n", "✓ Your shell finds envctl", "\n\n▤ Backup\n",
+		"To make one: envctl backup",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("doctor missing %q in %q", want, stdout)
@@ -117,8 +117,8 @@ func TestAttendedDoctorFindings(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, stdout, stderr = runStoreCapture(s, "--tui", "doctor")
-	if code != exitOK || stderr != "" || !strings.Contains(stdout, "Backup covers every listed credential and its shell-export setting.") ||
-		!strings.Contains(stdout, "Saved values are outside this check.") {
+	if code != exitOK || stderr != "" || !strings.Contains(stdout, "Your last backup covers every key and its scope.") ||
+		!strings.Contains(stdout, "This does not check the saved values.") {
 		t.Errorf("matching coverage: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }

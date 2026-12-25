@@ -34,17 +34,17 @@ envctl set API_TOKEN
 envctl opens a separate terminal window for typing the key, called the entry window. It uses
 Ghostty if available and otherwise Terminal.app. In it:
 
-1. Under **Delivery scope**, **Shell** starts selected. Press ↑ or ↓ to move the `>` to
+1. Under **Who gets it**, **Shell** starts selected. Press ↑ or ↓ to move the `>` to
    **Command** if you want that, then press Enter. Do not type the key here: any key other than
    the arrows and Enter cancels the entry.
-2. Type the key at **Value** and press Enter. You see one bullet per character. Backspace erases.
-3. Type it again at **Confirm** and press Enter.
-4. When the window says `Entry complete`, you can close it.
+2. Type the key at **Value** and press Enter. You see one dot per character. Backspace erases.
+3. Type it once more at **Again** and press Enter.
+4. When the window says `Got it`, you can close it. The terminal you started from says when the key is saved.
 
-![Shell starts selected. Pressing Enter moves to the masked value and confirmation fields. The window then shows Entry complete.](images/shell.gif)
+![Shell starts selected. Pressing Enter moves on to the value, typed twice and shown as dots. The window then says Got it.](images/shell.gif)
 
 You have five minutes for the whole entry. Ctrl-C cancels. If you cancel, run out of time or type
-two different values, nothing is stored.
+two different values, nothing is saved.
 
 To skip the scope menu for a new key, pass the scope:
 
@@ -193,8 +193,8 @@ envctl list
 envctl list --json
 ```
 
-Neither shows values or parts of values. In a terminal, `list` groups names under Shell and
-Command; plain output sorts all names together. With `--json`, `names` holds every name and
+Neither shows values or parts of values. In a terminal, `list` groups names under `◆ Shell` and
+`◇ Command`; plain output sorts all names together. With `--json`, `names` holds every name and
 `hidden` holds the Command ones.
 
 To check that envctl is healthy, run:
@@ -203,7 +203,7 @@ To check that envctl is healthy, run:
 envctl doctor
 ```
 
-It checks that the Keychain agrees with envctl's list of names (the names index), which `envctl`
+It checks that the Keychain agrees with envctl's list of names, which `envctl`
 your `PATH` finds and its version, the automatic-loading line, and which names and scopes your
 backup covers. A missing loading line is healthy if you have no Shell keys. Doctor never repairs
 anything. Its backup check does not compare values, so it does not notice a replaced key. See
@@ -231,7 +231,7 @@ envctl peek API_TOKEN
 A new window shows the first four and last four characters, with a fixed ellipsis between them.
 This works for values of at least 12 characters; for shorter ones, no part is shown. envctl has no
 way to display a full value. Press Enter to finish or Ctrl-C to cancel, within five minutes. The
-terminal you ran it from receives only `API_TOKEN peeked`, after you press Enter.
+terminal you ran it from never shows them. In plain output it prints only `API_TOKEN peeked`, after you press Enter.
 
 Never paste the fragment into chat or a terminal an agent can see. envctl clears the window, but it
 cannot erase terminal logs, screen captures or accessibility recordings.
@@ -244,7 +244,7 @@ Run `set` again, without a scope:
 envctl set API_TOKEN
 ```
 
-The window says it will overwrite the existing value and keeps the key's scope. Passing `--scope`
+The window says that it replaces the saved value, and keeps the key's scope. Passing `--scope`
 or `--hide` for a saved key is an error. A cancelled or failed entry leaves the old value in place.
 `API_TOKEN rotated` with exit status 0 confirms the replacement (agents get it from
 `envctl ask API_TOKEN`); seeing the name in `list` cannot. Programs already running and terminals
@@ -270,7 +270,7 @@ envctl remove API_TOKEN
 ```
 
 envctl asks you to confirm, and waits up to five minutes. Removal deletes the key from the Keychain
-and from the names index. Success prints `API_TOKEN removed`.
+and from envctl's list. In plain output, success prints `API_TOKEN removed`.
 
 `envctl remove API_TOKEN --yes` skips the question. Use it only after you have approved deleting
 that name. With `--no-interaction`, `--yes` is required.
@@ -285,7 +285,7 @@ envctl set ENVCTL_DEMO
 ```
 
 In the entry window, press ↓ once to move the `>` from **Shell** to **Command**, then press Enter.
-Type a made-up word at **Value** and press Enter, then again at **Confirm** and press Enter. Back in
+Type a made-up word at **Value** and press Enter, then once more at **Again** and press Enter. Back in
 your original terminal, run:
 
 ```sh

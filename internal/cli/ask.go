@@ -15,7 +15,7 @@ func cmdAskRender(s *store.Store, e *Entry, args []string, stdout io.Writer, sta
 	if err != nil {
 		return err
 	}
-	rotated, err := enterAndStore(s, e, name, policy)
+	rotated, err := enterAndStore(s, e, "ask", name, policy, state)
 	if err != nil {
 		return err
 	}
@@ -23,6 +23,6 @@ func cmdAskRender(s *store.Store, e *Entry, args []string, stdout io.Writer, sta
 	if rotated {
 		action = "rotated"
 	}
-	writeReceipt(stdout, state, "ask", "Credential stored", name, action, entryReceipt(name, rotated))
+	writeReceipt(stdout, state, "ask", saveTitle(rotated), name, action, entryReceipt(name, rotated))
 	return nil
 }

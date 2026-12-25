@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bufio"
 	"cmp"
 	"errors"
 	"fmt"
@@ -264,29 +263,23 @@ func writeRestoreReport(w io.Writer, service string, report restoreReport) {
 }
 
 func confirmRestore(stdin io.Reader, stdout io.Writer, state renderState, timeout time.Duration) error {
+	var err error
 	if state.enabled {
-		r := render.New(stdout, state.colour)
-		r.Section("↻", "Confirmation")
+		err = askRestore(state.page)
+	} else {
+		_, err = fmt.Fprint(stdout, "Apply restore plan? [y/N] ")
 	}
-	if _, err := fmt.Fprint(stdout, "Apply restore plan? [y/N] "); err != nil {
+	if err != nil {
 		return exit.New(exitSystem, "cannot display restore confirmation")
 	}
-	answer := make(chan string, 1)
-	go func() {
-		line, _ := bufio.NewReader(stdin).ReadString('\n')
-		answer <- strings.ToLower(strings.TrimSpace(line))
-	}()
-	timer := time.NewTimer(timeout)
-	defer timer.Stop()
-	select {
-	case <-timer.C:
+	yes, inTime := readYes(stdin, state, timeout)
+	if !inTime {
 		return exit.New(exitUsage, "restore confirmation timed out; nothing was restored")
-	case decision := <-answer:
-		if decision == "y" || decision == "yes" {
-			return nil
-		}
+	}
+	if !yes {
 		return exit.New(exitUsage, "restore cancelled; nothing was restored")
 	}
+	return nil
 }
 
 func cmdRestoreRender(s *store.Store, args []string, stdout, stderr io.Writer, state renderState, noInteraction bool) error {
@@ -309,7 +302,7 @@ func cmdRestoreRender(s *store.Store, args []string, stdout, stderr io.Writer, s
 	if options.identity != "" {
 		identities, err = archive.ReadIdentities(options.identity)
 	} else {
-		passphrase, promptErr := promptArchivePassphrase("restore", "Restore an archive", false, os.Stdin, stderr, state, restorePromptTimeout)
+		passphrase, promptErr := promptArchivePassphrase("restore", restoreTitle(options), false, os.Stdin, stderr, state, restorePromptTimeout)
 		if promptErr != nil {
 			return promptErr
 		}
@@ -362,18 +355,34 @@ func cmdRestoreRender(s *store.Store, args []string, stdout, stderr io.Writer, s
 		options.yes = true
 		menuResolved = true
 	} else if len(conflicts) > 0 {
-		writeRestorePlanSurface(stderr, plan, state, options.dryRun)
 		if state.enabled {
-			return exit.New(exitUsage, "Choose how to handle the credentials that differ.\n  Use --keep NAME to keep the current credential.\n  Use --overwrite NAME to use the archive's credential.")
+			page := state.page.On(stderr)
+			page.Title("restore", restoreTitle(options))
+			writeRestoreBackup(page, plan)
+			if options.dryRun {
+				page.Part()
+				page.Message(render.Info, dryRunDone)
+			}
+		} else {
+			writeRestorePlan(stderr, plan)
 		}
-		return exit.New(exitUsage, "unresolved restore conflicts: %s", strings.Join(conflicts, ", "))
-	}
-	if options.dryRun {
-		writeRestorePlanSurface(stdout, plan, state, true)
-		return nil
+		return exit.New(exitUsage, "unresolved restore conflicts: %s", exit.List(conflicts))
 	}
 	if !menuResolved {
-		writeRestorePlanSurface(stdout, plan, state, false)
+		if state.enabled {
+			state.page.Title("restore", restoreTitle(options))
+			writeRestoreSummary(state.page, plan)
+			writeRestoreOutcomes(state.page, plan, false)
+		} else {
+			writeRestorePlan(stdout, plan)
+		}
+	}
+	if options.dryRun {
+		if state.enabled {
+			state.page.Part()
+			state.page.Message(render.Info, dryRunDone)
+		}
+		return nil
 	}
 	if !options.yes {
 		if err := confirmRestore(os.Stdin, stdout, state, restorePromptTimeout); err != nil {
@@ -390,20 +399,14 @@ func cmdRestoreRender(s *store.Store, args []string, stdout, stderr io.Writer, s
 		stampErr = writeAtomicPrivateFile(filepath.Join(s.Dir, "backup-stamp"), archiveStamp(records, plan.stampTime))
 	}
 	if state.enabled {
-		writeAttendedRestoreResult(render.New(stdout, state.colour), plan, report, stampErr)
+		writeAttendedRestoreResult(state.page, plan, report)
 	} else {
 		writeRestoreReport(stdout, plan.service, report)
 	}
 	if failed := report.names[restoreFailed]; len(failed) > 0 {
-		if state.enabled {
-			return exit.New(exitSystem, "A credential marked as failed may already have changed. Backup coverage for this run was not recorded.")
-		}
 		return exit.New(exitSystem, "restore finished with %d failed items; the backup stamp was not written", len(failed))
 	}
 	if stampErr != nil {
-		if state.enabled {
-			return exit.New(exitSystem, "Credential work completed, but envctl could not record backup coverage.")
-		}
 		return exit.New(exitSystem, "restored items were verified but the backup coverage stamp could not be written")
 	}
 	return nil

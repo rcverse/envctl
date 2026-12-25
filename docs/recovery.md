@@ -1,7 +1,7 @@
 # Back up and move your keys
 
-A backup is one encrypted `.age` file holding your keys and their scopes (envctl's commands and
-messages call it an "archive"). Use it to protect your keys, move them to another Mac or load them
+A backup is one encrypted `.age` file holding your keys and their scopes. envctl's help and its
+plain output for scripts call it an "archive", and a key a "credential". Use it to protect your keys, move them to another Mac or load them
 on Linux.
 
 **Run `backup`, `restore` and `load` yourself.** Never have a coding agent run them, or read, copy or
@@ -22,9 +22,9 @@ envctl asks for a passphrase twice, without showing it, and allows five minutes.
 generated passphrase from a password manager. You will see:
 
 ```text
-✧  Result
-  ✓ Saved a full encrypted backup of 4 credentials.
-  Archive: $HOME/Documents/envctl-recovery.age
+  ✓ Saved an encrypted backup of all 4 keys.
+    File:               ~/Documents/envctl-recovery.age
+    Keychain service:   envctl
 ```
 
 ### 2. Preview on the other Mac
@@ -35,25 +35,21 @@ generated passphrase from a password manager. You will see:
 envctl restore ARCHIVE --dry-run
 ```
 
-`ARCHIVE` is the path to your backup file. After the passphrase, the preview lists only names and
-scopes. Each key is marked add, skip (already the same) or conflict (the value or scope differs).
+`ARCHIVE` is the path to your backup file. After the passphrase, the preview says how the backup
+compares with this Mac, and what will happen to each key. It shows names and scopes, never a value.
 
 ```text
-  • 4 credentials to add. This dry run made no credential changes.
-```
+  • 4 keys in this backup. All 4 are new here.
+    Keychain service: envctl
 
-```text
-▤  Will add (4)
-  DEPLOY_TOKEN
-    Current: not on this Mac
-    Archive: hidden from shell export
-  GITHUB_TOKEN
-    Current: not on this Mac
-    Archive: included in shell export
-```
+▤ What will happen
+  DEPLOY_TOKEN     ◇ Command   will be added
+  GITHUB_TOKEN     ◆ Shell     will be added
+  OPENAI_API_KEY   ◆ Shell     will be added
+  STRIPE_API_KEY   ◇ Command   will be added
 
-"Credential" means a key. "Hidden from shell export" is **Command** scope, and "included in shell
-export" is **Shell** scope.
+  • This was a dry run. Nothing was changed.
+```
 
 ### 3. Restore
 
@@ -64,17 +60,15 @@ envctl restore ARCHIVE
 Check the plan, then answer `y`:
 
 ```text
-↻  Confirmation
-Apply restore plan? [y/N] y
+  ? Restore these keys? [y/N] y
 
-✧  Result
-  ✓ Restore complete.
+  ✓ Restored. 4 keys added.
 ```
 
-envctl checks the whole file before it writes anything, verifies each write and reports what it
-added, skipped, overwrote, kept and failed. **If any item failed, the restore did not succeed.**
+envctl checks the whole file before it writes anything, verifies each write and counts what it
+added, replaced and left. It names every key that failed. **If any key failed, the restore did not succeed.**
 Run the preview again before you retry. Restore never deletes keys, or entries in envctl's list of
-names (the names index), that are absent from the backup.
+names, that are absent from the backup.
 
 ### 4. Set up the rest
 
@@ -84,8 +78,8 @@ The file holds keys and scopes only. If you want them on this Mac too, add the
 
 ## Choose what happens to conflicts
 
-A conflict means this Mac and the backup differ. A preview with an unresolved conflict prints the
-full plan and stops. Nothing is written. Say what to do for each name, preview, then apply:
+A conflict means this Mac and the backup differ. A preview with an unresolved conflict shows what
+differs and stops. Nothing is written. Say what to do for each name, preview, then apply:
 
 ```sh
 envctl restore ARCHIVE --dry-run --overwrite API_TOKEN
@@ -100,8 +94,8 @@ envctl restore ARCHIVE --overwrite API_TOKEN --keep DATABASE_URL --yes
 | `--keep DATABASE_URL` | Keep what is on this Mac for the listed names |
 | `--yes` | Apply without asking for confirmation |
 
-If you run `restore` without `--dry-run` while conflicts remain, envctl asks about each one in your
-terminal. Keeping the current key is the default. Applying a plan always needs your confirmation or
+If you run `restore` without `--dry-run` while conflicts remain, envctl shows how each one differs and asks
+"Which do you want?" in your terminal. Keeping this Mac's key is the default. Then it shows what will happen to every key. Applying a plan always needs your confirmation or
 `--yes`.
 
 To restore without a passphrase prompt, pass `--identity PATH` (for a backup made with
@@ -143,8 +137,8 @@ envctl doctor
 Each successful backup records its time and which names and scopes it covered. A successful restore
 writes that record too, even where you kept this Mac's value over the one in the file. `doctor` warns when
 that record is missing, unreadable, malformed or no longer matches your keys (including after an
-`--only` backup that left some out). It also fails if Keychain and the names index disagree, or the
-index is malformed. It never repairs anything. Read the suggested remedy and its effect before you
+`--only` backup that left some out). It also fails if your Keychain and envctl's list disagree, or the
+list is damaged. It never repairs anything. Read the suggested remedy and its effect before you
 restore or re-enter a key.
 
 The saved **values are not checked**. If you replace a key's value without changing its name or scope,
@@ -174,7 +168,7 @@ current shell. The third selects one key.
 
 - Only Shell keys are printed. If you name a Command key or an unknown name, envctl warns and skips it.
 - The whole file is checked first. A damaged file, wrong identity or invalid record fails and prints nothing to stdout.
-- There is no write-back: loading changes nothing on your Mac, in Keychain, in the names index or in the backup record.
+- There is no write-back: loading changes nothing on your Mac, in Keychain, in envctl's list or in the backup record.
 - **The printed values are readable.** Your shell and the programs it starts can see them. Protect terminal logs and process environments.
 
 For a passphrase backup, run `envctl load ARCHIVE` in a real terminal. On a headless Linux machine,

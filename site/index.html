@@ -52,7 +52,7 @@
       <div class="in chat">
         <p class="you"><span class="gt">&gt;</span> Run the checkout test with STRIPE_API_KEY and check that it retries just once.</p>
         <div class="tool" data-at=".5"><p class="use">Skill: envctl <span class="wait" data-until="1.3">loading…</span><span class="ok" data-at="1.3">✓ loaded</span></p></div>
-        <p class="says" data-at="1.7">I’d choose <b>Command</b> because just the checkout test needs this key. I’ll open a separate terminal. Press the down arrow once for Command, then Enter. Type the key at Value and again at Confirm.</p>
+        <p class="says" data-at="1.7">I’d choose <b>Command</b> because just the checkout test needs this key. I’ll open a separate terminal. Press the down arrow once for Command, then Enter. Type the key at Value and once more at Again.</p>
         <div class="tool" data-at="3"><p class="cmd">envctl --no-tui ask <span class="tag" id="ask-name">STRIPE_API_KEY</span></p>
           <div class="reply"><p class="wait" data-at="3.4" data-until="+10">Waiting for your entry…</p><p class="ok" data-at="+10.4" data-room><span class="tag" id="heard-set">STRIPE_API_KEY set</span></p></div></div>
         <p class="says" data-at="+11.4">Saved. You can close the window. Running the checkout test now.</p>
@@ -65,11 +65,11 @@
       <div class="bar"><b>Terminal</b><span>~/checkout</span></div>
       <div class="in shell">
         <p class="cmd"><span class="gt">%</span> envctl set <span class="tag" id="set-name">STRIPE_API_KEY</span></p>
-        <div class="out" data-at="+10.4" data-room data-envctl="set"><p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ SET</span></p><p class="l"><b>Credential stored</b></p><p class="l gap"></p><p class="l"><i>✧</i>  <b>Result</b></p><p class="l">  <span class="ok">✓</span> Stored <span class="tag" id="heard-stored">STRIPE_API_KEY</span>.</p></div>
+        <div class="out" data-at="open" data-envctl="set"><p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ SET</span></p><p class="l">  <b>Save a key</b></p><p class="l gap"></p><p class="l">  <i>✎</i> A new window is open. Type the value there.</p><div data-at="+10.4" data-room><p class="l gap"></p><p class="l">  <span class="ok">✓</span> Saved <span class="tag" id="heard-stored">STRIPE_API_KEY</span>.</p></div></div>
         <p class="cmd" data-at="+11.8"><span class="gt">%</span> <span data-type="+11.8 +13.4">envctl run --only STRIPE_API_KEY -- npm run test:checkout</span></p>
         <div class="reply" data-at="+13.6"><p class="wait" data-until="+15">Running…</p><p class="ok" data-at="+15">✓ Checkout passed</p></div>
         <p class="cmd" data-at="+15.8"><span class="gt">%</span> <span data-type="+15.8 +16.4">envctl list</span></p>
-        <div class="out" data-at="+16.7" data-envctl="list"><p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ LIST</span></p><p class="l"><b>1 stored credential</b></p><p class="l gap"></p><p class="l"><i>◇</i>  <b>Command</b></p><p class="l">  STRIPE_API_KEY</p></div>
+        <div class="out" data-at="+16.7" data-envctl="list"><p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ LIST</span></p><p class="l">  <b>1 saved key</b></p><p class="l gap"></p><p class="l"><i>◇</i> <b>Command</b></p><p class="l">  STRIPE_API_KEY</p></div>
       </div>
     </div>
   </div>
@@ -80,39 +80,37 @@
       <div class="bar"><b>A new window on your Mac</b><span>Ghostty or Terminal</span></div>
       <div class="in" data-envctl="entry">
         <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ ENTRY</span></p>
-        <p class="l"><b>Store a credential</b></p>
+        <p class="l">  <b>Save a key</b></p>
         <p class="l gap"></p>
-        <p class="l"><i>◇</i>  <b>Credential</b></p>
-        <p class="l">  <span class="tag" id="entry-name" data-at="+1.5" data-room>STRIPE_API_KEY</span></p>
-        <p class="l dim">  New credential</p>
+        <p class="l"><i>◇</i> <b>Key</b></p>
+        <p class="l">  <span class="tag" id="entry-name" data-at="+1.5" data-room>STRIPE_API_KEY</span>   <span class="dim">new</span></p>
         <p class="l gap"></p>
-        <p class="l"><i>▤</i>  <b>Delivery scope</b>   <span class="dim">↑↓ Choose   Enter Next   Ctrl-C Cancel</span></p>
+        <p class="l"><i>▤</i> <b>Who gets it</b>   <span class="dim">↑↓ Choose   Enter Next   Ctrl-C Cancel</span></p>
         <div data-until="+2.6">
-          <p class="l opt sel">  &gt; Shell     Include in <b class="ember">envctl export</b> and <b class="ember">envctl run</b>.</p>
-          <p class="l opt sel">              Automatic loading needs the shell startup hook.</p>
-          <p class="l opt">    Command   Supply by name with <b class="ember">envctl run --only</b>.</p>
+          <p class="l opt sel">  &gt; ◆ Shell     Every new terminal, and envctl run.</p>
+          <p class="l opt sel">                Needs envctl's loading line in ~/.zshrc.</p>
+          <p class="l opt">    ◇ Command   Only a program you name it for, with</p>
+          <p class="l opt">                envctl run --only.</p>
         </div>
         <div data-at="+2.6">
-          <p class="l opt">    Shell     Include in <b class="ember">envctl export</b> and <b class="ember">envctl run</b>.</p>
-          <p class="l opt">              Automatic loading needs the shell startup hook.</p>
-          <p class="l opt sel">  &gt; Command   Supply by name with <b class="ember">envctl run --only</b>.</p>
+          <p class="l opt">    ◆ Shell     Every new terminal, and envctl run.</p>
+          <p class="l opt">                Needs envctl's loading line in ~/.zshrc.</p>
+          <p class="l opt sel">  &gt; ◇ Command   Only a program you name it for, with</p>
+          <p class="l opt sel">                envctl run --only.</p>
         </div>
         <div data-at="+3.6">
           <p class="l gap"></p>
-          <p class="l"><i>✎</i>  <b>Value</b></p>
-          <p class="l">  One bullet per character; backspace erases. Ctrl-C cancels.</p>
-          <p class="l">  Value: <span class="blue" data-type="+3.9 +5.6">•••••••••••••••••••••••</span></p>
+          <p class="l"><i>✎</i> <b>Value</b></p>
+          <p class="l dim">  One dot per character   Backspace Erase   Ctrl-C Cancel</p>
+          <p class="l">  Value     <span class="blue" data-type="+3.9 +5.6">•••••••••••••••••••••••</span></p>
         </div>
         <div data-at="+6">
-          <p class="l gap"></p>
-          <p class="l"><i>↻</i>  <b>Confirmation</b></p>
-          <p class="l">  Confirm: <span class="blue" data-type="+6.2 +7.7">•••••••••••••••••••••••</span></p>
+          <p class="l">  Again     <span class="blue" data-type="+6.2 +7.7">•••••••••••••••••••••••</span></p>
         </div>
         <div data-at="+8.2">
           <p class="l gap"></p>
-          <p class="l"><i>✧</i>  <b>Result</b></p>
-          <p class="l">  <span class="ok" id="entry-done">✓</span> Entry complete — 23 characters</p>
-          <p class="l dim">  You can close this window.</p>
+          <p class="l">  <span class="ok" id="entry-done">✓</span> Got it: 23 characters.</p>
+          <p class="l dim">    You can close this window.</p>
         </div>
       </div>
     </div>
@@ -224,18 +222,18 @@ for success before running my requested command with
   <div class="yours desk here"><div class="win">
     <div class="bar"><b>This Mac</b><span>envctl backup</span></div>
     <div class="in" data-envctl="backup">
-      <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ BACKUP</span></p><p class="l"><b>Create an encrypted backup</b></p><p class="l gap"></p>
-      <p class="l"><i>✎</i>  <b>Passphrase</b></p><p class="l">Passphrase:</p><p class="l" data-at="1.6">Confirm passphrase:</p>
-      <div data-at="3.2"><p class="l gap"></p><p class="l"><i>✧</i>  <b>Result</b></p><p class="l" id="saved-file">  <span class="ok">✓</span> Saved a full encrypted backup of 4 credentials.</p></div>
+      <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ BACKUP</span></p><p class="l">  <b>Make an encrypted backup</b></p><p class="l gap"></p>
+      <p class="l">  <i>✎</i> Passphrase:</p><p class="l" data-at="1.6">  <i>✎</i> Type it again:</p>
+      <div data-at="3.2"><p class="l gap"></p><p class="l" id="saved-file">  <span class="ok">✓</span> Saved an encrypted backup of all 4 keys.</p></div>
     </div></div>
     <p class="rest" id="file"><span class="parcel" id="sent-file" data-at="4"><b>my-keys.age</b><span class="cover"></span><span class="cover"></span><span class="cover"></span></span><span class="hand" data-at="4">you run both commands yourself, not your agent</span></p></div>
   <div class="yours desk"><div class="win">
     <div class="bar"><b>Your new Mac</b><span>envctl restore</span></div>
     <div class="in" data-envctl="restore">
-      <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ RESTORE</span></p><p class="l"><b id="restore-title">Restore an archive</b></p>
-      <span class="landing" id="landing"></span><div data-at="6"><p class="l gap"></p><p class="l">  • 4 credentials to add.</p><p class="l gap"></p><p class="l"><i>▤</i>  <b>Will add (4)</b></p><p class="l">  DEPLOY_TOKEN</p><p class="l">  GITHUB_TOKEN</p><p class="l">  OPENAI_API_KEY</p><p class="l">  STRIPE_API_KEY</p></div>
-      <div data-at="8"><p class="l gap"></p><p class="l"><i>↻</i>  <b>Confirmation</b></p><p class="l">Apply restore plan? [y/N] <span data-at="9.6">y</span></p></div>
-      <div data-at="10.4"><p class="l gap"></p><p class="l"><i>✧</i>  <b>Result</b></p><p class="l">  <span class="ok">✓</span> Restore complete.</p></div>
+      <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ RESTORE</span></p><p class="l">  <b id="restore-title">Restore a backup</b></p>
+      <span class="landing" id="landing"></span><div data-at="6"><p class="l gap"></p><p class="l">  • 4 keys in this backup. All 4 are new here.</p><p class="l gap"></p><p class="l"><i>▤</i> <b>What will happen</b></p><p class="l">  DEPLOY_TOKEN     ◆ Shell     <span class="ok">will be added</span></p><p class="l">  GITHUB_TOKEN     ◆ Shell     <span class="ok">will be added</span></p><p class="l">  OPENAI_API_KEY   ◆ Shell     <span class="ok">will be added</span></p><p class="l">  STRIPE_API_KEY   ◇ Command   <span class="ok">will be added</span></p></div>
+      <div data-at="8"><p class="l gap"></p><p class="l">  <i>?</i> <b>Restore these keys? [y/N]</b> <span data-at="9.6">y</span></p></div>
+      <div data-at="10.4"><p class="l gap"></p><p class="l">  <span class="ok">✓</span> Restored. 4 keys added.</p></div>
     </div></div></div>
   <i class="seam" aria-hidden="true"></i>
   <span class="parcel fly" aria-hidden="true" data-fly="#sent-file|#landing" data-span="4.4 5.8" data-fade=".7"><b>my-keys.age</b><span class="cover"></span><span class="cover"></span><span class="cover"></span></span>

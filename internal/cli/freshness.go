@@ -14,6 +14,11 @@ import (
 	"github.com/rcverse/envctl/internal/store"
 )
 
+const (
+	staleBackup = "Your last backup no longer matches your keys."
+	newBackup   = "To make a new one: envctl backup"
+)
+
 func backupCoverageStale(s *store.Store) bool {
 	lock, err := s.LockIndex(syscall.LOCK_SH)
 	if err != nil {
@@ -52,9 +57,7 @@ func mutationFreshnessResult(s *store.Store, stderr io.Writer, state renderState
 	}
 	if backupCoverageStale(s) {
 		if state.enabled {
-			r := render.New(stderr, state.colour)
-			r.Message(render.Warn, "Backup coverage differs from the current credential list or its shell-export settings.", "")
-			r.Line("    Create a backup with: envctl backup")
+			state.page.On(stderr).Message(render.Warn, staleBackup, newBackup)
 		} else {
 			fmt.Fprintln(stderr, "note: backup does not cover the current name-and-policy set — run: envctl backup")
 		}

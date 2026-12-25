@@ -274,19 +274,19 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered root help: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / HELP", "▤  Command reference", "envctl [--tui|--no-tui]", "--tui", "--no-tui", "envctl list")
+		assertContains(t, r.stdout, "✦ ENVCTL / HELP\n  envctl — ", "envctl [--tui|--no-tui]", "--tui", "--no-tui", "envctl list")
 
 		r = runBinary(t, env, "", "peek", "--help")
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered peek help: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / HELP", "envctl peek help", "▤  Command reference", "launch failure")
+		assertContains(t, r.stdout, "✦ ENVCTL / HELP\n  envctl peek — ", "launch failure")
 
 		r = runBinary(t, env, "", "list", "--bogus")
 		if r.code != exitUsage || r.stdout != "" {
 			t.Fatalf("rendered list error: exit %d, stdout %q", r.code, r.stdout)
 		}
-		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✧  Result", "✗ unknown option", "\n    envctl list\n    envctl list --help\n")
+		assertContains(t, r.stderr, "✦ ENVCTL / ERROR\n\n  ✗ \"--bogus\" is not an option here.\n    envctl list --help\n")
 	})
 
 	t.Run("receipts list and export", func(t *testing.T) {
@@ -303,7 +303,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered set: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / SET", "Credential stored", "✧  Result", "✓ Stored CALLER_CRED.")
+		assertContains(t, r.stdout, "✦ ENVCTL / SET\n  Save a key\n\n  ✎ A new window is open. Type the value there.\n\n  ✓ Saved CALLER_CRED.\n")
 		if strings.Contains(r.stdout, first) || strings.Contains(r.stderr, first) {
 			t.Error("rendered set exposed the synthetic value")
 		}
@@ -312,7 +312,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered ask: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / ASK", "✧  Result", "✓ Rotated CALLER_CRED.")
+		assertContains(t, r.stdout, "✦ ENVCTL / ASK", "✓ Saved the new value of CALLER_CRED.")
 		if strings.Contains(r.stdout, second) || strings.Contains(r.stderr, second) {
 			t.Error("rendered ask exposed the synthetic value")
 		}
@@ -321,7 +321,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered peek: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / PEEK", "✧  Result", "✓ Finished identifying CALLER_CRED in your terminal.")
+		assertContains(t, r.stdout, "✦ ENVCTL / PEEK", "✓ You looked at CALLER_CRED.")
 		if strings.Contains(r.stdout, second) || strings.Contains(r.stderr, second) {
 			t.Error("rendered peek exposed the synthetic value")
 		}
@@ -330,7 +330,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered list: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / LIST", "1 stored credential", "◇  Shell", "  CALLER_CRED\n")
+		assertContains(t, r.stdout, "✦ ENVCTL / LIST", "1 saved key", "◆ Shell", "  CALLER_CRED\n")
 		if strings.Contains(r.stdout, "\x1b[") {
 			t.Error("NO_COLOR rendered list contains ANSI colour")
 		}
@@ -359,7 +359,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stdout != wantExport {
 			t.Errorf("rendered export warning changed operational bytes: exit %d, stdout bytes %d, want %d", r.code, len(r.stdout), len(wantExport))
 		}
-		assertContains(t, r.stderr, "✦ ENVCTL / EXPORT", "⚠ Skipped GHOST. It is listed but missing from the Keychain.")
+		assertContains(t, r.stderr, "✦ ENVCTL / EXPORT", "⚠ Skipped GHOST. It is in envctl's list, but not in your Keychain.")
 		if strings.Contains(r.stderr, second) {
 			t.Error("rendered export warning exposed the synthetic value")
 		}
@@ -398,26 +398,26 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered skill dry run: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / SKILL", "⇩  Installation targets", "Would install a skill copy.\n    Destination: "+shared, "Would create a link to the shared skill.\n    Destination: "+claude+"\n    Link to: "+shared, "This dry run made no changes.")
+		assertContains(t, r.stdout, "✦ ENVCTL / SKILL", "\n⇩ Where it goes\n  ~/.agents/skills/envctl   will be added\n  ~/.claude/skills/envctl   will link to the one above\n", "This was a dry run. Nothing was changed.")
 
 		r = runBinary(t, env, "\n", "skill")
 		if r.code != exitUsage {
 			t.Fatalf("rendered default refusal: exit %d, want %d", r.code, exitUsage)
 		}
-		assertContains(t, r.stdout, "↻  Confirmation", "Install these targets? [y/N]")
-		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✧  Result", "✗ skill installation cancelled")
+		assertContains(t, r.stdout, "  ? Install the skill? [y/N] ")
+		assertContains(t, r.stderr, "• Cancelled. Nothing was installed.")
 
 		r = runBinary(t, env, "yes\n", "skill")
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered skill installation: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "⇩  Installation targets", "Installed the skill copy.\n    Destination: "+shared, "Installed the link.\n    Destination: "+claude+"\n    Link to: "+shared, "✓ Changed 2 targets.")
+		assertContains(t, r.stdout, "✓ Skill installed. 1 copy added, 1 link added.\n")
 
 		r = runBinary(t, env, "", "skill")
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered current skill: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / SKILL", "⇩  Installation targets", "Skill copy is already current.\n    Destination: "+shared, "Link is already current.\n    Destination: "+claude+"\n    Link to: "+shared, "✓ 2 targets were already current.")
+		assertContains(t, r.stdout, "✦ ENVCTL / SKILL", "  ~/.agents/skills/envctl   is already up to date\n  ~/.claude/skills/envctl   already links to the one above\n", "✓ Nothing to do. The skill is already installed.")
 
 		if err := os.WriteFile(filepath.Join(shared, "SKILL.md"), []byte("different\n"), 0o644); err != nil {
 			t.Fatalf("write differing skill: %v", err)
@@ -426,19 +426,22 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK {
 			t.Fatalf("rendered replacement dry run: exit %d", r.code)
 		}
-		assertContains(t, r.stdout, "Would replace the destination with a skill copy.\n    Destination: "+shared, "Link is already current.\n    Destination: "+claude+"\n    Link to: "+shared)
+		assertContains(t, r.stdout, "  ~/.agents/skills/envctl   will replace what is there\n  ~/.claude/skills/envctl   already links to the one above\n", "envctl skill --force")
 
 		r = runBinary(t, env, "", "skill", "--yes")
 		if r.code != exitUsage || r.stdout != "" {
 			t.Fatalf("rendered replacement refusal: exit %d, stdout %q", r.code, r.stdout)
 		}
-		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✧  Result", shared, "--force")
+		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✗ The skill would replace what is already at ~/.agents/skills/envctl.", "--force")
 
 		r = runBinary(t, env, "", "skill", "--force", "--yes")
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered forced installation: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "Would replace the destination with a skill copy.\n    Destination: "+shared, "Replaced the destination with a skill copy.\n    Destination: "+shared, "✓ Changed 1 target. 1 was already current.")
+		if strings.Count(r.stdout, "~/.agents/skills/envctl") != 1 || strings.Contains(r.stdout, "--force") {
+			t.Errorf("a place is named again after the plan, or --force is asked for when it was given: %q", r.stdout)
+		}
+		assertContains(t, r.stdout, "✓ Skill installed. 1 copy replaced, 1 link already right.")
 
 		r = runBinary(t, env, "", "skill", "--print")
 		if r.code != exitOK || r.stdout != operator.Text || r.stderr != "" {
@@ -469,8 +472,8 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 		window := readTranscript(t, transcript)
 		layout := withoutColour(window)
 		for _, want := range []string{
-			"✦ ENVCTL / ENTRY", "Store a credential", "◇  Credential", "New credential",
-			"✎  Value", "↻  Confirmation", "✧  Result", "•", "\b \b", "25 characters",
+			"✦ ENVCTL / ENTRY", "  Save a key\n", "◇ Key\n  FRESH_CRED   new\n",
+			"\n\n✎ Value   One dot per character", "\n  Again     •", "•", "\b \b", "  ✓ Got it: 25 characters.\n",
 		} {
 			if !strings.Contains(layout, want) {
 				t.Errorf("set window missing %q", want)
@@ -494,7 +497,7 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 			t.Fatalf("rendered fresh ask: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 		}
 		window = readTranscript(t, transcript)
-		for _, want := range []string{"✦ ENVCTL / ENTRY", "Replace a credential", "◇  Credential", "Overwrite", "✧  Result", "28 characters"} {
+		for _, want := range []string{"✦ ENVCTL / ENTRY", "Replace a key's value", "FRESH_CRED   replaces the saved value", "28 characters"} {
 			if !strings.Contains(window, want) {
 				t.Errorf("ask window missing %q", want)
 			}
@@ -518,7 +521,7 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 			t.Fatalf("mismatch: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 		}
 		window := readTranscript(t, transcript)
-		if !strings.Contains(window, "✧  Result") || !strings.Contains(window, "✗ Entries did not match") || strings.Contains(window, "synthetic-acc-first") || strings.Contains(window, "synthetic-acc-second") {
+		if !strings.Contains(window, "\n\n  ✗ The two did not match. Nothing was saved.\n") || strings.Contains(window, "synthetic-acc-first") || strings.Contains(window, "synthetic-acc-second") {
 			t.Error("mismatch window lacks its failure closing or exposes an entered value")
 		}
 
@@ -527,7 +530,7 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 		if r.code != exitUsage || r.stdout != "" || !strings.Contains(r.stderr, "cancelled") {
 			t.Fatalf("cancellation: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 		}
-		if window := readTranscript(t, transcript); !strings.Contains(window, "✧  Result") || !strings.Contains(window, "✗ Entry cancelled") {
+		if window := readTranscript(t, transcript); !strings.Contains(window, "\n\n  • Cancelled. Nothing was saved.\n") {
 			t.Error("cancellation window missing its failure closing")
 		}
 
@@ -566,8 +569,8 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 		window := readTranscript(t, transcript)
 		layout := withoutColour(window)
 		for _, want := range []string{
-			"✦ ENVCTL / PEEK", "Identify a credential", "◇  Credential", "◈  Permitted fragment",
-			"synt…peek", "↻  Finish", "✧  Result", "✓ Peek complete", "\x1b[2J\x1b[3J\x1b[H",
+			"✦ ENVCTL / PEEK", "Check a saved key", "◇ Key\n  PEEK_CRED\n", "◈ Its first and last four characters\n  synt…peek\n",
+			"• Press Enter to finish.", "✓ Done. The key is no longer shown.", "\x1b[2J\x1b[3J\x1b[H",
 		} {
 			if !strings.Contains(layout, want) {
 				t.Errorf("peek window missing %q", want)
@@ -593,7 +596,7 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 			t.Fatalf("peek cancellation: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 		}
 		window = readTranscript(t, transcript)
-		if !strings.Contains(withoutColour(window), "✧  Result") || !strings.Contains(withoutColour(window), "✗ Peek cancelled") || !strings.Contains(window, "\x1b[2J\x1b[3J\x1b[H") {
+		if !strings.Contains(withoutColour(window), "• Cancelled. The key is no longer shown.") || !strings.Contains(window, "\x1b[2J\x1b[3J\x1b[H") {
 			t.Error("cancelled peek did not close and clear correctly")
 		}
 
@@ -604,7 +607,7 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 			t.Fatalf("short peek: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 		}
 		window = readTranscript(t, transcript)
-		if !strings.Contains(window, "⚠  Safety check") || !strings.Contains(window, "✧  Result") || !strings.Contains(window, "✗ Too short to peek safely") || strings.Contains(window, "✓ Peek complete") ||
+		if !strings.Contains(window, "✗ SHORT_CRED is too short to show any of it safely.") || strings.Contains(window, "✓") ||
 			!strings.Contains(window, "\x1b[2J\x1b[3J\x1b[H") || strings.Contains(window, "\x1b[1;") {
 			t.Error("short peek did not preserve its no-colour refusal and clearing")
 		}
@@ -1215,7 +1218,7 @@ func TestAcceptanceSetRoundTripThroughRealKeychain(t *testing.T) {
 		t.Errorf("expected empty stderr, got %q", r.stderr)
 	}
 	window := readTranscript(t, transcript)
-	if !strings.Contains(window, "MY_TOKEN") || !strings.Contains(window, "New credential") {
+	if !strings.Contains(window, "MY_TOKEN   new") {
 		t.Errorf("prompt must name the credential and identify a new credential (A2), transcript %q", window)
 	}
 	if strings.Contains(window, value) {
@@ -1233,7 +1236,7 @@ func TestAcceptanceSetRoundTripThroughRealKeychain(t *testing.T) {
 	if r.code != exitOK {
 		t.Fatalf("re-set: exit %d, want %d (stderr %q)", r.code, exitOK, r.stderr)
 	}
-	if !strings.Contains(readTranscript(t, transcript2), "Overwrite") {
+	if !strings.Contains(readTranscript(t, transcript2), "replaces the saved value") {
 		t.Error("prompt must identify an overwrite (A2)")
 	}
 	if got := indexContent(t, dir); got != "envctl-index v1\nMY_TOKEN export\n" {
@@ -1474,7 +1477,7 @@ func TestAcceptanceSelectiveExport(t *testing.T) {
 		t.Errorf("selective export did not deliver and warn as specified: exit %d, stderr %q", r.code, r.stderr)
 	}
 	r = runBinary(t, append(env, "NO_COLOR=1"), "", "--tui", "export", "--only", "PRIVATE_NAME")
-	if r.code != exitOK || r.stdout != "" || !strings.Contains(r.stderr, "⚠ Skipped PRIVATE_NAME. It is hidden from shell export.") {
+	if r.code != exitOK || r.stdout != "" || !strings.Contains(r.stderr, "⚠ Skipped PRIVATE_NAME. Its scope is ◇ Command, so export leaves it out.") {
 		t.Error("attended export did not report the hidden selection on stderr")
 	}
 }
@@ -1593,8 +1596,8 @@ func TestAcceptanceRemoveWorkflow(t *testing.T) {
 	}
 	originalIndex := indexContent(t, dir)
 	r = runBinary(t, append(env, "NO_COLOR=1"), "no\n", "--tui", "remove", name)
-	if r.code != exitUsage || !strings.Contains(r.stdout, "↻  Confirmation") ||
-		!strings.Contains(r.stdout, "Remove "+name) || !strings.Contains(r.stderr, "removal cancelled") {
+	if r.code != exitUsage || !strings.Contains(r.stdout, "  ? Remove "+name+" from your Keychain and envctl's list? [y/N] ") ||
+		strings.Contains(r.stderr, "ENVCTL") || !strings.Contains(r.stderr, "• Cancelled. Nothing was removed.\n") {
 		t.Errorf("declined removal: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 	}
 	if r := runBinary(t, env, "yes\n", "remove", name, "--no-interaction"); r.code != exitUsage || r.stdout != "" {
@@ -1698,7 +1701,7 @@ func TestAcceptancePolicyWorkflow(t *testing.T) {
 		t.Errorf("policy list: exit %d, stdout %q", r.code, r.stdout)
 	}
 	r = runBinary(t, append(env, "NO_COLOR=1"), "", "--tui", "list")
-	if r.code != exitOK || !strings.Contains(r.stdout, "◇  Shell\n  VISIBLE\n\n◇  Command\n  ASK_PRIVATE\n  SET_PRIVATE\n") {
+	if r.code != exitOK || !strings.Contains(r.stdout, "◆ Shell\n  VISIBLE\n\n◇ Command\n  ASK_PRIVATE\n  SET_PRIVATE\n") {
 		t.Error("attended list did not mark only hidden credentials")
 	}
 	r = runBinary(t, env, "", "list")
@@ -1860,7 +1863,7 @@ func TestAcceptanceAskNewRotationAndLeakCheck(t *testing.T) {
 		t.Fatalf("new ask: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 	}
 	window := readTranscript(t, transcript)
-	if !strings.Contains(window, "ASK_CRED") || !strings.Contains(window, "New credential") {
+	if !strings.Contains(window, "ASK_CRED   new") {
 		t.Error("new ask prompt must name the credential and its kind")
 	}
 	if strings.Contains(window, first) || strings.Contains(r.stdout, first) || strings.Contains(r.stderr, first) {
@@ -1880,7 +1883,7 @@ func TestAcceptanceAskNewRotationAndLeakCheck(t *testing.T) {
 		t.Fatalf("rotating ask: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 	}
 	window = readTranscript(t, transcript)
-	if !strings.Contains(window, "Overwrite") {
+	if !strings.Contains(window, "replaces the saved value") {
 		t.Error("rotating ask prompt must identify the overwrite")
 	}
 	if strings.Contains(window, second) || strings.Contains(r.stdout, second) || strings.Contains(r.stderr, second) {
@@ -2086,7 +2089,7 @@ func TestAcceptancePeekLengthBoundaryAndUnchangedState(t *testing.T) {
 				t.Error("window does not show the contracted fragment")
 			}
 			if !tc.safe {
-				if !strings.Contains(window, "Too short to peek safely") {
+				if !strings.Contains(window, "too short to show any of it safely") {
 					t.Error("short-value window does not explain the refusal")
 				}
 				for _, part := range []string{"abcd", "hijk"} {

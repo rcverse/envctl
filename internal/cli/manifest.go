@@ -44,11 +44,9 @@ func cmdManifestRender(s *store.Store, args []string, stdout io.Writer, state re
 		return exit.New(exitSystem, "cannot write manifest; the previous output was left unchanged")
 	}
 	if state.enabled {
-		r := render.New(stdout, state.colour)
-		r.Header("manifest", "Write a credential manifest")
-		r.Section("✧", "Result")
-		r.Message(render.OK, "Saved a manifest of "+render.Counted(len(index), "credential", "credentials")+".", "")
-		r.Line("  Path: " + output)
+		state.page.Title("manifest", "Write down your keys' names")
+		state.page.Message(render.OK, "Saved a list of "+render.Counted(len(index), "name", "names")+", without any values.")
+		state.page.Facts("File", tilde(output))
 		return nil
 	}
 	fmt.Fprintf(stdout, "manifest: %d names -> %s\n", len(index), output)

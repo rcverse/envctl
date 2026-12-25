@@ -12,7 +12,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/rcverse/envctl/internal/exit"
-	"github.com/rcverse/envctl/internal/render"
 	"golang.org/x/sys/unix"
 	"golang.org/x/term"
 )
@@ -22,12 +21,10 @@ func promptArchivePassphrase(command, title string, confirm bool, stdin *os.File
 		return "", exit.New(exitUsage, "%s requires a real terminal for passphrase entry", command)
 	}
 	if state.enabled {
-		r := render.New(stdout, state.colour)
-		r.Header(command, title)
-		r.Section("✎", "Passphrase")
+		state.page.Title(command, title)
 	}
 	deadline := time.Now().Add(timeout)
-	passphrase, err := readMaskedLine(command, stdin, stdout, "Passphrase: ", deadline)
+	passphrase, err := readMaskedLine(command, stdin, state.typing(stdout, "Passphrase: ", "Passphrase"), deadline)
 	if err != nil {
 		return "", err
 	}
@@ -35,7 +32,7 @@ func promptArchivePassphrase(command, title string, confirm bool, stdin *os.File
 		return "", archivePassphraseFailure(command, "passphrase must not be empty")
 	}
 	if confirm {
-		confirmation, err := readMaskedLine(command, stdin, stdout, "Confirm passphrase: ", deadline)
+		confirmation, err := readMaskedLine(command, stdin, state.typing(stdout, "Confirm passphrase: ", "Type it again"), deadline)
 		if err != nil {
 			return "", err
 		}
@@ -46,18 +43,59 @@ func promptArchivePassphrase(command, title string, confirm bool, stdin *os.File
 	return passphrase, nil
 }
 
-func archivePassphraseFailure(command, reason string) error {
-	outcome := "nothing was changed"
-	switch command {
-	case "backup":
-		outcome = "no archive was created"
-	case "load":
-		outcome = "nothing was loaded"
-	}
-	return exit.New(exitUsage, "%s; %s", reason, outcome)
+// openLine is a prompt whose line waits, in raw mode, for what the user types.
+type openLine struct {
+	show func() error
+	end  func()
 }
 
-func readMaskedLine(command string, stdin *os.File, stdout io.Writer, prompt string, deadline time.Time) (string, error) {
+func plainLine(stdout io.Writer, text string) openLine {
+	return openLine{
+		show: func() error { _, err := fmt.Fprint(stdout, text); return err },
+		end:  func() { fmt.Fprint(stdout, "\r\n") },
+	}
+}
+
+// typing is the plain prompt, or the page's own when there is a page.
+func (s renderState) typing(stdout io.Writer, plain, label string) openLine {
+	if !s.enabled {
+		return plainLine(stdout, plain)
+	}
+	page := s.page.On(rawLines{stdout})
+	return openLine{
+		show: func() error { return page.Field(label) },
+		end:  func() { page.Answer("") },
+	}
+}
+
+// rawLines ends lines as a terminal in raw mode needs them.
+type rawLines struct{ io.Writer }
+
+func (w rawLines) Write(text []byte) (int, error) {
+	_, err := w.Writer.Write(bytes.ReplaceAll(text, []byte("\n"), []byte("\r\n")))
+	return len(text), err
+}
+
+var passphraseReasons = map[string]string{
+	"passphrase must not be empty":      "The passphrase cannot be empty.",
+	"the two passphrases did not match": "The two did not match.",
+	"passphrase entry cancelled":        "Cancelled.",
+	"passphrase entry timed out":        "Time ran out.",
+	"passphrase entry interrupted":      "Something stopped envctl.",
+}
+
+func archivePassphraseFailure(command, reason string) error {
+	outcome, said := "nothing was changed", "Nothing was restored."
+	switch command {
+	case "backup":
+		outcome, said = "no archive was created", "No backup was made."
+	case "load":
+		outcome, said = "nothing was loaded", "Nothing was loaded."
+	}
+	return exit.New(exitUsage, "%s; %s", reason, outcome).Say(passphraseReasons[reason] + " " + said)
+}
+
+func readMaskedLine(command string, stdin *os.File, prompt openLine, deadline time.Time) (string, error) {
 	fd := int(stdin.Fd())
 	// SIGTERM and SIGHUP are caught from before the terminal leaves its normal mode until after it is
 	// back, so neither can end the process with the terminal raw; one that arrives meanwhile ends
@@ -79,7 +117,7 @@ func readMaskedLine(command string, stdin *os.File, stdout io.Writer, prompt str
 		term.Restore(fd, oldState)
 		return "", exit.New(exitUsage, "cannot prepare terminal passphrase entry")
 	}
-	entered, reason := readMaskedEntry(stdin, stdout, prompt, deadline, interrupted, keys)
+	entered, reason := readMaskedEntry(stdin, prompt, deadline, interrupted, keys)
 	if reason == "" {
 		select {
 		case <-interrupted:
@@ -97,7 +135,7 @@ func readMaskedLine(command string, stdin *os.File, stdout io.Writer, prompt str
 	clear(entered[:cap(entered)])
 	switch {
 	case reason == "cannot display the passphrase prompt":
-		return "", exit.New(exitSystem, "%s", reason)
+		return "", exit.New(exitSystem, "cannot display the passphrase prompt")
 	case reason != "":
 		return "", archivePassphraseFailure(command, reason)
 	case restoreErr != nil:
@@ -108,8 +146,8 @@ func readMaskedLine(command string, stdin *os.File, stdout io.Writer, prompt str
 
 // readMaskedEntry reads one masked line in raw mode. It returns the entry, or the reason the entry
 // ended without one. Bytes it discards are cleared at once.
-func readMaskedEntry(stdin *os.File, stdout io.Writer, prompt string, deadline time.Time, interrupted <-chan os.Signal, keys editingKeys) ([]byte, string) {
-	if _, err := fmt.Fprint(stdout, prompt); err != nil {
+func readMaskedEntry(stdin *os.File, prompt openLine, deadline time.Time, interrupted <-chan os.Signal, keys editingKeys) ([]byte, string) {
+	if err := prompt.show(); err != nil {
 		return nil, "cannot display the passphrase prompt"
 	}
 	entered := make([]byte, 0, 256) // room enough that appends rarely leave an uncleared copy behind
@@ -117,7 +155,7 @@ func readMaskedEntry(stdin *os.File, stdout io.Writer, prompt string, deadline t
 	for {
 		select {
 		case <-interrupted:
-			fmt.Fprint(stdout, "\r\n")
+			prompt.end()
 			return entered, "passphrase entry interrupted"
 		default:
 		}
@@ -126,7 +164,7 @@ func readMaskedEntry(stdin *os.File, stdout io.Writer, prompt string, deadline t
 			return entered, "passphrase entry cancelled"
 		}
 		if time.Now().After(deadline) {
-			fmt.Fprint(stdout, "\r\n")
+			prompt.end()
 			return entered, "passphrase entry timed out"
 		}
 		if readErr != nil || n == 0 {
@@ -138,10 +176,10 @@ func readMaskedEntry(stdin *os.File, stdout io.Writer, prompt string, deadline t
 		// (golang.org/x/term) drops one byte for a backspace that reaches it.
 		switch b := one[0]; {
 		case b == '\r' || b == '\n':
-			fmt.Fprint(stdout, "\r\n")
+			prompt.end()
 			return entered, ""
 		case b == 0x03 || b == 0x04:
-			fmt.Fprint(stdout, "\r\n")
+			prompt.end()
 			return entered, "passphrase entry cancelled"
 		case keys.is(b, keys.erase):
 			if len(entered) > 0 {
