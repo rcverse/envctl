@@ -130,6 +130,8 @@ internal/exit/exit.go
 internal/rehearsal/main.go
 internal/render/list.go
 internal/render/list_test.go
+internal/render/page.go
+internal/render/page_test.go
 internal/render/render.go
 internal/render/render_test.go
 internal/skill/install.go

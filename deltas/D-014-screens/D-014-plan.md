@@ -36,7 +36,7 @@ on 0.6.0 against itself: 211 cases, 0 differ.
 
 ## Tasks
 
-- [ ] T1 One page per run in the renderer: it prints the title once, keeps the grid, puts one blank line between parts,
+- [x] T1 One page per run in the renderer: it prints the title once, keeps the grid, puts one blank line between parts,
   ends an unfinished line, wraps at words, sets columns, and draws the marks — serves A1, A2, A3, A4, A9, A18, A20, A21 ·
   respects Decisions 1, 2, 5 · boundary: the render package · method: TDD · check: `go test -count=1 ./internal/render` —
   red on a second title, a message printed on a question's line, a command broken across lines, and a column that shifts

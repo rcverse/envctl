@@ -133,7 +133,8 @@ func Counted(n int, singular, plural string) string {
 type MessageKind int
 
 const (
-	OK MessageKind = iota
+	Bare MessageKind = iota // no mark, no colour
+	OK
 	Warn
 	Fail
 	Info
@@ -147,8 +148,10 @@ func (r Renderer) messageStyle(kind MessageKind) (string, string) {
 		return "⚠", r.p.warn
 	case Fail:
 		return "✗", r.p.fail
-	default:
+	case Info:
 		return "•", r.p.meta
+	default:
+		return "", ""
 	}
 }
 
