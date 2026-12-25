@@ -22,3 +22,19 @@ D-014-screens · opened 2026-12-25
 - 2026-12-25 · open for the owner: the bundled agent skill still tells people to look for "Delivery scope", "Confirm" and "Entry
   complete", and the window now says "Who gets it", "Again" and "Got it". `envctl skill --print` prints that file, so changing it changes
   plain output, which the brief rules out. Left alone; recommended: allow this one change
+- 2026-12-25 · settled: a short remedy keeps its command at the end of its sentence, as in the approved demo ("To make a new one: envctl
+  backup"); a command that does not fit there gets a line of its own
+- 2026-12-25 · settled: on a screen, `load` gives its warnings before the export lines, so the page comes first — plain output keeps its order
+- 2026-12-25 · settled: in `restore`, a key whose scope alone changes is counted as "changed", not "replaced" — its value stays; and when
+  options have settled every choice, the one table says how a kept key's backup differs
+- 2026-12-25 · settled: a no at `migrate`'s second step says "Cancelled." like every other no, then the demo's words, and still warns
+  that the keys were in plain text
+- 2026-12-25 · settled: `migrate` with no keys to move shows "Look further" with A and Q, in place of an empty chooser
+- 2026-12-25 · settled: `peek`'s caller line carries •, not ✎, because nothing is typed there; and the peek window's own closing line
+  says that the key is no longer shown
+- 2026-12-25 · settled: text typed where a name belongs is not repeated on the screen — it could be a value
+- 2026-12-25 · settled: `backup`'s success line says how many keys, and `doctor` counts keys per scope in words
+- 2026-12-25 · settled: help keeps its words; lines wider than the window break between words, and the note about plain output stays
+- 2026-12-25 · settled: the website's windows show envctl's output at 60 columns, which is about their width; the banner and the social
+  image drop the colon after "Value", as the window has
+- 2026-12-25 · settled: `scripts/run-suites` runs both trusted suites in parallel parts, in about 40 seconds
