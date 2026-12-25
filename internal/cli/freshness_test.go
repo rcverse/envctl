@@ -38,8 +38,8 @@ func TestAttendedBackupFreshnessWarning(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, stdout, stderr := runStoreCapture(s, "--tui", "hide", "ALPHA")
-	if code != exitOK || !strings.Contains(stdout, "ALPHA is hidden from shell export.") ||
-		!strings.Contains(stderr, "⚠ Backup coverage differs from the current credential list or its shell-export settings.\n    Create a backup with: envctl backup\n") {
+	if code != exitOK || !strings.Contains(stdout, "ALPHA is ◇ Command.") ||
+		!strings.Contains(stderr, "⚠ Your last backup no longer matches your keys.\n    To make a new one: envctl backup\n") {
 		t.Errorf("attended policy mutation: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }

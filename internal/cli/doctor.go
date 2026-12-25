@@ -30,9 +30,9 @@ type doctorFinding struct {
 }
 
 const (
-	doctorCredentials = "Keychain and credential list"
+	doctorCredentials = "Keychain and envctl's list"
 	doctorSetup       = "Installation and shell setup"
-	doctorBackup      = "Backup coverage"
+	doctorBackup      = "Backup"
 )
 
 type doctorReport struct {
@@ -137,7 +137,7 @@ func doctorStorage(s *store.Store) (doctorReport, error) {
 		if strings.Contains(err.Error(), "invalid names index") || strings.Contains(err.Error(), "duplicate name in the names index") {
 			report := doctorReport{healthFailed: true}
 			report.record(doctorCredentials, "FAIL", "names index is malformed; restore or rebuild it manually",
-				"The credential list is malformed.", "Restore the list or rebuild it manually.")
+				"The file with envctl's list is damaged.", "Restore it from a copy, or rebuild it by hand.")
 			return report, nil
 		}
 		return doctorReport{}, err
@@ -159,7 +159,7 @@ func doctorStorage(s *store.Store) (doctorReport, error) {
 	if errors.Is(err, errKeychainInaccessible) {
 		report.healthFailed = true
 		report.record(doctorCredentials, "FAIL", "Keychain is inaccessible; unlock it or check Keychain access",
-			"Envctl could not access the Keychain.", "Unlock it or check Keychain access.")
+			"Your Keychain could not be opened.", "Unlock it, or check who may use it.")
 		return report, nil
 	}
 	accessible := make(map[string]struct{}, len(keychain))
@@ -181,27 +181,27 @@ func doctorStorage(s *store.Store) (doctorReport, error) {
 	slices.Sort(orphans)
 	if len(missing) > 0 {
 		report.healthFailed = true
-		summary := "These credentials are listed but missing from the Keychain."
-		details := append(slices.Clone(missing), "Re-enter each missing credential with: envctl set NAME")
+		summary := "These keys are in envctl's list, but not in your Keychain."
+		details := append(slices.Clone(missing), "To type one in again: envctl set NAME")
 		if len(missing) == 1 {
-			summary = missing[0] + " is listed but missing from the Keychain."
-			details = []string{"Re-enter it with: envctl set " + missing[0]}
+			summary = missing[0] + " is in envctl's list, but not in your Keychain."
+			details = []string{"To type it in again: envctl set " + missing[0]}
 		}
 		report.record(doctorCredentials, "FAIL", "indexed but missing from Keychain: "+strings.Join(missing, ", ")+" — re-enter with envctl set NAME to replace the value", summary, details...)
 	}
 	if len(orphans) > 0 {
 		report.healthFailed = true
-		summary := "These credentials are in the Keychain but missing from the credential list."
-		details := append(slices.Clone(orphans), "Replace a value and add it to the list: envctl set NAME", "Remove a Keychain item: envctl remove NAME")
+		summary := "These keys are in your Keychain, but not in envctl's list."
+		details := append(slices.Clone(orphans), "To type one in again and list it: envctl set NAME", "To remove one from your Keychain: envctl remove NAME")
 		if len(orphans) == 1 {
-			summary = orphans[0] + " is in the Keychain but missing from the credential list."
-			details = []string{"Replace the value and add it to the list: envctl set " + orphans[0], "Remove the Keychain item: envctl remove " + orphans[0]}
+			summary = orphans[0] + " is in your Keychain, but not in envctl's list."
+			details = []string{"To type it in again and list it: envctl set " + orphans[0], "To remove it from your Keychain: envctl remove " + orphans[0]}
 		}
 		report.record(doctorCredentials, "FAIL", "Keychain items not in the index: "+strings.Join(orphans, ", ")+" — re-enter with envctl set NAME to replace the value and index it, or remove with envctl remove NAME to delete the Keychain item", summary, details...)
 	}
 	if !report.healthFailed {
 		report.record(doctorCredentials, "ok", fmt.Sprintf("Keychain and index are consistent (%d names)", len(index)),
-			"The Keychain and credential list agree ("+render.Counted(len(index), "credential", "credentials")+").")
+			"Your Keychain and envctl's list agree on "+render.Counted(len(index), "key", "keys")+".")
 	}
 	return report, nil
 }
@@ -223,7 +223,7 @@ func doctorEnvironment(s *store.Store, report doctorReport) (doctorReport, error
 		if runErr != nil || string(output) != "envctl "+envctlVersion+"\n" {
 			report.healthFailed = true
 			report.record(doctorSetup, "FAIL", "envctl on PATH does not match this binary; install envctl "+envctlVersion,
-				"Envctl on PATH did not report the expected version.", "Install envctl "+envctlVersion+" to match this binary.")
+				"The envctl your shell finds did not say it is version "+envctlVersion+".", "Install envctl "+envctlVersion+" there, to match this one.")
 		} else {
 			report.record(doctorSetup, "ok", "envctl "+envctlVersion+" on PATH", "Your shell finds envctl "+envctlVersion+".")
 		}
@@ -249,24 +249,23 @@ func doctorEnvironment(s *store.Store, report doctorReport) (doctorReport, error
 	report.record(doctorSetup, hookCheck.Kind, hookCheck.Plain, hookCheck.Summary, hookCheck.Details...)
 	if report.index == nil {
 		report.record(doctorBackup, "warn", "backup coverage cannot be checked while the names index is unreadable",
-			"Envctl needs a readable credential list to check backup coverage.")
+			"Your backup cannot be checked until envctl's list can be read.")
 		return report, nil
 	}
 	stamp, err := os.ReadFile(filepath.Join(s.Dir, "backup-stamp"))
 	if errors.Is(err, os.ErrNotExist) {
 		if len(report.index) == 0 {
-			report.record(doctorBackup, "ok", "empty state needs no backup", "There are no listed credentials to back up.")
+			report.record(doctorBackup, "ok", "empty state needs no backup", "There are no keys to back up.")
 		} else {
 			report.record(doctorBackup, "warn", "no backup stamp; run: envctl backup",
-				"No backup coverage is recorded for these credentials.", "Create a backup with: envctl backup")
+				"No backup is recorded for your keys.", "To make one: envctl backup")
 		}
 		return report, nil
 	}
 	const invalidStamp = "backup stamp is unreadable or malformed; run: envctl backup"
-	const invalidCoverage = "Envctl could not read the backup coverage record."
-	const createBackup = "Create a backup with: envctl backup"
+	const invalidCoverage = "The record of your last backup could not be read."
 	if err != nil {
-		report.record(doctorBackup, "warn", invalidStamp, invalidCoverage, createBackup)
+		report.record(doctorBackup, "warn", invalidStamp, invalidCoverage, newBackup)
 		return report, nil
 	}
 	fields := strings.Fields(string(stamp))
@@ -281,7 +280,7 @@ func doctorEnvironment(s *store.Store, report doctorReport) (doctorReport, error
 		valid = err == nil && len(fingerprint) == 32
 	}
 	if !valid {
-		report.record(doctorBackup, "warn", invalidStamp, invalidCoverage, createBackup)
+		report.record(doctorBackup, "warn", invalidStamp, invalidCoverage, newBackup)
 		return report, nil
 	}
 	records := make([]archiveRecord, 0, len(report.index))
@@ -290,10 +289,10 @@ func doctorEnvironment(s *store.Store, report doctorReport) (doctorReport, error
 	}
 	if fields[1] != archiveCoverageFingerprint(records) {
 		report.record(doctorBackup, "warn", "backup does not cover the current name-and-policy set — run: envctl backup",
-			"Backup coverage differs from the current credential list or its shell-export settings.", createBackup)
+			staleBackup, newBackup)
 	} else {
 		report.record(doctorBackup, "ok", "backup covers the current name-and-policy set (values are not checked)",
-			"Backup covers every listed credential and its shell-export setting.", "Saved values are outside this check.")
+			"Your last backup covers every key and its scope.", "This does not check the saved values.")
 	}
 	return report, nil
 }
@@ -301,8 +300,8 @@ func doctorEnvironment(s *store.Store, report doctorReport) (doctorReport, error
 func writeDoctorFindings(w io.Writer, state renderState, report doctorReport) {
 	findings := report.findings
 	if state.enabled {
-		r := render.New(w, state.colour)
-		r.Header("doctor", "Check envctl health")
+		page := state.page.On(w)
+		page.Title("doctor", "Check envctl's health")
 		var failed, warnings int
 		for _, finding := range findings {
 			switch finding.kind {
@@ -313,7 +312,7 @@ func writeDoctorFindings(w io.Writer, state renderState, report doctorReport) {
 			}
 		}
 		if failed+warnings == 0 {
-			r.Message(render.OK, "All checks passed.", "")
+			page.Message(render.OK, "All checks passed.")
 		} else {
 			var summary []string
 			if failed > 0 {
@@ -326,24 +325,24 @@ func writeDoctorFindings(w io.Writer, state renderState, report doctorReport) {
 			if failed > 0 {
 				kind = render.Fail
 			}
-			r.Message(kind, strings.Join(summary, " and ")+".", "")
+			page.Message(kind, strings.Join(summary, " and ")+".")
 		}
 		section := ""
 		for _, finding := range findings {
 			if finding.section != section {
 				section = finding.section
 				if section == doctorSetup && report.index != nil {
-					r.Rule()
-					r.Section("▤", "Delivery")
-					r.Line(fmt.Sprintf("  Shell     %d", report.shellCount))
-					r.Line(fmt.Sprintf("  Command   %d", len(report.index)-report.shellCount))
+					page.Heading("▤", "Scopes", "")
+					page.Rows(
+						render.Row{Cells: []string{scopeName(store.Export), render.Counted(report.shellCount, "key", "keys")}},
+						render.Row{Cells: []string{scopeName(store.Hidden), render.Counted(len(report.index)-report.shellCount, "key", "keys")}},
+					)
 				}
 				emblem := "▤"
 				if section == doctorCredentials {
 					emblem = "◇"
 				}
-				r.Rule()
-				r.Section(emblem, section)
+				page.Heading(emblem, section, "")
 			}
 			kind := render.Info
 			switch finding.kind {
@@ -354,10 +353,7 @@ func writeDoctorFindings(w io.Writer, state renderState, report doctorReport) {
 			case "FAIL":
 				kind = render.Fail
 			}
-			r.Message(kind, finding.summary, "")
-			for _, detail := range finding.details {
-				r.Line("    " + detail)
-			}
+			page.Message(kind, finding.summary, finding.details...)
 		}
 		return
 	}

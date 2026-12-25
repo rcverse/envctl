@@ -138,6 +138,7 @@ const (
 	Warn
 	Fail
 	Info
+	Typing // a place to type
 )
 
 func (r Renderer) messageStyle(kind MessageKind) (string, string) {
@@ -150,6 +151,8 @@ func (r Renderer) messageStyle(kind MessageKind) (string, string) {
 		return "✗", r.p.fail
 	case Info:
 		return "•", r.p.meta
+	case Typing:
+		return "✎", r.p.accent
 	default:
 		return "", ""
 	}

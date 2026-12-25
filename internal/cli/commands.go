@@ -56,15 +56,43 @@ func cmdListRender(s *store.Store, args []string, stdout io.Writer, state render
 		return nil
 	}
 	if state.enabled {
-		render.New(stdout, state.colour).CredentialList(names, func(name string) bool {
-			return index[name] == store.Hidden
-		})
+		writeKeyList(state.page, names, index)
 		return nil
 	}
 	for _, n := range names {
 		fmt.Fprintln(stdout, n)
 	}
 	return nil
+}
+
+func writeKeyList(page render.Page, names []string, index map[string]store.Policy) {
+	if len(names) == 0 {
+		page.Title("list", "No saved keys")
+		page.Message(render.Info, "To save one: envctl set NAME")
+		return
+	}
+	page.Title("list", render.Counted(len(names), "saved key", "saved keys"))
+	for _, policy := range []store.Policy{store.Export, store.Hidden} {
+		var rows []render.Row
+		for _, name := range names {
+			if index[name] == policy {
+				rows = append(rows, render.Row{Cells: []string{name}})
+			}
+		}
+		if len(rows) > 0 {
+			mark, word, _ := strings.Cut(scopeName(policy), " ")
+			page.Heading(mark, word, "")
+			page.Rows(rows...)
+		}
+	}
+}
+
+// scopeName is a scope as every screen shows it, its mark beside its word.
+func scopeName(policy store.Policy) string {
+	if policy == store.Hidden {
+		return "◇ Command"
+	}
+	return "◆ Shell"
 }
 
 // cmdSet implements `envctl set NAME`, per A1–A4 and Decisions 1–4. It
@@ -84,11 +112,11 @@ func cmdSetRender(s *store.Store, e *Entry, args []string, stdout io.Writer, sta
 	if err != nil {
 		return err
 	}
-	rotated, err := enterAndStore(s, e, name, policy)
+	rotated, err := enterAndStore(s, e, "set", name, policy, state)
 	if err != nil {
 		return err
 	}
-	writeReceipt(stdout, state, "set", "Credential stored", name, "set", entryReceipt(name, rotated))
+	writeReceipt(stdout, state, "set", saveTitle(rotated), name, "set", entryReceipt(name, rotated))
 	return nil
 }
 
@@ -118,32 +146,46 @@ func cmdPolicy(s *store.Store, command string, args []string, stdout io.Writer, 
 	if err := s.SetPolicy(name, policy); err != nil {
 		return err
 	}
-	writeReceipt(stdout, state, command, "Credential delivery setting", name, action, name+" is "+deliverySetting(policy)+".")
+	writeScope(stdout, state, command, name, action, policy)
 	return nil
 }
 
-func writeReceipt(stdout io.Writer, state renderState, command, title, name, action, summary string) {
+func writeScope(stdout io.Writer, state renderState, command, name, action string, policy store.Policy) {
+	detail := "New terminals load it, when ~/.zshrc has envctl's loading line."
+	if policy == store.Hidden {
+		detail = "Only a program you name it for gets it: envctl run --only " + name + " -- COMMAND"
+	}
+	writeReceipt(stdout, state, command, "Change a key's scope", name, action, name+" is "+scopeName(policy)+".", detail)
+}
+
+func writeReceipt(stdout io.Writer, state renderState, command, title, name, action, summary string, details ...string) {
 	if !state.enabled {
 		fmt.Fprintf(stdout, "%s %s\n", name, action)
 		return
 	}
-	r := render.New(stdout, state.colour)
-	r.Header(command, title)
-	r.Section("✧", "Result")
-	r.Message(render.OK, summary, "")
+	state.page.Title(command, title)
+	state.page.Part()
+	state.page.Message(render.OK, summary, details...)
 }
 
 func entryReceipt(name string, rotated bool) string {
 	if rotated {
-		return "Rotated " + name + "."
+		return "Saved the new value of " + name + "."
 	}
-	return "Stored " + name + "."
+	return "Saved " + name + "."
+}
+
+func saveTitle(overwrite bool) string {
+	if overwrite {
+		return "Replace a key's value"
+	}
+	return "Save a key"
 }
 
 // enterAndStore runs the one direct entry and verified storage transaction.
 // The first Keychain lookup determines the prompt. The verified write
 // determines whether ask reports new entry or rotation.
-func enterAndStore(s *store.Store, e *Entry, name string, policy store.Policy) (bool, error) {
+func enterAndStore(s *store.Store, e *Entry, command, name string, policy store.Policy, state renderState) (bool, error) {
 	index, err := s.ReadIndex()
 	if err != nil {
 		return false, err
@@ -166,6 +208,12 @@ func enterAndStore(s *store.Store, e *Entry, name string, policy store.Policy) (
 		if !listed {
 			policy = store.Export
 		}
+	}
+	if state.enabled {
+		e = e.announcing(func() {
+			state.page.Title(command, saveTitle(overwrite))
+			state.page.Message(render.Typing, "A new window is open. Type the value there.")
+		})
 	}
 	value, selected, err := e.Prompt(name, overwrite, policy)
 	if err != nil {
@@ -204,9 +252,15 @@ func cmdPeekRender(s *store.Store, e *Entry, args []string, stdout io.Writer, st
 	if err != nil {
 		return err
 	}
+	if state.enabled {
+		e = e.announcing(func() {
+			state.page.Title("peek", "Check a saved key")
+			state.page.Message(render.Info, "A new window is open. Look at the key there.")
+		})
+	}
 	if err := e.Peek(name, value); err != nil {
 		return err
 	}
-	writeReceipt(stdout, state, "peek", "Credential identified", name, "peeked", "Finished identifying "+name+" in your terminal.")
+	writeReceipt(stdout, state, "peek", "Check a saved key", name, "peeked", "You looked at "+name+". The window no longer shows it.")
 	return nil
 }

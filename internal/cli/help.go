@@ -538,18 +538,12 @@ func writeHelp(w io.Writer, state renderState, command, text string) {
 		text = strings.Replace(text, restorePlanHelp, `Restore checks the whole archive and shows what will happen to each credential.
 An existing credential needs a choice if its stored value or shell-export
 setting differs from the archive. Credentials outside the archive stay in place.`, 1)
-		text = strings.Replace(text, restoreResultHelp, "finish with a result grouped by what happened to each credential.", 1)
+		text = strings.Replace(text, restoreResultHelp, "finish with a result that counts what happened.", 1)
 	case "manifest":
 		text = strings.Replace(text, manifestWriteHelp, `--output atomically replaces PATH with the inventory. The receipt shows where the file was saved and how many credentials it lists.`, 1)
 	}
-	r := render.New(w, state.colour)
-	title := "envctl help"
-	if command != "" {
-		title = "envctl " + command + " help"
-	}
-	r.Header("help", title)
-	r.Section("▤", "Command reference")
-	r.Line(strings.TrimSuffix(text, "\n"))
-	r.Rule()
-	r.Message(render.Info, "Need plain output?", "add --no-tui")
+	page := state.page.On(w)
+	page.Help(text)
+	page.Part()
+	page.Message(render.Info, "Need plain output? Add --no-tui.")
 }

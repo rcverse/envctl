@@ -37,7 +37,7 @@ func TestCheckHookReportsDetectedHook(t *testing.T) {
 	want := Finding{
 		Kind:    "ok",
 		Plain:   "shell export hook present",
-		Summary: "Shell export is set up in ~/.zshrc.",
+		Summary: "Your ~/.zshrc has the line that loads your Shell keys.",
 	}
 
 	for _, shellCount := range []int{0, 2} {
@@ -53,7 +53,7 @@ func TestCheckHookUnreadableListPreservesOriginalWarning(t *testing.T) {
 	want := Finding{
 		Kind:    "warn",
 		Plain:   `shell export hook is missing; add eval "$(envctl export)" to ~/.zshrc`,
-		Summary: "Shell export is missing from ~/.zshrc.",
+		Summary: "Your ~/.zshrc does not have envctl's loading line.",
 		Details: []string{
 			"Add this line to ~/.zshrc:",
 			`eval "$(envctl export)"`,
@@ -73,7 +73,7 @@ func TestCheckHookMissingHookWithoutShellKeysIsHealthy(t *testing.T) {
 		t.Fatalf("CheckHook(false, 0) details = %v, want none", got.Details)
 	}
 	summary := strings.ToLower(got.Summary)
-	if !strings.Contains(summary, "no shell keys") || !strings.Contains(summary, "no startup hook") {
+	if !strings.Contains(summary, "no shell keys") || !strings.Contains(summary, "no loading line") {
 		t.Fatalf("CheckHook(false, 0) summary = %q, want no-keys/no-hook explanation", got.Summary)
 	}
 }
@@ -88,8 +88,8 @@ func TestCheckHookMissingHookWithShellKeysWarnsAboutOptionalSetup(t *testing.T) 
 		t.Fatalf("CheckHook(false, 2) summary = %q, want optional setup explanation", got.Summary)
 	}
 	details := strings.ToLower(strings.Join(got.Details, "\n"))
-	if !strings.Contains(details, "optionally") ||
-		!strings.Contains(details, "shell keys") ||
+	if !strings.Contains(strings.ToLower(got.Summary), "shell keys") ||
+		!strings.Contains(details, "~/.zshrc") ||
 		!strings.Contains(details, `eval "$(envctl export)"`) {
 		t.Fatalf("CheckHook(false, 2) details = %v, want optional setup explanation and hook command", got.Details)
 	}

@@ -274,19 +274,19 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered root help: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / HELP", "▤  Command reference", "envctl [--tui|--no-tui]", "--tui", "--no-tui", "envctl list")
+		assertContains(t, r.stdout, "✦ ENVCTL / HELP\n  envctl — ", "envctl [--tui|--no-tui]", "--tui", "--no-tui", "envctl list")
 
 		r = runBinary(t, env, "", "peek", "--help")
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered peek help: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / HELP", "envctl peek help", "▤  Command reference", "launch failure")
+		assertContains(t, r.stdout, "✦ ENVCTL / HELP\n  envctl peek — ", "launch failure")
 
 		r = runBinary(t, env, "", "list", "--bogus")
 		if r.code != exitUsage || r.stdout != "" {
 			t.Fatalf("rendered list error: exit %d, stdout %q", r.code, r.stdout)
 		}
-		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✧  Result", "✗ \"--bogus\" is not an option here.\n    envctl list --help\n")
+		assertContains(t, r.stderr, "✦ ENVCTL / ERROR\n\n  ✗ \"--bogus\" is not an option here.\n    envctl list --help\n")
 	})
 
 	t.Run("receipts list and export", func(t *testing.T) {
@@ -303,7 +303,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered set: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / SET", "Credential stored", "✧  Result", "✓ Stored CALLER_CRED.")
+		assertContains(t, r.stdout, "✦ ENVCTL / SET\n  Save a key\n\n  ✎ A new window is open. Type the value there.\n\n  ✓ Saved CALLER_CRED.\n")
 		if strings.Contains(r.stdout, first) || strings.Contains(r.stderr, first) {
 			t.Error("rendered set exposed the synthetic value")
 		}
@@ -312,7 +312,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered ask: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / ASK", "✧  Result", "✓ Rotated CALLER_CRED.")
+		assertContains(t, r.stdout, "✦ ENVCTL / ASK", "✓ Saved the new value of CALLER_CRED.")
 		if strings.Contains(r.stdout, second) || strings.Contains(r.stderr, second) {
 			t.Error("rendered ask exposed the synthetic value")
 		}
@@ -321,7 +321,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered peek: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / PEEK", "✧  Result", "✓ Finished identifying CALLER_CRED in your terminal.")
+		assertContains(t, r.stdout, "✦ ENVCTL / PEEK", "✓ You looked at CALLER_CRED.")
 		if strings.Contains(r.stdout, second) || strings.Contains(r.stderr, second) {
 			t.Error("rendered peek exposed the synthetic value")
 		}
@@ -330,7 +330,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered list: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / LIST", "1 stored credential", "◇  Shell", "  CALLER_CRED\n")
+		assertContains(t, r.stdout, "✦ ENVCTL / LIST", "1 saved key", "◆ Shell", "  CALLER_CRED\n")
 		if strings.Contains(r.stdout, "\x1b[") {
 			t.Error("NO_COLOR rendered list contains ANSI colour")
 		}
@@ -359,7 +359,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stdout != wantExport {
 			t.Errorf("rendered export warning changed operational bytes: exit %d, stdout bytes %d, want %d", r.code, len(r.stdout), len(wantExport))
 		}
-		assertContains(t, r.stderr, "✦ ENVCTL / EXPORT", "⚠ Skipped GHOST. It is listed but missing from the Keychain.")
+		assertContains(t, r.stderr, "✦ ENVCTL / EXPORT", "⚠ Skipped GHOST. It is in envctl's list, but not in your Keychain.")
 		if strings.Contains(r.stderr, second) {
 			t.Error("rendered export warning exposed the synthetic value")
 		}
@@ -405,7 +405,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 			t.Fatalf("rendered default refusal: exit %d, want %d", r.code, exitUsage)
 		}
 		assertContains(t, r.stdout, "↻  Confirmation", "Install these targets? [y/N]")
-		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✧  Result", "• Cancelled. Nothing was installed.")
+		assertContains(t, r.stderr, "• Cancelled. Nothing was installed.")
 
 		r = runBinary(t, env, "yes\n", "skill")
 		if r.code != exitOK || r.stderr != "" {
@@ -432,7 +432,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitUsage || r.stdout != "" {
 			t.Fatalf("rendered replacement refusal: exit %d, stdout %q", r.code, r.stdout)
 		}
-		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✧  Result", "✗ The skill would replace what is already at ~/.agents/skills/envctl.", "--force")
+		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✗ The skill would replace what is already at ~/.agents/skills/envctl.", "--force")
 
 		r = runBinary(t, env, "", "skill", "--force", "--yes")
 		if r.code != exitOK || r.stderr != "" {
@@ -1474,7 +1474,7 @@ func TestAcceptanceSelectiveExport(t *testing.T) {
 		t.Errorf("selective export did not deliver and warn as specified: exit %d, stderr %q", r.code, r.stderr)
 	}
 	r = runBinary(t, append(env, "NO_COLOR=1"), "", "--tui", "export", "--only", "PRIVATE_NAME")
-	if r.code != exitOK || r.stdout != "" || !strings.Contains(r.stderr, "⚠ Skipped PRIVATE_NAME. It is hidden from shell export.") {
+	if r.code != exitOK || r.stdout != "" || !strings.Contains(r.stderr, "⚠ Skipped PRIVATE_NAME. Its scope is ◇ Command, so export leaves it out.") {
 		t.Error("attended export did not report the hidden selection on stderr")
 	}
 }
@@ -1593,8 +1593,8 @@ func TestAcceptanceRemoveWorkflow(t *testing.T) {
 	}
 	originalIndex := indexContent(t, dir)
 	r = runBinary(t, append(env, "NO_COLOR=1"), "no\n", "--tui", "remove", name)
-	if r.code != exitUsage || !strings.Contains(r.stdout, "↻  Confirmation") ||
-		!strings.Contains(r.stdout, "Remove "+name) || !strings.Contains(r.stderr, "• Cancelled. Nothing was removed.\n") {
+	if r.code != exitUsage || !strings.Contains(r.stdout, "  ? Remove "+name+" from your Keychain and envctl's list? [y/N] ") ||
+		strings.Contains(r.stderr, "ENVCTL") || !strings.Contains(r.stderr, "• Cancelled. Nothing was removed.\n") {
 		t.Errorf("declined removal: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 	}
 	if r := runBinary(t, env, "yes\n", "remove", name, "--no-interaction"); r.code != exitUsage || r.stdout != "" {
@@ -1698,7 +1698,7 @@ func TestAcceptancePolicyWorkflow(t *testing.T) {
 		t.Errorf("policy list: exit %d, stdout %q", r.code, r.stdout)
 	}
 	r = runBinary(t, append(env, "NO_COLOR=1"), "", "--tui", "list")
-	if r.code != exitOK || !strings.Contains(r.stdout, "◇  Shell\n  VISIBLE\n\n◇  Command\n  ASK_PRIVATE\n  SET_PRIVATE\n") {
+	if r.code != exitOK || !strings.Contains(r.stdout, "◆ Shell\n  VISIBLE\n\n◇ Command\n  ASK_PRIVATE\n  SET_PRIVATE\n") {
 		t.Error("attended list did not mark only hidden credentials")
 	}
 	r = runBinary(t, env, "", "list")

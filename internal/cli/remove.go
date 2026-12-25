@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/rcverse/envctl/internal/exit"
-	"github.com/rcverse/envctl/internal/render"
 	"github.com/rcverse/envctl/internal/store"
 )
 
@@ -33,33 +32,52 @@ func cmdRemove(s *store.Store, args []string, stdout io.Writer, state renderStat
 	if err := s.Remove(name); err != nil {
 		return err
 	}
-	writeReceipt(stdout, state, "remove", "Credential removed", name, "removed", "Removed "+name+" from the Keychain and credential list.")
+	writeReceipt(stdout, state, "remove", "Remove a key", name, "removed", "Removed "+name+".")
 	return nil
 }
 
 func confirmRemoval(stdin io.Reader, stdout io.Writer, state renderState, name string, timeout time.Duration) error {
+	var err error
 	if state.enabled {
-		r := render.New(stdout, state.colour)
-		r.Header("remove", "Remove a credential")
-		r.Section("↻", "Confirmation")
+		state.page.Title("remove", "Remove a key")
+		err = state.page.Question("Remove " + name + " from your Keychain and envctl's list?")
+	} else {
+		_, err = fmt.Fprintf(stdout, "Remove %s from the Keychain and index? [y/N] ", name)
 	}
-	if _, err := fmt.Fprintf(stdout, "Remove %s from the Keychain and index? [y/N] ", name); err != nil {
+	if err != nil {
 		return exit.New(exitSystem, "cannot display removal confirmation for %s", name)
 	}
-	answer := make(chan string, 1)
+	yes, inTime := readYes(stdin, state, timeout)
+	if !inTime {
+		return exit.New(exitUsage, "removal timed out for %s; nothing was removed", name)
+	}
+	if !yes {
+		return exit.New(exitUsage, "removal cancelled for %s; nothing was removed", name)
+	}
+	return nil
+}
+
+// readYes waits for a typed answer and Enter. Only y and yes mean yes.
+func readYes(stdin io.Reader, state renderState, timeout time.Duration) (yes, inTime bool) {
+	type reply struct {
+		line string
+		err  error
+	}
+	answer := make(chan reply, 1)
 	go func() {
-		line, _ := bufio.NewReader(stdin).ReadString('\n')
-		answer <- strings.ToLower(strings.TrimSpace(line))
+		line, err := bufio.NewReader(stdin).ReadString('\n')
+		answer <- reply{line, err}
 	}()
 	timer := time.NewTimer(timeout)
 	defer timer.Stop()
 	select {
 	case <-timer.C:
-		return exit.New(exitUsage, "removal timed out for %s; nothing was removed", name)
-	case decision := <-answer:
-		if decision == "y" || decision == "yes" {
-			return nil
+		return false, false
+	case given := <-answer:
+		if file, ok := stdin.(*os.File); state.enabled && ok && terminalFile(file) && given.err == nil {
+			state.page.Ended() // the terminal showed the Enter
 		}
-		return exit.New(exitUsage, "removal cancelled for %s; nothing was removed", name)
+		decision := strings.ToLower(strings.TrimSpace(given.line))
+		return decision == "y" || decision == "yes", true
 	}
 }

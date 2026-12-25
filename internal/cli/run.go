@@ -4,10 +4,8 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strings"
 
 	"github.com/rcverse/envctl/internal/exit"
-	"github.com/rcverse/envctl/internal/render"
 	"github.com/rcverse/envctl/internal/store"
 )
 
@@ -23,7 +21,7 @@ const (
 
 func Run(args []string, stdout, stderr io.Writer) int {
 	args, controls, err := parseGlobalControls(args, os.LookupEnv)
-	state := resolveCallerRender(args, controls.mode, stdout)
+	state := resolveCallerRender(controls.mode, stdout, stderr)
 	if err != nil {
 		return exitErrRender(err, stderr, state)
 	}
@@ -50,15 +48,15 @@ func runStore(s *store.Store, args []string, stdout, stderr io.Writer) int {
 // synthetic launcher while production supplies NewEntry (Decision 3).
 func runStoreEntry(s *store.Store, e *Entry, args []string, stdout, stderr io.Writer) int {
 	args, controls, err := parseGlobalControls(args, os.LookupEnv)
-	state := resolveCallerRender(args, controls.mode, stdout)
+	state := resolveCallerRender(controls.mode, stdout, stderr)
 	if err != nil {
 		return exitErrRender(err, stderr, state)
 	}
 	return exitErrRender(runErr(s, e, args, stdout, stderr, state, controls.noInteraction), stderr, state)
 }
 
-func resolveCallerRender(args []string, mode renderMode, stdout io.Writer) renderState {
-	return resolveRender(mode, terminalFile(os.Stdin), terminalWriter(stdout), os.LookupEnv)
+func resolveCallerRender(mode renderMode, stdout, stderr io.Writer) renderState {
+	return resolveRender(mode, terminalFile(os.Stdin), terminalWriter(stdout), os.LookupEnv).onPage(stdout, stderr)
 }
 
 func exitErrRender(err error, stderr io.Writer, state renderState) int {
@@ -74,22 +72,15 @@ func exitErrRender(err error, stderr io.Writer, state renderState) int {
 		code, message = ce.Code, ce.Message
 	}
 	if state.enabled {
-		writeError(stderr, state, err)
+		kind, text, details := attended(err)
+		page := state.page.On(stderr)
+		page.Title("error", "")
+		page.Part()
+		page.Message(kind, text, details...)
 	} else {
 		fmt.Fprintln(stderr, message)
 	}
 	return code
-}
-
-func writeError(w io.Writer, state renderState, err error) {
-	r := render.New(w, state.colour)
-	r.Header("error", "Command failed")
-	r.Section("✧", "Result")
-	kind, first, details := attended(err)
-	r.Message(kind, strings.ReplaceAll(first, "\x00", " "), "")
-	for _, detail := range details {
-		r.Line("    " + detail)
-	}
 }
 
 func writeRootInfo(stdout io.Writer, state renderState, args []string) bool {

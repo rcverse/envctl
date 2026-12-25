@@ -71,6 +71,6 @@ func cmdScope(s *store.Store, args []string, stdout io.Writer, state renderState
 	if err := s.SetPolicy(name, policy); err != nil {
 		return err
 	}
-	writeReceipt(stdout, state, "scope", "Delivery scope", name, policy.Scope(), name+" is "+deliverySetting(policy)+".")
+	writeScope(stdout, state, "scope", name, policy.Scope(), policy)
 	return nil
 }

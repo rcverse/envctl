@@ -29,6 +29,25 @@ type Entry struct {
 	launcher Launcher
 	timeout  time.Duration
 	poll     time.Duration
+	opened   func() // called once the window is there, before the wait for it
+}
+
+// open launches the window and says so. A launch that fails says nothing here.
+func (e *Entry) open(script string) error {
+	if err := e.launcher.Launch(script); err != nil {
+		return err
+	}
+	if e.opened != nil {
+		e.opened()
+	}
+	return nil
+}
+
+// announcing is e with a word to the terminal the user typed in, for as long as a window is open.
+func (e *Entry) announcing(opened func()) *Entry {
+	window := *e
+	window.opened = opened
+	return &window
 }
 
 // valueResult is the value the accept loop read from the entry script.
@@ -78,7 +97,7 @@ func (e *Entry) Prompt(name string, overwrite bool, policy store.Policy) (string
 		data, err := io.ReadAll(conn)
 		valueCh <- valueResult{value: string(data), err: err}
 	}()
-	if err := e.launcher.Launch(script); err != nil {
+	if err := e.open(script); err != nil {
 		return "", "", exit.New(exitUsage, "cannot open a terminal window to enter %s: %v", name, err)
 	}
 	status, err := e.wait(dir, deadline)

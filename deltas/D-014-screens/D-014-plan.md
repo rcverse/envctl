@@ -18,7 +18,7 @@ on 0.6.0 against itself: 211 cases, 0 differ.
   tasks: T1, T2
 - S2 One-step screens — serves A1, A5, A8, A11, A12, A13, A15, A16, A21 · slice check: `list`, `scope`, `remove`,
   `doctor`, `manifest`, help, errors, warnings and the callers of the fresh windows, captured, read as in the demo
-  sketch: move each onto the page; a no or a cancel stops being an error page; the waiting line once the window opened
+  tasks: T3, T4
 - S3 Runs with several steps — serves A1, A3, A5, A6, A7, A8, A13, A14, A20 · slice check: `skill`, `backup`,
   `restore`, `load` and `migrate`, captured with yes, no, cancel, partial failure and conflicts, read as in the demo
   sketch: `skill` and `backup`; `restore` with its choices; `load`; `migrate` and undo; the old renderer calls go
@@ -45,6 +45,16 @@ on 0.6.0 against itself: 211 cases, 0 differ.
   boundary: the exit package, a wording file in the command package · method: TDD · check: `go test -count=1 -run Wording
   ./internal/cli` over every message in the source, and the plain comparison — red on a message that still says
   credential, archive or index, on a key or path that contains one of those words being changed, and on one plain byte
+- [x] T3 `list`, `scope`, `hide`, `unhide`, `remove`, `doctor`, `manifest`, help, errors and the warnings of `run` and `export`
+  move onto the page, in everyday words; a no is no failure — serves A1, A5, A8, A11, A13, A16, A21 · respects Decisions 1, 2, 3 ·
+  boundary: those commands, the shared state and question, their tests · check: their tests, red on a page title after a question, on a
+  no marked ✗, on a warning with no blank line before the program's output, and the plain comparison
+- [x] T4 `set`, `ask` and `peek` say that a window opened, once it has, then what came of it — serves A5, A8, A12 · boundary: the entry
+  caller and its commands · check: tests of the caller's screen at each ending — red on the line printed before the window opened, or
+  after a launch that failed — and the slice's captures
+
+notes, until S5: `TestAcceptanceSiteShowsRealOutput` is red, because the website still shows 0.6.0's windows; S5 redraws them. No
+other test may be red at a commit.
 
 Coverage: every criterion, A1 to A21, is served by a slice, and every slice serves at least one.
 
