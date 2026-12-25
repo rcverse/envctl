@@ -459,7 +459,7 @@ func (m *migration) copyThenRemove(chosen []*migrateRow) error {
 	m.page.Part()
 	m.page.Message(render.Info, "A note takes each line's place, so undo knows where the key goes.")
 	if changes[0].AddHook {
-		m.page.Message(render.Info, "This line goes at the end of "+changes[0].File.Shown+", so new terminals load your Shell keys:", startup.Hook)
+		m.page.Message(render.Info, "This line goes at the end of "+render.Whole(changes[0].File.Shown)+", so new terminals load your Shell keys:", startup.Hook)
 	}
 	for _, k := range append(slices.Clone(stays), kept...) {
 		m.page.Message(render.Warn, k.Key.Name+" stays in the file. "+k.Reason)
@@ -531,12 +531,12 @@ func (m *migration) remove(ready []*migrateRow, hold *heldSignals) (removed []*m
 		var problem string
 		switch {
 		case hold.stopped():
-			problem = "You stopped envctl before it changed " + c.File.Shown + "."
+			problem = "You stopped envctl before it changed " + render.Whole(c.File.Shown) + "."
 		case noHook && slices.ContainsFunc(verified, func(row *migrateRow) bool { return row.policy != store.Hidden && slices.Contains(c.Names, row.name) }):
 			problem = "envctl could not add its loading line to ~/.zshrc."
 		default:
 			if err := c.Apply(); err != nil {
-				problem = "envctl did not change " + c.File.Shown + ": " + err.Error() + "."
+				problem = "envctl did not change " + render.Whole(c.File.Shown) + ": " + err.Error() + "."
 			}
 		}
 		if problem == "" {
@@ -654,7 +654,7 @@ func (m *migration) undo() error {
 		if !held || !listed {
 			reason = "envctl no longer holds this key."
 		} else if at, set := m.scan.SetAt(note.Name); set {
-			reason = "Another line may set it: " + at.String() + "."
+			reason = "Another line may set it: " + render.Whole(at.String()) + "."
 		} else if note.Place.File.ReadOnly != "" {
 			reason = "envctl does not change this file, because " + note.Place.File.ReadOnly + "."
 		}
@@ -723,12 +723,12 @@ func (m *migration) undo() error {
 	for _, c := range m.scan.PlanRestore(restores) {
 		if hold.stopped() {
 			m.failed = true
-			m.page.Message(render.Warn, "You stopped envctl before it changed "+c.File.Shown+".")
+			m.page.Message(render.Warn, "You stopped envctl before it changed "+render.Whole(c.File.Shown)+".")
 			continue
 		}
 		if err := c.Apply(); err != nil {
 			m.failed = true
-			m.page.Message(render.Fail, "envctl did not change "+c.File.Shown+": "+err.Error()+".")
+			m.page.Message(render.Fail, "envctl did not change "+render.Whole(c.File.Shown)+": "+err.Error()+".")
 			continue
 		}
 		back = append(back, c.Names...)

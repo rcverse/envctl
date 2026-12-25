@@ -11,6 +11,7 @@ import (
 	"filippo.io/age"
 	"github.com/rcverse/envctl/internal/archive"
 	"github.com/rcverse/envctl/internal/exit"
+	"github.com/rcverse/envctl/internal/render"
 	"github.com/rcverse/envctl/internal/store"
 )
 
@@ -636,5 +637,34 @@ func TestRestoreDryRunNoInteractionWithoutYes(t *testing.T) {
 	code, _, stderr = runStoreCapture(s, "--no-interaction", "restore", archivePath, "--identity", identityPath)
 	if code != exitUsage || !strings.Contains(stderr, "requires --yes") {
 		t.Errorf("apply without --yes: exit %d, stderr %q", code, stderr)
+	}
+}
+
+// What differs, and what will change, is in the warning colour. What stays is quiet.
+func TestRestoreColoursWhatChanges(t *testing.T) {
+	here := restoreItem{record: archiveRecord{policy: store.Hidden}, exists: true, indexed: true}
+	changed, replaced, both := here, here, here
+	changed.valueMatches, changed.currentPolicy = true, store.Export
+	replaced.currentPolicy = store.Hidden
+	both.currentPolicy = store.Export
+	for label, item := range map[string]restoreItem{"scope": changed, "value": replaced, "both": both} {
+		if _, tone := item.comparison(); tone != render.Warn {
+			t.Errorf("%s: a difference has the colour %d", label, tone)
+		}
+		item.action = restoreOverwrite
+		if _, words, tone := item.outcome(true); tone != render.Warn {
+			t.Errorf("%s: %q has the colour %d", label, words, tone)
+		}
+		item.action = restoreKeep
+		if _, words, tone := item.outcome(true); tone != render.Info {
+			t.Errorf("%s: %q has the colour %d", label, words, tone)
+		}
+	}
+	lost := restoreItem{record: archiveRecord{policy: store.Hidden}, indexed: true, action: restoreAdd}
+	if _, tone := lost.comparison(); tone != render.Warn {
+		t.Errorf("a key the Keychain lost has the colour %d", tone)
+	}
+	if _, _, tone := lost.outcome(true); tone != render.Warn {
+		t.Errorf("a key the Keychain lost has the colour %d in the plan", tone)
 	}
 }

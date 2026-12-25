@@ -129,7 +129,7 @@ func TestWordingOfEveryMessage(t *testing.T) {
 			if i > 0 && (strings.Contains(line, "envctl ") || strings.HasPrefix(line, "--")) {
 				continue
 			}
-			if !regexp.MustCompile(`^[A-Z0-9-]`).MatchString(line) || !strings.HasSuffix(line, ".") {
+			if !regexp.MustCompile(`^[A-Z0-9-]`).MatchString(line) || !strings.HasSuffix(line, ".") || strings.HasSuffix(line, "..") {
 				t.Errorf("%s: %q is not a sentence: %q", where, format, line)
 			}
 		}

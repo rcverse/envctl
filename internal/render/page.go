@@ -228,7 +228,7 @@ func (c Columns) Row(row Row) {
 	}
 	end := func(text string) string { return p.paint(tone, text) }
 	switch {
-	case at+Width(before)+Width(row.Cells[last]) <= p.columns():
+	case last == 0 || at+Width(before)+Width(row.Cells[last]) <= p.columns():
 		p.line(lead + before + end(row.Cells[last]))
 	case at+Width(strings.TrimRight(before, " ")) <= p.columns():
 		p.line(lead + strings.TrimRight(before, " "))
@@ -313,7 +313,7 @@ func (p Page) Help(text string) {
 	title, body, _ := strings.Cut(strings.TrimSuffix(text, "\n"), "\n")
 	p.Title("help", title)
 	p.part, p.last = false, bodyLine
-	for _, line := range strings.Split(body, "\n") {
+	for _, line := range p.paragraphs(strings.Split(body, "\n")) {
 		if line == "" {
 			p.line("")
 			continue
@@ -324,6 +324,27 @@ func (p Page) Help(text string) {
 		}
 		p.flow(before, Width(before), line[len(before):], p.plain)
 	}
+}
+
+// paragraphs joins the lines of a paragraph that has one too wide for the window, so that it breaks as
+// a whole and leaves no short line in its middle. Indented lines are lists and commands, and stay.
+func (p Page) paragraphs(lines []string) []string {
+	var out []string
+	for i := 0; i < len(lines); {
+		end, wide := i, false
+		for end < len(lines) && lines[end] != "" && lines[end][0] != ' ' {
+			wide = wide || Width(lines[end]) > p.columns()
+			end++
+		}
+		if wide {
+			out = append(out, strings.Join(lines[i:end], " "))
+		} else {
+			end = max(end, i+1)
+			out = append(out, lines[i:end]...)
+		}
+		i = end
+	}
+	return out
 }
 
 // description finds where the second column of a help line starts.

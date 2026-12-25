@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"unicode"
 
 	"github.com/rcverse/envctl/internal/render"
 )
@@ -12,6 +13,7 @@ import (
 var (
 	terminalCodes = regexp.MustCompile("\x1b\\[[0-9;?]*[A-Za-z]")
 	pageHeading   = regexp.MustCompile(`^[◇◆▤⇩✎◈→?] \S`)
+	markedLine    = regexp.MustCompile(`^  [✓⚠✗•] \S`)
 	pageCommand   = regexp.MustCompile(`eval "\$\(envctl .*\)"|envctl [a-z-]+.*$`)
 	oldWords      = regexp.MustCompile(`(?i)\bcredentials?\b|\barchives?\b|names index|command failed|shell[- ]export|\bhidden from\b`)
 )
@@ -62,11 +64,29 @@ func layoutFaults(screen string, width int) []string {
 		if strings.HasPrefix(line, "  ? ") && strings.TrimSpace(previous) != "" {
 			fault(i, "a question with no blank line above it")
 		}
+		if strings.Contains(previous, "[y/N]") {
+			fault(i, "no blank line after a question")
+		}
 		if render.Width(line) > width && strings.Contains(strings.TrimSpace(pageCommand.ReplaceAllString(text, "")), " ") {
 			fault(i, "%d columns wide", render.Width(line))
 		}
 		if word := oldWords.FindString(line); word != "" {
 			fault(i, "it says %q", word)
+		}
+		if markedLine.MatchString(line) {
+			whole := strings.Join(strings.Fields(strings.Join(lines[i:min(len(lines), i+4)], " ")), " ")
+			if first := []rune(text)[2]; unicode.IsLower(first) && !strings.HasPrefix(string([]rune(text)[2:]), "envctl ") && !strings.Contains(text, "   ") {
+				fault(i, "a sentence with no capital")
+			}
+			if !strings.ContainsAny(whole, ".?!:") && !strings.Contains(text, "   ") {
+				fault(i, "a sentence with no end")
+			}
+		}
+		if strings.Contains(line, "..") && !strings.Contains(line, "...") {
+			fault(i, "two full stops")
+		}
+		if indent >= 4 && i > 0 && strings.TrimSpace(previous) == "" {
+			fault(i, "a part that starts with a continued line")
 		}
 		if sentence := strings.TrimLeft(text, "✓⚠✗•→? "); strings.HasSuffix(sentence, ".") && len(sentence) > 24 {
 			if seen[sentence] {
@@ -105,6 +125,11 @@ func TestLayoutCheckSeesFaults(t *testing.T) {
 		"columns wide":       good + "  " + long + "\n",
 		"it says":            good + "    Create an archive.\n",
 		"said twice":         good + "    The stored value differs here.\n    The stored value differs here.\n",
+		"after a question":   strings.Replace(good, "] y\n\n", "] y\n", 1),
+		"no capital":         good + "  ✓ removed A.\n",
+		"no end":             good + "  ✓ Removed A\n",
+		"two full stops":     good + "  ✓ Removed B..\n",
+		"continued line":     good + "\n    A_NAME\n",
 		"question with no b": good + "  ? Sure? [y/N] \n",
 	} {
 		if !strings.Contains(strings.Join(layoutFaults(page, 80), "\n"), want) {

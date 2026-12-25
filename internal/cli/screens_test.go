@@ -97,6 +97,10 @@ type screenRun struct {
 	steps       []menuStep
 	raw         string // what follows the page and is not envctl's
 	zshrc       string // in place of the usual startup file
+	setup       func(screenFixture)
+	early       bool   // the answer stands above the page
+	whole       string // text that no line may break, at 80 columns
+	secrets     string // a file it loads, whose folder and name have spaces
 }
 
 // screens lists at least one run of every command, by the ways a run can go. A new command fails
@@ -104,11 +108,14 @@ type screenRun struct {
 var screens = []screenRun{
 	{label: "no such command", args: "lsit"},
 	{label: "list", args: "list"},
+	{label: "a very long name", args: "list", setup: func(f screenFixture) { f.save(veryLongName) }},
+	{label: "a very long name, removed", args: "remove " + veryLongName + " --yes", setup: func(f screenFixture) { f.save(veryLongName) }},
 	{label: "scope", args: "scope ONE_KEY command"},
 	{label: "scope of a missing key", args: "scope NO_KEY command"},
 	{label: "hide", args: "hide ONE_KEY"},
 	{label: "unhide", args: "unhide TWO_KEY"},
 	{label: "remove, yes", args: "remove ONE_KEY", steps: []menuStep{{wait: "[y/N] ", input: "y\r"}}},
+	{label: "remove, answered early", args: "remove ONE_KEY", steps: []menuStep{{wait: "", input: "y\r"}}, early: true},
 	{label: "remove, no", args: "remove ONE_KEY", steps: []menuStep{{wait: "[y/N] ", input: "\r"}}},
 	{label: "doctor", args: "doctor"},
 	{label: "manifest", args: "manifest --output HOME/names"},
@@ -133,6 +140,10 @@ var screens = []screenRun{
 	{label: "migrate, no removal", args: "migrate", steps: []menuStep{{wait: "to show 1 variable", input: "\r"}, {wait: "[y/N] ", input: "y"}, {wait: "lines?", input: ""}, {wait: "[y/N] ", input: "n"}}},
 	{label: "migrate, quit", args: "migrate", steps: []menuStep{{wait: "to show 1 variable", input: "q"}}},
 	{label: "migrate, no keys", args: "migrate", zshrc: "export EDITOR=vim\n", steps: []menuStep{{wait: "Q Quit", input: "q"}}},
+	{label: "migrate, a path with spaces", args: "migrate", zshrc: "source \"$HOME/my own settings/private and secret keys for work and home.zsh\"\n", secrets: "export ONE_KEY=synthetic-one\n",
+		steps: []menuStep{{wait: "Enter Next", input: "\r"}, {wait: "[y/N] ", input: "y"}, {wait: "lines?", input: ""}, {wait: "[y/N] ", input: "y"}},
+		setup: func(f screenFixture) { os.Chmod(filepath.Join(f.home, "my own settings"), 0o500) },
+		whole: "~/my own settings/private and secret keys for work and home.zsh"},
 	{label: "migrate, nothing to undo", args: "migrate --undo"},
 	// These open no window here, because the terminal they ask for does not exist. The page a window
 	// opens on has its own tests.
@@ -140,6 +151,8 @@ var screens = []screenRun{
 	{label: "ask, no window", args: "ask NEW_KEY"},
 	{label: "peek, no window", args: "peek ONE_KEY"},
 }
+
+const veryLongName = "A_KEY_WITH_A_NAME_THAT_IS_FAR_TOO_LONG_FOR_A_NARROW_WINDOW"
 
 func TestEveryScreenFollowsThePage(t *testing.T) {
 	for _, line := range strings.Split(rootHelp, "\n") {
@@ -157,9 +170,33 @@ func TestEveryScreenFollowsThePage(t *testing.T) {
 				if screen.zshrc != "" {
 					f.write(".zshrc", screen.zshrc)
 				}
+				if screen.secrets != "" {
+					folder := filepath.Join(f.home, "my own settings")
+					if err := os.Mkdir(folder, 0o755); err != nil {
+						t.Fatal(err)
+					}
+					f.write("my own settings/private and secret keys for work and home.zsh", screen.secrets)
+					t.Cleanup(func() { os.Chmod(folder, 0o755) })
+				}
+				if screen.setup != nil {
+					screen.setup(f)
+				}
 				args := strings.NewReplacer("HOME", f.home, "RECIPIENT", f.recipient).Replace(screen.args)
-				shown, code := f.run(args, []string{"ENVCTL_TERMINAL=none", "ENVCTL_TEST_MIGRATE_COLUMNS=" + strconv.Itoa(width)}, screen.steps...)
+				env := []string{"ENVCTL_TERMINAL=none", "ENVCTL_TEST_MIGRATE_COLUMNS=" + strconv.Itoa(width)}
+				if screen.early {
+					env = append(env, "ENVCTL_TEST_MIGRATE_DELAY=300ms")
+				}
+				shown, code := f.run(args, env, screen.steps...)
+				// The terminal breaks a name or a path wider than itself. What envctl does around it is checked here.
+				shown = strings.ReplaceAll(shown, veryLongName, "LONG_NAME")
+				if screen.whole != "" && width < render.Width(screen.whole) {
+					shown = strings.ReplaceAll(shown, screen.whole, "~/A PATH")
+				}
 				shown = settle(shown, width)
+				if screen.early {
+					_, page, _ := strings.Cut(shown, "✦")
+					shown = "✦" + page
+				}
 				if screen.raw != "" {
 					page, _, found := strings.Cut(shown, "\n\n"+screen.raw)
 					if !found {
@@ -168,6 +205,9 @@ func TestEveryScreenFollowsThePage(t *testing.T) {
 					shown = page + "\n"
 				}
 				wantLayout(t, fmt.Sprintf("exit %d", code), shown, width)
+				if flat := strings.Join(strings.Fields(shown), " "); screen.whole != "" && width == 80 && (strings.Count(shown, screen.whole) < 2 || strings.Count(flat, screen.whole) != strings.Count(shown, screen.whole)) {
+					t.Errorf("a line breaks inside %q:\n%s", screen.whole, shown)
+				}
 				if strings.Contains(shown, "synthetic") {
 					t.Error("the screen shows a value")
 				}
@@ -179,6 +219,13 @@ func TestEveryScreenFollowsThePage(t *testing.T) {
 type screenFixture struct {
 	*migrateFixture
 	recipient string
+}
+
+func (f screenFixture) save(name string) {
+	f.t.Helper()
+	if err := f.store.Set(name, "synthetic-saved"); err != nil {
+		f.t.Fatal(err)
+	}
 }
 
 // newScreenFixture has a key of each scope, a listed key that the Keychain lost, and a backup in which

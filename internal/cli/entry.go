@@ -128,6 +128,9 @@ func (e *Entry) Prompt(name string, overwrite bool, policy store.Policy) (string
 		return "", "", exit.New(exitUsage, "entry for %s did not complete", name)
 	}
 	if err := store.ValidateValue(res.value); err != nil {
+		if res.value == "" {
+			return "", "", exit.New(exitUsage, "%s: %v", name, err).Say("You typed nothing, so nothing was saved.")
+		}
 		return "", "", exit.New(exitUsage, "%s: %v", name, err)
 	}
 	return res.value, selected, nil

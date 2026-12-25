@@ -166,10 +166,3 @@ func cmdRun(s *store.Store, args []string, stdout, stderr io.Writer, state rende
 	}
 	return nil
 }
-
-func deliverySetting(policy store.Policy) string {
-	if policy == store.Hidden {
-		return "hidden from shell export"
-	}
-	return "included in shell export"
-}

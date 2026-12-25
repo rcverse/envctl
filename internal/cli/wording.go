@@ -286,7 +286,7 @@ func finish(text string) string {
 	if size > 0 && !strings.HasPrefix(text, "envctl ") {
 		text = string(unicode.ToUpper(first)) + text[size:]
 	}
-	if text != "" && !strings.ContainsAny(text[len(text)-1:], ".?!") {
+	if text != "" && !strings.HasSuffix(text, "%v") && !strings.ContainsAny(text[len(text)-1:], ".?!") { // a quoted error ends itself
 		text += "."
 	}
 	return text

@@ -791,3 +791,15 @@ func TestEntryWindowDropsTheRestOfAPaste(t *testing.T) {
 		t.Errorf("the rest of the paste is still there:\n%s", screen)
 	}
 }
+
+func TestEntryOfNothingSaysSo(t *testing.T) {
+	t.Setenv("ENVCTL_TUI", "always")
+	t.Setenv("NO_COLOR", "1")
+	s, _ := newFakeStore(t)
+	log := filepath.Join(t.TempDir(), "window.log")
+	const words = "\n\n  ✗ You typed nothing, so nothing was saved.\n"
+	code, stdout, stderr := runSetCapture(s, testEntry(&syntheticLauncher{stdin: "\n\n", outLog: log}), "set", "A_KEY", "--scope", "shell")
+	if window := readEntryTranscript(t, log); code != exitUsage || !strings.Contains(window, words) || stderr != strings.TrimPrefix(words, "\n") {
+		t.Errorf("exit %d, stdout %q, stderr %q, window\n%s", code, stdout, stderr, window)
+	}
+}

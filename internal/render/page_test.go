@@ -258,6 +258,31 @@ func TestPageColumnsWithANameThatFillsTheWindow(t *testing.T) {
 `)
 }
 
+func TestPageListWithANameWiderThanTheWindow(t *testing.T) {
+	out, p := pageAt(40)
+	name := strings.Repeat("LONG_NAME_", 5)
+	p.Heading("◆", "Shell", "")
+	p.Rows(Row{Cells: []string{"A"}}, Row{Cells: []string{name}}, Row{Cells: []string{"Z"}})
+	wantPage(t, out, "◆ Shell\n  A\n  "+name+"\n  Z\n")
+}
+
+func TestPageHelpBreaksAParagraphAsOne(t *testing.T) {
+	out, p := pageAt(40)
+	p.Help("title\n\nThe first line of a paragraph is far too long.\nThe second one is short.\n\nShort lines.\nKeep their ends.\n\nCodes:\n  0   fine\n")
+	wantPage(t, out, `✦ ENVCTL / HELP
+  title
+
+The first line of a paragraph is far too
+long. The second one is short.
+
+Short lines.
+Keep their ends.
+
+Codes:
+  0   fine
+`)
+}
+
 func TestPageFacts(t *testing.T) {
 	out, p := pageAt(50)
 	p.Message(OK, "Saved.")

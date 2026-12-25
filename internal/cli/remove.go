@@ -10,6 +10,7 @@ import (
 
 	"github.com/rcverse/envctl/internal/exit"
 	"github.com/rcverse/envctl/internal/store"
+	"golang.org/x/sys/unix"
 )
 
 func cmdRemove(s *store.Store, args []string, stdout io.Writer, state renderState, noInteraction bool, timeout time.Duration) error {
@@ -63,6 +64,9 @@ func readYes(stdin io.Reader, state renderState, timeout time.Duration) (yes, in
 		line string
 		err  error
 	}
+	// The terminal showed an Enter on the question's line only if it came after the question.
+	file, typed := stdin.(*os.File)
+	typed = typed && terminalFile(file) && !lineWaiting(int(file.Fd()))
 	answer := make(chan reply, 1)
 	go func() {
 		line, err := bufio.NewReader(stdin).ReadString('\n')
@@ -78,10 +82,18 @@ func readYes(stdin io.Reader, state renderState, timeout time.Duration) (yes, in
 	case <-late:
 		return false, false
 	case given := <-answer:
-		if file, ok := stdin.(*os.File); state.enabled && ok && terminalFile(file) && given.err == nil {
-			state.page.Ended() // the terminal showed the Enter
+		if state.enabled && typed && given.err == nil {
+			state.page.Ended()
 		}
 		decision := strings.ToLower(strings.TrimSpace(given.line))
 		return decision == "y" || decision == "yes", true
 	}
+}
+
+// lineWaiting reports whether a whole typed line is there to read already.
+func lineWaiting(fd int) bool {
+	var ready unix.FdSet
+	ready.Set(fd)
+	n, err := unix.Select(fd+1, &ready, nil, nil, &unix.Timeval{})
+	return err == nil && n > 0
 }

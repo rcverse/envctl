@@ -324,3 +324,23 @@ func TestPeekClearsWhenASignalFollowsEnter(t *testing.T) {
 		}
 	}
 }
+
+// The user's own zsh settings cannot stop the peek window or add to what it shows.
+func TestPeekWindowIgnoresTheUsersShellSettings(t *testing.T) {
+	home := t.TempDir()
+	if err := os.WriteFile(filepath.Join(home, ".zshenv"), []byte("alias say=true heading=true\ntypeset -r columns=9\nsetopt xtrace\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var window []byte
+	launcher := launcherFunc(func(script string) error {
+		cmd := exec.Command(script) // as a terminal starts it, by its first line
+		cmd.Env = append(os.Environ(), "HOME="+home, "ZDOTDIR="+home, "NO_COLOR=1")
+		cmd.Stdin = strings.NewReader("\n")
+		var err error
+		window, err = cmd.CombinedOutput()
+		return err
+	})
+	if err := testEntry(launcher).Peek("MY_TOKEN", "abcdefghijkl"); err != nil || strings.Count(string(window), "abcd") != 1 {
+		t.Errorf("error %v, window\n%s", err, window)
+	}
+}

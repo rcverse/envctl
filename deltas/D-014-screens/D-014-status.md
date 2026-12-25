@@ -38,3 +38,8 @@ D-014-screens · opened 2026-12-25
 - 2026-12-25 · settled: the website's windows show envctl's output at 60 columns, which is about their width; the banner and the social
   image drop the colon after "Value", as the window has
 - 2026-12-25 · settled: `scripts/run-suites` runs both trusted suites in parallel parts, in about 40 seconds
+- 2026-12-25 · review: delta — a fresh Opus gate-reviewer, because Codex had reached its usage limit — contract: 3 must-fix, 2 noted;
+  critic: nothing a machine reads differs, 0 must-fix, 4 noted. All nine repaired, each held by a test
+- 2026-12-25 · settled: pressing Enter with nothing typed says "You typed nothing, so nothing was saved.", in the window and in the terminal
+- 2026-12-25 · settled: a help paragraph with a line too wide for the window breaks again as a whole, so no short line is left in its middle —
+  every word stays

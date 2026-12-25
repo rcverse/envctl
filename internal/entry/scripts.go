@@ -283,6 +283,10 @@ if ! zsocket "$entry_dir/value.sock" 2>/dev/null; then
 fi
 print -rn -- "$first" >&$REPLY
 { print -r -- "$scope" > "$entry_dir/status"; } 2>/dev/null
+if [[ -z $first ]]; then
+  closing '✗' "$fail_colour" 'You typed nothing, so nothing was saved.'
+  exit 0
+fi
 counted="${#first} characters"
 [[ $counted != '1 characters' ]] || counted='1 character'
 closing '✓' "$ok_colour" "Got it: $counted."

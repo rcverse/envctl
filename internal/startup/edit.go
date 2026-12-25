@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"github.com/rcverse/envctl/internal/render"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -46,7 +47,7 @@ func (s *Scan) PlanRemoval(moves []Move, envctlOnPath bool) ([]Change, []Kept, e
 		reason := ""
 		for _, place := range key.Places {
 			if place.File.ReadOnly != "" {
-				reason = "envctl does not change " + place.File.Shown + ", because " + place.File.ReadOnly + "."
+				reason = "envctl does not change " + render.Whole(place.File.Shown) + ", because " + place.File.ReadOnly + "."
 			}
 		}
 		if reason == "" && move.Shell {
@@ -54,9 +55,9 @@ func (s *Scan) PlanRemoval(moves []Move, envctlOnPath bool) ([]Change, []Kept, e
 		}
 		if reason == "" {
 			if at, used := s.usedTooEarly(key, move.Shell); used {
-				reason = "A startup file uses it at " + at.String() + ", before envctl would load it."
+				reason = "A startup file uses it at " + at.whole() + ", before envctl would load it."
 				if !move.Shell {
-					reason = "A startup file uses it at " + at.String() + "."
+					reason = "A startup file uses it at " + at.whole() + "."
 				}
 			}
 		}

@@ -96,6 +96,9 @@ func init() {
 		size.Stdin = os.Stdin
 		size.Run()
 	}
+	if delay, err := time.ParseDuration(os.Getenv("ENVCTL_TEST_MIGRATE_DELAY")); err == nil {
+		time.Sleep(delay) // so that what a test types comes before anything envctl shows
+	}
 	s := store.New(store.Config{Dir: os.Getenv("ENVCTL_DIR"), Service: "envctl-test"})
 	s.SecurityBin = os.Getenv("ENVCTL_TEST_MIGRATE_SECURITY")
 	os.Exit(runStore(s, strings.Fields(os.Getenv("ENVCTL_TEST_MIGRATE_ARGS")), os.Stdout, os.Stderr))

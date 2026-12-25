@@ -16,6 +16,7 @@ deltas/D-014-screens/D-014-status.md
 deltas/D-014-screens/findings.md
 deltas/D-014-screens/reviews/S4-review-reply.md
 deltas/D-014-screens/reviews/S4-review-request.md
+deltas/D-014-screens/reviews/delta-review-reply.md
 deltas/D-014-screens/reviews/delta-review-request.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md
