@@ -28,6 +28,11 @@ D-015-safe-defaults · governed by: D-015-spec.md
   files?
 - [x] T8 Guides, skill, website and pictures match — serves A6, A14 · boundary: `docs/`, README, `operator-skill/`, `site/`, their tests ·
   check: documentation and site tests, `scripts/check-site`, `scripts/draw-images`, and a search for each old statement
+- [x] T10 The security review's findings, repaired: a piece of a key is held while anything can still write, a caller's stream closes with
+  its pipe, overlapping keys and odd bytes are masked, a caller made non-blocking is waited for, reads secure a loose folder again and refuse one
+  that others can write, a change is noted before the Keychain write, a restore never records a time in the future, and an unmarked paste that starts
+  with a line break chooses nothing — serves A1, A4, A8, A11, A12 · boundary: masking, the store, restore, the entry script, their tests ·
+  method: TDD · check: a test for each finding, red on commit `8a7594a`; the two tests the review found weak, red on the faults they are named for
 - [ ] T9 0.7.0 beside the new version: each promise shown, everything else the same — serves every item · boundary: none in the product ·
   check: the plain-output comparison against 0.7.0, with only named differences, and `scripts/run-suites`
   poke: does the new entry window look and feel right?

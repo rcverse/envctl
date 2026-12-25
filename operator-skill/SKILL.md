@@ -127,6 +127,8 @@ When a program expects another variable name, give it the saved key under that n
 
 envctl masks a key that the program prints: you see `[API_TOKEN masked]`, and a note names it. The value did not reach you.
 Tell the user that this program prints the key, because it may also reach logs that envctl does not see.
+envctl masks nothing in a terminal, because that is where people work. Run `envctl run` through your ordinary command tool, without
+a terminal of its own (a PTY). If you must use one, end the command with `2>&1 | cat`.
 Add `--raw-output` only when the user asks for unmasked output, or for a command that writes the key into a file they named.
 Send that output to the file, never to this session.
 

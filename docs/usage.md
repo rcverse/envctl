@@ -117,8 +117,11 @@ envctl: note: masked SHOP_API_KEY in the program's output
 ```
 
 This covers the keys envctl gave the program, and saved keys it got from your terminal. A program you leave running stays
-masked after `envctl run` returns. A key is not masked if it has fewer than 8 characters, or if the program changed it
+masked after `envctl run` returns. An agent that runs its commands in a terminal of its own gets the output unmasked, as you do.
+A key is not masked if it has fewer than 8 characters, or if the program changed it
 before printing it, for example to base64. A program can also send a key somewhere without printing it.
+
+While envctl waits to see whether some text is the start of a key, the last few characters of an unfinished line can arrive late.
 
 Some commands write a key into a file on purpose. Pass their output on as it is with `--raw-output`:
 

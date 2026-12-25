@@ -225,7 +225,7 @@ cleanup_entry() {
   if [[ -n $entry_tty ]]; then
     [[ -z $marks_pastes ]] || print -rn -- $'\033[?2004l'
     # The rest of a paste must not stay behind for whatever reads this terminal next.
-    while IFS= read -rs -t 0 -k 1 -u 0 _; do :; done 2>/dev/null
+    while IFS= read -rs -t 0.05 -k 1 -u 0 _; do :; done 2>/dev/null
     /bin/stty "$entry_tty" <&0 2>/dev/null
   fi
 }
@@ -291,7 +291,13 @@ if [[ -z $scope ]]; then
     while true; do
       IFS= read -rs -k 1 -u 0 key || cancel_entry
       case $key in
-        ($'\n'|$'\r') break ;;
+        ($'\n'|$'\r')
+          # More at once means a paste that begins with a line break.
+          IFS= read -rs -t 0.05 -k 1 -u 0 _ || break
+          skip_rest
+          early=1
+          redraw_scope
+          ;;
         ($'\003'|$'\004') cancel_entry ;;
         ($'\e')
           escape_sequence

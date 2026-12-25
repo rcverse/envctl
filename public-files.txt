@@ -14,6 +14,7 @@ deltas/D-015-safe-defaults/D-015-plan.md
 deltas/D-015-safe-defaults/D-015-spec.md
 deltas/D-015-safe-defaults/D-015-status.md
 deltas/D-015-safe-defaults/findings.md
+deltas/D-015-safe-defaults/reviews/T7-review-reply.md
 deltas/D-015-safe-defaults/reviews/T7-review-request.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md
@@ -80,6 +81,7 @@ internal/cli/doctor_test.go
 internal/cli/documentation_test.go
 internal/cli/entry.go
 internal/cli/entry_test.go
+internal/cli/folder_darwin_test.go
 internal/cli/freshness.go
 internal/cli/freshness_test.go
 internal/cli/help.go

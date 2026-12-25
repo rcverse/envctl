@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -23,16 +24,19 @@ func init() {
 }
 
 func TestMaskerFindsAValueHoweverItArrives(t *testing.T) {
-	keys := []maskedKey{{"SHORT", "ky-abcdef"}, {"LONG", "ky-abcdef-and-more"}, {"INNER", "def-and-m"}, {"OTHER", "zzzzzzzz"}}
+	keys := []maskedKey{{"SHORT", "ky-abcdef"}, {"LONG", "ky-abcdef-and-more"}, {"INNER", "def-and-m"}, {"OTHER", "zzzzzzzz"}, {"JOINED", "one-ky-"}}
 	for _, tc := range []struct{ text, want string }{
 		{"no key here, ky-abc only\n", "no key here, ky-abc only\n"},
 		{"a=ky-abcdef b\n", "a=[SHORT masked] b\n"},
 		{"ky-abcdef-and-more", "[LONG masked]"},
-		{"ky-abcdef-and-mo.", "[SHORT masked]-and-mo."},
+		{"ky-abcdef-and-mo.", "[SHORT masked][INNER masked]o."},
 		{"ky-ky-abcdefky-abcdef", "ky-[SHORT masked][SHORT masked]"},
 		{"xdef-and-more", "x[INNER masked]ore"},
-		{"zzzzzzzzzzz", "[OTHER masked]zzz"},
-		{"ends with ky-abcdef-and-m", "ends with [SHORT masked]-and-m"},
+		{"zzzzzzzzzzz", "[OTHER masked]"},
+		{"ends with ky-abcdef-and-m", "ends with [SHORT masked][INNER masked]"},
+		{"one-ky-abcdef end", "[JOINED masked][SHORT masked] end"},
+		{"one-ky-abcdef-and-more", "[JOINED masked][LONG masked]"},
+		{"one-ky-abcdeX", "[JOINED masked]abcdeX"},
 	} {
 		check := func(how string, pieces ...string) {
 			t.Helper()
@@ -247,6 +251,79 @@ func TestProgramLeftRunningKeepsRunningMasked(t *testing.T) {
 	data, _ := os.ReadFile(log.Name())
 	if want := "started\ntick 1 [API_KEY masked]\ntick 2 [API_KEY masked]\ntick 3 [API_KEY masked]\n"; string(data) != want {
 		t.Errorf("the log holds %q, want %q", data, want)
+	}
+}
+
+// The started program ends while another still has half a key to write.
+func TestProgramLeftRunningCannotSplitAKeyAcrossTheEnd(t *testing.T) {
+	s := maskStore(t)
+	for _, wait := range []string{".1", ".5"} {
+		got := runForAgent(t, s, false, "run", "--only", "API_KEY", "--", "/bin/sh", "-c",
+			`(printf %s "log ${API_KEY%67890}"; sleep .3; echo "67890 end") & sleep `+wait)
+		if got.stdout != "log [API_KEY masked] end\n" {
+			t.Errorf("the program ended after %s s: %q", wait, got.stdout)
+		}
+	}
+}
+
+// $(envctl run ...) reads standard output to its end, and a server that kept only standard error must not
+// hold it open.
+func TestCallersStreamEndsWithTheProgramsOwn(t *testing.T) {
+	s := maskStore(t)
+	for kept, script := range map[string]string{
+		"stderr": `(exec >/dev/null; sleep 1.5; echo late >&2) & echo started`,
+		"stdout": `(exec 2>/dev/null; sleep 1.5; echo late) & echo started >&2`,
+	} {
+		outR, outW, _ := os.Pipe()
+		errR, errW, _ := os.Pipe()
+		ended, other := outR, errR
+		if kept == "stdout" {
+			ended, other = errR, outR
+		}
+		began := time.Now()
+		runStore(s, []string{"run", "--only", "API_KEY", "--", "/bin/sh", "-c", script}, outW, errW)
+		outW.Close()
+		errW.Close()
+		if data, _ := io.ReadAll(ended); string(data) != "started\n" || time.Since(began) > time.Second {
+			t.Errorf("a server kept %s: the other stream gave %q after %v", kept, data, time.Since(began))
+		}
+		if data, _ := io.ReadAll(other); string(data) != "late\n" {
+			t.Errorf("a server kept %s, which gave %q", kept, data)
+		}
+	}
+}
+
+func TestInheritedKeyWithOddBytesIsMasked(t *testing.T) {
+	s := maskStore(t)
+	t.Setenv("API_KEY", "synthetic-\xff\xfe-older")
+	got := runForAgent(t, s, false, "run", "--only", "TINY", "--", "/bin/sh", "-c", `printf '%s\n' "$API_KEY"`)
+	if got.stdout != "[API_KEY masked]\n" {
+		t.Errorf("%+v", got)
+	}
+}
+
+// A neighbour can make the shared output non-blocking. A full pipe then means "wait", not "gone".
+func TestSlowCallerWithNonBlockingOutputLosesNothing(t *testing.T) {
+	s := maskStore(t)
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := `sleep .1; i=0; while [ $i -lt 4000 ]; do echo "line $i 0123456789012345678901234567890123456789"; i=$((i+1)); done; echo last`
+	done := make(chan int, 1)
+	go func() {
+		code := runStore(s, []string{"run", "--only", "API_KEY", "--", "/bin/sh", "-c", script}, w, w)
+		w.Close()
+		done <- code
+	}()
+	time.Sleep(50 * time.Millisecond)
+	if err := syscall.SetNonblock(int(w.Fd()), true); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(400 * time.Millisecond) // the pipe is full by now
+	data, _ := io.ReadAll(r)
+	if code := <-done; code != exitOK || !strings.HasSuffix(string(data), "last\n") || strings.Count(string(data), "\n") != 4001 {
+		t.Errorf("exit %d, %d lines came through", code, strings.Count(string(data), "\n"))
 	}
 }
 

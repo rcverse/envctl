@@ -339,6 +339,10 @@ func cmdRestoreRender(s *store.Store, args []string, stdout, stderr io.Writer, s
 		}
 		plan.stampTime = info.ModTime().UTC()
 	}
+	// The other Mac's clock may be ahead. A change made here after this must count as later.
+	if now := time.Now().UTC(); plan.stampTime.After(now) {
+		plan.stampTime = now
+	}
 	if err := resolveRestorePlan(plan, options); err != nil {
 		return err
 	}

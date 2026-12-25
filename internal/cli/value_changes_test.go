@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"filippo.io/age"
 	"github.com/rcverse/envctl/internal/store"
@@ -98,21 +99,79 @@ func TestKeyRemovedAndSavedAgainIsAChangedValue(t *testing.T) {
 	wantOlder(t, s, "after remove and set", "ALPHA")
 }
 
-// The archive is read before the passphrase is typed, so a value can change before the record is written.
+// The keys are read before the passphrase is typed or the file is written, so a value can change before the
+// record of the backup is.
 func TestValueChangedDuringABackupIsNotCovered(t *testing.T) {
 	s, _, _ := backedUp(t)
-	created := backupNow().UTC()
-	records, err := archiveSnapshot(s, nil)
+	key, err := age.GenerateX25519Identity()
 	if err != nil {
 		t.Fatal(err)
+	}
+	clock := backupNow
+	t.Cleanup(func() { backupNow, backupSnapshot = clock, archiveSnapshot })
+	backupSnapshot = func(s *store.Store, only []string) ([]archiveRecord, error) {
+		records, err := archiveSnapshot(s, only)
+		if err == nil {
+			err = s.Set("ALPHA", "synthetic-after")
+		}
+		return records, err
+	}
+	output := filepath.Join(t.TempDir(), "new.age")
+	if code, _, stderr := runStoreCapture(s, "backup", "--recipient", key.Recipient().String(), "--output", output); code != exitOK {
+		t.Fatalf("backup: exit %d, stderr %q", code, stderr)
+	}
+	wantOlder(t, s, "after a change during the backup", "ALPHA")
+}
+
+// envctl can be killed at any moment. When the Keychain has another value, the change is on record.
+func TestChangeIsNotedBeforeTheKeychainHasIt(t *testing.T) {
+	s, _, _ := backedUp(t)
+	t.Setenv("FAKE_SECURITY_PAUSE_ADD", "1")
+	saved := make(chan error, 1)
+	go func() { saved <- s.Set("ALPHA", "synthetic-after") }()
+	keychain := os.Getenv("FAKE_SECURITY_DIR")
+	for deadline := time.Now().Add(3 * time.Second); ; time.Sleep(5 * time.Millisecond) {
+		if _, err := os.Stat(filepath.Join(keychain, "mutation-ready")); err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the write never began")
+		}
+	}
+	changes, err := s.ValueChanges()
+	if _, noted := changes["ALPHA"]; err != nil || !noted {
+		t.Errorf("while the Keychain is written, the record holds %v, %v", changes, err)
+	}
+	if err := os.WriteFile(filepath.Join(keychain, "mutation-release"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-saved; err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestBackupFromAClockThatWasAhead(t *testing.T) {
+	s, _, identity := backedUp(t)
+	clock := backupNow
+	t.Cleanup(func() { backupNow = clock })
+	backupNow = func() time.Time { return time.Now().Add(10 * time.Minute) }
+	data, err := os.ReadFile(identity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := age.ParseX25519Identity(strings.TrimSpace(string(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ahead := filepath.Join(t.TempDir(), "ahead.age")
+	runStoreCapture(s, "backup", "--recipient", key.Recipient().String(), "--output", ahead)
+	if code, _, stderr := runStoreCapture(s, "restore", ahead, "--identity", identity, "--yes"); code != exitOK {
+		t.Fatalf("restore: exit %d, stderr %q", code, stderr)
 	}
 	if err := s.Set("ALPHA", "synthetic-after"); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(s.Dir, "backup-stamp"), archiveStamp(records, created), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	wantOlder(t, s, "after a change during the backup", "ALPHA")
+	wantOlder(t, s, "after restoring a backup from the future", "ALPHA")
 }
 
 func TestRestoreSettlesWhichValuesTheBackupHolds(t *testing.T) {

@@ -40,6 +40,7 @@ func TestPastingAKey(t *testing.T) {
 		{"unmarked, with a line break", []menuStep{{wait: menu, input: "\r"}, {wait: value, input: key + "\n"}, {wait: keep, input: "\r"}}, key, store.Hidden},
 		{"too early, marked", []menuStep{{wait: menu, input: marked(key + "\n")}, {wait: early, input: "\r"}, {wait: value, input: marked(key)}, {wait: "•", input: "\r"}, {wait: keep, input: "\r"}}, key, store.Hidden},
 		{"too early, unmarked", []menuStep{{wait: menu, input: key + "\n"}, {wait: early, input: arrowDown}, {wait: "> ◆ Shell", input: "\r"}, {wait: value, input: key + "\r"}, {wait: keep, input: "\r"}}, key, store.Export},
+		{"too early, unmarked, a line break first", []menuStep{{wait: menu, input: "\r" + key + "\r"}, {wait: early, input: "\r"}, {wait: value, input: key + "\r"}, {wait: keep, input: "\r"}}, key, store.Hidden},
 		{"other arrows", []menuStep{{wait: menu, input: "\x1b[C\x1b[D\x1b[5~"}, later(arrowDown), {wait: "> ◆ Shell", input: "\r"}, {wait: value, input: key + "\r"}, {wait: keep, input: "\r"}}, key, store.Export},
 		{"start again", []menuStep{{wait: menu, input: "\r"}, {wait: value, input: other + "\r"}, {wait: keep, input: "r"}, {wait: value, input: marked(key)}, {wait: "•", input: "\r"}, {wait: keep, input: "\r"}}, key, store.Hidden},
 		{"pasted again at the question, marked", []menuStep{{wait: menu, input: "\r"}, {wait: value, input: marked(key)}, {wait: "•", input: "\r"}, {wait: keep, input: marked(other + "\n")}, later("\r")}, key, store.Hidden},

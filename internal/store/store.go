@@ -173,6 +173,28 @@ func (s *Store) ReadIndex() (map[string]Policy, error) {
 	return index, nil
 }
 
+// secureForReading closes a folder that others can open, as a write would. A sandbox can refuse that, and the
+// read then goes on, unless somebody else could have changed what is in the folder.
+func (s *Store) secureForReading() error {
+	info, err := os.Stat(s.Dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return exit.New(exit.System, "cannot secure the state directory")
+	}
+	stat, known := info.Sys().(*syscall.Stat_t)
+	mine := known && int(stat.Uid) == os.Geteuid()
+	mode := info.Mode().Perm()
+	if mine && mode&0o077 != 0 && os.Chmod(s.Dir, 0o700) == nil {
+		return nil
+	}
+	if !mine || mode&0o022 != 0 {
+		return exit.New(exit.System, "cannot secure the state directory")
+	}
+	return nil
+}
+
 // ensureDir guarantees the state directory exists with mode 0700 (Decision
 // 5), including when it pre-existed with a looser mode.
 func (s *Store) ensureDir() error {
@@ -218,17 +240,26 @@ func (s *Store) replaceFile(path, text string) error {
 // Keep a stable inode for the advisory lock. The kernel releases ownership
 // on last close, including when a writer and its mutation subprocess exit.
 //
-// A shared lock is for reading, and takes the folder as it finds it, because a sandbox may let envctl
-// read the folder and not write it. Every write makes the lock file first, so where there is none no
-// write is under way: the lock is then nil, which is safe to close.
+// A shared lock is for reading. It creates nothing, because a sandbox may let envctl read the folder and not
+// write it. Every write makes the lock file first, so where there is none no write is under way: the lock is
+// then nil, which is safe to close.
 func (s *Store) LockIndex(operation int) (*os.File, error) {
-	flags := os.O_RDONLY
-	if operation != syscall.LOCK_SH {
-		if err := s.ensureDir(); err != nil {
+	if operation == syscall.LOCK_SH {
+		if err := s.secureForReading(); err != nil {
 			return nil, err
 		}
-		flags = os.O_CREATE | os.O_RDWR
+		return s.LockAsFound()
 	}
+	if err := s.ensureDir(); err != nil {
+		return nil, err
+	}
+	return s.lock(operation, os.O_CREATE|os.O_RDWR)
+}
+
+// LockAsFound is a shared lock for doctor, which looks at the folder and repairs nothing.
+func (s *Store) LockAsFound() (*os.File, error) { return s.lock(syscall.LOCK_SH, os.O_RDONLY) }
+
+func (s *Store) lock(operation, flags int) (*os.File, error) {
 	file, err := os.OpenFile(filepath.Join(s.Dir, ".index-lock"), flags|syscall.O_NOFOLLOW, 0o600)
 	if operation == syscall.LOCK_SH && errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
@@ -334,6 +365,15 @@ func (s *Store) saveSeen(name, value string, initialPolicy, expected Policy, see
 	if initialPolicy == "" {
 		initialPolicy = Export
 	}
+	if !indexed {
+		index[name] = initialPolicy
+	}
+	// Noted before the write: whatever stops envctl from here on, a backup is taken for older, never for newer.
+	if oldErr != nil || old != value {
+		if s.NoteChanged(index, name) != nil {
+			return false, exit.New(exit.System, "cannot store %s: %v", name, exit.New(exit.System, "cannot write the names index"))
+		}
+	}
 	if err := s.AddLocked(lock, name, value); err != nil {
 		return false, err
 	}
@@ -345,14 +385,6 @@ func (s *Store) saveSeen(name, value string, initialPolicy, expected Policy, see
 	}
 	if rb != value {
 		return false, s.rollbackSet(lock, name, old, oldErr, "read-back mismatch")
-	}
-	if !indexed {
-		index[name] = initialPolicy
-	}
-	if oldErr != nil || old != value {
-		if err := s.NoteChanged(index, name); err != nil {
-			return false, s.rollbackSet(lock, name, old, oldErr, "index update failed")
-		}
 	}
 	if err := s.WriteIndex(index); err != nil {
 		return false, s.rollbackSet(lock, name, old, oldErr, "index update failed")

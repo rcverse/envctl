@@ -23,6 +23,7 @@ import (
 const backupTitle = "Make an encrypted backup"
 
 var backupNow = time.Now
+var backupSnapshot = archiveSnapshot // a test changes a key just after it
 var backupPromptTimeout = 5 * time.Minute
 
 type backupOptions struct {
@@ -170,7 +171,7 @@ func cmdBackupRender(s *store.Store, args []string, stdout io.Writer, state rend
 	if err != nil {
 		return err
 	}
-	records, err := archiveSnapshot(s, options.only)
+	records, err := backupSnapshot(s, options.only)
 	if err != nil {
 		return err
 	}

@@ -801,8 +801,7 @@ func TestReadsWorkInAFolderThatCannotBeWritten(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		// 0550 is neither writable nor the mode envctl gives the folder, so a read that tidies it shows.
-		if err := os.Chmod(s.Dir, 0o550); err != nil {
+		if err := os.Chmod(s.Dir, 0o500); err != nil {
 			t.Fatal(err)
 		}
 		before := folder()
@@ -817,6 +816,27 @@ func TestReadsWorkInAFolderThatCannotBeWritten(t *testing.T) {
 		}
 		if err := os.Chmod(s.Dir, 0o700); err != nil {
 			t.Fatal(err)
+		}
+	}
+}
+
+// Others could plant names in a folder left open to them. A read closes it, and doctor, which repairs nothing,
+// leaves it.
+func TestReadSecuresALooseFolder(t *testing.T) {
+	s, _ := newFakeStore(t)
+	if err := s.Set("ALPHA", "synthetic-alpha"); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		args []string
+		want os.FileMode
+	}{{[]string{"doctor"}, 0o777}, {[]string{"export"}, 0o700}, {[]string{"run", "--", "/usr/bin/true"}, 0o700}} {
+		if err := os.Chmod(s.Dir, 0o777); err != nil {
+			t.Fatal(err)
+		}
+		runStoreCapture(s, tc.args...)
+		if info, err := os.Stat(s.Dir); err != nil || info.Mode().Perm() != tc.want {
+			t.Errorf("after %s the folder has mode %v, want %v", tc.args[0], info.Mode().Perm(), tc.want)
 		}
 	}
 }

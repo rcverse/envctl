@@ -84,7 +84,8 @@ or `OPENAI_API_KEY rotated` if you replaced one. [Everyday use](usage.md#add-a-k
 envctl does not ask you again each time a key is used. An agent that may run commands can name a key itself.
 
 The skill also tells it to wait for envctl’s confirmation before it carries on, and never to ask for a key in chat.
-If a program prints a key, envctl shows your agent `[NAME masked]` in its place. Your agent should tell you which
+If a program prints a key, envctl shows your agent `[NAME masked]` in its place, unless the agent runs the command in a terminal of its
+own. The skill tells it not to. Your agent should tell you which
 program did it. If a value gets through all the same, it should stop, name the key and suggest replacing it. If you
 mentioned an old copy in a `.env` file or `~/.zshrc`, it should remind you that the copy is still there and say how to move it.
 

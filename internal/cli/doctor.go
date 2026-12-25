@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
 
 	"github.com/rcverse/envctl/internal/doctor"
 	"github.com/rcverse/envctl/internal/exit"
@@ -101,7 +100,7 @@ func keychainNames(s *store.Store) ([]string, error) {
 var errKeychainInaccessible = errors.New("Keychain inaccessible")
 
 func doctorStorage(s *store.Store) (doctorReport, error) {
-	lock, err := s.LockIndex(syscall.LOCK_SH)
+	lock, err := s.LockAsFound()
 	if err != nil {
 		return doctorReport{}, err
 	}

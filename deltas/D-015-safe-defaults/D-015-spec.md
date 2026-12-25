@@ -77,16 +77,17 @@ The owner approved this brief on 2026-12-26.
    time limit, empty and unsupported input keep their 0.7.0 outcomes.
 10. `migrate` keeps Shell preselected and says who can read a Shell key.
 11. Reads (`list`, `run`, `export`, `doctor`, `manifest`) succeed when envctl's folder is readable and not writable, and create
-    nothing. A read still waits for a write in progress. Writes still secure the folder's mode.
+    nothing. `run` and `export` still close a folder that others can open, and refuse one that others can write and envctl cannot close. A read still waits for a write in progress. Writes still secure the folder's mode.
 12. Replacing a value through `set`, `ask` or `restore` makes the backup out of date in `doctor` and in the warning after a change,
     until a backup covers that key. A record written by 0.7.0 is still read. The record holds names, scopes and times, and no value
-    or digest of a value.
+    or digest of a value. A record that is wrong, because of a kill, a failure or another Mac's clock, makes a backup look older, never newer.
 13. `run --only A=B` supplies saved key B as variable A, mixed freely with plain names. Two sources for one variable is a usage error
     before any Keychain read. Warnings and masks use the saved name. `export` and `backup --only` do not accept the form.
 14. README, guides, website, its pictures and the operator skill match the new behaviour.
 
 ### Decisions
-1. Masking is decided per stream by whether it is a terminal, because people keep a live terminal and agents never have one.
+1. Masking is decided per stream by whether it is a terminal, because people keep a live terminal and an agent's command tool uses pipes
+   unless it asks for a terminal. The skill tells agents not to ask.
 2. A program left running needs a reader for its output after `run` returns. Values reach that reader only through an inherited
    pipe, never arguments, environment or disk. If no sound design is found, this is an escalation: the brief promises it.
 3. The backup record notes that a named key changed since the backup, and no digest of a value: a digest would let someone test guesses.

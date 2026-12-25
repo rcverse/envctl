@@ -101,11 +101,13 @@ sequenceDiagram
 When `envctl run` sends output anywhere but a terminal, a second envctl process stands between the program and the reader. It
 replaces each whole key with `[NAME masked]`: the keys envctl gave the program, and saved keys the program inherited. It
 receives the keys through a private pipe, never in its arguments, environment or a file, and stays for as long as
-something can still write to that output, so a program you leave running stays masked. A process list shows it as `envctl __mask`.
+something can still write to that output, so a program you leave running stays masked. Until then it holds those keys in memory, even if
+the program itself has dropped them. A process list shows it as `envctl __mask`.
 
 Masking catches accidents. It does not stop a program that means to give a key away: one that encodes, splits or
 sends it gets past. Keys under 8 characters are left alone, because they would match ordinary text. In a terminal nothing is
-masked, so an agent that reads your terminal's screen sees what you see.
+masked. An agent that reads your terminal's screen, or that runs its commands in a terminal of its own, sees
+what you would see. The envctl skill tells agents to run `envctl run` without one.
 
 **Run programs you trust.** The entry window keeps the value out of the agent’s confirmation message.
 The program gets the value and can transmit it. Command scope requires a name

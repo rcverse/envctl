@@ -36,6 +36,12 @@ type maskedKey struct {
 	Value string
 }
 
+// sentKey is how a value travels to the reader: as bytes, because one that envctl did not save can hold any.
+type sentKey struct {
+	Name  string
+	Value []byte
+}
+
 // masker replaces whole values in a stream that arrives in pieces.
 type masker struct {
 	w      io.Writer
@@ -64,36 +70,64 @@ func (m *masker) flush() error { return m.pass(true) }
 
 func (m *masker) pass(end bool) error {
 	var out []byte
-	rest, plain := m.held, 0
+	rest, at := m.held, 0
 scan:
-	for plain < len(rest) {
-		if !m.starts[rest[plain]] {
-			plain++
+	for at < len(rest) {
+		key, unsure := m.find(rest[at:], end)
+		if unsure {
+			break
+		}
+		if key == nil {
+			at++
 			continue
 		}
-		here := rest[plain:]
-		for _, key := range m.keys {
-			switch {
-			case len(here) >= len(key.Value):
-				if string(here[:len(key.Value)]) == key.Value {
-					out = append(append(out, rest[:plain]...), "["+key.Name+" masked]"...)
-					rest, plain = here[len(key.Value):], 0
-					m.seen[key.Name] = true
-					continue scan
+		// Another value can begin inside this one and go on after it.
+		names, stop := "["+key.Name+" masked]", at+len(key.Value)
+		found := []string{key.Name}
+		for next := at + 1; next < stop; next++ {
+			key, unsure := m.find(rest[next:], end)
+			if unsure {
+				break scan
+			}
+			if key != nil && next+len(key.Value) > stop {
+				stop = next + len(key.Value)
+				if !slices.Contains(found, key.Name) {
+					names, found = names+"["+key.Name+" masked]", append(found, key.Name)
 				}
-			case !end && key.Value[:len(here)] == string(here):
-				break scan // more may come, and a longer value goes before a shorter one
 			}
 		}
-		plain++
+		for _, name := range found {
+			m.seen[name] = true
+		}
+		out = append(append(out, rest[:at]...), names...)
+		rest, at = rest[stop:], 0
 	}
-	out = append(out, rest[:plain]...)
-	m.held = append(m.held[:0], rest[plain:]...)
+	out = append(out, rest[:at]...)
+	m.held = append(m.held[:0], rest[at:]...)
 	if len(out) == 0 {
 		return nil
 	}
 	_, err := m.w.Write(out)
 	return err
+}
+
+// find returns the longest value that text begins with. It is unsure while text could still become a longer
+// one, unless this is the end.
+func (m *masker) find(text []byte, end bool) (key *maskedKey, unsure bool) {
+	if !m.starts[text[0]] {
+		return nil, false
+	}
+	for i := range m.keys {
+		value := m.keys[i].Value
+		if len(text) >= len(value) {
+			if string(text[:len(value)]) == value {
+				return &m.keys[i], false
+			}
+		} else if !end && value[:len(text)] == string(text) {
+			return nil, true
+		}
+	}
+	return nil, false
 }
 
 // masksFor are the values to look for: those the program is given, and those it inherits under the name of a
@@ -209,7 +243,11 @@ func (o *output) start(out, err *os.File, outMasked, errMasked bool, keys []mask
 		return failed
 	}
 	o.reader = reader
-	return json.NewEncoder(o.control).Encode(keys)
+	sent := make([]sentKey, len(keys))
+	for i, key := range keys {
+		sent[i] = sentKey{key.Name, []byte(key.Value)}
+	}
+	return json.NewEncoder(o.control).Encode(sent)
 }
 
 func sameFile(a, b *os.File) bool {
@@ -218,7 +256,12 @@ func sameFile(a, b *os.File) bool {
 		return false
 	}
 	second, err := b.Stat()
-	return err == nil && os.SameFile(first, second)
+	if err != nil || !os.SameFile(first, second) {
+		return false
+	}
+	// Network sockets have no number of their own to tell them apart by.
+	stat, known := first.Sys().(*syscall.Stat_t)
+	return known && stat.Ino != 0
 }
 
 // started drops envctl's copies of the program's ends, so that the reader sees when the last writer is gone.
@@ -255,15 +298,38 @@ func (o *output) close() {
 	o.control, o.reply = nil, nil
 }
 
+// callerStream is one of the caller's streams. Whoever shares it can have made it non-blocking, and then a
+// full pipe asks for patience.
+type callerStream int
+
+func (c callerStream) Write(p []byte) (int, error) {
+	written := 0
+	for written < len(p) {
+		n, err := unix.Write(int(c), p[written:])
+		if n > 0 {
+			written += n
+		}
+		switch err {
+		case nil, unix.EINTR:
+		case unix.EAGAIN:
+			unix.Poll([]unix.PollFd{{Fd: int32(c), Events: unix.POLLOUT}}, -1)
+		default:
+			return written, err
+		}
+	}
+	return written, nil
+}
+
 // readerStream is one of the program's pipes, and the caller's stream it goes to.
 type readerStream struct {
 	fd     int
+	caller callerStream
 	masker *masker
 	open   bool
 }
 
-// take moves what is there now, and closes the pipe at its end or when the caller is gone, which the program
-// then sees as it would without a reader.
+// take moves what is there now. At the end of the pipe, or when the caller is gone, it closes both sides, so that
+// the program and the caller each see what they would without a reader.
 func (s *readerStream) take(buf []byte) int {
 	n, err := unix.Read(s.fd, buf)
 	if n > 0 {
@@ -275,6 +341,7 @@ func (s *readerStream) take(buf []byte) int {
 	}
 	if err != nil {
 		unix.Close(s.fd)
+		unix.Close(int(s.caller))
 		s.open = false
 		return 0
 	}
@@ -290,16 +357,21 @@ func runMaskReader(args []string) int {
 	signal.Ignore(syscall.SIGINT, syscall.SIGQUIT, syscall.SIGHUP, syscall.SIGTERM, syscall.SIGPIPE)
 	control := bufio.NewReader(os.Stdin)
 	line, err := control.ReadBytes('\n')
-	var keys []maskedKey
-	if err != nil || json.Unmarshal(line, &keys) != nil || len(keys) == 0 {
+	var sent []sentKey
+	if err != nil || json.Unmarshal(line, &sent) != nil || len(sent) == 0 {
 		return exitUsage
+	}
+	keys := make([]maskedKey, len(sent))
+	for i, key := range sent {
+		keys[i] = maskedKey{key.Name, string(key.Value)}
 	}
 	seen := make(map[string]bool)
 	var streams []*readerStream
 	for fd := 3; len(streams) < int(args[0][0]-'0'); fd += 2 {
-		m := newMasker(os.NewFile(uintptr(fd+1), "caller"), keys)
+		caller := callerStream(fd + 1)
+		m := newMasker(caller, keys)
 		m.seen = seen
-		streams = append(streams, &readerStream{fd: fd, masker: m, open: true})
+		streams = append(streams, &readerStream{fd: fd, caller: caller, masker: m, open: true})
 	}
 	buf := make([]byte, 64<<10)
 	waiting := true // envctl has not asked yet
@@ -352,7 +424,8 @@ func runMaskReader(args []string) int {
 }
 
 // drain passes on everything the ended program wrote. A program left running may write for ever, so it stops
-// after more than a pipe can hold.
+// after more than a pipe can hold. What could be the start of a value stays held for as long as somebody can
+// write the rest of it.
 func (s *readerStream) drain(buf []byte) {
 	for taken := 0; s.open && taken <= 1<<20; {
 		ready := []unix.PollFd{{Fd: int32(s.fd), Events: unix.POLLIN}}
@@ -362,8 +435,5 @@ func (s *readerStream) drain(buf []byte) {
 			break
 		}
 		taken += s.take(buf)
-	}
-	if s.open {
-		s.masker.flush()
 	}
 }
