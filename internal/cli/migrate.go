@@ -151,6 +151,15 @@ func (m *migration) saved(names []string) (map[string]store.Policy, map[string]s
 }
 
 func (m *migration) move() error {
+	opened, known := terminalOpened()
+	if !known || m.scan.ChangedSince(opened) {
+		// It still has the keys the files used to set, so it proves nothing about the files as they are.
+		m.r.Header("migrate", "Move keys out of your startup files")
+		m.r.Message(render.Info, "Your startup files changed after this terminal opened.", "")
+		m.r.Line("    Open a new terminal window and run envctl migrate there. It checks the keys you moved,")
+		m.r.Line("    and offers any that are left.")
+		return childExitCode(exitUsage)
+	}
 	var names []string
 	for _, key := range m.scan.Keys {
 		names = append(names, key.Name)
@@ -163,15 +172,20 @@ func (m *migration) move() error {
 		return err
 	}
 	left := slices.Clone(m.scan.Left)
-	loads := func(name string) bool { return index[name] == store.Export }
+	// Reading a key takes a moment, so names outside the list are read only when they matter.
+	saved := func(name string) string {
+		if index[name] != store.Export {
+			return ""
+		}
+		if _, held := values[name]; !held {
+			values[name], _ = m.store.Get(name)
+		}
+		return values[name]
+	}
 	var rows, others []*migrateRow
 	for _, key := range m.scan.Keys {
-		loaded := ""
-		if loads(key.Name) {
-			loaded = values[key.Name]
-		}
 		// This comes before copying: an existing loading line would load an old value at once.
-		if reason := m.scan.Disagrees(key, os.Environ(), loaded, loads); reason != "" {
+		if reason := m.scan.Disagrees(key, os.Environ(), saved); reason != "" {
 			if key.Likely {
 				left = append(left, startup.Left{Name: key.Name, Place: key.Places[0], Reason: reason})
 			}
@@ -210,35 +224,50 @@ func (m *migration) move() error {
 	if len(rows)+len(others) == 0 {
 		return nil
 	}
+	if time.Since(opened) > 10*time.Minute {
+		// A file envctl can't see may have changed too.
+		m.r.Rule()
+		m.r.Message(render.Info, "This terminal has been open for a while.", "")
+		m.r.Line("    If you changed a key in any file since then, press Q and run this in a new terminal window.")
+	}
 	m.r.Rule()
 	p := &picker{title: "Choose what to move", rows: rows, others: others, scopes: true}
-	if err := p.run(m); err != nil {
+	err = p.run(m)
+	chosen := p.chosen()
+	if len(rows) == 0 && len(chosen) == 0 {
+		return nil // There was no key to choose, so leaving is not a cancellation.
+	}
+	if err != nil {
 		return m.stopped(err.Error())
 	}
-	chosen := p.chosen()
 	if len(chosen) == 0 {
 		return m.stopped("You ticked no keys.")
 	}
 	return m.copyThenRemove(chosen)
 }
 
-// checkMoved says whether the Shell keys moved earlier load in this terminal. A terminal opened before
-// the startup files last changed still has the keys they used to set, so it can't tell.
+// checkMoved says whether the Shell keys moved earlier load in this terminal.
 func (m *migration) checkMoved(index map[string]store.Policy, values map[string]string) {
-	var moved []string
+	var moved, gone []string
 	for _, note := range m.scan.Notes {
-		if _, held := values[note.Name]; held && index[note.Name] == store.Export && !slices.Contains(moved, note.Name) {
+		if index[note.Name] != store.Export || slices.Contains(moved, note.Name) || slices.Contains(gone, note.Name) {
+			continue
+		}
+		if _, held := values[note.Name]; held {
 			moved = append(moved, note.Name)
+		} else {
+			gone = append(gone, note.Name)
 		}
 	}
-	if len(moved) == 0 {
+	if len(moved)+len(gone) == 0 {
 		return
 	}
 	m.r.Rule()
 	m.r.Section("▤", "Keys you moved")
-	if opened, known := terminalOpened(); !known || m.scan.ChangedSince(opened) {
-		m.r.Message(render.Info, "Your startup files changed after this terminal opened.", "")
-		m.r.Line("    To check that the moved keys load, open a new terminal window and run: envctl migrate")
+	for _, name := range gone {
+		m.r.Message(render.Warn, name+" was moved, but your Keychain doesn't hold it now. Run: envctl doctor", "")
+	}
+	if len(moved) == 0 {
 		return
 	}
 	loaded := 0
@@ -260,10 +289,9 @@ func (m *migration) checkMoved(index map[string]store.Policy, values map[string]
 		return
 	}
 	count := render.Counted(loaded, "moved key", "moved keys")
-	// zsh counts the shells above it. The first one in a window has nobody to inherit a key from.
-	if level, err := strconv.Atoi(os.Getenv("SHLVL")); err != nil || level > 1 {
-		m.r.Message(render.Info, count+" found, but this shell was started from another shell and may have them from there.", "")
-		m.r.Line("    To be sure, open a new terminal window and run: envctl migrate")
+	if mayInherit() {
+		m.r.Message(render.Info, count+" found, but they may have been passed on by the program this shell runs in.", "")
+		m.r.Line("    To be sure, open a new window in your terminal app and run: envctl migrate")
 		return
 	}
 	verb := " load"
@@ -273,22 +301,28 @@ func (m *migration) checkMoved(index map[string]store.Policy, values map[string]
 	m.r.Message(render.OK, count+verb+" in this terminal.", "")
 }
 
-// terminalOpened is the time this terminal session's first process started, to the second below.
-func terminalOpened() (time.Time, bool) {
+// mayInherit reports whether this shell was started by something that had the keys already: another
+// shell, tmux, screen or an editor. zsh counts the shells above it in SHLVL.
+func mayInherit() bool {
+	level, err := strconv.Atoi(os.Getenv("SHLVL"))
+	return err != nil || level > 1 || os.Getenv("TMUX") != "" || os.Getenv("STY") != "" ||
+		os.Getenv("TERM_PROGRAM") == "vscode" || os.Getenv("TERM_PROGRAM") == "zed" || os.Getenv("TERMINAL_EMULATOR") != ""
+}
+
+// terminalOpened is the time this terminal session's first process started, to the second below. ps
+// answers in UTC, because it and Go read some time zone names differently.
+var terminalOpened = func() (time.Time, bool) {
 	leader, err := unix.Getsid(0)
 	if err != nil {
 		return time.Time{}, false
 	}
 	cmd := exec.Command("/bin/ps", "-o", "lstart=", "-p", strconv.Itoa(leader))
-	cmd.Env = []string{"LC_ALL=C"}
-	if zone, set := os.LookupEnv("TZ"); set {
-		cmd.Env = append(cmd.Env, "TZ="+zone)
-	}
+	cmd.Env = []string{"LC_ALL=C", "TZ=UTC0"}
 	out, err := cmd.Output()
 	if err != nil {
 		return time.Time{}, false
 	}
-	opened, err := time.ParseInLocation(time.ANSIC, strings.TrimSpace(string(out)), time.Local)
+	opened, err := time.Parse(time.ANSIC, strings.TrimSpace(string(out)))
 	return opened, err == nil
 }
 

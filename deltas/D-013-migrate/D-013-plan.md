@@ -37,7 +37,8 @@
   a good one for no reason, or show part of a value?
 
 poke: try `envctl migrate` and its undo in the made-up home folder. Does it feel clear and safe?
-notes: the trial for the poke is `.harness/staging/D-013/trial.sh`, and `trial.sh clean` removes what it made. The
+notes: built, reviewed and green; the next step is acceptance, which is the owner's. The trial for the poke is
+`.harness/staging/D-013/trial.sh`; `trial.sh again` opens a second terminal in it, and `trial.sh clean` removes it. The
 captured walk is `walk.txt` beside it. After acceptance, the close writes docs/product.md (envctl does not manage project
 environments), docs/design.md, docs/deferrals.md and the decision record, then merges on this Mac without a push.
 `/release` follows.

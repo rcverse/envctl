@@ -35,8 +35,8 @@ func newMigrateHome(t *testing.T, home string, names ...string) (*migrateHomeFix
 	}
 	env, dir := acceptanceEnv(t, ts)
 	bin := t.TempDir()
-	// Only envctl needs the real home, to find the login Keychain.
-	wrapper := fmt.Sprintf("#!/bin/sh\nHOME='%s' ENVCTL_DIR='%s' ENVCTL_SERVICE='%s' exec '%s' \"$@\"\n", os.Getenv("HOME"), dir, ts.name, acceptanceBin)
+	// Only envctl needs the real home, to find the login Keychain. It reads startup files in the made-up one.
+	wrapper := fmt.Sprintf("#!/bin/sh\nHOME='%s' ENVCTL_DIR='%s' ENVCTL_SERVICE='%s' ENVCTL_TEST_DOCTOR_HOME='%s' exec '%s' \"$@\"\n", os.Getenv("HOME"), dir, ts.name, home, acceptanceBin)
 	if err := os.WriteFile(filepath.Join(bin, "envctl"), []byte(wrapper), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -72,6 +72,7 @@ func (f *migrateHomeFixture) command(args ...string) *exec.Cmd {
 func (f *migrateHomeFixture) terminal(script string) *exec.Cmd {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	f.t.Cleanup(cancel)
+	f.age()
 	cmd := ptyCommand(ctx, "/bin/zsh", "-lic", script)
 	cmd.Env = append(slices.Clone(f.env), "HOME="+f.home)
 	return cmd
@@ -129,7 +130,6 @@ func TestAcceptanceMigrateRoundTrip(t *testing.T) {
 	if f.newTerminal("-lic", "COMMAND_KEY") != "<>" {
 		t.Error("after: a new terminal still gets the Command key")
 	}
-	f.age()
 	checked, code := driveMenu(t, f.command("migrate"))
 	if code != exitOK || !strings.Contains(checked, "2 moved keys load in this terminal.") || strings.Contains(checked, "was moved, but") {
 		t.Errorf("the check in a new terminal: exit %d\n%s", code, checked)
@@ -207,15 +207,25 @@ func TestAcceptanceMigrateBelievesTerminals(t *testing.T) {
 		t.Errorf("before the move:\n%s", screen)
 	}
 
+	// The same when a file envctl reads names the variable too.
+	f.write("parts/a.zsh", "export AUTH=\"Bearer $BUILT_KEY\"\n")
+	file = "export AUTH=\nexport BUILT_KEY=synthetic-built\n" + loop
+	f.write(".zshrc", file)
+	screen, _ = driveMenu(t, f.command("migrate"))
+	if !strings.Contains(screen, "AUTH holds its value too") || f.read(".zshrc") != file {
+		t.Errorf("a variable named twice:\n%s", screen)
+	}
+	f.write("parts/a.zsh", "export ONE_KEY=synthetic-newer\n")
+
 	// The loading line runs before the folder, and the key's own line after it: the file wins only once
 	// that line is gone. The old terminal can't tell, and the new one can.
 	f.write(".zshrc", strings.TrimPrefix(migrateHook, "\n")+loop+"export ONE_KEY=synthetic-older\n")
-	screen, code := driveMenu(t, f.terminal("envctl migrate; envctl migrate"), menuStep{wait: "Enter Next", input: "\r"}, menuStep{wait: "Copy now?", input: "y"},
+	// zsh would turn into the last command of the script, so envctl is not the last.
+	screen, code := driveMenu(t, f.terminal("envctl migrate; sleep 1.1; envctl migrate; exit $?"), menuStep{wait: "Enter Next", input: "\r"}, menuStep{wait: "Copy now?", input: "y"},
 		menuStep{wait: "Remove these lines?", input: "y"})
-	if code != exitOK || !strings.Contains(screen, "1 key moved") || !strings.Contains(screen, "Your startup files changed after this terminal opened.") || strings.Contains(screen, "loads in this terminal.") {
+	if code != exitUsage || !strings.Contains(screen, "1 key moved") || !strings.Contains(screen, "Your startup files changed after this terminal opened.") || strings.Contains(screen, "loads in this terminal.") {
 		t.Errorf("in the old terminal: exit %d\n%s", code, screen)
 	}
-	f.age()
 	screen, _ = driveMenu(t, f.command("migrate"))
 	if !strings.Contains(screen, "ONE_KEY was moved, but this terminal has a different value.") {
 		t.Errorf("in a new terminal:\n%s", screen)

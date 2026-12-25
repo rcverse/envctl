@@ -8,6 +8,8 @@ import (
 const (
 	namePattern = `[A-Za-z_][A-Za-z0-9_]*`
 	execCommand = `exec(?:[ \t]+(?:[0-9]*|\{\w+\})[<>][<>&|]*[ \t]*[^\s;&|)}]+)*[ \t]+[^\s;&|<>(){}0-9]`
+	// zsh's other names for exit. They are also plain words, so only the start of a command counts.
+	logout      = `(?:^|[;&|({)]|[ \t;](?:then|do|else)[ \t])[ \t]*(?:logout|bye)(?:[ \t;)}]|$)`
 	envctlFound = `(?:(?:command -v|whence(?: -\w+)?|type|which|hash)[ \t]+envctl(?:[ \t]*(?:[0-9]?>|&>|>&)[ \t]*(?:/dev/null|&[0-9]))*|\(\( ?\$\+commands\[envctl\] ?\)\)|\[\[? -x [^\s;&|]*envctl \]\]?)`
 )
 
@@ -23,8 +25,8 @@ var (
 	// A line after one of these belongs to the same command. zsh accepts a file that ends here.
 	continues = regexp.MustCompile(`(?:&&|\|\|?&?|\(\))[ \t]*$|\\$|(?:^|[;&|({ \t])function[ \t][^;{(]*$`)
 	// exec with only redirections keeps the shell; exec with a command replaces it.
-	leavesAll = regexp.MustCompile(`(?:^|[;&|({ \t])(?:(?:exit|logout|bye)(?:[ \t;)}]|$)|` + execCommand + `)`)
-	leaves    = regexp.MustCompile(`(?:^|[;&|({ \t])(?:(?:return|exit|logout|bye)(?:[ \t;)}]|$)|` + execCommand + `)`)
+	leavesAll = regexp.MustCompile(`(?:^|[;&|({ \t])(?:exit(?:[ \t;)}]|$)|` + execCommand + `)|` + logout)
+	leaves    = regexp.MustCompile(`(?:^|[;&|({ \t])(?:(?:return|exit)(?:[ \t;)}]|$)|` + execCommand + `)|` + logout)
 	// A named function's header. zsh runs an unnamed one, () { } or function { }, at once.
 	function = regexp.MustCompile(`^[ \t]*(?:function[ \t]+([^\s{(;]+)|([^\s=;&|()]+)[ \t]*\([ \t]*\))`)
 	// Usual first lines that stop only shells without a prompt, which do not read ~/.zshrc.

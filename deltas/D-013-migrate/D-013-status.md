@@ -40,3 +40,8 @@ D-013-migrate · opened 2026-12-25
   run every startup file, and an old value is stopped before it is copied, because an existing loading line would load it
 - 2026-12-25 · settled: running migrate again checks that moved Shell keys load, and only a terminal opened after the move
   counts — an older one, or a tmux pane, still has the keys from before
+- 2026-12-25 · review: T6 to T9 — agy reviewer (carbon), security — 3 critical, 2 high, 3 medium, 4 low; no value shown.
+  All repaired, each with a test, except two noted: `exit` or `return` as a plain word, as in `trap ':' exit`, still
+  leaves keys alone, which is safe; and an editor envctl does not know by name could pass old keys on
+- 2026-12-25 · settled: migrate stops in a terminal opened before the startup files last changed, and asks for a new one —
+  carbon showed an old terminal vouching for an old key

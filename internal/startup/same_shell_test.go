@@ -145,7 +145,7 @@ func TestNewTerminalIsTheSameAfterMoving(t *testing.T) {
 			// Keys that shells without a prompt also get start unticked, so they stay here.
 			var ticked []Move
 			for _, m := range moves(s, true) {
-				if !m.Key.Elsewhere && s.Disagrees(m.Key, env, "", func(string) bool { return false }) == "" {
+				if !m.Key.Elsewhere && s.Disagrees(m.Key, env, func(string) string { return "" }) == "" {
 					ticked = append(ticked, m)
 				}
 			}

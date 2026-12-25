@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 const hookText = "\n# Load envctl's Shell keys.\n" + Hook + "\n"
@@ -637,28 +638,33 @@ func TestReadStopsAtAnyLinkToAProjectFile(t *testing.T) {
 
 // The terminal has run every startup file, the ones envctl cannot follow included.
 func TestTerminalDisagrees(t *testing.T) {
-	dir := home(t, map[string]string{".zshrc": "export A_KEY=synthetic-one\nexport SAME=synthetic-one\nexport SHORT_KEY=abc\n"})
-	s := read(t, dir)
-	keys := map[string]*Key{}
-	for _, k := range s.Keys {
-		keys[k.Name] = k
-	}
+	const file = "export A_KEY=synthetic-one\nexport SAME=synthetic-one\nexport SHORT_KEY=abc\nexport AUTH=\n"
 	for name, c := range map[string]struct {
-		key, saved string
-		env        []string
-		want       string
+		key  string
+		file string // after the usual lines
+		env  []string
+		want string
 	}{
-		"the same value":                  {"A_KEY", "", []string{"A_KEY=synthetic-one"}, ""},
-		"a different value":               {"A_KEY", "", []string{"A_KEY=synthetic-new"}, whyOtherValue},
-		"no value":                        {"A_KEY", "", []string{"B=1"}, whyAbsent},
-		"the value envctl loads":          {"A_KEY", "synthetic-new", []string{"A_KEY=synthetic-new"}, ""},
-		"neither the file's nor envctl's": {"A_KEY", "synthetic-new", []string{"A_KEY=synthetic-old"}, whyOtherValue},
-		"a variable built from it":        {"A_KEY", "", []string{"A_KEY=synthetic-one", "AUTH=Bearer synthetic-one"}, whyBuilt("AUTH")},
-		"a variable a read file sets":     {"A_KEY", "", []string{"A_KEY=synthetic-one", "SAME=synthetic-one"}, ""},
-		"a variable envctl loads":         {"A_KEY", "", []string{"A_KEY=synthetic-one", "SAVED=synthetic-one"}, ""},
-		"a value too short to trace":      {"SHORT_KEY", "", []string{"SHORT_KEY=abc", "X=abcd"}, ""},
+		"the same value":                    {"A_KEY", "", []string{"A_KEY=synthetic-one"}, ""},
+		"a different value":                 {"A_KEY", "", []string{"A_KEY=synthetic-new"}, whyOtherValue},
+		"no value":                          {"A_KEY", "", []string{"B=1"}, whyAbsent},
+		"the value envctl loads":            {"A_KEY", Hook, []string{"A_KEY=synthetic-saved"}, ""},
+		"envctl's value, and nothing loads": {"A_KEY", "", []string{"A_KEY=synthetic-saved"}, whyOtherValue},
+		"neither the file's nor envctl's":   {"A_KEY", Hook, []string{"A_KEY=synthetic-old"}, whyOtherValue},
+		"a variable built from it":          {"A_KEY", "", []string{"A_KEY=synthetic-one", "TOP=Bearer synthetic-one"}, whyBuilt("TOP")},
+		"one a read file sets otherwise":    {"A_KEY", "", []string{"A_KEY=synthetic-one", "AUTH=Bearer synthetic-one"}, whyBuilt("AUTH")},
+		"one a read file sets to the value": {"A_KEY", "", []string{"A_KEY=synthetic-one", "SAME=synthetic-one"}, ""},
+		"one a read file builds from it":    {"A_KEY", Hook + "\nexport TOP=\"Bearer $A_KEY\"", []string{"A_KEY=synthetic-one", "TOP=Bearer synthetic-one"}, ""},
+		"one envctl loads":                  {"A_KEY", Hook, []string{"A_KEY=synthetic-one", "SAVED=synthetic-one"}, ""},
+		"one envctl holds otherwise":        {"A_KEY", Hook, []string{"A_KEY=synthetic-one", "SAVED=Bearer synthetic-one"}, whyBuilt("SAVED")},
+		"one envctl holds and never loads":  {"A_KEY", "", []string{"A_KEY=synthetic-one", "SAVED=synthetic-one"}, whyBuilt("SAVED")},
+		"one a read file set before":        {"A_KEY", "", []string{"A_KEY=synthetic-one", "SAME=Bearer synthetic-one"}, whyBuilt("SAME")},
+		"a value too short to trace":        {"SHORT_KEY", "", []string{"SHORT_KEY=abc", "X=abcd"}, ""},
 	} {
-		got := s.Disagrees(keys[c.key], c.env, c.saved, func(name string) bool { return name == "SAVED" })
+		s := read(t, home(t, map[string]string{".zshrc": file + c.file + "\n"}))
+		i := slices.IndexFunc(s.Keys, func(k *Key) bool { return k.Name == c.key })
+		saved := map[string]string{"A_KEY": "synthetic-saved", "SAVED": "synthetic-one"}
+		got := s.Disagrees(s.Keys[i], c.env, func(name string) string { return saved[name] })
 		if got != c.want {
 			t.Errorf("%s: %q, want %q", name, got, c.want)
 		}
@@ -668,12 +674,37 @@ func TestTerminalDisagrees(t *testing.T) {
 	}
 }
 
+func TestAbsentFromATerminalThatIsNotALogin(t *testing.T) {
+	s := read(t, home(t, map[string]string{".zprofile": "export A_KEY=one\n", ".zshrc": "export B_KEY=one\n"}))
+	for i, want := range []string{whyLogin, whyAbsent} {
+		if got := s.Disagrees(s.Keys[i], nil, func(string) string { return "" }); got != want {
+			t.Errorf("%s: %q", s.Keys[i].Name, got)
+		}
+	}
+}
+
+func TestChangedSinceSeesARepointedLink(t *testing.T) {
+	dir := home(t, map[string]string{"old/zshrc": "", "new/zshrc": ""})
+	link, opened := filepath.Join(dir, ".zshrc"), time.Now().Add(-time.Minute)
+	for _, name := range []string{"old/zshrc", "new/zshrc"} {
+		os.Chtimes(filepath.Join(dir, name), opened.Add(-time.Hour), opened.Add(-time.Hour))
+	}
+	os.Symlink(filepath.Join(dir, "old/zshrc"), link)
+	s := read(t, dir)
+	if s.ChangedSince(time.Now().Add(time.Hour)) || !s.ChangedSince(opened) {
+		t.Error("a link made after the terminal opened is not seen")
+	}
+}
+
 func TestLogoutAndByeLeaveTheShell(t *testing.T) {
-	for _, leave := range []string{"logout", "bye"} {
-		dir := home(t, map[string]string{".zshrc": "export A_KEY=one\n[[ -n $HOME ]] && " + leave + "\n"})
-		s := read(t, dir)
-		if changes, kept := plan(t, s, moves(s, true), true); len(changes) != 0 || len(kept) != 1 {
-			t.Errorf("%s: %d changes, %d kept", leave, len(changes), len(kept))
+	for line, leaves := range map[string]bool{
+		"[[ -n $HOME ]] && logout": true, "[[ -n $HOME ]] && bye": true, "if true; then bye; fi": true, "true || { logout }": true,
+		"case $HOME in\n  *) bye ;;\nesac": true,
+		"echo bye":                         false, "unalias logout": false, "alias bye='echo'": false,
+	} {
+		s := read(t, home(t, map[string]string{".zshrc": "export A_KEY=one\n" + line + "\n"}))
+		if changes, _ := plan(t, s, moves(s, true), true); (len(changes) == 0) != leaves {
+			t.Errorf("%s: %d changes", line, len(changes))
 		}
 	}
 }

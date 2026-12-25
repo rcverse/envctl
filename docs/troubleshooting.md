@@ -94,9 +94,15 @@ from another variable. Move it by hand with [these steps](usage.md#keys-in-a-pro
 **`Another line may set or unset it`**: your files name this key in another place, and envctl can't tell which value wins.
 Decide which one you want, remove the rest by hand, then run `envctl migrate` again.
 
-**`This terminal has a different value for it`** or **`doesn't have it`**: the terminal may have been open since before you
-changed the file. Open a new one and run `envctl migrate` there. If it says the same, a file envctl can't follow sets or
-removes the key, such as one loaded in a loop. Find it, keep the line you want, and remove the other by hand.
+**`Your startup files changed after this terminal opened`**: this terminal still has the keys your files used to set, so it
+shows nothing about the files as they are now. Open a new terminal window and run `envctl migrate` there.
+
+**`This terminal has a different value for it`** or **`doesn't have it`**: a file envctl can't follow sets or removes the key,
+such as one loaded in a loop, or that file changed after the terminal opened. Try a new terminal window first. If it says
+the same, find the file, keep the line you want, and remove the other by hand.
+
+**`Only a login terminal reads this file`**: `~/.zprofile` and `~/.zlogin` load only in a login shell. Start one with
+`zsh -l`, and run `envctl migrate` in it.
 
 **`NAME holds its value too in this terminal`**: another variable is built from the key, in a place envctl can't see. If the
 line moved, that variable could lose the key. Leave it, or set that variable in `~/.zshrc` below the loading line.
@@ -105,8 +111,8 @@ line moved, that variable could lose the key. Leave it, or set that variable in 
 early or sets the key again. Put the line back with `envctl migrate --undo`, or find that place and change it. If you have
 just saved a new value with `envctl set`, only a new terminal has it.
 
-**`Your startup files changed after this terminal opened`** or **`started from another shell`**: this terminal may still hold
-keys from before the move, so it can't show that they load. Open a new terminal window, outside tmux.
+**`may have been passed on by the program this shell runs in`**: tmux, an editor or another shell can hand over keys it had
+before the move, so this terminal can't show that they load. Open a new window in your terminal app.
 
 **A program that runs while your terminal starts** may use a key without naming it in your files. envctl can't see that,
 before the move or after it. If something your terminal does at the start stops working, put the line back with

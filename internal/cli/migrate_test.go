@@ -87,6 +87,10 @@ func init() {
 	if raw := os.Getenv("ENVCTL_TEST_MIGRATE_TIMEOUT"); raw != "" {
 		migrateTimeout, _ = time.ParseDuration(raw)
 	}
+	if raw := os.Getenv("ENVCTL_TEST_MIGRATE_OPENED"); raw != "" {
+		ago, _ := time.ParseDuration(raw)
+		terminalOpened = func() (time.Time, bool) { return time.Now().Add(-ago), true }
+	}
 	s := store.New(store.Config{Dir: os.Getenv("ENVCTL_DIR"), Service: "envctl-test"})
 	s.SecurityBin = os.Getenv("ENVCTL_TEST_MIGRATE_SECURITY")
 	os.Exit(runStore(s, strings.Fields(os.Getenv("ENVCTL_TEST_MIGRATE_ARGS")), os.Stdout, os.Stderr))
@@ -131,6 +135,13 @@ func (f *migrateFixture) write(name, content string) {
 	if err := os.WriteFile(filepath.Join(f.home, name), []byte(content), 0o644); err != nil {
 		f.t.Fatal(err)
 	}
+	f.age(name)
+}
+
+// age makes a file older than any terminal opened from here on.
+func (f *migrateFixture) age(name string) {
+	hourAgo := time.Now().Add(-time.Hour)
+	os.Chtimes(filepath.Join(f.home, name), hourAgo, hourAgo)
 }
 
 func (f *migrateFixture) run(args string, env []string, steps ...menuStep) (string, int) {
@@ -209,10 +220,11 @@ func TestMigrateMovesAndUndoes(t *testing.T) {
 	f.wantSaved("ONE_KEY", "synthetic-one", store.Export)
 	f.wantSaved("TWO_KEY", "synthetic-two", store.Hidden)
 
-	screen, code = f.run("migrate", nil, menuStep{wait: "to show 1 variable", input: "q"})
-	wantScreen(t, screen, "No keys to move")
-	if code != exitUsage {
-		t.Errorf("stopping: exit %d", code)
+	f.age(".zshrc")
+	screen, code = f.run("migrate", []string{"SHLVL=1"}, menuStep{wait: "to show 1 variable", input: "q"})
+	wantScreen(t, screen, "No keys to move", "1 moved key loads in this terminal.")
+	if code != exitOK || strings.Contains(screen, "Stopped") {
+		t.Errorf("only checking: exit %d\n%s", code, screen)
 	}
 
 	screen, code = f.run("migrate --undo", nil,
@@ -679,7 +691,7 @@ func TestMigrateBelievesTheTerminal(t *testing.T) {
 func TestMigrateChecksMovedKeys(t *testing.T) {
 	t.Parallel()
 	const loads, missing, differs = "1 moved key loads in this terminal.", "ONE_KEY was moved, but this terminal doesn't have it.", "ONE_KEY was moved, but this terminal has a different value."
-	const older, nested = "Your startup files changed after this terminal opened.", "started from another shell"
+	const older, nested = "Your startup files changed after this terminal opened.", "may have been passed on"
 	for name, c := range map[string]struct {
 		opened time.Duration // after the last change to the files
 		env    []string
@@ -689,9 +701,15 @@ func TestMigrateChecksMovedKeys(t *testing.T) {
 		"an empty value":      {time.Hour, []string{"SHLVL=1", "ONE_KEY="}, differs},
 		"another value":       {time.Hour, []string{"SHLVL=1", "ONE_KEY=synthetic-new"}, differs},
 		"an old terminal":     {-time.Hour, []string{"SHLVL=1"}, older},
-		"an old one, missing": {-time.Hour, []string{"SHLVL=1", "ONE_KEY=synthetic-new"}, older},
+		"an old one, another": {-time.Hour, []string{"SHLVL=1", "ONE_KEY=synthetic-new"}, older},
 		"a shell in a shell":  {time.Hour, []string{"SHLVL=2"}, nested},
 		"level unknown":       {time.Hour, []string{"SHLVL="}, nested},
+		"a tmux pane":         {time.Hour, []string{"SHLVL=1", "TMUX=/tmp/tmux-1/default,1,0"}, nested},
+		"a screen window":     {time.Hour, []string{"SHLVL=1", "STY=1.x"}, nested},
+		"an editor":           {time.Hour, []string{"SHLVL=1", "TERM_PROGRAM=vscode"}, nested},
+		"a plain terminal":    {time.Hour, []string{"SHLVL=1", "TERM_PROGRAM=ghostty"}, loads},
+		"an odd time zone":    {-30 * time.Minute, []string{"SHLVL=1", "TZ=/usr/share/zoneinfo/Pacific/Kiritimati"}, older},
+		"another time zone":   {30 * time.Minute, []string{"SHLVL=1", "TZ=America/New_York"}, loads},
 		"nested, another":     {time.Hour, []string{"SHLVL=2", "ONE_KEY=synthetic-new"}, differs},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -711,11 +729,22 @@ func TestMigrateChecksMovedKeys(t *testing.T) {
 			if (c.want == differs) != strings.Contains(screen, "envctl migrate --undo") {
 				t.Error("the way back is shown at the wrong time")
 			}
-			if code != exitOK {
-				t.Errorf("exit %d", code)
+			if want := map[bool]int{true: exitUsage, false: exitOK}[c.want == older]; code != want {
+				t.Errorf("exit %d, want %d", code, want)
 			}
 		})
 	}
+	t.Run("not in the Keychain", func(t *testing.T) {
+		t.Parallel()
+		f := newMigrateFixture(t, map[string]string{".zshrc": movedNote("ONE_KEY") + movedNote("TWO_KEY") + migrateHook})
+		f.store.Set("ONE_KEY", "synthetic-one")
+		f.store.Set("TWO_KEY", "synthetic-two")
+		os.Remove(filepath.Join(f.keychain, "TWO_KEY"))
+		when := time.Now().Add(-time.Hour)
+		os.Chtimes(filepath.Join(f.home, ".zshrc"), when, when)
+		screen, _ := f.run("migrate", []string{"SHLVL=1"})
+		wantScreen(t, screen, loads, "TWO_KEY was moved, but your Keychain doesn't hold it now.", "envctl doctor")
+	})
 	t.Run("not in the terminal", func(t *testing.T) {
 		t.Parallel()
 		f := newMigrateFixture(t, map[string]string{".zshrc": movedNote("LOST_KEY") + migrateHook})
@@ -725,6 +754,30 @@ func TestMigrateChecksMovedKeys(t *testing.T) {
 		screen, _ := f.run("migrate", []string{"SHLVL=1"})
 		wantScreen(t, screen, strings.Replace(missing, "ONE_KEY", "LOST_KEY", 1), "envctl migrate --undo")
 	})
+}
+
+// A terminal shows what the files said when it opened, so nothing is offered in one older than they are.
+func TestMigrateRefusesATerminalOlderThanTheFiles(t *testing.T) {
+	t.Parallel()
+	f := newMigrateFixture(t, map[string]string{".zshrc": twoKeys})
+	screen, code := f.run("migrate", []string{"ENVCTL_TEST_MIGRATE_OPENED=2h"})
+	wantScreen(t, screen, "Your startup files changed after this terminal opened.", "Open a new terminal window")
+	if code != exitUsage || strings.Contains(screen, "ONE_KEY") {
+		t.Errorf("exit %d\n%s", code, screen)
+	}
+	f.wantSaved("ONE_KEY", "", "")
+}
+
+func TestMigrateSaysWhenTheTerminalIsOld(t *testing.T) {
+	t.Parallel()
+	const old = "This terminal has been open for a while."
+	for opened, want := range map[string]bool{"1m": false, "30m": true} {
+		f := newMigrateFixture(t, map[string]string{".zshrc": twoKeys})
+		screen, _ := f.run("migrate", []string{"ENVCTL_TEST_MIGRATE_OPENED=" + opened}, menuStep{wait: "to show 1 variable", input: "q"})
+		if strings.Contains(screen, old) != want {
+			t.Errorf("opened %s ago:\n%s", opened, screen)
+		}
+	}
 }
 
 func TestMigrateNeedsMacOS(t *testing.T) {

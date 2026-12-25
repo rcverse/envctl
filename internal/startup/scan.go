@@ -573,6 +573,7 @@ const (
 
 const (
 	whyOtherValue = "This terminal has a different value for it. If a new terminal says this too, a line envctl can't see sets the key."
+	whyLogin      = "This terminal doesn't have it. Only a login terminal reads this file. Run envctl migrate in one."
 	whyAbsent     = "This terminal doesn't have it. Open a new terminal and run envctl migrate there."
 )
 
@@ -581,40 +582,61 @@ func whyBuilt(name string) string {
 }
 
 // Disagrees says why the running terminal shows that the startup files do more with this key than envctl
-// can read, or nothing when it agrees. The terminal has run every one of those files. saved is the value
-// envctl loads for the key, if any, and loads reports the names envctl loads.
-func (s *Scan) Disagrees(key *Key, env []string, saved string, loads func(name string) bool) string {
+// can read, or nothing when it agrees. The terminal has run every one of those files. saved gives the
+// value envctl holds for a Shell key, or nothing.
+func (s *Scan) Disagrees(key *Key, env []string, saved func(name string) string) string {
 	here := map[string]string{}
 	for _, entry := range env {
 		name, value, _ := strings.Cut(entry, "=")
 		here[name] = value
 	}
+	// Without a loading line, a value envctl holds came to the terminal some other way.
+	loaded := func(name string) bool { return s.hook > 0 && here[name] != "" && here[name] == saved(name) }
 	switch value, found := here[key.Name]; {
+	case !found && !slices.ContainsFunc(key.Places, func(p Place) bool { return p.File.everyShell() }):
+		return whyLogin
 	case !found:
 		return whyAbsent
-	case value != key.Value && (saved == "" || value != saved):
+	case value != key.Value && !loaded(key.Name):
 		return whyOtherValue
 	}
 	if len(key.Value) < traceable {
 		return ""
 	}
 	for _, name := range slices.Sorted(maps.Keys(here)) {
-		if name == key.Name || !strings.Contains(here[name], key.Value) || loads(name) {
-			continue
-		}
-		// usedTooEarly judges the lines envctl can read.
-		if _, seen := s.SetAt(name); !seen {
+		if name != key.Name && strings.Contains(here[name], key.Value) && !s.explains(name, here[name], key) && !loaded(name) {
 			return whyBuilt(name)
 		}
 	}
 	return ""
 }
 
+// explains reports a line envctl can read that gives the other variable its value here, written out or
+// by the key's name. usedTooEarly judges the second kind.
+func (s *Scan) explains(name, value string, key *Key) bool {
+	for _, f := range s.files {
+		for _, line := range f.lines {
+			if _, sets := uses(line, name); !sets {
+				continue
+			}
+			if reads, _ := uses(line, key.Name); reads || strings.Contains(line, value) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// everyShell reports whether any interactive zsh reads the file. Only a login one reads ~/.zprofile and
+// ~/.zlogin.
+func (f *File) everyShell() bool { return f.root == ".zshenv" || f.root == ".zshrc" || f.inZshrc > 0 }
+
 // ChangedSince reports whether a file envctl read has changed since then, or can no longer be checked.
 func (s *Scan) ChangedSince(then time.Time) bool {
 	return slices.ContainsFunc(s.files, func(f *File) bool {
-		info, err := os.Stat(f.Path)
-		return err != nil || !info.ModTime().Before(then)
+		file, err := os.Stat(f.Path)
+		link, linkErr := os.Lstat(f.named) // a link can be pointed at another, older file
+		return err != nil || linkErr != nil || !file.ModTime().Before(then) || !link.ModTime().Before(then)
 	})
 }
 

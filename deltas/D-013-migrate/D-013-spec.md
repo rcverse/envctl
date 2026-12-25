@@ -121,14 +121,16 @@ owner then settled the scope: personal keys that the shell loads, never a projec
     replacement copies of the user's own startup files.
 17. The result tells the user to try a new terminal, how to run Command keys, how to undo, and to replace keys that were
     in plain text. It warns when an existing backup no longer covers the saved names.
-18. Before the list is drawn, each key is compared with the terminal envctl runs in, which has already run the startup
-    files. A key is not offered, and so is neither copied nor removed, when that terminal lacks it, holds a value that is
-    neither the file's nor the one envctl loads, or has another exported variable that contains a value of 8 or more
-    characters and that no file envctl read, nor envctl itself, sets. The reason names the variable, never a value.
-19. Running `envctl migrate` again reports the moved Shell keys: which load in this terminal, and which are missing or
-    differ, with the way back. It judges only a terminal opened after the startup files last changed; for an older one it
-    asks for a new one. In a shell started from another shell, such as a tmux pane, it says that the keys may come from
-    that one.
+18. Moving needs a terminal opened after the startup files envctl reads last changed; in an older one the command says so
+    and stops. Before the list is drawn, each key is compared with that terminal, which has already run the startup
+    files. A key is not offered, and so is neither copied nor removed, when the terminal lacks it, holds a value that is
+    neither the file's nor one envctl's loading line gives, or has another exported variable that contains the key's
+    value, when that value has 8 or more characters. That variable is no obstacle when a line envctl read accounts for it,
+    or envctl loads it. The reason names the variable, never a value. A terminal open for more than 10 minutes gets a
+    reminder that a file envctl can't see may have changed.
+19. Running `envctl migrate` again reports the moved Shell keys: which load in this terminal, which are missing or differ,
+    with the way back, and which the Keychain no longer holds. In a shell started by another shell, tmux, screen or an
+    editor, it says that the keys may have been passed on. With no key left to offer, leaving the screen exits 0.
 20. The skill suggests `envctl migrate` for the user's own terminal when they mention keys in shell startup files. It
     keeps every existing ban on opening secret files, and tells agents not to run the command.
 21. Both trusted suites and `go vet ./...` pass.
