@@ -90,6 +90,9 @@ internal/cli/load_test.go
 internal/cli/main_test.go
 internal/cli/manifest.go
 internal/cli/manifest_test.go
+internal/cli/mask.go
+internal/cli/mask_acceptance_test.go
+internal/cli/mask_test.go
 internal/cli/migrate.go
 internal/cli/migrate_acceptance_test.go
 internal/cli/migrate_picker.go

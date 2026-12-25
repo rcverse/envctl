@@ -128,6 +128,21 @@ func cmdExportRender(s *store.Store, args []string, stdout, stderr io.Writer, st
 	return nil
 }
 
+// writeMasked says which keys the program printed, because its output is no longer what it wrote.
+func writeMasked(stderr io.Writer, state renderState, names []string) {
+	if len(names) == 0 {
+		return
+	}
+	list := strings.Join(names, ", ")
+	if state.enabled {
+		page := state.page.On(stderr)
+		page.Title("run", "Run a program with your keys")
+		page.Message(render.Warn, "The program printed "+list+". envctl masked it in this output.")
+		return
+	}
+	fmt.Fprintf(stderr, "envctl: note: masked %s in the program's output\n", list)
+}
+
 type childExitCode int
 
 func (code childExitCode) Error() string {
@@ -173,7 +188,12 @@ func cmdRun(s *store.Store, args []string, stdout, stderr io.Writer, state rende
 	if separator < 0 || separator+1 == len(args) || args[separator+1] == "" {
 		return exit.New(exitUsage, "run requires a command after --\n  envctl run -- ./my-command")
 	}
-	keys, only, err := runSelection(args[:separator])
+	options := slices.Clone(args[:separator])
+	raw := slices.Index(options, "--raw-output")
+	if raw >= 0 {
+		options = slices.Delete(options, raw, raw+1)
+	}
+	keys, only, err := runSelection(options)
 	if err != nil {
 		return err
 	}
@@ -194,8 +214,26 @@ func cmdRun(s *store.Store, args []string, stdout, stderr io.Writer, state rende
 			}
 		}
 	}
-	command.Stdin, command.Stdout, command.Stderr = os.Stdin, stdout, stderr
-	if err := command.Run(); err != nil {
+	var masks []maskedKey
+	if raw < 0 {
+		index, err := s.ReadIndex()
+		if err != nil {
+			return err
+		}
+		masks = masksFor(values, slices.Sorted(maps.Keys(index)), os.LookupEnv)
+	}
+	output, err := maskOutput(stdout, stderr, masks)
+	if err != nil {
+		return err
+	}
+	command.Stdin, command.Stdout, command.Stderr = os.Stdin, output.stdout, output.stderr
+	err = command.Start()
+	if err == nil {
+		output.started()
+		err = command.Wait()
+	}
+	writeMasked(stderr, state, output.finish())
+	if err != nil {
 		var childErr *exec.ExitError
 		if errors.As(err, &childErr) {
 			if status, ok := childErr.Sys().(syscall.WaitStatus); ok && status.Signaled() {

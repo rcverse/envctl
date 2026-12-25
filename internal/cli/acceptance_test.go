@@ -1499,11 +1499,11 @@ func TestAcceptanceRunDelivery(t *testing.T) {
 	env = append(env, "VISIBLE=inherited-visible", "UNCHANGED=inherited-extra", "NO_COLOR=1")
 	const printEnvironment = `printf '%s\n' "$VISIBLE" "${PRIVATE_NAME-unset}" "$UNCHANGED" "$@"`
 	const staleWarning = "envctl: warning: STALE is indexed but missing from the Keychain; skipping\n"
-	r := runBinary(t, env, "", "run", "--", "/bin/sh", "-c", printEnvironment, "child")
+	r := runBinary(t, env, "", "run", "--raw-output", "--", "/bin/sh", "-c", printEnvironment, "child")
 	if r.code != exitOK || r.stdout != "synthetic-run-VISIBLE\nunset\ninherited-extra\n" || r.stderr != staleWarning {
 		t.Errorf("default run did not inject only export-visible credentials: exit %d, stderr %q", r.code, r.stderr)
 	}
-	r = runBinary(t, env, "", "run", "--only", "PRIVATE_NAME,UNKNOWN,STALE", "--", "/bin/sh", "-c", printEnvironment, "child", "--tui", "--no-interaction")
+	r = runBinary(t, env, "", "run", "--raw-output", "--only", "PRIVATE_NAME,UNKNOWN,STALE", "--", "/bin/sh", "-c", printEnvironment, "child", "--tui", "--no-interaction")
 	if r.code != exitOK || r.stdout != "inherited-visible\nsynthetic-run-PRIVATE_NAME\ninherited-extra\n--tui\n--no-interaction\n" ||
 		r.stderr != staleWarning+"envctl: warning: UNKNOWN is not in the names index; skipping\n" {
 		t.Errorf("selective run did not preserve child environment and argv: exit %d, stderr %q", r.code, r.stderr)

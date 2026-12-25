@@ -123,7 +123,7 @@ Examples:
 const runHelp = `envctl run — add credentials to a child command's environment.
 
 Usage:
-  envctl run [--only NAME,NAME] -- COMMAND [ARGS...]
+  envctl run [--only NAME,NAME] [--raw-output] -- COMMAND [ARGS...]
 
 By default the child receives all export-visible credentials. Use --only
 to select names explicitly, including hidden names. Unknown and
@@ -132,6 +132,12 @@ before launch.
 
 VARIABLE=NAME gives the child the credential NAME in another variable, for
 a program that expects its own name. It changes nothing that is saved.
+
+Output that does not go to a terminal, such as an agent's, shows
+[NAME masked] where the child printed a credential, and a note on stderr
+names it. A value under 8 characters, or one the child changed first, for
+example to base64, is not masked. --raw-output passes everything on as it
+is, for a command that writes a credential on purpose.
 
 The child inherits the existing environment plus the selected credentials.
 Its arguments and the parent environment stay unchanged.

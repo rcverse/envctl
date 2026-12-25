@@ -138,6 +138,7 @@ var said = map[string]string{
 	"cannot obtain a consistent doctor snapshot":                                                "Your keys changed during the check. Try again.",
 	"cannot execute envctl on PATH":                                                             "The envctl that your shell finds could not be started.",
 	"cannot read the shell export hook":                                                         "Your ~/.zshrc could not be read.",
+	"cannot mask the program's output; it was not started":                                      "The program was not started, because envctl could not get ready to mask its output.",
 	"cannot start the child command; check the executable path":                                 "The program could not be started. Check its path.",
 	"cannot write manifest; the previous output was left unchanged":                             "The list could not be written. A file that was there before is unchanged.",
 

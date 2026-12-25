@@ -20,6 +20,9 @@ const (
 )
 
 func Run(args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == maskCommand {
+		return runMaskReader(args[1:])
+	}
 	args, controls, err := parseGlobalControls(args, os.LookupEnv)
 	state := resolveCallerRender(controls.mode, stdout, stderr)
 	if err != nil {
