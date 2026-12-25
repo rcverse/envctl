@@ -20,6 +20,8 @@ import (
 	"github.com/rcverse/envctl/internal/store"
 )
 
+const backupTitle = "Make an encrypted backup"
+
 var backupNow = time.Now
 var backupPromptTimeout = 5 * time.Minute
 
@@ -172,7 +174,7 @@ func cmdBackupRender(s *store.Store, args []string, stdout io.Writer, state rend
 		return err
 	}
 	if len(recipients) == 0 {
-		passphrase, err := promptArchivePassphrase("backup", "Create an encrypted backup", true, os.Stdin, stdout, state, backupPromptTimeout)
+		passphrase, err := promptArchivePassphrase("backup", backupTitle, true, os.Stdin, stdout, state, backupPromptTimeout)
 		if err != nil {
 			return err
 		}
@@ -182,8 +184,7 @@ func cmdBackupRender(s *store.Store, args []string, stdout io.Writer, state rend
 		}
 		recipients = []age.Recipient{recipient}
 	} else if state.enabled {
-		r := render.New(stdout, state.colour)
-		r.Header("backup", "Create an encrypted backup")
+		state.page.Title("backup", backupTitle)
 	}
 	if defaultOutput {
 		if err := os.MkdirAll(filepath.Dir(output), 0o700); err != nil {
@@ -205,15 +206,17 @@ func cmdBackupRender(s *store.Store, args []string, stdout io.Writer, state rend
 		return exit.New(exitSystem, "backup archive completed at %s but its coverage stamp could not be written", output)
 	}
 	if state.enabled {
-		r := render.New(stdout, state.colour)
-		r.Section("✧", "Result")
-		summary := "Saved a full encrypted backup of " + render.Counted(len(records), "credential", "credentials")
-		if options.only != nil {
-			summary = "Saved an encrypted backup of " + render.Counted(len(records), "selected credential", "selected credentials")
+		whose := fmt.Sprintf("all %d keys", len(records))
+		switch {
+		case options.only != nil && len(records) == 1:
+			whose = "the key you named"
+		case options.only != nil:
+			whose = fmt.Sprintf("the %d keys you named", len(records))
+		case len(records) == 1:
+			whose = "your one key"
 		}
-		r.Message(render.OK, summary+".", "")
-		r.Line("  Archive: " + output)
-		r.Line("  Source Keychain service: " + s.Service)
+		state.page.Message(render.OK, "Saved an encrypted backup of "+whose+".")
+		state.page.Facts("File", tilde(output), "Keychain service", s.Service)
 		return nil
 	}
 	fmt.Fprintf(stdout, "backup: %s (%d names, service: %s)\n", output, len(records), s.Service)

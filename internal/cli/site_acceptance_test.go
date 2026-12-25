@@ -90,7 +90,7 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 	}
 	const passphrase = "made up words only\r"
 	archive := filepath.Join(dir, "my-keys.age")
-	printed["backup"] = drive(env, "", [][2]string{{"Passphrase: ", passphrase}, {"Confirm passphrase: ", passphrase}}, "backup", "--output", archive)
+	printed["backup"] = drive(env, "", [][2]string{{"Passphrase: ", passphrase}, {"Type it again: ", passphrase}}, "backup", "--output", archive)
 	printed["restore"] = drive(otherEnv, "", [][2]string{{"Passphrase: ", passphrase}, {"[y/N] ", "y\r"}}, "restore", archive)
 
 	third := newThrowawayService(t)

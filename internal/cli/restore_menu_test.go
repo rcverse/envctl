@@ -35,7 +35,7 @@ func TestRestoreMenuPTYHelper(t *testing.T) {
 		{record: archiveRecord{name: "ALPHA", policy: store.Export, value: "synthetic-menu-alpha"}, action: restoreConflict, exists: true, indexed: true, currentPolicy: store.Hidden},
 		{record: archiveRecord{name: "BETA", policy: store.Hidden, value: "synthetic-menu-beta"}, action: restoreConflict, exists: true},
 	}}
-	confirmed, err := resolveRestoreMenu(plan, os.Stdin, os.Stdout, renderState{enabled: true}, timeout)
+	confirmed, err := resolveRestoreMenu(plan, os.Stdin, os.Stdout, renderState{enabled: true}.onPage(os.Stdout), timeout)
 	for _, item := range plan.items {
 		fmt.Fprintf(os.Stdout, "menu-action %s %s\n", item.record.name, item.action)
 	}

@@ -281,12 +281,12 @@ func TestAttendedBackupReceipt(t *testing.T) {
 	output := filepath.Join(t.TempDir(), "archive.age")
 	args := []string{"--tui", "--no-interaction", "backup", "--output", output, "--recipient", identity.Recipient().String()}
 	code, stdout, stderr := runStoreCapture(s, args...)
-	if code != exitOK || stderr != "" || !strings.Contains(stdout, "Saved a full encrypted backup of 1 credential.") ||
-		!strings.Contains(stdout, "Archive: "+output+"\n  Source Keychain service: envctl-test") {
+	if code != exitOK || stderr != "" || !strings.Contains(stdout, "✓ Saved an encrypted backup of your one key.\n    File:") ||
+		!strings.Contains(stdout, output+"\n    Keychain service:   envctl-test\n") {
 		t.Errorf("full backup: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	code, stdout, stderr = runStoreCapture(s, append(args, "--only", "ALPHA")...)
-	if code != exitOK || stderr != "" || !strings.Contains(stdout, "Saved an encrypted backup of 1 selected credential.") {
+	if code != exitOK || stderr != "" || !strings.Contains(stdout, "Saved an encrypted backup of the key you named.") {
 		t.Errorf("selected backup: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	s.Dir = t.TempDir()

@@ -398,26 +398,26 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered skill dry run: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / SKILL", "⇩  Installation targets", "Would install a skill copy.\n    Destination: "+shared, "Would create a link to the shared skill.\n    Destination: "+claude+"\n    Link to: "+shared, "This dry run made no changes.")
+		assertContains(t, r.stdout, "✦ ENVCTL / SKILL", "\n⇩ Where it goes\n  ~/.agents/skills/envctl   will be added\n  ~/.claude/skills/envctl   will link to the one above\n", "This was a dry run. Nothing was changed.")
 
 		r = runBinary(t, env, "\n", "skill")
 		if r.code != exitUsage {
 			t.Fatalf("rendered default refusal: exit %d, want %d", r.code, exitUsage)
 		}
-		assertContains(t, r.stdout, "↻  Confirmation", "Install these targets? [y/N]")
+		assertContains(t, r.stdout, "  ? Install the skill? [y/N] ")
 		assertContains(t, r.stderr, "• Cancelled. Nothing was installed.")
 
 		r = runBinary(t, env, "yes\n", "skill")
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered skill installation: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "⇩  Installation targets", "Installed the skill copy.\n    Destination: "+shared, "Installed the link.\n    Destination: "+claude+"\n    Link to: "+shared, "✓ Changed 2 targets.")
+		assertContains(t, r.stdout, "✓ Skill installed. 1 copy added, 1 link added.\n")
 
 		r = runBinary(t, env, "", "skill")
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered current skill: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / SKILL", "⇩  Installation targets", "Skill copy is already current.\n    Destination: "+shared, "Link is already current.\n    Destination: "+claude+"\n    Link to: "+shared, "✓ 2 targets were already current.")
+		assertContains(t, r.stdout, "✦ ENVCTL / SKILL", "  ~/.agents/skills/envctl   is already up to date\n  ~/.claude/skills/envctl   already links to the one above\n", "✓ Nothing to do. The skill is already installed.")
 
 		if err := os.WriteFile(filepath.Join(shared, "SKILL.md"), []byte("different\n"), 0o644); err != nil {
 			t.Fatalf("write differing skill: %v", err)
@@ -426,7 +426,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK {
 			t.Fatalf("rendered replacement dry run: exit %d", r.code)
 		}
-		assertContains(t, r.stdout, "Would replace the destination with a skill copy.\n    Destination: "+shared, "Link is already current.\n    Destination: "+claude+"\n    Link to: "+shared)
+		assertContains(t, r.stdout, "  ~/.agents/skills/envctl   will replace what is there\n  ~/.claude/skills/envctl   already links to the one above\n", "envctl skill --force")
 
 		r = runBinary(t, env, "", "skill", "--yes")
 		if r.code != exitUsage || r.stdout != "" {
@@ -438,7 +438,10 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered forced installation: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "Would replace the destination with a skill copy.\n    Destination: "+shared, "Replaced the destination with a skill copy.\n    Destination: "+shared, "✓ Changed 1 target. 1 was already current.")
+		if strings.Count(r.stdout, "~/.agents/skills/envctl") != 1 || strings.Contains(r.stdout, "--force") {
+			t.Errorf("a place is named again after the plan, or --force is asked for when it was given: %q", r.stdout)
+		}
+		assertContains(t, r.stdout, "✓ Skill installed. 1 copy replaced, 1 link already right.")
 
 		r = runBinary(t, env, "", "skill", "--print")
 		if r.code != exitOK || r.stdout != operator.Text || r.stderr != "" {

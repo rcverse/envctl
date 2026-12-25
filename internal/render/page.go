@@ -1,7 +1,6 @@
 package render
 
 import (
-	"fmt"
 	"io"
 	"math"
 	"regexp"
@@ -26,6 +25,16 @@ type sheet struct {
 	open     bool // the last line has no end yet, such as a question that waits for its answer
 	part     bool // the caller asked for a blank line before whatever comes next
 	last     lineKind
+	err      error // the first write that failed
+}
+
+// Err reports whether the user can have seen the page so far.
+func (p Page) Err() error { return p.err }
+
+func (p Page) write(text string) {
+	if _, err := io.WriteString(p.w, strings.ReplaceAll(text, held, " ")); err != nil && p.err == nil {
+		p.err = err
+	}
 }
 
 type lineKind int
@@ -60,15 +69,13 @@ func (p Page) columns() int {
 	}
 }
 
-func (p Page) line(text string) {
-	fmt.Fprintln(p.w, strings.ReplaceAll(text, held, " "))
-}
+func (p Page) line(text string) { p.write(text + "\n") }
 
 // start ends an unfinished line and puts the blank line, if any, before a line of the given kind.
 func (p Page) start(next lineKind) {
 	if p.open {
 		p.open = false
-		fmt.Fprintln(p.w)
+		p.write("\n")
 	}
 	apart := true
 	switch next {
@@ -78,7 +85,7 @@ func (p Page) start(next lineKind) {
 		apart = p.part || p.last != fieldLine && p.last != headingLine
 	}
 	if apart && p.last != nothingYet && p.last != blankLine {
-		fmt.Fprintln(p.w)
+		p.write("\n")
 	}
 	p.part, p.last = false, next
 }
@@ -107,7 +114,7 @@ func (p Page) Gap() {
 		p.start(blankLine)
 	}
 	if p.last != nothingYet && p.last != blankLine {
-		fmt.Fprintln(p.w)
+		p.write("\n")
 	}
 	p.part, p.last = false, blankLine
 }
@@ -275,8 +282,8 @@ func (p Page) prompt(lead string, lines []string, style func(string) string) err
 		lead = "    "
 	}
 	p.open = true
-	_, err := fmt.Fprint(p.w, strings.ReplaceAll(lead+style(lines[len(lines)-1])+" ", held, " "))
-	return err
+	p.write(lead + style(lines[len(lines)-1]) + " ")
+	return p.err
 }
 
 // Ended says that the open line got its end, because Enter was pressed and shown.
@@ -284,7 +291,7 @@ func (p Page) Ended() { p.open = false }
 
 // Answer shows what a single key chose, and ends the open line.
 func (p Page) Answer(text string) {
-	fmt.Fprintln(p.w, text)
+	p.write(text + "\n")
 	p.open = false
 }
 

@@ -57,7 +57,7 @@ func confirmRemoval(stdin io.Reader, stdout io.Writer, state renderState, name s
 	return nil
 }
 
-// readYes waits for a typed answer and Enter. Only y and yes mean yes.
+// readYes waits for a typed answer and Enter, with no limit when timeout is 0. Only y and yes mean yes.
 func readYes(stdin io.Reader, state renderState, timeout time.Duration) (yes, inTime bool) {
 	type reply struct {
 		line string
@@ -68,10 +68,14 @@ func readYes(stdin io.Reader, state renderState, timeout time.Duration) (yes, in
 		line, err := bufio.NewReader(stdin).ReadString('\n')
 		answer <- reply{line, err}
 	}()
-	timer := time.NewTimer(timeout)
-	defer timer.Stop()
+	var late <-chan time.Time
+	if timeout > 0 {
+		timer := time.NewTimer(timeout)
+		defer timer.Stop()
+		late = timer.C
+	}
 	select {
-	case <-timer.C:
+	case <-late:
 		return false, false
 	case given := <-answer:
 		if file, ok := stdin.(*os.File); state.enabled && ok && terminalFile(file) && given.err == nil {

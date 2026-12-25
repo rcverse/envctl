@@ -15,6 +15,7 @@ type Error struct {
 	// that words can change while names and paths cannot.
 	Format string
 	Args   []any
+	Said   bool // Format is a finished sentence, from Say
 }
 
 func (e *Error) Error() string { return e.Message }
@@ -25,7 +26,7 @@ func New(code int, format string, args ...any) *Error {
 
 // Say sets the attended words. The plain message, which scripts read, stays as it is.
 func (e *Error) Say(format string, args ...any) *Error {
-	e.Format, e.Args = format, args
+	e.Format, e.Args, e.Said = format, args, true
 	return e
 }
 

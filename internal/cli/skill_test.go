@@ -52,18 +52,11 @@ func TestRenderedSkill(t *testing.T) {
 		if code != exitOK || stderr != "" {
 			t.Fatalf("dry run: exit %d, stderr %q", code, stderr)
 		}
-		for _, want := range []string{
-			"✦ ENVCTL / SKILL",
-			"Preview skill installation",
-			"Bundled skill version: 0.6.0",
-			"⇩  Installation targets",
-			"Would install a skill copy.\n    Destination: " + shared,
-			"Would create a link to the shared skill.\n    Destination: " + claude + "\n    Link to: " + shared,
-			"This dry run made no changes.",
-		} {
-			if !strings.Contains(stdout, want) {
-				t.Errorf("rendered dry run missing %q: %q", want, stdout)
-			}
+		wantScreen := "✦ ENVCTL / SKILL\n  Preview the envctl skill, version " + envctlVersion + "\n\n⇩ Where it goes\n" +
+			"  ~/.agents/skills/envctl   will be added\n  ~/.claude/skills/envctl   will link to the one above\n\n" +
+			"  • This was a dry run. Nothing was changed.\n"
+		if stdout != wantScreen {
+			t.Errorf("rendered dry run =\n%s\nwant\n%s", stdout, wantScreen)
 		}
 
 		writeBundledSkill(t, shared)
@@ -80,9 +73,10 @@ func TestRenderedSkill(t *testing.T) {
 		if code != exitOK || stderr != "" {
 			t.Fatalf("replacement dry run: exit %d, stderr %q", code, stderr)
 		}
-		for _, want := range []string{"Would replace the destination with a skill copy.\n    Destination: " + shared,
-			"Would replace the destination with a link to the shared skill.\n    Destination: " + claude + "\n    Link to: " + shared,
-			"Replacement requires --force."} {
+		for _, want := range []string{
+			"  ~/.agents/skills/envctl   will replace what is there\n  ~/.claude/skills/envctl\n    will replace what is there with a link to the one above\n",
+			"  • This was a dry run. Nothing was changed.\n    To allow a replacement: envctl skill --force\n",
+		} {
 			if !strings.Contains(stdout, want) {
 				t.Errorf("rendered replacement dry run missing %q: %q", want, stdout)
 			}
@@ -102,12 +96,12 @@ func TestRenderedSkill(t *testing.T) {
 		if code != exitUsage {
 			t.Fatalf("declined installation: exit %d, want %d", code, exitUsage)
 		}
-		for _, want := range []string{"✦ ENVCTL / SKILL", "⇩  Installation targets", "↻  Confirmation", "Install these targets? [y/N]"} {
+		for _, want := range []string{"✦ ENVCTL / SKILL", "\n\n⇩ Where it goes\n", "\n\n  ? Install the skill? [y/N] "} {
 			if !strings.Contains(stdout, want) {
 				t.Errorf("rendered confirmation missing %q: %q", want, stdout)
 			}
 		}
-		for _, want := range []string{"✦ ENVCTL / ERROR", "• Cancelled. Nothing was installed."} {
+		for _, want := range []string{"\n\n  • Cancelled. Nothing was installed.\n"} {
 			if !strings.Contains(stderr, want) {
 				t.Errorf("rendered refusal missing %q: %q", want, stderr)
 			}
@@ -162,17 +156,11 @@ func TestRenderedSkill(t *testing.T) {
 		if code != exitOK || stderr != "" {
 			t.Fatalf("current outcome: exit %d, stderr %q", code, stderr)
 		}
-		for _, want := range []string{
-			"✦ ENVCTL / SKILL",
-			"Skill installation result",
-			"Skill copy is already current.\n    Destination: " + shared,
-			"Link is already current.\n    Destination: " + claude + "\n    Link to: " + shared,
-			"⇩  Installation targets",
-			"✓ 2 targets were already current.",
-		} {
-			if !strings.Contains(stdout, want) {
-				t.Errorf("rendered current outcome missing %q: %q", want, stdout)
-			}
+		wantScreen := "✦ ENVCTL / SKILL\n  Install the envctl skill, version " + envctlVersion + "\n\n⇩ Where it goes\n" +
+			"  ~/.agents/skills/envctl   is already up to date\n  ~/.claude/skills/envctl   already links to the one above\n\n" +
+			"  ✓ Nothing to do. The skill is already installed.\n"
+		if stdout != wantScreen {
+			t.Errorf("rendered current outcome =\n%s\nwant\n%s", stdout, wantScreen)
 		}
 	})
 
@@ -181,22 +169,16 @@ func TestRenderedSkill(t *testing.T) {
 		t.Setenv("HOME", home)
 		t.Setenv("ENVCTL_TUI", "always")
 		t.Setenv("NO_COLOR", "1")
-		shared := filepath.Join(home, ".agents", "skills", "envctl")
-		claude := filepath.Join(home, ".claude", "skills", "envctl")
 
 		code, stdout, stderr := runCapture("skill", "--yes")
 		if code != exitOK || stderr != "" {
 			t.Fatalf("installation outcome: exit %d, stderr %q", code, stderr)
 		}
-		for _, want := range []string{
-			"Skill installation result",
-			"Installed the skill copy.\n    Destination: " + shared,
-			"Installed the link.\n    Destination: " + claude + "\n    Link to: " + shared,
-			"✓ Changed 2 targets.",
-		} {
-			if !strings.Contains(stdout, want) {
-				t.Errorf("rendered installation outcome missing %q: %q", want, stdout)
-			}
+		wantScreen := "✦ ENVCTL / SKILL\n  Install the envctl skill, version " + envctlVersion + "\n\n⇩ Where it goes\n" +
+			"  ~/.agents/skills/envctl   will be added\n  ~/.claude/skills/envctl   will link to the one above\n\n" +
+			"  ✓ Skill installed. 1 copy added, 1 link added.\n"
+		if stdout != wantScreen {
+			t.Errorf("rendered installation outcome =\n%s\nwant\n%s", stdout, wantScreen)
 		}
 	})
 }
@@ -209,8 +191,7 @@ func TestAttendedSkillMixedAndPartialOutcomes(t *testing.T) {
 		shared := filepath.Join(home, ".agents", "skills", "envctl")
 		writeBundledSkill(t, shared)
 		code, stdout, stderr := runCapture("--tui", "skill", "--yes")
-		if code != exitOK || stderr != "" || !strings.Contains(stdout, "Changed 1 target. 1 was already current.") ||
-			!strings.Contains(stdout, "Skill copy is already current.\n    Destination: "+shared) {
+		if code != exitOK || stderr != "" || !strings.HasSuffix(stdout, "\n\n  ✓ Skill installed. 1 copy already up to date, 1 link added.\n") {
 			t.Errorf("mixed result: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 		}
 	})
@@ -228,8 +209,8 @@ func TestAttendedSkillMixedAndPartialOutcomes(t *testing.T) {
 		}
 		t.Cleanup(func() { skill.BeforeTargetRecheck = oldHook })
 		code, stdout, stderr := runCapture("--tui", "skill", "--yes")
-		if code != exitSystem || !strings.Contains(stdout, "Changed 1 target before installation stopped.") ||
-			!strings.Contains(stdout, "Installed the skill copy.\n    Destination: "+shared) || !strings.Contains(stderr, "✗ Cannot check ~/.claude/skills/envctl.") {
+		if code != exitSystem || !strings.HasSuffix(stdout, "\n\n  ⚠ Stopped part way. 1 copy added.\n") ||
+			stderr != "\n  ✗ Cannot check ~/.claude/skills/envctl.\n" {
 			t.Errorf("partial result: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 		}
 		code, stdout, stderr = runCapture("--no-tui", "skill", "--yes")

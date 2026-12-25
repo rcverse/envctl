@@ -172,7 +172,6 @@ var said = map[string]string{
 	"duplicate archive name %s":                                                            "This backup is damaged. It holds %s twice.",
 
 	// The skill
-	"skill installation would replace %s\n  use --force to permit replacement\n  envctl skill --force --yes": "The skill would replace what is already at %s.\n  To allow that: envctl skill --force",
 	"cannot recheck skill target %s":                                                                          "Cannot check %s.",
 	"cannot inspect skill target %s":                                                                          "Cannot check %s.",
 	"cannot install skill target %s":                                                                          "The skill could not be installed at %s.",
@@ -208,7 +207,10 @@ func sentence(err error) string {
 		return finish(tilde(err.Error()))
 	}
 	words, own := said[known.Format]
-	if !own {
+	switch {
+	case known.Said:
+		words = known.Format
+	case !own:
 		words = reword(known.Format)
 	}
 	if !strings.Contains(words, "%") {

@@ -21,7 +21,7 @@ on 0.6.0 against itself: 211 cases, 0 differ.
   tasks: T3, T4
 - S3 Runs with several steps — serves A1, A3, A5, A6, A7, A8, A13, A14, A20 · slice check: `skill`, `backup`,
   `restore`, `load` and `migrate`, captured with yes, no, cancel, partial failure and conflicts, read as in the demo
-  sketch: `skill` and `backup`; `restore` with its choices; `load`; `migrate` and undo; the old renderer calls go
+  tasks: T5, T6, T7
 - S4 The fresh windows — serves A1, A2, A3, A4, A8, A9, A15, A18, A21 · slice check: every way an entry or a peek can
   end, captured at 80 and 44 columns, reads as in the demo, and no made-up value shows
   review: a security auditor — can a value reach the screen, a file, the caller's output or a process list in a way it
@@ -52,6 +52,15 @@ on 0.6.0 against itself: 211 cases, 0 differ.
 - [x] T4 `set`, `ask` and `peek` say that a window opened, once it has, then what came of it — serves A5, A8, A12 · boundary: the entry
   caller and its commands · check: tests of the caller's screen at each ending — red on the line printed before the window opened, or
   after a launch that failed — and the slice's captures
+- [x] T5 `skill`, `backup` and `load`, with the passphrase prompt they share — serves A1, A3, A4, A5, A8, A10, A13, A20 · boundary:
+  those commands and the prompt · check: whole-screen tests of each ending — red on a second title, on a target listed again after a
+  yes, on `--force` asked for when it was given, on a prompt line left open under a message — and the plain comparison
+- [ ] T6 `restore`: what is in the backup, a choice in words, what will happen to every key, one line of result — serves A1, A5, A6,
+  A7, A8, A20 · boundary: `restore` and its menu · check: whole-screen tests with conflicts, flags, a dry run, a failure — red on a
+  difference that does not say value or scope, on a scope that is not the one the key will have, and on a fault that is not named
+- [ ] T7 `migrate` and `--undo` on the page; the old renderer goes — serves A1, A3, A4, A5, A8, A9, A14, A20 · boundary: `migrate`,
+  its chooser, the render package · check: its screen tests — red on a chooser with no rows, on "Nothing was copied" after a stopped
+  undo, on a no without what was not done
 
 notes, until S5: `TestAcceptanceSiteShowsRealOutput` is red, because the website still shows 0.6.0's windows; S5 redraws them. No
 other test may be red at a commit.

@@ -111,10 +111,14 @@ func TestWordingOfEveryMessage(t *testing.T) {
 		}
 	}
 	old := regexp.MustCompile(`(?i)credential|archive|\bindex|\bstamp\b|\bpolicy\b|\bstored`)
-	check := func(format, where string) {
+	check := func(format, where string, saying bool) {
 		t.Helper()
 		args := sampleArgs(format)
-		_, first, details := attended(exit.New(exitUsage, format, args...))
+		message := exit.New(exitUsage, format, args...)
+		if saying {
+			message = exit.New(exitUsage, "plain").Say(format, args...)
+		}
+		_, first, details := attended(message)
 		lines := append([]string{first}, details...)
 		text := strings.ReplaceAll(strings.Join(lines, "\n"), "\x00", " ")
 		rest := regexp.MustCompile(`"?my_archive_index_\d"?`).ReplaceAllString(text, "NAME")
@@ -132,11 +136,11 @@ func TestWordingOfEveryMessage(t *testing.T) {
 	}
 	for format, where := range plain {
 		if format != "%s; %s" {
-			check(format, where)
+			check(format, where, false)
 		}
 	}
 	for format, where := range say {
-		check(format, where)
+		check(format, where, true)
 	}
 }
 

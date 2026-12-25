@@ -58,7 +58,7 @@ func TestPassphrasePTYHelper(t *testing.T) {
 	if reportTTY {
 		fmt.Fprintf(os.Stdout, "helper-pid=%d;", os.Getpid())
 	}
-	_, err := promptArchivePassphrase(command, "Encrypt a backup", confirm, os.Stdin, os.Stdout, renderState{enabled: true}, timeout)
+	_, err := promptArchivePassphrase(command, "Encrypt a backup", confirm, os.Stdin, os.Stdout, renderState{enabled: true}.onPage(os.Stdout), timeout)
 	if err != nil {
 		fmt.Fprintf(os.Stdout, "passphrase-error: %v\n", err)
 		if reportTTY {
@@ -123,12 +123,15 @@ func TestPassphraseMaskedDoubleEntry(t *testing.T) {
 	const passphrase = "synthetic-passphrase-marker"
 	output := runPassphrasePTY(t,
 		passphrasePTYStep{wait: "Passphrase:", input: passphrase + "\r"},
-		passphrasePTYStep{wait: "Confirm passphrase:", input: passphrase + "\r"},
+		passphrasePTYStep{wait: "Type it again:", input: passphrase + "\r"},
 	)
-	for _, want := range []string{"ENVCTL / BACKUP", "Encrypt a backup", "Passphrase:", "Confirm passphrase:", "passphrase-ok"} {
+	for _, want := range []string{"ENVCTL / BACKUP", "Encrypt a backup", "Passphrase:", "Type it again:", "passphrase-ok"} {
 		if !bytes.Contains(output, []byte(want)) {
 			t.Errorf("terminal output missing %q", want)
 		}
+	}
+	if page := "\r\n\r\n  ✎ Passphrase: \r\n  ✎ Type it again: \r\n"; !bytes.Contains(output, []byte(page)) {
+		t.Errorf("the two prompts are not lined up and each ended: %q", output)
 	}
 	if bytes.Contains(output, []byte(passphrase)) {
 		t.Error("terminal output contains the synthetic passphrase")
@@ -140,7 +143,7 @@ func TestPassphraseMismatch(t *testing.T) {
 	const second = "synthetic-second-passphrase"
 	output := runPassphrasePTY(t,
 		passphrasePTYStep{wait: "Passphrase:", input: first + "\r"},
-		passphrasePTYStep{wait: "Confirm passphrase:", input: second + "\r"},
+		passphrasePTYStep{wait: "Type it again:", input: second + "\r"},
 	)
 	if !bytes.Contains(output, []byte("did not match")) || bytes.Contains(output, []byte("passphrase-ok")) {
 		t.Error("mismatched confirmation did not fail")
@@ -158,7 +161,7 @@ func TestPassphraseSingleEntryRejectsEmpty(t *testing.T) {
 	if !bytes.Contains(output, []byte("must not be empty")) || bytes.Contains(output, []byte("passphrase-ok")) {
 		t.Error("empty single-entry passphrase did not fail")
 	}
-	if bytes.Contains(output, []byte("Confirm passphrase:")) {
+	if bytes.Contains(output, []byte("Type it again:")) {
 		t.Error("single-entry mode asked for confirmation")
 	}
 }
@@ -251,7 +254,7 @@ func TestPassphraseLineEditingMatchesAgePrompt(t *testing.T) {
 			t.Setenv("ENVCTL_TEST_PASSPHRASE_TTY", tc.tty)
 			output := runPassphrasePTY(t,
 				passphrasePTYStep{wait: "Passphrase:", input: tc.edited + "\r"},
-				passphrasePTYStep{wait: "Confirm passphrase:", input: tc.plain + "\r"},
+				passphrasePTYStep{wait: "Type it again:", input: tc.plain + "\r"},
 			)
 			if matched := bytes.Contains(output, []byte("passphrase-ok")); matched != tc.match {
 				t.Errorf("entries matched = %v, want %v: %q", matched, tc.match, lastLine(output))

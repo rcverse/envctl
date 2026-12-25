@@ -1,10 +1,10 @@
 package cli
 
 import (
-	"bufio"
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/rcverse/envctl/internal/exit"
@@ -24,6 +24,14 @@ type skillOptions struct {
 	yes    bool
 	force  bool
 	agent  string
+}
+
+// agentFlag repeats the user's choice in a command envctl suggests.
+func (options skillOptions) agentFlag() string {
+	if options.agent == "" {
+		return ""
+	}
+	return " --agent " + options.agent
 }
 
 const skillUsage = "\n  envctl skill --dry-run [--agent agents|claude]\n  envctl skill [--agent agents|claude] [--yes] [--force]"
@@ -94,7 +102,7 @@ func cmdSkillRender(args []string, stdout io.Writer, state renderState, noIntera
 		return err
 	}
 	if options.dryRun {
-		return writeSkillPlanRender(stdout, targets, state, true)
+		return writeSkillPreview(stdout, targets, state, options)
 	}
 	var differing []string
 	changes := false
@@ -107,7 +115,8 @@ func cmdSkillRender(args []string, stdout io.Writer, state renderState, noIntera
 		}
 	}
 	if len(differing) != 0 && !options.force {
-		return exit.New(exitUsage, "skill installation would replace %s\n  use --force to permit replacement\n  envctl skill --force --yes", exit.List(differing))
+		return exit.New(exitUsage, "skill installation would replace %s\n  use --force to permit replacement\n  envctl skill --force --yes", exit.List(differing)).
+			Say("The skill would replace what is already at %s.\n  To allow that: envctl skill%s --force", exit.List(differing), options.agentFlag())
 	}
 	if !changes {
 		return writeSkillOutcomesRender(stdout, targets, state)
@@ -115,7 +124,7 @@ func cmdSkillRender(args []string, stdout io.Writer, state renderState, noIntera
 	if noInteraction && !options.yes {
 		return exit.New(exitUsage, "skill installation requires --yes with --no-interaction\n  envctl skill --no-interaction --yes")
 	}
-	if err := writeSkillPlanRender(stdout, targets, state, false); err != nil {
+	if err := writeSkillPlanRender(stdout, targets, state); err != nil {
 		return err
 	}
 	if !options.yes {
@@ -125,7 +134,7 @@ func cmdSkillRender(args []string, stdout io.Writer, state renderState, noIntera
 	}
 	if err := skill.Apply(targets); err != nil {
 		if state.enabled {
-			writePartialSkillOutcome(stdout, targets, state)
+			writePartialSkillOutcome(targets, state)
 		}
 		return err
 	}
@@ -133,124 +142,120 @@ func cmdSkillRender(args []string, stdout io.Writer, state renderState, noIntera
 }
 
 func confirmSkillInstallationRender(stdout io.Writer, state renderState) error {
+	var err error
 	if state.enabled {
-		r := render.New(stdout, state.colour)
-		r.Rule()
-		r.Section("↻", "Confirmation")
+		err = state.page.Question("Install the skill?")
+	} else {
+		_, err = io.WriteString(stdout, "Install these targets? [y/N] ")
 	}
-	if _, err := io.WriteString(stdout, "Install these targets? [y/N] "); err != nil {
+	if err != nil {
 		return err
 	}
-	answer, _ := bufio.NewReader(skillInput).ReadString('\n')
-	switch strings.ToLower(strings.TrimSpace(answer)) {
-	case "y", "yes":
-		return nil
-	default:
+	if yes, _ := readYes(skillInput, state, 0); !yes {
 		return exit.New(exitUsage, "skill installation cancelled")
 	}
+	return nil
 }
 
-func writeSkillPlanRender(stdout io.Writer, targets []skill.Target, state renderState, dryRun bool) error {
+func writeSkillPlanRender(stdout io.Writer, targets []skill.Target, state renderState) error {
 	if !state.enabled {
 		if _, err := fmt.Fprintf(stdout, "source version: %s\n", envctlVersion); err != nil {
 			return err
 		}
 		return writeSkillLines(stdout, targets)
 	}
-	r := render.New(stdout, state.colour)
-	title := "Skill installation plan"
-	if dryRun {
-		title = "Preview skill installation"
+	state.page.Title("skill", "Install the envctl skill, version "+envctlVersion)
+	writeSkillPlaces(state.page, targets)
+	return state.page.Err()
+}
+
+func writeSkillPreview(stdout io.Writer, targets []skill.Target, state renderState, options skillOptions) error {
+	if !state.enabled {
+		return writeSkillPlanRender(stdout, targets, state)
 	}
-	r.Header("skill", title)
-	r.Message(render.Info, "Bundled skill version: "+envctlVersion+".", "")
-	if dryRun {
-		r.Line("  This dry run made no changes.")
+	state.page.Title("skill", "Preview the envctl skill, version "+envctlVersion)
+	writeSkillPlaces(state.page, targets)
+	state.page.Part()
+	state.page.Message(render.Info, "This was a dry run. Nothing was changed.")
+	if slices.ContainsFunc(targets, func(target skill.Target) bool { return target.State == "would_replace" }) {
+		state.page.Detail("To allow a replacement: envctl skill" + options.agentFlag() + " --force")
 	}
-	r.Rule()
-	r.Section("⇩", "Installation targets")
-	return writeAttendedSkillTargets(r, targets)
+	return state.page.Err()
+}
+
+// writeSkillPlaces says what will happen in each place, before anything does.
+func writeSkillPlaces(page render.Page, targets []skill.Target) {
+	page.Heading("⇩", "Where it goes", "")
+	var rows []render.Row
+	for _, target := range targets {
+		link := target.Kind == "symlink"
+		var words string
+		var tone render.MessageKind
+		switch target.State {
+		case "create":
+			words, tone = "will be added", render.OK
+			if link {
+				words = "will link to the one above"
+			}
+		case "would_replace":
+			words, tone = "will replace what is there", render.Warn
+			if link {
+				words = "will replace what is there with a link to the one above"
+			}
+		default:
+			words, tone = "is already up to date", render.Info
+			if link {
+				words = "already links to the one above"
+			}
+		}
+		rows = append(rows, render.Row{Cells: []string{render.Whole(tilde(target.Path)), words}, Tone: tone})
+	}
+	page.Rows(rows...)
 }
 
 func writeSkillOutcomesRender(stdout io.Writer, targets []skill.Target, state renderState) error {
 	if !state.enabled {
 		return writeSkillLines(stdout, targets)
 	}
-	changed := 0
-	for _, target := range targets {
-		if target.State == "installed" {
-			changed++
-		}
+	page := state.page
+	if !slices.ContainsFunc(targets, func(target skill.Target) bool { return target.State == "installed" }) {
+		page.Title("skill", "Install the envctl skill, version "+envctlVersion)
+		writeSkillPlaces(page, targets)
+		page.Part()
+		page.Message(render.OK, "Nothing to do. The skill is already installed.")
+		return page.Err()
 	}
-	r := render.New(stdout, state.colour)
-	r.Header("skill", "Skill installation result")
-	current := len(targets) - changed
-	var summary string
-	if changed == 0 {
-		summary = render.Counted(current, "target was already current", "targets were already current") + "."
-	} else {
-		summary = "Changed " + render.Counted(changed, "target", "targets") + "."
-		if current > 0 {
-			summary += " " + render.Counted(current, "was already current", "were already current") + "."
-		}
-	}
-	r.Message(render.OK, summary, "")
-	r.Rule()
-	r.Section("⇩", "Installation targets")
-	return writeAttendedSkillTargets(r, targets)
+	page.Part()
+	page.Message(render.OK, "Skill installed. "+skillCounts(targets)+".")
+	return page.Err()
 }
 
-func writePartialSkillOutcome(stdout io.Writer, targets []skill.Target, state renderState) {
-	var completed []skill.Target
+// skillCounts says what became of each place, without naming it again.
+func skillCounts(targets []skill.Target) string {
+	var counts []string
 	for _, target := range targets {
-		if target.State == "installed" {
-			completed = append(completed, target)
+		thing, same := "1 copy ", "already up to date"
+		if target.Kind == "symlink" {
+			thing, same = "1 link ", "already right"
+		}
+		switch {
+		case target.Replaced:
+			counts = append(counts, thing+"replaced")
+		case target.State == "installed":
+			counts = append(counts, thing+"added")
+		case target.State == "current":
+			counts = append(counts, thing+same)
 		}
 	}
-	if len(completed) == 0 {
+	return strings.Join(counts, ", ")
+}
+
+func writePartialSkillOutcome(targets []skill.Target, state renderState) {
+	if !slices.ContainsFunc(targets, func(target skill.Target) bool { return target.State == "installed" }) {
 		return
 	}
-	r := render.New(stdout, state.colour)
-	r.Rule()
-	r.Section("✧", "Result")
-	r.Message(render.Warn, "Changed "+render.Counted(len(completed), "target", "targets")+" before installation stopped.", "")
-	_ = writeAttendedSkillTargets(r, completed)
-}
-
-func writeAttendedSkillTargets(r render.Renderer, targets []skill.Target) error {
-	for _, target := range targets {
-		isLink := target.Kind == "symlink"
-		item, label := "a skill copy", "Skill copy"
-		if isLink {
-			item, label = "a link to the shared skill", "Link"
-		}
-		var action string
-		var kind render.MessageKind
-		switch target.State {
-		case "create":
-			action = "Would install a skill copy."
-			if isLink {
-				action = "Would create a link to the shared skill."
-			}
-			kind = render.Info
-		case "would_replace":
-			action = "Would replace the destination with " + item + "."
-			kind = render.Warn
-		case "current":
-			action = label + " is already current."
-			kind = render.OK
-		case "installed":
-			action = "Installed the " + strings.ToLower(label) + "."
-			if target.Replaced {
-				action = "Replaced the destination with " + item + "."
-			}
-			kind = render.OK
-		}
-		if err := r.Target(kind, action, target.Path, target.LinkTo, target.State == "would_replace"); err != nil {
-			return err
-		}
-	}
-	return nil
+	state.page.Part()
+	state.page.Message(render.Warn, "Stopped part way. "+skillCounts(targets)+".")
 }
 
 func writeSkillLines(stdout io.Writer, targets []skill.Target) error {
