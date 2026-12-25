@@ -30,3 +30,7 @@ D-013-migrate · opened 2026-12-25
   repaired, except that the product record is written at close, after acceptance
 - 2026-12-25 · settled: a function that ends the shell counts when `~/.zshrc` also calls it — moving a key above it would
   leave that shell without the key
+- 2026-12-25 · ruled: does `envctl migrate` and its undo feel clear and safe — "lgtm, but how do we make this robust?" →
+  the trial passes; not acceptance · open: before removal, compare each key with the terminal envctl runs in, and on the
+  next run say whether moved keys load. Found: a folder loaded in a loop, or a path in a variable, can hold a later value
+  or a use of the key, and envctl removes the line without a word
