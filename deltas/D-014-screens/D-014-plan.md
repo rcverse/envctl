@@ -55,7 +55,7 @@ on 0.6.0 against itself: 211 cases, 0 differ.
 - [x] T5 `skill`, `backup` and `load`, with the passphrase prompt they share — serves A1, A3, A4, A5, A8, A10, A13, A20 · boundary:
   those commands and the prompt · check: whole-screen tests of each ending — red on a second title, on a target listed again after a
   yes, on `--force` asked for when it was given, on a prompt line left open under a message — and the plain comparison
-- [ ] T6 `restore`: what is in the backup, a choice in words, what will happen to every key, one line of result — serves A1, A5, A6,
+- [x] T6 `restore`: what is in the backup, a choice in words, what will happen to every key, one line of result — serves A1, A5, A6,
   A7, A8, A20 · boundary: `restore` and its menu · check: whole-screen tests with conflicts, flags, a dry run, a failure — red on a
   difference that does not say value or scope, on a scope that is not the one the key will have, and on a fault that is not named
 - [ ] T7 `migrate` and `--undo` on the page; the old renderer goes — serves A1, A3, A4, A5, A8, A9, A14, A20 · boundary: `migrate`,

@@ -34,6 +34,8 @@ func (options skillOptions) agentFlag() string {
 	return " --agent " + options.agent
 }
 
+const dryRunDone = "This was a dry run. Nothing was changed."
+
 const skillUsage = "\n  envctl skill --dry-run [--agent agents|claude]\n  envctl skill [--agent agents|claude] [--yes] [--force]"
 
 func parseSkillOptions(args []string) (skillOptions, error) {
@@ -176,7 +178,7 @@ func writeSkillPreview(stdout io.Writer, targets []skill.Target, state renderSta
 	state.page.Title("skill", "Preview the envctl skill, version "+envctlVersion)
 	writeSkillPlaces(state.page, targets)
 	state.page.Part()
-	state.page.Message(render.Info, "This was a dry run. Nothing was changed.")
+	state.page.Message(render.Info, dryRunDone)
 	if slices.ContainsFunc(targets, func(target skill.Target) bool { return target.State == "would_replace" }) {
 		state.page.Detail("To allow a replacement: envctl skill" + options.agentFlag() + " --force")
 	}

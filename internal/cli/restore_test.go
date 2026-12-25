@@ -279,38 +279,64 @@ func TestAttendedRestorePlan(t *testing.T) {
 	if code != exitUsage || stdout != "" {
 		t.Fatalf("conflicted dry run: exit %d, stdout %q", code, stdout)
 	}
-	for _, want := range []string{
-		"This dry run made no credential changes.", "Destination Keychain service: envctl-test",
-		"2 credentials to add. 1 credential to update. 1 credential needs a decision. This dry run",
-		"Will add (2)\n  MISSING\n    Current: included in shell export (Keychain value missing)\n    Archive: hidden from shell export\n" +
-			"  NEW\n    Current: not on this Mac\n    Archive: included in shell export",
-		"Already match (1)\n  MATCH",
-		"Will update the credential list (1)\n  UNLISTED\n    The stored value matches.",
-		"Current: no credential list entry", "Needs a decision (1)\n  EXISTING",
-		"--overwrite", "--keep",
-	} {
-		if !strings.Contains(stderr, want) {
-			t.Errorf("conflicted dry run missing %q in %q", want, stderr)
-		}
-	}
-	if strings.Contains(stderr, "add=") || strings.Contains(stderr, "synthetic-") {
-		t.Error("attended plan exposed a machine record or a fixture value")
+	want := `✦ ENVCTL / RESTORE
+  Preview a restore
+
+  • 5 keys in this backup. 1 is new here, 1 is the same, 1 is different, 1 is
+    missing from your Keychain, 1 is missing from envctl's list.
+    Keychain service: envctl-test
+
+▤ In the backup
+  MISSING    ◇ Command   in envctl's list, but not in your Keychain
+  NEW        ◆ Shell     new on this Mac
+  MATCH      ◆ Shell     the same as here
+  UNLISTED   ◇ Command   the same value, but not in envctl's list
+  EXISTING   ◇ Command   the same value, but ◆ Shell here
+
+  • This was a dry run. Nothing was changed.
+
+  ✗ Say which to keep for these: EXISTING.
+    --keep NAME keeps this Mac's.
+    --overwrite NAME uses the backup's.
+`
+	if stderr != want {
+		t.Errorf("conflicted dry run =\n%s\nwant\n%s", stderr, want)
 	}
 	code, stdout, stderr = runStoreCapture(s, "--tui", "restore", "--dry-run", "--identity", identity, "--overwrite", "EXISTING", archive)
-	if code != exitOK || stderr != "" || !strings.Contains(stdout, "2 credentials to add. 2 credentials to update. This dry run") {
-		t.Errorf("resolved dry run: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	want = `
+▤ What will happen
+  MISSING    ◇ Command
+    will get the value your Keychain is missing, and change from ◆ Shell
+  NEW        ◆ Shell     will be added
+  EXISTING   ◇ Command   will change from ◆ Shell
+  MATCH      ◆ Shell     stays as it is
+  UNLISTED   ◇ Command   keeps its value, and will join envctl's list
+
+  • This was a dry run. Nothing was changed.
+`
+	if code != exitOK || stderr != "" || !strings.HasSuffix(stdout, want) || strings.Contains(stdout, "In the backup") {
+		t.Errorf("resolved dry run: exit %d, stderr %q, stdout\n%s\nwant the end\n%s", code, stderr, stdout, want)
+	}
+	code, stdout, _ = runStoreCapture(s, "--tui", "restore", "--dry-run", "--identity", identity, "--keep", "EXISTING", archive)
+	if code != exitOK || !strings.Contains(stdout, "  EXISTING   ◆ Shell     stays as it is; the backup has it as ◇ Command\n") {
+		t.Errorf("a kept key does not show the scope it keeps: exit %d, stdout %q", code, stdout)
 	}
 	identity, archive = writeRestoreArchive(t, []archiveRecord{
-		{name: "NEW", policy: store.Export, value: "synthetic-NEW"},
+		{name: "MATCH", policy: store.Hidden, value: "synthetic-archived"},
 		{name: "UNLISTED", policy: store.Export, value: "synthetic-archived"},
 	})
-	code, stdout, stderr = runStoreCapture(s, "--tui", "restore", "--dry-run", "--identity", identity, "--keep", "UNLISTED", archive)
-	if code != exitOK || stderr != "" || !strings.Contains(stdout, "1 credential to add. 1 credential to update. This dry run") {
-		t.Errorf("kept value joining the list: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	for _, tc := range []struct{ flag, first, second string }{
+		{"--keep", "◆ Shell   stays as it is; the backup has a different value, and ◇ Command", "◆ Shell   keeps its value, not the backup's, and will join envctl's list"},
+		{"--overwrite", "◇ Command\n    will be replaced by the backup's value, and change from ◆ Shell", "◆ Shell     will be replaced by the backup's value, and join envctl's list"},
+	} {
+		_, stdout, _ = runStoreCapture(s, "--tui", "restore", "--dry-run", "--identity", identity, tc.flag, "MATCH,UNLISTED", archive)
+		if flat := strings.Join(strings.Fields(stdout), " "); !strings.Contains(flat, "MATCH "+strings.Join(strings.Fields(tc.first), " ")) || !strings.Contains(flat, "UNLISTED "+strings.Join(strings.Fields(tc.second), " ")) {
+			t.Errorf("%s: stdout\n%s", tc.flag, stdout)
+		}
 	}
 	identity, archive = writeRestoreArchive(t, []archiveRecord{{name: "MATCH", policy: store.Export, value: "synthetic-MATCH"}})
 	code, stdout, stderr = runStoreCapture(s, "--tui", "restore", "--dry-run", "--identity", identity, archive)
-	if code != exitOK || stderr != "" || !strings.Contains(stdout, "The credential already matches the archive. This dry run made no credential changes.") {
+	if code != exitOK || stderr != "" || !strings.Contains(stdout, "  • 1 key in this backup. It is the same.\n") {
 		t.Errorf("matching dry run: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }
@@ -330,8 +356,8 @@ func TestAttendedRestorePartialAndCoverageResults(t *testing.T) {
 	})
 	t.Setenv("FAKE_SECURITY_EXIT_ADD", "1")
 	code, stdout, stderr := runStoreCapture(s, "--tui", "restore", "--yes", "--identity", identity, archive)
-	if code != exitSystem || !strings.Contains(stdout, "Updated the credential list (1)\n  UNLISTED") ||
-		!strings.Contains(stdout, "Could not finish (1)\n  MISSING") || !strings.Contains(stderr, "may already have changed") {
+	if code != exitSystem || !strings.HasSuffix(stdout, "\n\n  ✗ Not every key was restored. 1 key put in envctl's list, 1 not restored.\n  ✗ MISSING   was not restored\n") ||
+		!strings.Contains(stderr, "may already have changed") {
 		t.Errorf("partial result: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	t.Setenv("FAKE_SECURITY_EXIT_ADD", "")
@@ -339,8 +365,8 @@ func TestAttendedRestorePartialAndCoverageResults(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, stdout, stderr = runStoreCapture(s, "--tui", "restore", "--yes", "--identity", identity, archive)
-	if code != exitSystem || !strings.Contains(stdout, "Added (1)\n  MISSING") ||
-		!strings.Contains(stdout, "Already matched (1)\n  UNLISTED") || !strings.Contains(strings.Join(strings.Fields(stderr), " "), "could not note that this backup matches them") {
+	if code != exitSystem || !strings.HasSuffix(stdout, "\n\n  ✓ Restored. 1 key added, 1 left as it was.\n") ||
+		stderr != "\n  ✗ Your keys are restored, but envctl could not note that this backup matches\n    them.\n" {
 		t.Errorf("coverage failure: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }

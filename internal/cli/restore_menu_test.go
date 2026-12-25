@@ -96,17 +96,37 @@ func runRestoreMenuPTY(t *testing.T, steps ...restoreMenuPTYStep) string {
 
 func TestRestoreMenuDefaultsKeepAndConfirms(t *testing.T) {
 	output := runRestoreMenuPTY(t,
-		restoreMenuPTYStep{wait: "ALPHA:", input: "\r"},
-		restoreMenuPTYStep{wait: "BETA:", input: "k"},
-		restoreMenuPTYStep{wait: "Apply restore plan:", input: "y"},
+		restoreMenuPTYStep{wait: "q Cancel\r\n  ALPHA   ", input: "\r"},
+		restoreMenuPTYStep{wait: "\r\n  BETA    ", input: "k"},
+		restoreMenuPTYStep{wait: "[y/N] ", input: "y"},
 	)
-	for _, want := range []string{"Needs a decision (2)", "The stored value differs from the archive.", "Current: hidden from shell export", "Archive: included in shell export", "Current: no credential list entry", "Enter/k: keep current (default)", "o: use archive", "q: cancel", "Keep current (2)", "menu-action ALPHA keep", "menu-action BETA keep", "menu-confirmed"} {
-		if !strings.Contains(output, want) {
-			t.Errorf("menu output missing %q", want)
-		}
-	}
-	if strings.Index(output, "Needs a decision (2)") >= strings.Index(output, "Conflict choices") {
-		t.Error("the full plan must appear before conflict choices")
+	want := `✦ ENVCTL / RESTORE
+  Restore a backup
+
+  • 2 keys in this backup. Both are different.
+    Keychain service: envctl-test
+
+▤ In the backup
+  ALPHA   ◆ Shell     a different value from the one here, and ◇ Command here
+  BETA    ◇ Command
+    a different value from the one here, which is not in envctl's list
+
+? Which do you want?   Enter/k This Mac's (default)   o The backup's   q Cancel
+  ALPHA   this Mac's
+  BETA    this Mac's
+
+▤ What will happen
+  ALPHA   ◇ Command   stays as it is
+  BETA    ◇ Command
+    keeps its value, not the backup's, and will join envctl's list
+
+  ? Restore these keys? [y/N] y
+menu-action ALPHA keep
+menu-action BETA keep
+menu-confirmed
+`
+	if !strings.HasPrefix(output, want) {
+		t.Errorf("menu =\n%s\nwant\n%s", output, want)
 	}
 	for _, value := range []string{"synthetic-menu-alpha", "synthetic-menu-beta"} {
 		if strings.Contains(output, value) {
@@ -117,17 +137,17 @@ func TestRestoreMenuDefaultsKeepAndConfirms(t *testing.T) {
 
 func TestRestoreMenuOverwriteAndDecline(t *testing.T) {
 	output := runRestoreMenuPTY(t,
-		restoreMenuPTYStep{wait: "ALPHA:", input: "o"},
-		restoreMenuPTYStep{wait: "BETA:", input: "\r"},
-		restoreMenuPTYStep{wait: "Apply restore plan:", input: "y"},
+		restoreMenuPTYStep{wait: "q Cancel\r\n  ALPHA   ", input: "o"},
+		restoreMenuPTYStep{wait: "\r\n  BETA    ", input: "\r"},
+		restoreMenuPTYStep{wait: "[y/N] ", input: "y"},
 	)
 	if !strings.Contains(output, "menu-action ALPHA overwrite") || !strings.Contains(output, "menu-action BETA keep") || !strings.Contains(output, "menu-confirmed") {
 		t.Error("explicit overwrite and default keep were not applied")
 	}
 	output = runRestoreMenuPTY(t,
-		restoreMenuPTYStep{wait: "ALPHA:", input: "\r"},
-		restoreMenuPTYStep{wait: "BETA:", input: "\r"},
-		restoreMenuPTYStep{wait: "Apply restore plan:", input: "n"},
+		restoreMenuPTYStep{wait: "q Cancel\r\n  ALPHA   ", input: "\r"},
+		restoreMenuPTYStep{wait: "\r\n  BETA    ", input: "\r"},
+		restoreMenuPTYStep{wait: "[y/N] ", input: "n"},
 	)
 	if !strings.Contains(output, "menu-not-confirmed") || strings.Contains(output, "menu-confirmed") {
 		t.Error("declined apply choice was treated as confirmation")
@@ -136,7 +156,7 @@ func TestRestoreMenuOverwriteAndDecline(t *testing.T) {
 
 func TestRestoreMenuCancellation(t *testing.T) {
 	for _, key := range []string{"q", "\x03\r"} {
-		output := runRestoreMenuPTY(t, restoreMenuPTYStep{wait: "ALPHA:", input: key})
+		output := runRestoreMenuPTY(t, restoreMenuPTYStep{wait: "q Cancel\r\n  ALPHA   ", input: key})
 		if !strings.Contains(output, "restore cancelled") || strings.Contains(output, "menu-confirmed") {
 			t.Errorf("%q did not cancel the restore menu", key)
 		}
