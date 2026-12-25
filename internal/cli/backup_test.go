@@ -297,8 +297,7 @@ func TestAttendedBackupReceipt(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, _, stderr = runStoreCapture(s, args...)
-	if code != exitSystem || !strings.Contains(stderr, "Saved the encrypted backup") ||
-		!strings.Contains(stderr, "could not record its coverage") || !strings.Contains(stderr, "Archive: "+output) {
+	if code != exitSystem || !strings.Contains(stderr, "✗ The backup is saved at "+output+", but envctl could not note what it covers.") {
 		t.Errorf("coverage failure: exit %d, stderr %q", code, stderr)
 	}
 }

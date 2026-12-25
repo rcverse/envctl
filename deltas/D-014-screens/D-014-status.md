@@ -11,3 +11,5 @@ D-014-screens · opened 2026-12-25
   builds: everything up to acceptance continues under Next. What needs the owner is logged, the work that does not depend
   on it goes on, and the thread ends at acceptance with a short brief. Reviews go to Codex headless (gpt-6.2-sol, high),
   or a fresh Opus reviewer when Codex cannot run
+- 2026-12-25 · settled: a wrong option after `list --json`, typed at a terminal, gets an error page like every other error — it is a
+  screen for a person; the JSON itself, and the error a script or an agent reads, keep every byte

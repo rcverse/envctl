@@ -107,7 +107,7 @@ func TestRenderedSkill(t *testing.T) {
 				t.Errorf("rendered confirmation missing %q: %q", want, stdout)
 			}
 		}
-		for _, want := range []string{"✦ ENVCTL / ERROR", "✗ skill installation cancelled"} {
+		for _, want := range []string{"✦ ENVCTL / ERROR", "• Cancelled. Nothing was installed."} {
 			if !strings.Contains(stderr, want) {
 				t.Errorf("rendered refusal missing %q: %q", want, stderr)
 			}
@@ -136,7 +136,7 @@ func TestRenderedSkill(t *testing.T) {
 		if code != exitUsage || stdout != "" {
 			t.Fatalf("replacement refusal: exit %d, stdout %q", code, stdout)
 		}
-		for _, want := range []string{"✦ ENVCTL / ERROR", "✗ skill installation would replace", shared, "--force"} {
+		for _, want := range []string{"✦ ENVCTL / ERROR", "✗ The skill would replace what is already at ~/.agents/skills/envctl.", "--force"} {
 			if !strings.Contains(stderr, want) {
 				t.Errorf("rendered replacement refusal missing %q: %q", want, stderr)
 			}
@@ -229,7 +229,7 @@ func TestAttendedSkillMixedAndPartialOutcomes(t *testing.T) {
 		t.Cleanup(func() { skill.BeforeTargetRecheck = oldHook })
 		code, stdout, stderr := runCapture("--tui", "skill", "--yes")
 		if code != exitSystem || !strings.Contains(stdout, "Changed 1 target before installation stopped.") ||
-			!strings.Contains(stdout, "Installed the skill copy.\n    Destination: "+shared) || !strings.Contains(stderr, claude) {
+			!strings.Contains(stdout, "Installed the skill copy.\n    Destination: "+shared) || !strings.Contains(stderr, "✗ Cannot check ~/.claude/skills/envctl.") {
 			t.Errorf("partial result: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 		}
 		code, stdout, stderr = runCapture("--no-tui", "skill", "--yes")

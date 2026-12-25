@@ -7,7 +7,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/rcverse/envctl/internal/exit"
 	"github.com/rcverse/envctl/operator-skill"
@@ -36,11 +35,10 @@ func Apply(targets []Target) error {
 			return err
 		}
 		if state != targets[i].State || fingerprint != targets[i].Fingerprint {
-			message := "skill target changed since the installation plan: %s\n  create a fresh plan with envctl skill --dry-run"
 			if state == "would_replace" {
-				message += "\n  foreign content requires explicit --force after review"
+				return exit.New(exit.Usage, "skill target changed since the installation plan: %s\n  create a fresh plan with envctl skill --dry-run\n  foreign content requires explicit --force after review", targets[i].Path)
 			}
-			return exit.New(exit.Usage, message, targets[i].Path)
+			return exit.New(exit.Usage, "skill target changed since the installation plan: %s\n  create a fresh plan with envctl skill --dry-run", targets[i].Path)
 		}
 		if targets[i].State == "current" {
 			continue
@@ -192,14 +190,18 @@ func installSkillTarget(target Target) (result error) {
 		}
 		if err := RemoveAll(staging); err != nil {
 			detail := fmt.Sprintf("cleanup failed; staging retained at %s", staging)
+			words, paths := "A working folder could not be removed: %s.", []any{staging}
 			if priorLocation != "" {
 				detail += fmt.Sprintf("; prior target location: %s", priorLocation)
+				words, paths = words+"\n  What was there before is at %s.", append(paths, priorLocation)
 			}
 			if result == nil {
-				result = exit.New(exit.System, "skill target installed at %s, but %s", target.Path, detail)
+				result = exit.New(exit.System, "skill target installed at %s, but %s", target.Path, detail).
+					Say("The skill is installed at %s. "+words, append([]any{target.Path}, paths...)...)
 				return
 			}
-			result = exit.New(exit.System, "%s; %s", strings.TrimPrefix(result.Error(), "envctl: "), detail)
+			failed := exit.Inner{Err: result}
+			result = exit.New(exit.System, "%s; %s", failed, detail).Say("%s "+words, append([]any{failed}, paths...)...)
 		}
 	}()
 	staged := filepath.Join(staging, "target")

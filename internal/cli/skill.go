@@ -26,6 +26,8 @@ type skillOptions struct {
 	agent  string
 }
 
+const skillUsage = "\n  envctl skill --dry-run [--agent agents|claude]\n  envctl skill [--agent agents|claude] [--yes] [--force]"
+
 func parseSkillOptions(args []string) (skillOptions, error) {
 	var options skillOptions
 	if len(args) == 1 && (args[0] == "-h" || args[0] == "--help") {
@@ -44,12 +46,12 @@ func parseSkillOptions(args []string) (skillOptions, error) {
 			options.force = true
 		case "--agent":
 			if i+1 == len(args) {
-				return options, exit.New(exitUsage, "--agent needs agents or claude\n  envctl skill --dry-run [--agent agents|claude]\n  envctl skill [--agent agents|claude] [--yes] [--force]")
+				return options, exit.New(exitUsage, "--agent needs agents or claude"+skillUsage)
 			}
 			i++
 			options.agent = args[i]
 			if options.agent != "agents" && options.agent != "claude" {
-				return options, exit.New(exitUsage, "unknown agent %q\n  envctl skill --dry-run [--agent agents|claude]\n  envctl skill [--agent agents|claude] [--yes] [--force]", options.agent)
+				return options, exit.New(exitUsage, "unknown agent %q"+skillUsage, options.agent)
 			}
 		default:
 			if options.print {
@@ -105,7 +107,7 @@ func cmdSkillRender(args []string, stdout io.Writer, state renderState, noIntera
 		}
 	}
 	if len(differing) != 0 && !options.force {
-		return exit.New(exitUsage, "skill installation would replace %s\n  use --force to permit replacement\n  envctl skill --force --yes", strings.Join(differing, ", "))
+		return exit.New(exitUsage, "skill installation would replace %s\n  use --force to permit replacement\n  envctl skill --force --yes", exit.List(differing))
 	}
 	if !changes {
 		return writeSkillOutcomesRender(stdout, targets, state)

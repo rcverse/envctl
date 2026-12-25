@@ -286,7 +286,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitUsage || r.stdout != "" {
 			t.Fatalf("rendered list error: exit %d, stdout %q", r.code, r.stdout)
 		}
-		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✧  Result", "✗ unknown option", "\n    envctl list\n    envctl list --help\n")
+		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✧  Result", "✗ \"--bogus\" is not an option here.\n    envctl list --help\n")
 	})
 
 	t.Run("receipts list and export", func(t *testing.T) {
@@ -405,7 +405,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 			t.Fatalf("rendered default refusal: exit %d, want %d", r.code, exitUsage)
 		}
 		assertContains(t, r.stdout, "↻  Confirmation", "Install these targets? [y/N]")
-		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✧  Result", "✗ skill installation cancelled")
+		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✧  Result", "• Cancelled. Nothing was installed.")
 
 		r = runBinary(t, env, "yes\n", "skill")
 		if r.code != exitOK || r.stderr != "" {
@@ -432,7 +432,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitUsage || r.stdout != "" {
 			t.Fatalf("rendered replacement refusal: exit %d, stdout %q", r.code, r.stdout)
 		}
-		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✧  Result", shared, "--force")
+		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✧  Result", "✗ The skill would replace what is already at ~/.agents/skills/envctl.", "--force")
 
 		r = runBinary(t, env, "", "skill", "--force", "--yes")
 		if r.code != exitOK || r.stderr != "" {
@@ -1594,7 +1594,7 @@ func TestAcceptanceRemoveWorkflow(t *testing.T) {
 	originalIndex := indexContent(t, dir)
 	r = runBinary(t, append(env, "NO_COLOR=1"), "no\n", "--tui", "remove", name)
 	if r.code != exitUsage || !strings.Contains(r.stdout, "↻  Confirmation") ||
-		!strings.Contains(r.stdout, "Remove "+name) || !strings.Contains(r.stderr, "removal cancelled") {
+		!strings.Contains(r.stdout, "Remove "+name) || !strings.Contains(r.stderr, "• Cancelled. Nothing was removed.\n") {
 		t.Errorf("declined removal: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 	}
 	if r := runBinary(t, env, "yes\n", "remove", name, "--no-interaction"); r.code != exitUsage || r.stdout != "" {

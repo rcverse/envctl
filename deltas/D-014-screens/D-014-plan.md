@@ -41,7 +41,7 @@ on 0.6.0 against itself: 211 cases, 0 differ.
   respects Decisions 1, 2, 5 · boundary: the render package · method: TDD · check: `go test -count=1 ./internal/render` —
   red on a second title, a message printed on a question's line, a command broken across lines, and a column that shifts
   with its neighbour
-- [ ] T2 Attended words for errors, apart from the plain message — serves A8, A10, A11, A17 · respects Decision 3 ·
+- [x] T2 Attended words for errors, apart from the plain message — serves A8, A10, A11, A17 · respects Decision 3 ·
   boundary: the exit package, a wording file in the command package · method: TDD · check: `go test -count=1 -run Wording
   ./internal/cli` over every message in the source, and the plain comparison — red on a message that still says
   credential, archive or index, on a key or path that contains one of those words being changed, and on one plain byte

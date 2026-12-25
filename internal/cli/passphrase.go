@@ -46,15 +46,23 @@ func promptArchivePassphrase(command, title string, confirm bool, stdin *os.File
 	return passphrase, nil
 }
 
+var passphraseReasons = map[string]string{
+	"passphrase must not be empty":      "The passphrase cannot be empty.",
+	"the two passphrases did not match": "The two did not match.",
+	"passphrase entry cancelled":        "Cancelled.",
+	"passphrase entry timed out":        "Time ran out.",
+	"passphrase entry interrupted":      "Something stopped envctl.",
+}
+
 func archivePassphraseFailure(command, reason string) error {
-	outcome := "nothing was changed"
+	outcome, said := "nothing was changed", "Nothing was restored."
 	switch command {
 	case "backup":
-		outcome = "no archive was created"
+		outcome, said = "no archive was created", "No backup was made."
 	case "load":
-		outcome = "nothing was loaded"
+		outcome, said = "nothing was loaded", "Nothing was loaded."
 	}
-	return exit.New(exitUsage, "%s; %s", reason, outcome)
+	return exit.New(exitUsage, "%s; %s", reason, outcome).Say(passphraseReasons[reason] + " " + said)
 }
 
 func readMaskedLine(command string, stdin *os.File, stdout io.Writer, prompt string, deadline time.Time) (string, error) {
@@ -97,7 +105,7 @@ func readMaskedLine(command string, stdin *os.File, stdout io.Writer, prompt str
 	clear(entered[:cap(entered)])
 	switch {
 	case reason == "cannot display the passphrase prompt":
-		return "", exit.New(exitSystem, "%s", reason)
+		return "", exit.New(exitSystem, "cannot display the passphrase prompt")
 	case reason != "":
 		return "", archivePassphraseFailure(command, reason)
 	case restoreErr != nil:

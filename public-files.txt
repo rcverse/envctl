@@ -123,6 +123,8 @@ internal/cli/terminal_linux.go
 internal/cli/terminal_linux_test.go
 internal/cli/tui.go
 internal/cli/tui_test.go
+internal/cli/wording.go
+internal/cli/wording_test.go
 internal/doctor/hook.go
 internal/doctor/hook_test.go
 internal/entry/scripts.go

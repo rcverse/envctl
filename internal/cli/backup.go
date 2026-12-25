@@ -202,9 +202,6 @@ func cmdBackupRender(s *store.Store, args []string, stdout io.Writer, state rend
 		return exit.New(exitSystem, "cannot write backup archive; the previous output and stamp were left unchanged")
 	}
 	if err := writeAtomicPrivateFile(filepath.Join(s.Dir, "backup-stamp"), archiveStamp(records, created)); err != nil {
-		if state.enabled {
-			return exit.New(exitSystem, "Saved the encrypted backup, but envctl could not record its coverage.\n  Archive: %s", output)
-		}
 		return exit.New(exitSystem, "backup archive completed at %s but its coverage stamp could not be written", output)
 	}
 	if state.enabled {

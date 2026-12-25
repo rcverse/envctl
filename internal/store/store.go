@@ -288,7 +288,7 @@ func (s *Store) saveSeen(name, value string, initialPolicy, expected Policy, see
 		return false, exit.New(exit.Usage, "%v", err)
 	}
 	if err := ValidateValue(value); err != nil {
-		return false, exit.New(exit.Usage, "%v", err)
+		return false, exit.New(exit.Usage, "%v", err).Say("The value for %s is not one envctl can keep.", name)
 	}
 	lock, err := s.LockIndex(syscall.LOCK_EX)
 	if err != nil {

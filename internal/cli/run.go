@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"slices"
 	"strings"
 
 	"github.com/rcverse/envctl/internal/exit"
@@ -59,9 +58,7 @@ func runStoreEntry(s *store.Store, e *Entry, args []string, stdout, stderr io.Wr
 }
 
 func resolveCallerRender(args []string, mode renderMode, stdout io.Writer) renderState {
-	state := resolveRender(mode, terminalFile(os.Stdin), terminalWriter(stdout), os.LookupEnv)
-	state.preserveDiagnostics = len(args) > 1 && args[0] == "list" && slices.Contains(args[1:], "--json")
-	return state
+	return resolveRender(mode, terminalFile(os.Stdin), terminalWriter(stdout), os.LookupEnv)
 }
 
 func exitErrRender(err error, stderr io.Writer, state renderState) int {
@@ -71,40 +68,27 @@ func exitErrRender(err error, stderr io.Writer, state renderState) int {
 	if code, ok := err.(childExitCode); ok {
 		return int(code)
 	}
+	code := exitSystem
+	message := "envctl: " + err.Error()
 	if ce, ok := err.(*exit.Error); ok {
-		if state.enabled {
-			writeError(stderr, state, ce.Message)
-		} else {
-			fmt.Fprintln(stderr, ce.Message)
-		}
-		return ce.Code
+		code, message = ce.Code, ce.Message
 	}
 	if state.enabled {
-		writeError(stderr, state, "envctl: "+err.Error())
+		writeError(stderr, state, err)
 	} else {
-		fmt.Fprintln(stderr, "envctl: "+err.Error())
+		fmt.Fprintln(stderr, message)
 	}
-	return exitSystem
+	return code
 }
 
-func writeError(w io.Writer, state renderState, message string) {
+func writeError(w io.Writer, state renderState, err error) {
 	r := render.New(w, state.colour)
 	r.Header("error", "Command failed")
 	r.Section("✧", "Result")
-	lines := strings.Split(message, "\n")
-	lines[0] = strings.TrimPrefix(lines[0], "envctl: ")
-	for i := 1; i < len(lines); i++ {
-		lines[i] = strings.TrimSpace(lines[i])
-	}
-	if state.preserveDiagnostics {
-		r.Message(render.Fail, lines[0], strings.Join(lines[1:], " "))
-		return
-	}
-	r.Message(render.Fail, lines[0], "")
-	for _, line := range lines[1:] {
-		if line != "" {
-			r.Line("    " + line)
-		}
+	kind, first, details := attended(err)
+	r.Message(kind, strings.ReplaceAll(first, "\x00", " "), "")
+	for _, detail := range details {
+		r.Line("    " + detail)
 	}
 }
 

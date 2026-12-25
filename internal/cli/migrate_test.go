@@ -468,7 +468,7 @@ func TestMigrateRefusesAnyoneButAPerson(t *testing.T) {
 	defer func() { migrateSupported = supported }()
 	migrateSupported = true
 	f := newMigrateFixture(t, map[string]string{".zshrc": twoKeys})
-	refusal := "migrate is a screen for you to use in your own terminal"
+	refusal := "is a screen for you to use in your own terminal"
 	for _, args := range []string{"--no-tui migrate", "--no-interaction migrate", "--no-interaction --tui migrate --undo"} {
 		screen, code := f.run(args, nil)
 		wantScreen(t, screen, refusal)

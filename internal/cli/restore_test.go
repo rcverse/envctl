@@ -340,7 +340,7 @@ func TestAttendedRestorePartialAndCoverageResults(t *testing.T) {
 	}
 	code, stdout, stderr = runStoreCapture(s, "--tui", "restore", "--yes", "--identity", identity, archive)
 	if code != exitSystem || !strings.Contains(stdout, "Added (1)\n  MISSING") ||
-		!strings.Contains(stdout, "Already matched (1)\n  UNLISTED") || !strings.Contains(stderr, "could not record backup coverage") {
+		!strings.Contains(stdout, "Already matched (1)\n  UNLISTED") || !strings.Contains(stderr, "could not note that this backup matches them") {
 		t.Errorf("coverage failure: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }

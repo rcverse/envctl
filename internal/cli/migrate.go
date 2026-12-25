@@ -447,7 +447,7 @@ func (m *migration) copyThenRemove(chosen []*migrateRow) error {
 }
 
 func (m *migration) removalFailed(err error) error {
-	return exit.New(exitSystem, "%s; no line was removed\n  Your keys are still in your files. Run again: envctl migrate", strings.TrimPrefix(err.Error(), "envctl: "))
+	return exit.New(exitSystem, "%s; no line was removed\n  Your keys are still in your files. Run again: envctl migrate", exit.Inner{Err: err})
 }
 
 func moves(rows []*migrateRow) []startup.Move {

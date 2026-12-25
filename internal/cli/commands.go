@@ -199,7 +199,7 @@ func cmdPeekRender(s *store.Store, e *Entry, args []string, stdout io.Writer, st
 	}
 	value, err := s.Get(name)
 	if errors.Is(err, store.ErrNotFound) {
-		return exit.New(exitUsage, "%v", err)
+		return exit.New(exitUsage, "%v", err).Say("%s is not in your Keychain.", name)
 	}
 	if err != nil {
 		return err

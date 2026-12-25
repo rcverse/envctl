@@ -19,13 +19,14 @@ func parseScope(scope string) store.Policy {
 	}
 }
 
+const entryUsage = "%s expects exactly one credential name and optional --scope shell|command or --hide\n  envctl %s API_TOKEN"
+
 func entryArgs(command string, args []string) (string, store.Policy, error) {
-	const usage = "%s expects exactly one credential name and optional --scope shell|command or --hide\n  envctl %s API_TOKEN"
 	if len(args) == 0 {
-		return "", "", exit.New(exitUsage, usage, command, command)
+		return "", "", exit.New(exitUsage, entryUsage, command, command)
 	}
 	if strings.HasPrefix(args[0], "-") {
-		return "", "", exit.New(exitUsage, "unknown option: "+usage, command, command)
+		return "", "", exit.New(exitUsage, "unknown option: "+entryUsage, command, command)
 	}
 	name, err := commandName(command, args[:1])
 	if err != nil {
@@ -41,7 +42,7 @@ func entryArgs(command string, args []string) (string, store.Policy, error) {
 			return name, policy, nil
 		}
 	}
-	return "", "", exit.New(exitUsage, usage, command, command)
+	return "", "", exit.New(exitUsage, entryUsage, command, command)
 }
 
 func scopeArgs(args []string) (string, store.Policy, error) {

@@ -363,10 +363,7 @@ func cmdRestoreRender(s *store.Store, args []string, stdout, stderr io.Writer, s
 		menuResolved = true
 	} else if len(conflicts) > 0 {
 		writeRestorePlanSurface(stderr, plan, state, options.dryRun)
-		if state.enabled {
-			return exit.New(exitUsage, "Choose how to handle the credentials that differ.\n  Use --keep NAME to keep the current credential.\n  Use --overwrite NAME to use the archive's credential.")
-		}
-		return exit.New(exitUsage, "unresolved restore conflicts: %s", strings.Join(conflicts, ", "))
+		return exit.New(exitUsage, "unresolved restore conflicts: %s", exit.List(conflicts))
 	}
 	if options.dryRun {
 		writeRestorePlanSurface(stdout, plan, state, true)
@@ -395,15 +392,9 @@ func cmdRestoreRender(s *store.Store, args []string, stdout, stderr io.Writer, s
 		writeRestoreReport(stdout, plan.service, report)
 	}
 	if failed := report.names[restoreFailed]; len(failed) > 0 {
-		if state.enabled {
-			return exit.New(exitSystem, "A credential marked as failed may already have changed. Backup coverage for this run was not recorded.")
-		}
 		return exit.New(exitSystem, "restore finished with %d failed items; the backup stamp was not written", len(failed))
 	}
 	if stampErr != nil {
-		if state.enabled {
-			return exit.New(exitSystem, "Credential work completed, but envctl could not record backup coverage.")
-		}
 		return exit.New(exitSystem, "restored items were verified but the backup coverage stamp could not be written")
 	}
 	return nil
