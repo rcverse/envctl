@@ -18,8 +18,6 @@ Each decision is parked deliberately and has a due moment.
   managing secrets from Linux becomes a real need.
 - **Windows** — a third platform and launcher backend. Due: after Linux consumption proves itself,
   or on real demand.
-- **Project contexts and `.env` adoption** — project-local secrets remain project-local. Due: when
-  per-project friction is felt.
 - **`wait` as a separate command** — superseded by blocking `ask`. Due: only if a polling pattern
   reappears where `ask` does not cover it.
 - **`envctl init` onboarding** — proposed but not approved. Due: when external users encounter setup
@@ -30,6 +28,22 @@ Each decision is parked deliberately and has a due moment.
 - **Standing TUI browser (`envctl tui`)** — a persistent management view. Due: if the polished flows
   leave the owner wanting one.
 - **Palette and theme configurability** — Due: if the default palette reads poorly.
+
+## Moving keys from startup files
+
+- **bash and other shells** — `migrate` and automatic loading support zsh. Due: when a user asks, with a
+  loading guide for that shell.
+- **zsh files in another folder** — `migrate` stops when `ZDOTDIR` points elsewhere, and doctor reads only
+  `~/.zshrc`. Due: when a user reports the stop, for both together.
+- **One saved key under another name** — for two programs that want the same variable name with different
+  keys. Due: when that clash is felt.
+- **Doctor's loading-line check** — it accepts lines that `migrate` rejects, such as one behind an unrelated
+  condition. Due: the next change to doctor's shell checks.
+- **`exit` and `return` as plain words** — a line such as `trap ':' exit` counts as a place where the file may
+  stop, so later keys stay where they are. Due: when a user reports a key refused for it.
+- **Editors that pass keys on** — `migrate` knows tmux, screen, VS Code and its relatives, Zed and JetBrains by
+  name. Another program could hand old keys to its terminal, and the check after a move would call them loaded.
+  Due: when a user reports it, or an editor gains wide use.
 
 ## Review follow-ups
 

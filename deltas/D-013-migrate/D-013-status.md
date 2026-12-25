@@ -45,3 +45,7 @@ D-013-migrate · opened 2026-12-25
   leaves keys alone, which is safe; and an editor envctl does not know by name could pass old keys on
 - 2026-12-25 · settled: migrate stops in a terminal opened before the startup files last changed, and asks for a new one —
   carbon showed an old terminal vouching for an old key
+- 2026-12-25 · ruled: the two terminal checks and the trial — "accept, and /release ?" → accepted; `/release` follows the
+  merge, and each outward step waits for its own yes
+- 2026-12-25 · acceptance: approved at 9cabd36
+- 2026-12-25 · close: delta — ready to merge
