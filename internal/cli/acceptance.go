@@ -56,9 +56,11 @@ func init() {
 		}
 		backupPromptTimeout = timeout
 		loadPromptTimeout = timeout
+		migrateTimeout = timeout
 	}
 	if home := os.Getenv("ENVCTL_TEST_DOCTOR_HOME"); home != "" {
 		doctorUserHomeDir = func() (string, error) { return home, nil }
+		migrateHome = doctorUserHomeDir
 	}
 	installSkillAcceptanceHooks()
 }

@@ -62,7 +62,7 @@ envctl set OPENAI_API_KEY
 envctl run --only OPENAI_API_KEY -- your-command
 ```
 
-If the key is already in a `.env` file or `~/.zshrc`, [delete that copy](docs/usage.md#move-a-key-out-of-env-or-zshrc) once your program works, then run the program once more, to be sure it wasn’t using that copy. Until you delete it, your agent can still read it there.
+Already have keys in `~/.zshrc`? Run `envctl migrate` in your own terminal. You choose the keys, envctl copies them to your Keychain and checks each copy, then it removes the old lines once you agree. For a key in a `.env` file, [save it and delete that copy yourself](docs/usage.md#move-a-key-out-of-env-or-zshrc). Until the old copy is gone, your agent can still read it there.
 
 The [install guide](docs/install.md) covers Go, building from source, Linux, updating and removing envctl.
 
@@ -123,7 +123,7 @@ Read [what envctl protects, and what it doesn’t](docs/security.md) before you 
 
 | I want to | Read |
 |---|---|
-| Add, use, check, change or remove a key | [Everyday use](docs/usage.md) |
+| Add, move, use, check, change or remove a key | [Everyday use](docs/usage.md) |
 | Get my agent to use envctl | [Set up your coding agent](docs/agent-setup.md) |
 | Back up my keys, or move to another Mac | [Back up and move your keys](docs/recovery.md) |
 | Install another way, update or uninstall | [Install, update and remove](docs/install.md) |

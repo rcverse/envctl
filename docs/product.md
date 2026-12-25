@@ -51,6 +51,15 @@ archive before writes, prints a names-only plan and resolves value or policy con
 explicit selections or a keep-first attended menu. Per-item verified writes, never-delete behaviour
 and truthful partial-failure reports make retries safe. These archive commands are human-operated.
 
+`migrate` moves keys out of the user's zsh startup files, in their own terminal. It reads those files and
+the personal files they load by name, without running them. The user ticks keys and chooses scopes on
+one screen, then agrees separately to the copy and to the removal of the old lines. A line goes only when
+the Keychain holds that exact value, and a names-only note takes its place, so `--undo` can put it back
+as plain text. envctl adds its loading line to `~/.zshrc` when a moved Shell key needs it. A key stays
+where it is, with the reason, when a line is not plain, when another line may change it, or when the
+running terminal shows that the files do more with it than envctl can read. The next run, in a new
+terminal, says whether the moved keys load there.
+
 `doctor` checks Keychain/index consistency, installation, shell-hook configuration and backup
 coverage without repairing state. `manifest` prints or atomically writes a sorted names-only
 inventory. `load` reads an archive on macOS or Linux without Keychain or write-back and emits only
@@ -108,6 +117,7 @@ The wider workflow below is product direction; features not named as current rem
 - Human-only `peek NAME`: a short prefix and suffix in a freshly spawned user terminal, so the user
   can identify a credential. The caller receives only completion or cancellation. Redacted fragments
   stay out of caller output, JSON, logs and the operator skill. There is no full-value `peek` mode.
+- Human-only `migrate` for keys already written in zsh startup files, with `--undo`.
 - Age-encrypted backup and restore, with whole-archive validation before writes and conflict stops.
 - One binary for macOS management and headless Linux consumption of recipient-encrypted archives.
   The Mac remains the source of truth; consumers never write back.
@@ -119,6 +129,8 @@ The wider workflow below is product direction; features not named as current rem
   environment variable accepts a secret value. No value-brokering MCP server.
 - Not a sandbox. An agent launched from an exported shell inherits exported values; `run --only`
   selects which saved keys to add, and Command keys stay out of startup export.
+- Not a manager of project environments. envctl holds the user's personal keys. A project's `.env` and
+  `.envrc` files belong to the project, and envctl does not open, import or write them.
 - Not for SSH keys or file-shaped secrets. `ssh-agent` owns SSH keys.
 - No namespaces or groups.
 - Not a Linux or Windows management tool; Linux only consumes archives.

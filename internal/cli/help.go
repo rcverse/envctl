@@ -31,6 +31,9 @@ Commands:
   unhide NAME    Restore export and default run delivery for a credential.
   remove NAME [--yes]
                  Remove a credential from the Keychain and index.
+  migrate [--undo]
+                 Move keys from your zsh startup files into envctl, in your own
+                 terminal; you choose the keys and their scopes.
   skill          Print, preview or install the bundled operator skill.
   export         Print eval-safe shell exports for export-visible credentials.
   run            Run a command with selected credentials in its environment.
@@ -73,6 +76,7 @@ Examples:
   envctl hide --help
   envctl unhide --help
   envctl remove --help
+  envctl migrate --help
   envctl run --help
   envctl backup --help
   envctl load --help
@@ -190,6 +194,49 @@ Examples:
   envctl set API_TOKEN
   envctl set DATABASE_URL
   envctl set API_TOKEN --hide
+`
+
+const migrateHelp = `envctl migrate — move keys out of your zsh startup files.
+
+Usage:
+  envctl migrate
+  envctl migrate --undo
+
+Finds keys in ~/.zshenv, ~/.zprofile, ~/.zshrc and ~/.zlogin, and in personal
+files those load, such as ~/.secrets. It reads the files without running them
+and shows names, files and line numbers, never a value. It does not open .env or
+.envrc files or search your projects.
+
+You tick the keys and choose Shell or Command for each. Two steps follow, each
+with its own yes:
+  1. Copy the keys to your Keychain and check each copy.
+  2. Remove the old lines. Each is removed only if your Keychain holds that
+     exact value. A note with the key's name takes its place.
+Step 2 also adds eval "$(envctl export)" to the end of ~/.zshrc when a Shell key
+needs it and it is missing. Every new terminal then loads all your Shell keys.
+
+Run it in a terminal you have just opened. That terminal has loaded your startup
+files, so envctl compares each key with it before it offers the key. After a
+move, open another terminal and run migrate again: it says whether the moved
+Shell keys load there.
+
+A key envctl can't move safely stays where it is, with the reason. You can stop
+at any point and run migrate again.
+
+--undo puts lines you choose back as plain text, with the value envctl holds.
+
+It runs only in your own terminal. Agents, pipes, --no-interaction and --no-tui
+are refused.
+
+Exit codes:
+  0   finished, including when you kept the old lines
+  1   usage, cancellation or timeout before anything changed
+  2   a key could not be copied or a file could not be changed; the result says
+      where each key is
+
+Examples:
+  envctl migrate
+  envctl migrate --undo
 `
 
 const skillHelp = `envctl skill — print, preview or install the bundled operator skill.
@@ -474,6 +521,8 @@ func commandHelp(command string) (string, bool) {
 		return manifestHelp, true
 	case "skill":
 		return skillHelp, true
+	case "migrate":
+		return migrateHelp, true
 	default:
 		return "", false
 	}

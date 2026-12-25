@@ -10,7 +10,7 @@
 | Check which value is saved | [Check which key you saved](#check-which-key-you-saved) |
 | Change a saved key | [Replace a key](#replace-a-key) or [change its scope](#change-a-keys-scope) |
 | Delete a key | [Remove a key](#remove-a-key) |
-| Clear out old copies of a key | [Move a key out of .env or ~/.zshrc](#move-a-key-out-of-env-or-zshrc) |
+| Move keys out of files | [Move a key out of .env or ~/.zshrc](#move-a-key-out-of-env-or-zshrc) |
 | Practise safely | [Try it with a made-up key](#try-it-with-a-made-up-key) |
 | Know what fits | [What you can store](#what-you-can-store) |
 | Script envctl or change its setup | [Scripts and special setups](#use-envctl-in-scripts-and-special-setups) |
@@ -133,14 +133,58 @@ prints your key values. Never ask an agent to run it.
 Saving a key in envctl leaves every other copy where it was. While a key is still written in a `.env` file or
 an `export` line in `~/.zshrc`, any program or agent that can read the file can read the key.
 
+### Keys in your zsh startup files
+
+Open a new terminal and run:
+
+```sh
+envctl migrate
+```
+
+It looks in `~/.zshenv`, `~/.zprofile`, `~/.zshrc` and `~/.zlogin`, and in personal files those load, such as
+`~/.secrets`. It shows names, files and line numbers, and never a value. It does not run your files, open a `.env` or
+`.envrc` file, or search your projects.
+
+1. **Choose.** Press Space to tick or untick a key, and S to switch it between [Shell and Command](#choose-shell-or-command).
+   Shell keeps the key loading in every new terminal. Press Enter when you are ready.
+2. **Copy.** Answer `y` and envctl saves each key and checks the saved copy. Your files stay as they are.
+3. **Remove.** Answer `y` again and envctl removes the old lines, each only if your Keychain holds that exact value. A
+   note with the key's name takes its place. If a Shell key needs it, envctl also adds the
+   [loading line](#load-shell-keys-in-every-new-terminal) to the end of `~/.zshrc`. That line loads all your Shell keys.
+4. **Check.** Open a new terminal window and run `envctl migrate` again. It says whether the Shell keys you moved load
+   there. Then try your programs.
+
+You can stop at any step and run it again later. If envctl already holds a different value for a name, it keeps its own
+unless you press U.
+
+Some keys start unticked because they are in a file that scripts or editors read without reading `~/.zshrc`. Those
+programs would lose the key. Tick one only if you know what uses it.
+
+envctl leaves a key where it is when it can't move it safely, and says why. That covers a value worked out by a
+command, a line inside an `if`, a name set to two different values, and a key your startup files use themselves. It
+also covers a file that chezmoi manages: remove the line from chezmoi's own copy yourself.
+
+envctl can't follow every file yours load, such as a folder loaded in a loop. Your terminal has already loaded them all, so
+envctl compares each key with it. If the terminal has a different value, or another variable holds the key too, the line
+stays and envctl says why.
+
+To put lines back, run `envctl migrate --undo`. It writes the keys as plain text again and keeps envctl's copy.
+
+### Keys in a project's .env file
+
+envctl does not manage a project's environment. If a `.env` file holds a personal key of yours, move it by hand:
+
 1. Save it with `envctl set NAME`, using the name the file uses.
 2. Check that your program works with `envctl run --only NAME -- COMMAND`, or from a new terminal if it is a Shell key.
 3. Delete the old line yourself, in your own editor. Do not ask an agent to do it, because it would read the key.
    Then run your program once more, to be sure it was not using the old copy.
-4. If the key was ever committed to Git, pasted into a chat or shared, replace it at the service that issued it.
-   Deleting the line does not remove it from those places.
 
 If a program finds its key only in a `.env` file, it may need a setting to read environment variables instead.
+
+### Afterwards
+
+If the key was ever committed to Git, pasted into a chat or shared, replace it at the service that issued it.
+Removing the line does not remove it from those places, or from backups of the file.
 
 ## See what is saved
 
@@ -267,7 +311,7 @@ and multi-line certificates in files. envctl does not back up on its own: you de
 
 | Option | Effect |
 |---|---|
-| `--no-interaction` | Refuses prompts. `set`, `ask` and `peek` cannot run with it. Commands with an approval flag, such as `remove --yes`, still need that flag. |
+| `--no-interaction` | Refuses prompts. `set`, `ask`, `peek` and `migrate` cannot run with it. Commands with an approval flag, such as `remove --yes`, still need that flag. |
 | `--no-tui` | Plain output. |
 | `--tui` | Structured output, as shown to a person at a terminal. |
 

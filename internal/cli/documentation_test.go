@@ -66,6 +66,7 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 			"envctl set API_TOKEN",
 			"envctl ask API_TOKEN",
 			"envctl peek API_TOKEN",
+			"envctl migrate --undo",
 			"envctl list --json",
 			"envctl hide API_TOKEN",
 			"envctl unhide API_TOKEN",
@@ -112,7 +113,7 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 func TestPublicDocumentationLinksAndExamples(t *testing.T) {
 	commands := map[string]bool{
 		"scope": true, "set": true, "ask": true, "peek": true, "list": true, "hide": true,
-		"unhide": true, "remove": true, "skill": true, "export": true, "run": true,
+		"unhide": true, "remove": true, "migrate": true, "skill": true, "export": true, "run": true,
 		"backup": true, "load": true, "restore": true, "doctor": true, "manifest": true,
 	}
 	for _, path := range []string{"README.md", "SECURITY.md", "docs/install.md", "docs/agent-setup.md", "docs/for-agents.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/release.md", "docs/cutover.md", "docs/linux-rehearsal.md", "operator-skill/SKILL.md"} {

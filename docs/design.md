@@ -38,6 +38,13 @@ entry and identification, and the plain printed output consumed by agents and pi
   whether it covered the full list or a selection. `skill` shows each destination and its action,
   and reports earlier successes if another destination fails.
 
+`migrate` is the one choosing screen in the caller's own terminal: a list with ↑↓ to go, Space to tick, S for
+scope and Enter for the next step. What envctl leaves alone is listed above it, each with its place and the
+reason. Two yes-or-no questions follow, one for the copy and one for the removal, where anything but `y`
+means no. A name appears only where it cannot be part of a value; otherwise the line number stands alone.
+The result says which keys moved, which stayed and where, and gives the way back. A suggested command ends
+its line, because the renderer colours to the end of it.
+
 A small standard-library line renderer composes caller output. The fresh-terminal scripts use the
 same grammar and palette, and always render structure because they are themselves human terminals.
 
@@ -96,7 +103,8 @@ identity modes.
 
 Full values are never logged or committed. They cross the output boundary only through
 `export`-into-eval, explicit archive `load` stdout, the selected `run` child environment and
-age-encrypted backup archives. `peek` displays only a short prefix and suffix in the user's own
+age-encrypted backup archives, and through `migrate --undo`, which writes a moved key back into the
+user's startup file after they agree. `peek` displays only a short prefix and suffix in the user's own
 terminal. Every other surface is names-only.
 
 The documentation plainly states what envctl does not protect: an agent with local execution in an

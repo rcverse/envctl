@@ -10,8 +10,6 @@ README.md
 SECURITY.md
 conformance/matrix.tsv
 conformance/source-inventory.tsv
-deltas/D-013-migrate/D-013-spec.md
-deltas/D-013-migrate/D-013-status.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md
 docs/archive/D-008-cutover-fixes.md
@@ -19,6 +17,7 @@ docs/archive/D-009-attended-output.md
 docs/archive/D-010-public-release.md
 docs/archive/D-011-communication.md
 docs/archive/D-012-release-wording.md
+docs/archive/D-013-migrate.md
 docs/context.md
 docs/cutover.md
 docs/decisions/2026-11-07-memory-only-entry-transport.md
@@ -31,6 +30,7 @@ docs/decisions/2026-12-12-policy-aware-age-archives.md
 docs/decisions/2026-12-14-adopt-live-store-in-place.md
 docs/decisions/2026-12-21-delivery-scopes.md
 docs/decisions/2026-12-21-release-candidate-custody.md
+docs/decisions/2026-12-25-edit-startup-files-in-place.md
 docs/decisions/README.md
 docs/deferrals.md
 docs/design.md
@@ -84,6 +84,10 @@ internal/cli/load_test.go
 internal/cli/main_test.go
 internal/cli/manifest.go
 internal/cli/manifest_test.go
+internal/cli/migrate.go
+internal/cli/migrate_acceptance_test.go
+internal/cli/migrate_picker.go
+internal/cli/migrate_test.go
 internal/cli/operator_test.go
 internal/cli/passphrase.go
 internal/cli/passphrase_test.go
@@ -125,6 +129,14 @@ internal/render/list_test.go
 internal/render/render.go
 internal/render/render_test.go
 internal/skill/install.go
+internal/startup/attributes_darwin_test.go
+internal/startup/attributes_other_test.go
+internal/startup/edit.go
+internal/startup/parse.go
+internal/startup/parse_test.go
+internal/startup/same_shell_test.go
+internal/startup/scan.go
+internal/startup/startup_test.go
 internal/store/config.go
 internal/store/store.go
 internal/store/validate.go
