@@ -410,6 +410,32 @@ func TestMigrateScreen(t *testing.T) {
 	}
 }
 
+// A terminal that falls behind still gets every drawing whole.
+func TestMigrateScreenOnASlowTerminal(t *testing.T) {
+	t.Parallel()
+	var file strings.Builder
+	f := newMigrateFixture(t, nil)
+	f.env = append(f.env, "ONE_KEY=", "TWO_KEY=")
+	for i := range 12 {
+		name := "SLOW" + strconv.Itoa(i) + "_KEY"
+		file.WriteString("export " + name + "=synthetic-one\n")
+		f.env = append(f.env, name+"=synthetic-one")
+	}
+	f.write(".zshrc", file.String())
+	const presses = 150
+	screen, _ := f.run("migrate", nil, menuStep{wait: "only when you name it.", input: strings.Repeat(arrowDown, presses)},
+		menuStep{before: func() { time.Sleep(time.Second) }}, menuStep{input: "q"})
+	drawings := strings.Split(screen, "\x1b[J")[1:]
+	if len(drawings) != presses {
+		t.Errorf("%d drawings for %d presses", len(drawings), presses)
+	}
+	for i, drawing := range drawings {
+		if rows := strings.Count(drawing, "_KEY"); rows != 12 || !strings.Contains(drawing, "only when you name it.") {
+			t.Fatalf("drawing %d has %d of 12 rows", i+1, rows)
+		}
+	}
+}
+
 func TestMigrateUndoSkipsWhatItCannotRestore(t *testing.T) {
 	t.Parallel()
 	before := movedNote("GONE_KEY") + movedNote("ONE_KEY") + "export ONE_KEY=synthetic-new\n"

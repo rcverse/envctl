@@ -29,9 +29,11 @@
   boundary: `internal/cli/migrate.go`, its unit and acceptance tests · check: `go test -count=1 -run Migrate
   ./internal/cli` and `go test -tags=acceptance -count=1 -run Migrate ./internal/cli`, started from a real zsh — red on
   "loads" shown in a terminal older than the move, and on a missing key passed over
+- [x] T9 The choosing screen is drawn whole on a slow terminal — serves A6 · boundary: `internal/cli/migrate_picker.go` and
+  its tests · check: `go test -count=1 -run Migrate ./internal/cli` — red on a drawing with a row missing
 - [ ] T8 Guides and help say what the two checks do and what they cannot see — serves A17, A20 · boundary: help, usage,
   troubleshooting, security, the captured walk · check: `go test -count=1 ./...`; each page read against the real command
-  review: a security auditor and the developer with the old `~/.zshrc` — can the two checks let a wrong key through, stop
+  review, T6 to T9: a security auditor and the developer with the old `~/.zshrc` — can the two checks let a wrong key through, stop
   a good one for no reason, or show part of a value?
 
 poke: try `envctl migrate` and its undo in the made-up home folder. Does it feel clear and safe?

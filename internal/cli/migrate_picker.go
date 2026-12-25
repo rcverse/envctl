@@ -44,10 +44,6 @@ func readMenu(stdin *os.File, timeout time.Duration, show func(), handle func(ke
 		return errMenuStopped
 	}
 	defer term.Restore(fd, old)
-	if err := unix.SetNonblock(fd, true); err != nil {
-		return errMenuStopped
-	}
-	defer unix.SetNonblock(fd, false)
 	discardTerminalInput(fd)
 	show()
 	deadline := time.Now().Add(timeout)
@@ -59,17 +55,26 @@ func readMenu(stdin *os.File, timeout time.Duration, show func(), handle func(ke
 				return 0, false, errMenuStopped
 			default:
 			}
-			n, err := unix.Read(fd, one)
-			if n == 1 {
-				return one[0], true, nil
+			// Non-blocking reads would make writes to the same terminal give up when it is slow.
+			var ready unix.FdSet
+			ready.Set(fd)
+			pause := unix.NsecToTimeval(int64(5 * time.Millisecond))
+			n, err := unix.Select(fd+1, &ready, nil, nil, &pause)
+			if n > 0 {
+				n, err = unix.Read(fd, one)
+				if n == 1 {
+					return one[0], true, nil
+				}
+				if err == nil {
+					return 0, false, errMenuStopped
+				}
 			}
-			if err != unix.EAGAIN && err != unix.EINTR {
+			if err != nil && err != unix.EINTR && err != unix.EAGAIN {
 				return 0, false, errMenuStopped
 			}
 			if time.Now().After(wait) {
 				return 0, false, nil
 			}
-			time.Sleep(5 * time.Millisecond)
 		}
 	}
 	for {
