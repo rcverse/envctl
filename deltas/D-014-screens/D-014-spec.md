@@ -5,18 +5,19 @@ After `envctl skill --force` the owner said: "it's awkward, double title, uneven
 just visually weird, especially when there are more than one steps." They asked for one system, investigated in full
 before any design. What every screen does today, and why, is in [findings.md](findings.md).
 
-**Draft.** The look waits for the owner's rulings on the preview; the brief goes to them after that.
+**Draft.** The owner has ruled on the first drawing. The brief waits for their approval.
 
 ## The brief
 
 **What you will get**
 - One run is one page. The title appears once, at the top, whatever happens after it: a passphrase, a question, a
   warning, an error.
-- Everything under a heading starts at the same place, questions and prompts included. One blank line separates parts.
+- Everything sits on one grid. A question starts where its answer starts, and one blank line separates parts.
+- Lists are columns. In `restore`, `skill` and `migrate` you read down the action, the name and the scope.
+- A few marks with fixed meanings, always beside their word: `+` adds, `~` replaces, `-` removes, `=` stays, `?` needs
+  your answer, `✎` type here, `→` what to do next, `◆` Shell and `◇` Command.
 - Long lines break between words and continue under their own text, in a narrow window too.
-- After your yes you see only what is new. A plan that went as shown ends in one line; what failed is named.
-- `restore` says each fact once. A run with two conflicts takes about half the lines, and the plan you agree to still
-  names every key.
+- After your yes you see only what is new. What failed is named.
 - When you say no, or cancel, envctl says what it did not do, without calling it a failure.
 - `set`, `ask` and `peek` tell the terminal you typed in that a window has opened.
 - Every screen says Shell and Command for scopes, and "credential list" for envctl's list of names.
@@ -27,7 +28,7 @@ before any design. What every screen does today, and why, is in [findings.md](fi
 - Change plain, JSON, `export`, `load` or `manifest` output. Agents and scripts read the same bytes as in 0.6.0.
 - Change what a question asks, which keys answer it, what counts as yes, the time limits or the exit codes.
 - Drop a safety sentence. `restore` still shows the full plan before you choose and the settled plan before you apply.
-- Change the colours, the marks, or how `list` and `doctor` are laid out.
+- Change the colours, or what ✓ ⚠ ✗ • mean. `list` and `doctor` keep their groups and their order.
 - Rename "credential" to "key" on screens, change what any command does to your keys, or release anything.
 
 **How you will be shown that it works**
@@ -37,16 +38,20 @@ before any design. What every screen does today, and why, is in [findings.md](fi
 - The website's windows compared with real output by its test, and shown to you.
 
 **Your calls**
-1. Do single questions and results keep a heading of their own, such as "Confirmation" and "Result"? I recommend no:
-   a heading stands over a list, never over one line. `list`, `doctor` and `migrate`'s questions already work this way,
-   so short and long screens follow one rule. Keeping them gives more landmarks in a long run and costs a line at
-   each question and result.
-2. May `restore` give the settled plan as one short line per action, with every name, in place of printing the whole
-   plan again? I recommend yes. Keeping the full second plan repeats every fact you just read, and hides the question
-   under it.
-3. May envctl add one line to the calling terminal while a window is open? I recommend yes. Without it the terminal
-   looks stuck for up to five minutes.
-4. May I approve the build plan myself? I recommend yes: it only settles the order of the work, and you see the
+1. Do single questions and results keep a heading of their own, such as "Confirmation" and "Result"? I recommended no:
+   a heading stands over a list, never over one line.
+   **Ruled:** as recommended ("all looks good to me", on the first drawing).
+2. May `restore` give the settled plan as one short line per key, in place of printing the whole plan again?
+   I recommended yes.
+   **Ruled:** as recommended.
+3. May envctl add one line to the calling terminal while a window is open? I recommended yes.
+   **Ruled:** as recommended.
+4. Does the second drawing, with its grid, columns and marks, replace the first? The owner asked for better alignment,
+   structure and icons. I recommend yes. It costs a few signs to learn, so each one always has its word beside it.
+5. Which marks stand for the scopes? I recommend `◆` Shell and `◇` Command: filled means every new terminal has the key,
+   hollow means only when you name it. `$` and `⌘` say more at first sight, but `$ Shell` reads as something to type and
+   `⌘ Command` as a keyboard shortcut. No mark at all is also fine; the words carry the meaning.
+6. May I approve the build plan myself? I recommend yes: it only settles the order of the work, and you see the
    screens before the merge.
 
 ## The working contract
@@ -56,19 +61,21 @@ Attended screens only, unless a line says otherwise. Columns count from 0.
 1. A run prints the header and task title at most once, first. A warning, error, cancel, time-out or partial failure
    after it joins the page. An error before any page opens prints `✦ ENVCTL / ERROR`, one blank line and the error.
    Clearing the peek window ends its page, so its closing line has the header again.
-2. Titles and headings start at column 0. Names, messages, questions, prompts and choices start at column 2. Details
-   start at column 4. The passphrase prompts, `restore`'s choices and `migrate`'s chooser rows follow this.
+2. One grid. Emblems stand at column 0. The task title, heading text, names and marks start at column 2. The text after
+   a mark, and details, start at column 4. Questions, passphrase prompts, `restore`'s choices and `migrate`'s chooser
+   rows follow this.
 3. Exactly one blank line stands between parts and none inside a part. An unfinished line, such as a question that ran
    out of time or a masked value, is ended before anything else prints.
-4. Headings follow call 1. If it is ruled as recommended, `↻ Confirmation`, `✧ Result` and `✎ Passphrase` go, the
-   entry window keeps `✎ Value` over both prompts with their bullets lined up, and questions are bold.
+4. A heading stands over a list or a menu, never over a single question or outcome. The Confirmation, Result and
+   Passphrase headings go. A question starts with `?` and is bold; a place to type starts with `✎`. The entry window keeps
+   `✎ Value` over both prompts, with their bullets lined up. A heading with keys shows them beside it, or below when they
+   do not fit, and a key stays with its meaning.
 5. After a yes, or with `--yes` after the plan, the result is an outcome line with its counts. Names or targets appear
    again only when they did not go as planned. When nothing needed changing, `skill` still lists its targets.
-6. `restore`'s plan gives each added, matching or overwritten key on one line with its scope. A key that differs says
-   whether its value differs, and gives both scopes only when they differ. Each conflict takes one line, showing the
-   choice in words after the key press; the legend is printed once and marks the default. The resolved plan names every
-   key under Add, Overwrite, Keep, No change or Update the list (call 2), before the question. "Keychain value missing"
-   still marks that fault.
+6. `restore`'s plan is one table: action, name, scope. A key to decide also says whether its value differs, and names the
+   archive's scope when that differs. Each conflict takes one line, showing the choice in words after the key press; the
+   legend is printed once and marks the default. The resolved plan is the same table with Add, Overwrite, Keep, No change
+   or Update list for every key, before the question. "Keychain value missing" still marks that fault.
 7. Both of `restore`'s ways to apply print the same question. Each keeps the input it takes today.
 8. A no, a Q or a Ctrl-C that envctl catches prints `• Cancelled.` and what was not done. Time-outs, mismatches and
    refused input stay ✗. Exit codes and streams stay.
@@ -77,19 +84,25 @@ Attended screens only, unless a line says otherwise. Columns count from 0.
    terminal. Both fresh windows do the same.
 10. Paths in the home folder show `~`, as `migrate` does today.
 11. Shell and Command name the scopes, "credential list" names the list, sentences start with a capital and end with a
-    full stop, and a key's name is never altered. A plan about to run says Will; a dry run says Would. "Replacement
-    requires --force" appears only when `--force` was not given.
-12. `set`, `ask` and `peek` print the title, and `• Type the value in the window that just opened.` or its `peek` form,
-    once the window has opened (call 3).
+    full stop, and a key's name is never altered. A plan names its actions, and a dry run says it made no changes.
+    "Replacement requires --force" appears only when `--force` was not given.
+12. `set`, `ask` and `peek` print the title, and `✎ Type the value in the window that just opened.` or its `peek` form,
+    once the window has opened.
 13. `run`, `export` and `load` end their warnings with one blank line on stderr. Their stdout is unchanged.
 14. `migrate` with no keys to move offers only A and Q; `--undo` with nothing to put back says so, and a stopped undo
     says no file was changed.
 15. At its time limit the peek window prints only envctl's own lines.
-16. Help prints the header, then its text, whose first line is the title.
+16. Help prints the header, then its text, whose first line is the title. The rest of the text keeps its layout.
 17. Plain, JSON, `export`, `load` and `manifest` bytes, stderr included, exit codes and prompts match 0.6.0 in every
     case the suites and a side-by-side run cover.
 18. 256-colour, basic and no-colour forms give the same layout. `CI`, `TERM=dumb` and pipes give plain output.
 19. The website, README clips and guides that show attended output match the new output.
+20. A list with more than one fact per item is set in columns, padded to its longest entry, three spaces apart:
+    `restore`'s plans and choices, `skill`'s targets, `migrate`'s lists and chooser, `doctor`'s counts. Labels and values
+    under a result line up the same way. A last column that does not fit goes under its row at column 4.
+21. `+` adds, `~` replaces, `-` removes, `=` stays, `?` needs an answer, `✎` is a place to type, `→` heads next steps.
+    Scope marks follow call 5 and head the groups in `list`. The word is always beside the mark, so no meaning rests on a
+    mark or a colour alone. Commands to copy keep a line of their own with nothing in front.
 
 ### Decisions
 1. One page per run owns the title, the blank lines, the columns and the wrapping; commands hand it parts. Fixing each
@@ -98,16 +111,17 @@ Attended screens only, unless a line says otherwise. Columns count from 0.
 3. An error keeps its plain message and may carry an attended one. Only messages that name the list or a scope, or say
    the user stopped, need one.
 4. The fresh windows keep their own scripts and follow the same page rules, held to them by tests.
-5. The layout rules become checks that run over every attended screen, so a new command cannot drift.
+5. The same marks and columns serve every plan, so `skill` and `migrate` read like `restore`.
+6. The layout rules become checks that run over every attended screen, so a new command cannot drift.
 
 ### Touched seams
 - The renderer; every attended command surface and its questions; the passphrase prompt; `restore`'s menu and
   `migrate`'s chooser; the entry and peek windows; help.
 - Tests that name attended layout: about 135 lines in 16 files.
-- Website windows `set`, `entry`, `backup` and `restore`; the two README clips, drawn from the website; the guides on
+- Website windows `set`, `list`, `entry`, `backup` and `restore`; the two README clips, drawn from the website; the guides on
   recovery, usage and troubleshooting.
-- At close: docs/design.md (Design grammar gains the page rules and loses what call 1 drops), docs/product.md,
-  docs/deferrals.md.
+- At close: docs/design.md (Design grammar gains the page rules, grid, columns and marks, and loses
+  the dropped headings), docs/product.md and docs/deferrals.md.
 
 ### Deferrals
 - "Credential" on most screens and "key" in `migrate` and the guides — the next change to the words on the website.

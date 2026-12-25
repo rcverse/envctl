@@ -44,7 +44,8 @@ colour variants and the pictures taken halfway through a screen. They count capt
 1. **Each step draws its own page.** Seventeen places in 13 files print the title, and none can tell that the run
    already has one.
 2. **Nobody owns the space.** The renderer prints lines. Each command adds its own blank lines and indents, no code
-   breaks long lines, and questions and prompts are raw text shared with the plain output, outside the renderer.
+   breaks long lines, and questions and prompts are raw text shared with the plain output, outside the renderer. The grammar's own grid adds to
+   this: under one heading, its text starts at column 3, names at 2 and message text at 4.
 3. **The grammar describes parts, not a conversation.** It says what a heading or a result looks like. It does not say
    what a later step may repeat, how a no looks, or what to show while a window is open.
 4. **Attended screens borrow the plain output's words.** Plain text is a fixed contract for scripts, so its terms
