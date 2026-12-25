@@ -36,7 +36,7 @@ your session. The separate entry window keeps its interactive controls.
 
 | Situation | What the user sees | What to run after explaining |
 | --- | --- | --- |
-| New name, user chooses in the window | Who gets it, with Shell selected | `envctl --no-tui ask API_TOKEN` |
+| New name, user chooses in the window | Who gets it, with Command selected | `envctl --no-tui ask API_TOKEN` |
 | New name, user explicitly requested a scope | Requested scope and Value | `envctl --no-tui ask API_TOKEN --scope command` or `--scope shell` |
 | Replacement | Saved scope and Value | `envctl --no-tui ask API_TOKEN` |
 
@@ -64,26 +64,26 @@ or just when you run this test?” Respect the user’s choice. They can change 
 Give the full directions **before** starting the blocking request. Name the key and
 the separate terminal window. For a menu, explain the recommendation and the exact
 keys to press. The user chooses. For a fixed scope, skip the menu directions and say
-which setting applies. Explain both masked prompts, Ctrl-C to cancel and what happens
-after saving. Adapt these examples to the task.
+which setting applies. Explain the masked prompt, the character count to check before
+Enter saves, Ctrl-C to cancel and what happens after saving. Adapt these examples to the task.
 
 **One checkout test**
 
 > I’d choose Command because just the checkout test needs this key. Your Mac saves it for reuse. I can give it to the test by name without loading it in every terminal.
 >
-> I’ll open a separate terminal for STRIPE_API_KEY. Under Who gets it, the `>` starts beside Shell. Press the down arrow once to highlight Command, then Enter.
+> I’ll open a separate terminal for STRIPE_API_KEY. Under Who gets it, the `>` is already beside Command, so press Enter.
 >
-> Type the key at Value and press Enter. Type it once more at Again and press Enter. You’ll see dots as you type. Ctrl-C cancels. I’ll wait here and run the test once the save is confirmed.
+> Paste the key at Value and press Enter. You’ll see dots, then how many characters arrived. Press Enter again to save, or R to start again. Ctrl-C cancels. I’ll wait here and run the test once the save is confirmed.
 
 **Several everyday tools**
 
 > I’d choose Shell for your three tools. With automatic loading set up, they’ll pick up the key when you start them in a fresh terminal. Other programs you launch there can get it too.
 >
-> I’ll open a separate terminal for OPENAI_API_KEY. Shell is already selected, so press Enter. Type the key at Value, then once more at Again, pressing Enter each time. You’ll see dots as you type. Ctrl-C cancels. I’ll let you know when it’s saved.
+> I’ll open a separate terminal for OPENAI_API_KEY. Under Who gets it, press the down arrow once for Shell, then Enter. Paste the key at Value and press Enter. You’ll see how many characters arrived. Press Enter again to save, or R to start again. Ctrl-C cancels. I’ll let you know when it’s saved.
 
 **Replacement**
 
-> I’ll open a separate terminal to replace STRIPE_API_KEY. It keeps its Command setting, so you’ll go straight to Value. Type the replacement there and once more at Again, pressing Enter each time. You’ll see dots as you type. Ctrl-C cancels. I’ll wait for confirmation.
+> I’ll open a separate terminal to replace STRIPE_API_KEY. It keeps its Command setting, so you’ll go straight to Value. Paste the replacement there and press Enter. Check the number of characters, then press Enter again to save. Ctrl-C cancels. I’ll wait for confirmation.
 
 ### Verify the save
 
@@ -95,7 +95,7 @@ A name in `envctl list` cannot prove replacement.
 
 On cancellation, timeout, error or unexpected receipt, pause the task. Report what
 happened and retry only on request. On success, tell the user they can close the
-window. Check the actual scope with `envctl list --json` if it affects the next step.
+window. If a note says that the backup holds an older value, pass it on: they run `envctl backup` themselves. Check the actual scope with `envctl list --json` if it affects the next step.
 Resume authorised work or explain how to use the saved key. A Shell key may need a
 fresh terminal with automatic loading configured. Either scope works immediately
 with explicit selection.
@@ -122,7 +122,15 @@ Without `--only`, envctl adds every Shell key. The program also inherits the exi
 environment and can expose its keys. Never run a command designed to reveal them.
 Report the program’s exit status and the result relevant to the user’s request.
 
-If the output shows a key, the value has entered this session. Stop and tell the user which key it
+When a program expects another variable name, give it the saved key under that name:
+`envctl run --only API_KEY=SHOP_API_KEY -- ./my-command`. Do not ask the user to save the key twice.
+
+envctl masks a key that the program prints: you see `[API_TOKEN masked]`, and a note names it. The value did not reach you.
+Tell the user that this program prints the key, because it may also reach logs that envctl does not see.
+Add `--raw-output` only when the user asks for unmasked output, or for a command that writes the key into a file they named.
+Send that output to the file, never to this session.
+
+If the output shows a key all the same, the value has entered this session. Stop and tell the user which key it
 was, without repeating the value. Suggest they replace it at the service that issued it, then save
 the new one with envctl.
 If the output does not name the key, list the ones you passed and do not look for a match.

@@ -52,7 +52,7 @@
       <div class="in chat">
         <p class="you"><span class="gt">&gt;</span> Run the checkout test with STRIPE_API_KEY and check that it retries just once.</p>
         <div class="tool" data-at=".5"><p class="use">Skill: envctl <span class="wait" data-until="1.3">loading…</span><span class="ok" data-at="1.3">✓ loaded</span></p></div>
-        <p class="says" data-at="1.7">I’d choose <b>Command</b> because just the checkout test needs this key. I’ll open a separate terminal. Press the down arrow once for Command, then Enter. Type the key at Value and once more at Again.</p>
+        <p class="says" data-at="1.7">I’d choose <b>Command</b> because just the checkout test needs this key. I’ll open a separate terminal. Command is already selected, so press Enter. Paste the key, check its length and press Enter to save.</p>
         <div class="tool" data-at="3"><p class="cmd">envctl --no-tui ask <span class="tag" id="ask-name">STRIPE_API_KEY</span></p>
           <div class="reply"><p class="wait" data-at="3.4" data-until="+10">Waiting for your entry…</p><p class="ok" data-at="+10.4" data-room><span class="tag" id="heard-set">STRIPE_API_KEY set</span></p></div></div>
         <p class="says" data-at="+11.4">Saved. You can close the window. Running the checkout test now.</p>
@@ -86,26 +86,22 @@
         <p class="l">  <span class="tag" id="entry-name" data-at="+1.5" data-room>STRIPE_API_KEY</span>   <span class="dim">new</span></p>
         <p class="l gap"></p>
         <p class="l"><i>▤</i> <b>Who gets it</b>   <span class="dim">↑↓ Choose   Enter Next   Ctrl-C Cancel</span></p>
-        <div data-until="+2.6">
-          <p class="l opt sel">  &gt; ◆ Shell     Every new terminal, and envctl run.</p>
-          <p class="l opt sel">                Needs envctl's loading line in ~/.zshrc.</p>
-          <p class="l opt">    ◇ Command   Only a program you name it for, with</p>
-          <p class="l opt">                envctl run --only.</p>
-        </div>
-        <div data-at="+2.6">
-          <p class="l opt">    ◆ Shell     Every new terminal, and envctl run.</p>
-          <p class="l opt">                Needs envctl's loading line in ~/.zshrc.</p>
+        <div>
           <p class="l opt sel">  &gt; ◇ Command   Only a program you name it for, with</p>
           <p class="l opt sel">                envctl run --only.</p>
+          <p class="l opt">    ◆ Shell     Every new terminal, and envctl run.</p>
+          <p class="l opt">                Needs envctl's loading line in ~/.zshrc.</p>
         </div>
-        <div data-at="+3.6">
+        <div data-at="+3">
           <p class="l gap"></p>
-          <p class="l"><i>✎</i> <b>Value</b></p>
+          <p class="l"><i>✎</i> <b>Paste or type it</b></p>
           <p class="l dim">  One dot per character   Backspace Erase   Ctrl-C Cancel</p>
-          <p class="l">  Value     <span class="blue" data-type="+3.9 +5.6">•••••••••••••••••••••••</span></p>
+          <p class="l">  Value     <span class="blue" data-at="+4.4">•••••••••••••••••••••••</span></p>
         </div>
-        <div data-at="+6">
-          <p class="l">  Again     <span class="blue" data-type="+6.2 +7.7">•••••••••••••••••••••••</span></p>
+        <div data-at="+5.4">
+          <p class="l gap"></p>
+          <p class="l">  <i>?</i> 23 characters. Save this key?</p>
+          <p class="l dim">    Enter saves. R starts again. Ctrl-C cancels.</p>
         </div>
         <div data-at="+8.2">
           <p class="l gap"></p>
@@ -142,7 +138,7 @@ envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data
     <i class="to up" aria-hidden="true"></i><i class="to across" aria-hidden="true"></i><i class="to down" aria-hidden="true"></i><i class="to back" aria-hidden="true"></i><i class="to slant" aria-hidden="true"></i>
     <div class="node theirs"><div><h3>Your coding agent</h3><p>Gives envctl the name</p></div><p class="slot-in" id="n-agent"><span class="tag" id="r-name" data-until="8.4">STRIPE_API_KEY</span><span class="tag" id="r-set" data-at="8.4">STRIPE_API_KEY set</span><span class="chip" id="r-output" data-at="17">test output</span></p></div>
     <div class="node yours"><p class="slot-in" id="n-window"><span class="tag" id="r-asked" data-at="2.2">STRIPE_API_KEY</span><span class="keys" id="r-typed" data-type="2.6 4.2">••••••••••••••••</span></p><div><h3>Your entry window</h3><p>You type the key here</p></div></div>
-    <div class="node theirs"><div><h3>The checkout test</h3><p>Gets the key as an environment variable</p><p class="hand warn" data-at="14.6">the test can read and print the key</p></div><p class="slot-in" id="n-test"><span class="tag" data-at="14">STRIPE_API_KEY</span><span class="cover" id="r-given" data-at="14">the key, hidden</span></p></div>
+    <div class="node theirs"><div><h3>The checkout test</h3><p>Gets the key as an environment variable</p><p class="hand warn" data-at="14.6">the test can read the key and send it on</p></div><p class="slot-in" id="n-test"><span class="tag" data-at="14">STRIPE_API_KEY</span><span class="cover" id="r-given" data-at="14">the key, hidden</span></p></div>
     <div class="node yours"><p class="slot-in" id="n-chain"><span class="tag" id="r-saved" data-at="6">STRIPE_API_KEY</span><span class="cover" id="r-kept" data-at="6">the key, hidden</span></p><div><h3>Your login Keychain</h3><p>Stores the key until you remove it</p></div></div>
     <span class="tag fly" aria-hidden="true" data-fly="#r-name|#r-asked" data-span="1 2.2">STRIPE_API_KEY</span>
     <span class="cover fly" aria-hidden="true" data-fly="#r-typed|#r-kept" data-span="4.8 6"></span>
@@ -156,7 +152,7 @@ envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data
       <li data-step="0 2.4">Your agent asks envctl for a key by name, and a window opens on your Mac.</li>
       <li data-step="2.4 7">You type the key. envctl saves it in your login Keychain and checks that it’s there.</li>
       <li data-step="7 9.8">envctl tells your agent “STRIPE_API_KEY set”, and your agent carries on.</li>
-      <li data-step="9.8 17">To run the test, your agent gives envctl the name again. envctl starts the test with the key, and your agent sees the test’s output.</li>
+      <li data-step="9.8 17">To run the test, your agent gives envctl the name again. envctl starts the test with the key, and your agent sees the test’s output, with the key masked if the test prints it.</li>
     </ol>
     <div class="controls" hidden><button type="button" class="play" aria-label="Pause"></button><button type="button" class="replay" aria-label="Replay"></button></div>
   </div>
@@ -202,7 +198,7 @@ envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data
     <p class="intro theirs">When a task needs a key, your agent starts every step. It learns how from the envctl <mark>skill</mark>, a short set of instructions it loads.</p>
     <p class="intro yours">By the time the window opens, your agent has told you what to press. <mark>What you type goes to envctl</mark>, and your agent isn’t shown it.</p>
     <ul class="theirs"><li>It checks whether the key is already saved.</li><li>It says which scope it would choose, why, and what to press.</li><li>It opens the window on your Mac and waits for you.</li><li>It runs the program you asked for once the key is saved.</li></ul>
-    <ul class="yours"><li>You choose Shell or Command in the window.</li><li>You type the key twice. It shows as bullets.</li><li>You say yes before your agent removes a key.</li><li>You run <code>export</code>, <code>backup</code> and <code>restore</code> yourself. Your agent gives you the command.</li></ul>
+    <ul class="yours"><li>You choose Shell or Command in the window.</li><li>You paste the key once and check its length. It shows as bullets.</li><li>You say yes before your agent removes a key.</li><li>You run <code>export</code>, <code>backup</code> and <code>restore</code> yourself. Your agent gives you the command.</li></ul>
   </div>
   <div class="files">
     <div class="file"><div class="bar"><b>Preview the skill, then install it</b></div><div class="copy"><pre id="p-skill">envctl skill --dry-run
@@ -217,7 +213,7 @@ for success before running my requested command with
 
 <section class="move split scene" id="move" aria-labelledby="move-h" data-dur="12.5">
   <h2 id="move-h"><span class="yours here">Got a new Mac?</span> <span class="yours">Bring your keys.</span></h2>
-  <p class="intro yours here">One encrypted file holds your keys and their scopes. You choose the passphrase. Keep it safe, because <mark>envctl can’t recover it</mark>.</p>
+  <p class="intro yours here">Copying your login Keychain to another Mac <mark>is no longer enough</mark> since macOS 26.4. With envctl, one encrypted file holds your keys and their scopes. You choose the passphrase. Keep it safe, because <mark>envctl can’t recover it</mark>.</p>
   <p class="intro yours">On the new Mac, envctl lists every change and <mark>waits for you to say yes</mark>. It doesn’t delete keys that aren’t in the file. Then <a href="#agent">set up your agent</a> there too.</p>
   <div class="yours desk here"><div class="win">
     <div class="bar"><b>This Mac</b><span>envctl backup</span></div>
@@ -245,8 +241,8 @@ for success before running my requested command with
   <p class="intro">envctl helps an agent that follows instructions work without your keys in the chat. It is <mark>not a sandbox</mark>. An agent or program running on your Mac may still find a way to read them.</p></div>
   <ul>
     <li><h3>It can’t hide your keys from every agent</h3><p>An agent can read your Shell keys if you start it in a terminal that loaded them. Choose <b>Command</b> for a key it shouldn’t get that way. An agent that may run any command on your Mac can get at every saved key, whichever scope you choose. Limit what it may run.</p></li>
-    <li><h3>It can’t control a program that has your key</h3><p>The program can print the key or send it anywhere. If it prints the key, your agent sees it. Give keys only to programs you trust.</p></li>
-    <li><h3>It can’t tell you that a backup holds an old key</h3><p>If you replace a key, your last backup still has the old one. envctl’s health check, <code>envctl doctor</code>, won’t warn you, because it compares names and scopes and doesn’t check values. Make another backup yourself. envctl never makes one for you.</p></li>
+    <li><h3>It can’t control a program that has your key</h3><p>The program can send the key anywhere. If it prints the key, your agent sees <code>[NAME masked]</code>, unless the program changed the key first. Give keys only to programs you trust.</p></li>
+    <li><h3>It can’t make a backup for you</h3><p>envctl tells you when your last backup is out of date, such as after you replace a key. You run <code>envctl backup</code> yourself, and keep the file somewhere other than this Mac.</p></li>
     <li><h3>It can’t sync your keys or share them with a team</h3><p>envctl is for one person. To use your keys on another Mac, make a backup and restore it there. On Linux you can load a backup, but you can’t add or change keys.</p></li>
   </ul>
   <p class="more"><a href="https://github.com/rcverse/envctl/blob/main/docs/security.md">Read what envctl protects, and what it doesn’t</a></p>

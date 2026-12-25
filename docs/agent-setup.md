@@ -64,7 +64,7 @@ Name the key and the task. If your agent supports the skill as a slash command, 
 >
 > **Agent** I’d choose Shell for your three tools. With automatic loading set up, they’ll pick up the key when you start them in a fresh terminal. Other programs you launch there can get it too.
 >
-> I’ll open a separate terminal for OPENAI_API_KEY. Shell is already selected, so press Enter. Type the key at Value, then once more at Again, pressing Enter each time. You’ll see dots as you type. Ctrl-C cancels. I’ll let you know when it’s saved.
+> I’ll open a separate terminal for OPENAI_API_KEY. Command is selected at first, so press the down arrow once for Shell, then Enter. Paste the key at Value and press Enter. Check the number of characters, then press Enter to save. Ctrl-C cancels. I’ll let you know when it’s saved.
 
 The agent runs `envctl --no-tui ask OPENAI_API_KEY`. The flag gives the agent a plain text reply, and you
 still get the menu in your window. Once envctl has checked the saved key, the agent sees `OPENAI_API_KEY set`,
@@ -84,8 +84,42 @@ or `OPENAI_API_KEY rotated` if you replaced one. [Everyday use](usage.md#add-a-k
 envctl does not ask you again each time a key is used. An agent that may run commands can name a key itself.
 
 The skill also tells it to wait for envctl’s confirmation before it carries on, and never to ask for a key in chat.
-If a program prints a key, your agent should stop, tell you which key it was and suggest replacing it. If you
+If a program prints a key, envctl shows your agent `[NAME masked]` in its place. Your agent should tell you which
+program did it. If a value gets through all the same, it should stop, name the key and suggest replacing it. If you
 mentioned an old copy in a `.env` file or `~/.zshrc`, it should remind you that the copy is still there and say how to move it.
+
+## Use it with Claude Code’s sandbox
+
+Claude Code can [limit what its commands may write and reach](https://code.claude.com/docs/en/sandboxing). `envctl list` and
+`envctl run` work inside that limit, because they only read. The program you run is limited too, so allow the sites it
+needs. Saving or changing a key writes to envctl’s own folder, which the sandbox refuses: do that in your own terminal.
+
+Claude Code can also keep a key from its commands altogether. It shows them a stand-in, and puts the real key only into
+requests to the sites you name. Start Claude Code with the key from your own terminal:
+
+```sh
+envctl run --only GH_TOKEN -- claude
+```
+
+Then list the key and its sites in `~/.claude/settings.json`:
+
+```json
+{
+  "sandbox": {
+    "enabled": true,
+    "network": { "tlsTerminate": {}, "allowedDomains": ["api.github.com"] },
+    "credentials": {
+      "envVars": [{ "name": "GH_TOKEN", "mode": "mask", "injectHosts": ["api.github.com"] }]
+    }
+  }
+}
+```
+
+This protects a key better than envctl’s masking does, because a command never holds it. It suits a key that is used over HTTPS with known
+sites. [Claude Code’s guide](https://code.claude.com/docs/en/sandboxing#mask-credentials) has the details and the limits.
+An unsandboxed command can still use a saved key through envctl.
+
+## What the skill can’t do
 
 **The skill is guidance, not a lock.** An agent that ignores it, or that may run any command on your Mac, can
 go further. If you run an unrestricted agent, keep keys on Command, leave the automatic loading line out, and

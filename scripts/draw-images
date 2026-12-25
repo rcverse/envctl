@@ -100,12 +100,9 @@ def clip(folder: Path, name: str, page: str, extra: str, width: int, height: int
 def clips(folder: Path) -> None:
     page = (SITE / "index.html").read_text()
     clip(folder, "command", page, "", 1200, 562, 0.2, 20.7, 3)
-    shell = page.replace("STRIPE_API_KEY", "OPENAI_API_KEY")
-    shell, moved = re.subn(r'<div data-until="\+2\.6">(.*?)</div>\s*<div data-at="\+2\.6">.*?</div>', r"<div>\1</div>", shell, flags=re.S)
-    if moved != 1:
-        sys.exit("the entry window's scope menu has changed; update scripts/draw-images")
+    entry = page.replace("STRIPE_API_KEY", "OPENAI_API_KEY")
     only = ".note { display: none !important; } .fly { visibility: hidden; } .theirs.desk { position: absolute !important; inset: 0; opacity: 0; } .opening.split { display: block; background: #2d2c2f; } .yours.desk { padding: 20px 24px 26px !important; } .slot { display: none; } .motion .opening .in { height: 484px; }"
-    clip(folder, "shell", shell, only, 720, 546, 5.4, 12.6, 3)
+    clip(folder, "entry", entry, only, 720, 546, 5.4, 12.6, 3)
 
 
 if __name__ == "__main__":

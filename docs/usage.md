@@ -34,17 +34,19 @@ envctl set API_TOKEN
 envctl opens a separate terminal window for typing the key, called the entry window. It uses
 Ghostty if available and otherwise Terminal.app. In it:
 
-1. Under **Who gets it**, **Shell** starts selected. Press ↑ or ↓ to move the `>` to
-   **Command** if you want that, then press Enter. Do not type the key here: any key other than
-   the arrows and Enter cancels the entry.
-2. Type the key at **Value** and press Enter. You see one dot per character. Backspace erases.
-3. Type it once more at **Again** and press Enter.
+1. Under **Who gets it**, **Command** starts selected. Press ↑ or ↓ to move the `>` to
+   **Shell** if you want that, then press Enter. If you paste the key here by mistake, envctl drops
+   it and asks you to choose first.
+2. Paste or type the key at **Value** and press Enter. You see one dot per character. Backspace
+   erases. A line break at the end of a paste does no harm.
+3. The window says how many characters it has, so you can tell whether a paste was cut short. Press
+   Enter to save, or R to start again.
 4. When the window says `Got it`, you can close it. The terminal you started from says when the key is saved.
 
-![Shell starts selected. Pressing Enter moves on to the value, typed twice and shown as dots. The window then says Got it.](images/shell.gif)
+![Command starts selected. Pressing Enter moves on to the key, shown as dots. The window says it has 23 characters, and Enter saves it.](images/entry.gif)
 
-You have five minutes for the whole entry. Ctrl-C cancels. If you cancel, run out of time or type
-two different values, nothing is saved.
+You have five minutes for the whole entry. Ctrl-C cancels. If you cancel or run out of time, nothing is saved.
+To check which key you saved, use [`envctl peek`](#check-which-key-you-saved).
 
 To skip the scope menu for a new key, pass the scope:
 
@@ -91,6 +93,38 @@ print or send your keys. Run only commands you trust. Command scope asks for the
 but does not ask your permission again.
 
 If a variable with that name is already set, the program gets the value envctl saved.
+
+### When the program wants another name
+
+Two projects may both expect `API_KEY` and need different keys. Save each under its own name, and give
+the program the one it needs under the name it expects:
+
+```sh
+envctl run --only API_KEY=SHOP_API_KEY -- ./my-command
+```
+
+The program finds the saved key `SHOP_API_KEY` in `API_KEY`. Nothing that is saved changes. You can mix this
+with plain names: `--only API_KEY=SHOP_API_KEY,DATABASE_URL`.
+
+### When a program prints a key
+
+In your own terminal you see exactly what the program prints. When the output goes anywhere else, such as to
+your agent, a pipe or a file, envctl shows the key's name in place of its value and says so at the end:
+
+```text
+Connecting with [SHOP_API_KEY masked]
+envctl: note: masked SHOP_API_KEY in the program's output
+```
+
+This covers the keys envctl gave the program, and saved keys it got from your terminal. A program you leave running stays
+masked after `envctl run` returns. A key is not masked if it has fewer than 8 characters, or if the program changed it
+before printing it, for example to base64. A program can also send a key somewhere without printing it.
+
+Some commands write a key into a file on purpose. Pass their output on as it is with `--raw-output`:
+
+```sh
+envctl run --only API_TOKEN --raw-output -- ./write-settings > settings.json
+```
 
 A name that is unknown or missing from the Keychain gives a warning and is skipped. A system error
 while reading stops envctl before the program starts (exit status 2; a usage error gives 1). Once
@@ -146,7 +180,8 @@ It looks in `~/.zshenv`, `~/.zprofile`, `~/.zshrc` and `~/.zlogin`, and in perso
 `.envrc` file, or search your projects.
 
 1. **Choose.** Press Space to tick or untick a key, and S to switch it between [Shell and Command](#choose-shell-or-command).
-   Shell keeps the key loading in every new terminal. Press Enter when you are ready.
+   Keys start on Shell, so they keep loading in every new terminal, where an agent can read them. Switch a key to
+   Command if only one program needs it. Press Enter when you are ready.
 2. **Copy.** Answer `y` and envctl saves each key and checks the saved copy. Your files stay as they are.
 3. **Remove.** Answer `y` again and envctl removes the old lines, each only if your Keychain holds that exact value. A
    note with the key's name takes its place. If a Shell key needs it, envctl also adds the
@@ -206,8 +241,8 @@ envctl doctor
 It checks that the Keychain agrees with envctl's list of names, which `envctl`
 your `PATH` finds and its version, the automatic-loading line, and which names and scopes your
 backup covers. A missing loading line is healthy if you have no Shell keys. Doctor never repairs
-anything. Its backup check does not compare values, so it does not notice a replaced key. See
-[troubleshooting](troubleshooting.md) for its findings.
+anything. Its backup check knows which values envctl has replaced since your last backup, but not a change made
+outside envctl. See [troubleshooting](troubleshooting.md) for its findings.
 
 To get a list of names to keep or share with a tool, run:
 
@@ -248,7 +283,8 @@ The window says that it replaces the saved value, and keeps the key's scope. Pas
 or `--hide` for a saved key is an error. A cancelled or failed entry leaves the old value in place.
 `API_TOKEN rotated` with exit status 0 confirms the replacement (agents get it from
 `envctl ask API_TOKEN`); seeing the name in `list` cannot. Programs already running and terminals
-already open may still have the old value.
+already open may still have the old value, and so does your last backup. envctl tells you to
+[make a new one](recovery.md).
 
 ## Change a key's scope
 
@@ -284,9 +320,8 @@ already listed, use another unused name throughout.
 envctl set ENVCTL_DEMO
 ```
 
-In the entry window, press ↓ once to move the `>` from **Shell** to **Command**, then press Enter.
-Type a made-up word at **Value** and press Enter, then once more at **Again** and press Enter. Back in
-your original terminal, run:
+In the entry window, **Command** is already selected, so press Enter. Type a made-up word at **Value** and
+press Enter, then press Enter once more to save it. Back in your original terminal, run:
 
 ```sh
 envctl list

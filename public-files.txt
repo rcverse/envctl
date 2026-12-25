@@ -44,7 +44,7 @@ docs/for-agents.md
 docs/images/banner-dark.png
 docs/images/banner-light.png
 docs/images/command.gif
-docs/images/shell.gif
+docs/images/entry.gif
 docs/install.md
 docs/irreversibles.md
 docs/linux-rehearsal.md
