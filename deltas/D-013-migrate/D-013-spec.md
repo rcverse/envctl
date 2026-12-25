@@ -121,9 +121,17 @@ owner then settled the scope: personal keys that the shell loads, never a projec
     replacement copies of the user's own startup files.
 17. The result tells the user to try a new terminal, how to run Command keys, how to undo, and to replace keys that were
     in plain text. It warns when an existing backup no longer covers the saved names.
-18. The skill suggests `envctl migrate` for the user's own terminal when they mention keys in shell startup files. It
+18. Before the list is drawn, each key is compared with the terminal envctl runs in, which has already run the startup
+    files. A key is not offered, and so is neither copied nor removed, when that terminal lacks it, holds a value that is
+    neither the file's nor the one envctl loads, or has another exported variable that contains a value of 8 or more
+    characters and that no file envctl read, nor envctl itself, sets. The reason names the variable, never a value.
+19. Running `envctl migrate` again reports the moved Shell keys: which load in this terminal, and which are missing or
+    differ, with the way back. It judges only a terminal opened after the startup files last changed; for an older one it
+    asks for a new one. In a shell started from another shell, such as a tmux pane, it says that the keys may come from
+    that one.
+20. The skill suggests `envctl migrate` for the user's own terminal when they mention keys in shell startup files. It
     keeps every existing ban on opening secret files, and tells agents not to run the command.
-19. Both trusted suites and `go vet ./...` pass.
+21. Both trusted suites and `go vet ./...` pass.
 
 ### Decisions
 1. envctl reads values straight from the user's file, in the user's terminal, at their request. No flag, environment
@@ -134,6 +142,8 @@ owner then settled the scope: personal keys that the shell loads, never a projec
 4. An unusual line is refused, not interpreted. A wrong parse could save a wrong value and delete the right one.
 5. The command runs in the calling terminal, as restore does, because it shows no value and takes none by hand.
 6. The parser is checked against real zsh: made-up lines are run by zsh and the two results compared.
+7. Reading files can't foresee everything zsh does, so a real terminal has the last word: the one envctl runs in before
+   a move, and a new one after it. envctl never starts a shell to find out, because that would run the user's files.
 
 ### Touched seams
 - CLI: command table, help, renderer's command examples, choosing screen, and a new startup-file module. Store: one

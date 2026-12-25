@@ -117,6 +117,8 @@ func newMigrateFixture(t *testing.T, files map[string]string) *migrateFixture {
 	f.env = []string{
 		"PATH=" + bin + ":/usr/bin:/bin", "HOME=" + f.home, "TERM=xterm", "NO_COLOR=1",
 		"ENVCTL_TEST_MIGRATE_HELPER=1", "ENVCTL_TEST_MIGRATE_HOME=" + f.home, "ENVCTL_TEST_MIGRATE_SECURITY=" + s.SecurityBin, "ENVCTL_DIR=" + s.Dir,
+		// The terminal has run the startup files, so it has their keys.
+		"ONE_KEY=synthetic-one", "TWO_KEY=synthetic-two", "EDITOR=vim",
 	}
 	for name, content := range files {
 		f.write(name, content)
@@ -277,6 +279,7 @@ func TestMigrateKeepsADifferentSavedValue(t *testing.T) {
 	t.Parallel()
 	file := "export ONE_KEY=synthetic-new\n"
 	f := newMigrateFixture(t, map[string]string{".zshrc": file})
+	f.env = append(f.env, "ONE_KEY=synthetic-new")
 	if _, err := f.store.SetWithPolicy("ONE_KEY", "synthetic-old", store.Hidden); err != nil {
 		t.Fatal(err)
 	}
@@ -384,6 +387,10 @@ func TestMigrateScreen(t *testing.T) {
 		many.WriteString("export " + string(letter) + "_KEY=synthetic-one\n")
 	}
 	f := newMigrateFixture(t, map[string]string{".zshrc": many.String()})
+	f.env = append(f.env, "ONE_KEY=")
+	for _, letter := range "ABCDEFGHIJKLMNOPQRSTUVWXYZ" {
+		f.env = append(f.env, string(letter)+"_KEY=synthetic-one")
+	}
 	screen, _ := f.run("migrate", nil, menuStep{wait: "Choose what to move (1 to ", input: arrowUp}, menuStep{wait: "to 26 of 26)", input: "q"})
 	for _, drawing := range strings.Split(screen, "\x1b[J")[1:] {
 		if lines := strings.Count(strings.Split(drawing, "Stopped.")[0], "\n"); lines > 23 {
@@ -395,6 +402,7 @@ func TestMigrateScreen(t *testing.T) {
 	os.MkdirAll(f.keychain, 0o700)
 	os.WriteFile(filepath.Join(f.keychain, "LOST_KEY"), []byte("synthetic-two\n"), 0o600)
 	f.write(".zprofile", "export LOST_KEY=synthetic-two\n")
+	f.env = append(f.env, "LOST_KEY=synthetic-two", "TWO_KEY=")
 	screen, code := f.run("migrate", nil, menuStep{wait: "[ ] ONE_KEY", input: "a"}, menuStep{wait: "[ ] EDITOR", input: "\r"})
 	wantScreen(t, screen, "They would lose the key.", "Run: envctl doctor", "You ticked no keys.")
 	if code != exitUsage {
@@ -617,6 +625,28 @@ func TestMigrateStopSignals(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A line envctl cannot see set a newer value. Copying the old one would already bring it back, because
+// the loading line is there.
+func TestMigrateBelievesTheTerminal(t *testing.T) {
+	t.Parallel()
+	file := "export ONE_KEY=synthetic-one\nexport TWO_KEY=synthetic-two\nexport EDITOR=vim\n" + migrateHook
+	f := newMigrateFixture(t, map[string]string{".zshrc": file})
+	screen, code := f.run("migrate", []string{"ONE_KEY=synthetic-new", "AUTH=Bearer synthetic-two", "EDITOR=nano"})
+	wantScreen(t, screen, "No keys to move", "Left for you (2)", "ONE_KEY   ~/.zshrc, line 1\n    This terminal has a different value for it.", "AUTH holds its value too in this terminal")
+	f.wantSaved("ONE_KEY", "", "")
+	f.wantSaved("TWO_KEY", "", "")
+	f.wantFile(".zshrc", file)
+	if code != exitOK || strings.Contains(screen, "Choose what to move") {
+		t.Errorf("exit %d\n%s", code, screen)
+	}
+
+	// envctl's own values are no surprise: the loading line runs after the file's line.
+	f.store.Set("ONE_KEY", "synthetic-new")
+	f.store.Set("OTHER_KEY", "synthetic-two")
+	screen, _ = f.run("migrate", []string{"ONE_KEY=synthetic-new", "OTHER_KEY=synthetic-two"}, menuStep{wait: "Press U to use this one", input: "q"})
+	wantScreen(t, screen, "2 keys found")
 }
 
 func TestMigrateNeedsMacOS(t *testing.T) {

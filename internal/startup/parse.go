@@ -23,8 +23,8 @@ var (
 	// A line after one of these belongs to the same command. zsh accepts a file that ends here.
 	continues = regexp.MustCompile(`(?:&&|\|\|?&?|\(\))[ \t]*$|\\$|(?:^|[;&|({ \t])function[ \t][^;{(]*$`)
 	// exec with only redirections keeps the shell; exec with a command replaces it.
-	leavesAll = regexp.MustCompile(`(?:^|[;&|({ \t])(?:exit(?:[ \t;)}]|$)|` + execCommand + `)`)
-	leaves    = regexp.MustCompile(`(?:^|[;&|({ \t])(?:(?:return|exit)(?:[ \t;)}]|$)|` + execCommand + `)`)
+	leavesAll = regexp.MustCompile(`(?:^|[;&|({ \t])(?:(?:exit|logout|bye)(?:[ \t;)}]|$)|` + execCommand + `)`)
+	leaves    = regexp.MustCompile(`(?:^|[;&|({ \t])(?:(?:return|exit|logout|bye)(?:[ \t;)}]|$)|` + execCommand + `)`)
 	// A named function's header. zsh runs an unnamed one, () { } or function { }, at once.
 	function = regexp.MustCompile(`^[ \t]*(?:function[ \t]+([^\s{(;]+)|([^\s=;&|()]+)[ \t]*\([ \t]*\))`)
 	// Usual first lines that stop only shells without a prompt, which do not read ~/.zshrc.

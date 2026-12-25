@@ -634,3 +634,46 @@ func TestReadStopsAtAnyLinkToAProjectFile(t *testing.T) {
 		t.Errorf("a link through .env was followed: %q", found(s))
 	}
 }
+
+// The terminal has run every startup file, the ones envctl cannot follow included.
+func TestTerminalDisagrees(t *testing.T) {
+	dir := home(t, map[string]string{".zshrc": "export A_KEY=synthetic-one\nexport SAME=synthetic-one\nexport SHORT_KEY=abc\n"})
+	s := read(t, dir)
+	keys := map[string]*Key{}
+	for _, k := range s.Keys {
+		keys[k.Name] = k
+	}
+	for name, c := range map[string]struct {
+		key, saved string
+		env        []string
+		want       string
+	}{
+		"the same value":                  {"A_KEY", "", []string{"A_KEY=synthetic-one"}, ""},
+		"a different value":               {"A_KEY", "", []string{"A_KEY=synthetic-new"}, whyOtherValue},
+		"no value":                        {"A_KEY", "", []string{"B=1"}, whyAbsent},
+		"the value envctl loads":          {"A_KEY", "synthetic-new", []string{"A_KEY=synthetic-new"}, ""},
+		"neither the file's nor envctl's": {"A_KEY", "synthetic-new", []string{"A_KEY=synthetic-old"}, whyOtherValue},
+		"a variable built from it":        {"A_KEY", "", []string{"A_KEY=synthetic-one", "AUTH=Bearer synthetic-one"}, whyBuilt("AUTH")},
+		"a variable a read file sets":     {"A_KEY", "", []string{"A_KEY=synthetic-one", "SAME=synthetic-one"}, ""},
+		"a variable envctl loads":         {"A_KEY", "", []string{"A_KEY=synthetic-one", "SAVED=synthetic-one"}, ""},
+		"a value too short to trace":      {"SHORT_KEY", "", []string{"SHORT_KEY=abc", "X=abcd"}, ""},
+	} {
+		got := s.Disagrees(keys[c.key], c.env, c.saved, func(name string) bool { return name == "SAVED" })
+		if got != c.want {
+			t.Errorf("%s: %q, want %q", name, got, c.want)
+		}
+		if strings.Contains(got, "synthetic") {
+			t.Errorf("%s: the reason holds a value", name)
+		}
+	}
+}
+
+func TestLogoutAndByeLeaveTheShell(t *testing.T) {
+	for _, leave := range []string{"logout", "bye"} {
+		dir := home(t, map[string]string{".zshrc": "export A_KEY=one\n[[ -n $HOME ]] && " + leave + "\n"})
+		s := read(t, dir)
+		if changes, kept := plan(t, s, moves(s, true), true); len(changes) != 0 || len(kept) != 1 {
+			t.Errorf("%s: %d changes, %d kept", leave, len(changes), len(kept))
+		}
+	}
+}

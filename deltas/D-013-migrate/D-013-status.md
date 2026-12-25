@@ -34,3 +34,9 @@ D-013-migrate · opened 2026-12-25
   the trial passes; not acceptance · open: before removal, compare each key with the terminal envctl runs in, and on the
   next run say whether moved keys load. Found: a folder loaded in a loop, or a path in a variable, can hold a later value
   or a use of the key, and envctl removes the line without a word
+- 2026-12-25 · ruled: add the two checks before acceptance — "go" → T6, T7 and T8, and the working contract's points 18
+  and 19
+- 2026-12-25 · settled: a key is offered only when the terminal envctl runs in agrees with the file — that terminal has
+  run every startup file, and an old value is stopped before it is copied, because an existing loading line would load it
+- 2026-12-25 · settled: running migrate again checks that moved Shell keys load, and only a terminal opened after the move
+  counts — an older one, or a tmux pane, still has the keys from before

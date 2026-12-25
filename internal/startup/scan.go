@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -569,6 +570,48 @@ const (
 	whyComment   = "It is commented out, and still readable."
 	whyInside    = "This line seems to hold a key inside a longer text or command."
 )
+
+const (
+	whyOtherValue = "This terminal has a different value for it. If a new terminal says this too, a line envctl can't see sets the key."
+	whyAbsent     = "This terminal doesn't have it. Open a new terminal and run envctl migrate there."
+)
+
+func whyBuilt(name string) string {
+	return name + " holds its value too in this terminal, and envctl can't see what sets " + name + "."
+}
+
+// Disagrees says why the running terminal shows that the startup files do more with this key than envctl
+// can read, or nothing when it agrees. The terminal has run every one of those files. saved is the value
+// envctl loads for the key, if any, and loads reports the names envctl loads.
+func (s *Scan) Disagrees(key *Key, env []string, saved string, loads func(name string) bool) string {
+	here := map[string]string{}
+	for _, entry := range env {
+		name, value, _ := strings.Cut(entry, "=")
+		here[name] = value
+	}
+	switch value, found := here[key.Name]; {
+	case !found:
+		return whyAbsent
+	case value != key.Value && (saved == "" || value != saved):
+		return whyOtherValue
+	}
+	if len(key.Value) < traceable {
+		return ""
+	}
+	for _, name := range slices.Sorted(maps.Keys(here)) {
+		if name == key.Name || !strings.Contains(here[name], key.Value) || loads(name) {
+			continue
+		}
+		// usedTooEarly judges the lines envctl can read.
+		if _, seen := s.SetAt(name); !seen {
+			return whyBuilt(name)
+		}
+	}
+	return ""
+}
+
+// traceable is the length from which a value inside another variable is no accident.
+const traceable = 8
 
 func whyOther(at Place) string {
 	return "Another line may set or unset it in a way envctl can't move: " + at.String() + "."

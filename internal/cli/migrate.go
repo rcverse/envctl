@@ -158,8 +158,20 @@ func (m *migration) move() error {
 		return err
 	}
 	left := slices.Clone(m.scan.Left)
+	loads := func(name string) bool { return index[name] == store.Export }
 	var rows, others []*migrateRow
 	for _, key := range m.scan.Keys {
+		loaded := ""
+		if loads(key.Name) {
+			loaded = values[key.Name]
+		}
+		// This comes before copying: an existing loading line would load an old value at once.
+		if reason := m.scan.Disagrees(key, os.Environ(), loaded, loads); reason != "" {
+			if key.Likely {
+				left = append(left, startup.Left{Name: key.Name, Place: key.Places[0], Reason: reason})
+			}
+			continue
+		}
 		row := &migrateRow{name: key.Name, places: key.Places, key: key, policy: store.Export, ticked: key.Likely && !key.Elsewhere}
 		policy, listed := index[key.Name]
 		value, held := values[key.Name]

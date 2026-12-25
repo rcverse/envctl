@@ -14,7 +14,7 @@ import (
 )
 
 // The promise that matters: whatever the files look like, a new terminal has the same variables after
-// every key envctl offers has moved to Shell scope as it had before. One rare difference is allowed, and
+// every key envctl offers has moved to Shell scope as it had before, files envctl cannot follow included. One rare difference is allowed, and
 // these seeds do not meet it: a line that used a key before the file set it, below an existing loading
 // line, now gets the key instead of nothing.
 func TestNewTerminalIsTheSameAfterMoving(t *testing.T) {
@@ -25,7 +25,7 @@ func TestNewTerminalIsTheSameAfterMoving(t *testing.T) {
 			defer cancel()
 			random := rand.New(rand.NewSource(int64(seed)))
 			name := func() string { return fmt.Sprintf("K%d_KEY", random.Intn(7)) }
-			value := func() string { return fmt.Sprintf("v%d", random.Intn(4)) }
+			value := func() string { return fmt.Sprintf("v%d-synthetic", random.Intn(4)) }
 			snippets := []func() string{
 				func() string { return "export " + name() + "=" + value() },
 				func() string { return "export " + name() + "=" + value() },
@@ -62,10 +62,24 @@ func TestNewTerminalIsTheSameAfterMoving(t *testing.T) {
 				func() string { return "k() {\n  return 1\n}" },
 				func() string { return "[[ -o interactive ]] || return" },
 				func() string { return "alias z='" + name() + "=1 true'" },
+				func() string { return "[[ -n $HOME ]] && logout" },
+				func() string { return "for x in ~/.parts/*.zsh; do\n  source \"$x\"\ndone" },
+				func() string { return "D=$HOME/.parts\nsource $D/a.zsh" },
+				func() string { return "unset -m '" + name()[:2] + "*'" },
 				func() string { return Hook },
 				func() string { return "" },
 			}
-			if random.Intn(6) == 0 {
+			if seed%2 == 1 {
+				// Plain files, where most keys can move, so that what envctl cannot see decides. They have no
+				// loading line: a file envctl cannot see that runs between one and the key's own line can win
+				// after the move, and only the check in a new terminal shows that.
+				snippets = []func() string{
+					snippets[0], snippets[1], snippets[2], snippets[3],
+					func() string { return "for x in ~/.parts/*.zsh; do\n  source \"$x\"\ndone" },
+					func() string { return "source ~/.more" },
+					func() string { return "" },
+				}
+			} else if random.Intn(6) == 0 {
 				snippets = append(snippets, func() string { return "return" })
 			}
 			file := func(most int) string {
@@ -79,7 +93,17 @@ func TestNewTerminalIsTheSameAfterMoving(t *testing.T) {
 				}
 				return strings.Join(lines, "\n") + strings.Repeat("\n", random.Intn(2))
 			}
-			dir := home(t, map[string]string{".zshrc": file(16), ".extra": file(5), ".more": file(5), ".zprofile": file(4), ".zlogin": file(3)})
+			// A file envctl cannot follow may set a key, unset it, or build another variable from it.
+			unseen := []func() string{
+				func() string { return "export " + name() + "=" + value() },
+				func() string { return "unset " + name() },
+				func() string { return "export COPY" + fmt.Sprint(3+random.Intn(3)) + "=\"Bearer $" + name() + "\"" },
+			}
+			parts := ""
+			for range random.Intn(4) {
+				parts += unseen[random.Intn(len(unseen))]() + "\n"
+			}
+			dir := home(t, map[string]string{".parts/a.zsh": parts, ".zshrc": file(16), ".extra": file(5), ".more": file(5), ".zprofile": file(4), ".zlogin": file(3)})
 			bin := t.TempDir()
 			export := func(text string) {
 				if err := os.WriteFile(filepath.Join(bin, "envctl"), []byte("#!/bin/sh\ncat <<'END'\n"+text+"\nEND\n"), 0o755); err != nil {
@@ -99,7 +123,7 @@ func TestNewTerminalIsTheSameAfterMoving(t *testing.T) {
 			profile := "path=('" + bin + "' $path)\n" + content(t, dir, ".zprofile")
 			os.WriteFile(filepath.Join(dir, ".zprofile"), []byte(profile), 0o644)
 
-			files := []string{".zprofile", ".zshrc", ".extra", ".more", ".zlogin"}
+			files := []string{".zprofile", ".zshrc", ".extra", ".more", ".parts/a.zsh", ".zlogin"}
 			show := func() string {
 				var b strings.Builder
 				for _, f := range files {
@@ -108,6 +132,12 @@ func TestNewTerminalIsTheSameAfterMoving(t *testing.T) {
 				return b.String()
 			}
 			before, original, scriptBefore := terminal(), show(), script()
+			env := func() []string {
+				cmd := exec.CommandContext(ctx, zshPath, "-lic", "/usr/bin/env")
+				cmd.Env = []string{"HOME=" + dir, "TERM=dumb", "PATH=" + bin + ":/usr/bin:/bin"}
+				out, _ := cmd.Output()
+				return strings.Split(string(out), "\n")
+			}()
 			if ctx.Err() != nil {
 				t.Fatalf("these files never finish loading:\n%s", original)
 			}
@@ -115,7 +145,7 @@ func TestNewTerminalIsTheSameAfterMoving(t *testing.T) {
 			// Keys that shells without a prompt also get start unticked, so they stay here.
 			var ticked []Move
 			for _, m := range moves(s, true) {
-				if !m.Key.Elsewhere {
+				if !m.Key.Elsewhere && s.Disagrees(m.Key, env, "", func(string) bool { return false }) == "" {
 					ticked = append(ticked, m)
 				}
 			}
