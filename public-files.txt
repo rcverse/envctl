@@ -14,6 +14,7 @@ deltas/D-015-safe-defaults/D-015-plan.md
 deltas/D-015-safe-defaults/D-015-spec.md
 deltas/D-015-safe-defaults/D-015-status.md
 deltas/D-015-safe-defaults/findings.md
+deltas/D-015-safe-defaults/reviews/T7-review-request.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md
 docs/archive/D-008-cutover-fixes.md
