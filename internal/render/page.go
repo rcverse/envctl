@@ -5,6 +5,7 @@ import (
 	"math"
 	"regexp"
 	"strings"
+	"sync"
 	"unicode"
 )
 
@@ -49,9 +50,11 @@ const (
 	fieldLine
 )
 
-// NewPage starts a page. width reports the terminal's columns, or 0 when nobody knows.
-func NewPage(w io.Writer, mode ColourMode, width func() int) Page {
-	return Page{w: w, sheet: &sheet{ink: ink{emberPalette(mode)}, width: width}}
+// NewPage starts a page. mode is asked once, before the first text that can have a colour. width reports the
+// terminal's columns, or 0 when nobody knows.
+func NewPage(w io.Writer, mode func() ColourMode, width func() int) Page {
+	palette := sync.OnceValue(func() palette { return emberPalette(mode()) })
+	return Page{w: w, sheet: &sheet{ink: ink{palette}, width: width}}
 }
 
 // On is the same page, written to another stream of the same terminal.
@@ -97,7 +100,7 @@ func (p Page) Title(command, task string) {
 	}
 	p.titled = true
 	p.start(titleLine)
-	p.line(p.bold(p.p.heading, "✦ ENVCTL") + " " + p.meta("/ "+strings.ToUpper(command)))
+	p.line(p.bold(p.p().heading, "✦ ENVCTL") + " " + p.meta("/ "+strings.ToUpper(command)))
 	for _, line := range Wrap(task, p.columns()-2) {
 		if task != "" {
 			p.line("  " + p.strong(line)) // a help title names its command, which is no command to copy
@@ -149,7 +152,7 @@ func (p Page) Menu() {
 	p.last = bodyLine
 }
 
-func (p Page) Current(text string) string { return p.bold(p.p.accent, text) }
+func (p Page) Current(text string) string { return p.bold(p.p().accent, text) }
 
 func (p Page) Toned(tone MessageKind, text string) string {
 	_, role := p.mark(tone)
@@ -371,7 +374,7 @@ func (p Page) styled(text string, style func(string) string) string {
 		if at[0] > end {
 			out.WriteString(style(text[end:at[0]]))
 		}
-		out.WriteString(p.bold(p.p.heading, text[at[0]:at[1]]))
+		out.WriteString(p.bold(p.p().heading, text[at[0]:at[1]]))
 		end = at[1]
 	}
 	if end < len(text) || end == 0 {

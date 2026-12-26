@@ -38,7 +38,13 @@ type renderState struct {
 
 // onPage gives the state its page. Text wraps at the width of the terminal that shows it.
 func (s renderState) onPage(stdout io.Writer, others ...io.Writer) renderState {
-	s.page = render.NewPage(stdout, s.colour, func() int {
+	colours := func() render.ColourMode {
+		if terminal, ok := stdout.(*os.File); ok && s.colour == render.Colour256 && terminalFile(terminal) {
+			return terminalColours(terminal)
+		}
+		return s.colour
+	}
+	s.page = render.NewPage(stdout, colours, func() int {
 		for _, w := range append([]io.Writer{stdout}, others...) {
 			if file, ok := w.(*os.File); ok {
 				if width, _, err := term.GetSize(int(file.Fd())); err == nil {

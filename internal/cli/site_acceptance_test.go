@@ -37,7 +37,7 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 		defer output.Close()
 		// The site's windows are 60 columns wide.
 		command := ptyCommand(ctx, "/bin/zsh", append([]string{"-fc", `/bin/stty cols 60 rows 60; exec "$@"`, "site", acceptanceBin}, args...)...)
-		command.Env = append([]string{"HOME=" + os.Getenv("HOME"), "TERM=xterm-256color", "ENVCTL_TUI=always"}, env...)
+		command.Env = append([]string{"HOME=" + os.Getenv("HOME"), "TERM=xterm", "ENVCTL_TUI=always"}, env...)
 		command.Stdout, command.Stderr = output, output
 		input, err := command.StdinPipe()
 		if err != nil {

@@ -2,6 +2,7 @@ package render
 
 import (
 	"fmt"
+	"math"
 	"regexp"
 )
 
@@ -11,6 +12,7 @@ const (
 	None ColourMode = iota
 	Basic
 	Colour256
+	Colour256OnLight // for a light background
 )
 
 type palette struct {
@@ -45,23 +47,42 @@ func emberPalette(mode ColourMode) palette {
 			fail:    "38;5;174",
 			enabled: true,
 		}
+	case Colour256OnLight:
+		// Each keeps the hue it has on a dark background, and has a contrast of at least 4.5 to 1 on white.
+		return palette{
+			heading: "38;5;94",
+			accent:  "38;5;25",
+			meta:    "38;5;241",
+			ok:      "38;5;28",
+			warn:    "38;5;130",
+			fail:    "38;5;124",
+			enabled: true,
+		}
 	default:
 		return palette{}
 	}
 }
 
-// ink colours text for one terminal.
-type ink struct{ p palette }
+// Linear is how much light a part of a colour gives, both from 0 to 1.
+func Linear(part float64) float64 {
+	if part <= 0.04045 {
+		return part / 12.92
+	}
+	return math.Pow((part+0.055)/1.055, 2.4)
+}
+
+// ink colours text for one terminal. The palette is settled when the first text needs it.
+type ink struct{ p func() palette }
 
 func (r ink) paint(role, text string) string {
-	if !r.p.enabled || role == "" {
+	if !r.p().enabled || role == "" {
 		return text
 	}
 	return "\x1b[" + role + "m" + text + "\x1b[0m"
 }
 
 func (r ink) bold(role, text string) string {
-	if !r.p.enabled {
+	if !r.p().enabled {
 		return text
 	}
 	if role == "" {
@@ -70,8 +91,8 @@ func (r ink) bold(role, text string) string {
 	return "\x1b[1;" + role + "m" + text + "\x1b[0m"
 }
 
-func (r ink) accent(text string) string { return r.paint(r.p.accent, text) }
-func (r ink) meta(text string) string   { return r.paint(r.p.meta, text) }
+func (r ink) accent(text string) string { return r.paint(r.p().accent, text) }
+func (r ink) meta(text string) string   { return r.paint(r.p().meta, text) }
 
 // commandExample finds commands to copy. They keep their own colour and never break across lines.
 var commandExample = regexp.MustCompile(
@@ -101,15 +122,15 @@ const (
 func (r ink) mark(kind MessageKind) (string, string) {
 	switch kind {
 	case OK:
-		return "✓", r.p.ok
+		return "✓", r.p().ok
 	case Warn:
-		return "⚠", r.p.warn
+		return "⚠", r.p().warn
 	case Fail:
-		return "✗", r.p.fail
+		return "✗", r.p().fail
 	case Info:
-		return "•", r.p.meta
+		return "•", r.p().meta
 	case Typing:
-		return "✎", r.p.accent
+		return "✎", r.p().accent
 	default:
 		return "", ""
 	}

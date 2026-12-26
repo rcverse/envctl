@@ -69,6 +69,8 @@ internal/cli/archive_test.go
 internal/cli/ask.go
 internal/cli/ask_test.go
 internal/cli/automation_test.go
+internal/cli/background.go
+internal/cli/background_test.go
 internal/cli/backup.go
 internal/cli/backup_test.go
 internal/cli/commands.go
@@ -130,9 +132,7 @@ internal/cli/skill_test.go
 internal/cli/source_fixture_test.go
 internal/cli/store_test.go
 internal/cli/terminal_darwin.go
-internal/cli/terminal_darwin_test.go
 internal/cli/terminal_linux.go
-internal/cli/terminal_linux_test.go
 internal/cli/tui.go
 internal/cli/tui_test.go
 internal/cli/value_changes_test.go

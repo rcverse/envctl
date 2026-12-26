@@ -5,7 +5,7 @@ D-016-home-screen · governed by: D-016-spec.md
 
 - [x] T1 Terminal.app's answer about its background, tried for real in Dark and Light — serves A10 · respects Decision 4 · boundary: none in the
   product · check: a probe in the profiles Basic, Clear Dark and Clear Light, before and after a switch of the system's appearance
-- [ ] T2 Pages and menus use the darker colours on a light background — serves A10, A11 · respects Decisions 2, 3 · boundary: the page's palette,
+- [x] T2 Pages and menus use the darker colours on a light background — serves A10, A11 · respects Decisions 2, 3 · boundary: the page's palette,
   terminal detection, their tests · method: TDD · check: tests with a made-up terminal that answers light, dark, late, oddly or not at all, and one
   with text typed ahead — red on the pale title on white, on a typed letter lost, on an answer left for the shell, and on a background job stopped
 - [ ] T3 The entry and peek windows do the same — serves A10, A12 · boundary: the window scripts, their tests · check: the same made-up terminal
