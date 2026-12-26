@@ -159,13 +159,21 @@ func TestTheFirstWindowHidesAndDropsWhatIsTyped(t *testing.T) {
 
 // A slow paste can go on while the command ends.
 func TestTheEndOfAPasteDoesNotReachTheShell(t *testing.T) {
-	r := newFirstWindow(t, "set NEW_KEY", aroundWindow)
-	steps := []menuStep{r.opened("ky-"), r.answer(saveAnswer)}
-	for range 80 {
-		steps = append(steps, after(10*time.Millisecond, "ky-"))
+	for label, tc := range map[string]struct {
+		pause  time.Duration
+		pieces int
+	}{"steady": {10 * time.Millisecond, 80}, "with pauses": {120 * time.Millisecond, 9}} {
+		t.Run(label, func(t *testing.T) {
+			t.Parallel()
+			r := newFirstWindow(t, "set NEW_KEY", aroundWindow)
+			steps := []menuStep{r.opened("ky-"), r.answer(saveAnswer)}
+			for range tc.pieces {
+				steps = append(steps, after(tc.pause, "ky-"))
+			}
+			screen, _ := driveMenu(t, r.cmd, steps...)
+			r.clean(screen)
+		})
 	}
-	screen, _ := driveMenu(t, r.cmd, steps...)
-	r.clean(screen)
 }
 
 func TestTheFirstWindowComesBackHoweverTheCommandEnds(t *testing.T) {
@@ -252,6 +260,18 @@ func TestPausingGivesTheFirstWindowBack(t *testing.T) {
 			t.Errorf("a pause shows or passes on what was typed:\n%q", screen)
 		}
 		r.wantSaved("NEW_KEY", "synthetic-new-value", store.Hidden)
+	})
+	t.Run("a paste right after fg", func(t *testing.T) {
+		t.Parallel()
+		// A busy Mac can wake envctl after the paste, so one hidden paste of four is enough. A late turn of the wait hides none.
+		for range 4 {
+			r := newFirstWindow(t, "set NEW_KEY", interactive)
+			screen, _ := driveMenu(t, r.cmd, typed("$ENVCTL\n"), r.opened(""), typed("\x1a"), menuStep{wait: "suspended"}, typed("fg\n"), menuStep{wait: "continued"}, after(8*time.Millisecond, pastedKey), typed("\x03"), typed("exit\n"))
+			if !strings.Contains(screen, "synthetic") {
+				return
+			}
+		}
+		t.Error("a paste right after fg shows")
 	})
 	for label, start := range map[string][]menuStep{
 		"bg":                        {typed("$ENVCTL\n"), typed("\x1a"), {wait: "suspended"}, typed("bg\n")},

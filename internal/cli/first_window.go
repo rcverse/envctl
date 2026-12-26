@@ -107,7 +107,11 @@ func (w *firstWindow) release() {
 	if !w.held {
 		return
 	}
-	dropPaste(w.fd, 50*time.Millisecond)
+	quiet := 50 * time.Millisecond
+	if time.Since(w.last) < time.Second {
+		quiet = 300 * time.Millisecond // a paste on a slow connection pauses, and its end must not go on alone
+	}
+	dropPaste(w.fd, quiet)
 	for _, key := range w.ahead {
 		unix.IoctlSetPointerInt(w.fd, unix.TIOCSTI, int(key))
 	}
@@ -140,6 +144,7 @@ func (w *firstWindow) pause() {
 	case <-goesOn:
 	case <-time.After(200 * time.Millisecond): // the system does not stop a program that no shell could start again
 	}
+	w.take() // at once, because the user may paste right after fg
 }
 
 // end gives the terminal back. After a signal it ends envctl the way that signal does.
