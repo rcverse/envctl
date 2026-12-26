@@ -29,3 +29,6 @@ D-016-home-screen · opened 2026-12-26
   capitals alone; and a key pressed in the tenth of a millisecond while others go back can land between them
 - 2026-12-27 · waits: while the entry window is open, the first window shows what is typed there and leaves it for the shell, so a key pasted into the wrong window
   shows — the same in 0.8.0, and the repair changes how `set`, `ask` and `peek` wait
+- 2026-12-27 · settled: a terminal that does not say what its background is gets its theme's own basic colours, on a dark background too — envctl cannot know
+  whether the pale ones can be read there; so does a system, such as a sandbox, that would not let envctl hand typed keys back
+- 2026-12-27 · settled: a backup made for an age identity file is not opened from the menu, which gives the command to copy — the menu asks for a passphrase only
