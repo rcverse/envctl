@@ -18,6 +18,9 @@ D-017-first-window · governed by: D-017-spec.md
   change of a plain message — red on the change missed
 - [x] T7 The end of a paste that pauses goes nowhere, and a paste right after `fg` stays hidden — serves A1, A2, A6 · boundary: the first window's code, its
   tests · method: TDD · check: a test for each — red on a tail that the shell reads, and on a key that shows
+- [x] T8 The review's findings, repaired: stopping forgets what waited, keys work while the window opens, a signal always ends the wait, and a stop from
+  outside does not leave typing visible — serves A1, A2, A3, A5, A6, A7 · boundary: the first window's code, the entry window's wait, their tests, the guides ·
+  method: TDD · check: a test for each finding, red on `574779d`
 - [ ] T5 The version of today beside the new one — serves every item · boundary: none in the product · check: the brief's demonstrations, captured, and both suites
   poke: paste into the wrong window. Does the first window do and say the right thing?
   review: a security auditor — can a key typed in the first window still show, stay, or reach the shell?

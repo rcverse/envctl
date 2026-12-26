@@ -14,6 +14,8 @@ conformance/source-inventory.tsv
 deltas/D-017-first-window/D-017-plan.md
 deltas/D-017-first-window/D-017-spec.md
 deltas/D-017-first-window/D-017-status.md
+deltas/D-017-first-window/reviews/delta-review-reply.md
+deltas/D-017-first-window/reviews/delta-review-request.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md
 docs/archive/D-008-cutover-fixes.md

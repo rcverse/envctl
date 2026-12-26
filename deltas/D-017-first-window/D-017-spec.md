@@ -43,16 +43,17 @@ stays on the screen, and the shell reads it afterwards.
 
 ### Acceptance
 1. With stdin a terminal and envctl in its foreground, echo is off from before the new window is asked for until the wait ends, for `set`, `ask` and
-   `peek`, with structure or plain, and also when `set` starts from the home page.
+   `peek`, with structure or plain, and also when `set` starts from the home page. The Keychain is read before that time and written after it.
 2. What arrives in that time is read and dropped while the wait goes on. However much it is, Ctrl-C and Ctrl-Z work. The end of a paste that
    is still arriving when the wait ends is dropped with it.
 3. What waited before that time goes back to the terminal unchanged and in order, once, while echo is off (call 1). Where the system refuses
-   to take it back, it is dropped.
+   to take it back, it is dropped. Ctrl-C, Ctrl-\ and Ctrl-Z drop it, as the terminal itself does in 0.8.0.
 4. With structure on, the first key or paste adds one ⚠ message to the page, once. An answer that the terminal itself sends, late ones included, adds none.
    Without structure nothing is added.
 5. SIGINT, SIGTERM, SIGHUP and SIGQUIT during the wait give the terminal its settings back, remove the private folder, and end envctl by that same signal, so
    the caller sees the same status as in 0.8.0. The last two points hold without a terminal too. A signal ignored at the start stays ignored.
 6. Ctrl-Z gives the settings back before envctl stops. `fg` hides typing again; `bg` leaves the terminal alone, and so does a start in the background.
+   Where no shell could resume envctl, Ctrl-Z stops nothing and typing shows for about 0.2 seconds.
 7. The settings after the command equal those before it, on success, cancel, timeout, a window that fails to open, and each signal above.
 8. Without a terminal on stdin, envctl neither opens nor changes any terminal, because it could be the agent's own.
 9. The colour question, its answers and every plain, JSON and exit-code contract are as before.
@@ -65,6 +66,7 @@ stays on the screen, and the shell reads it afterwards.
 3. The wait drops input as it comes, rather than once at its end, so that Ctrl-Z is seen and the user is told at once. In 0.8.0 a paste of over 1,000
    characters with line breaks holds Ctrl-C back until the time limit.
 4. A forced kill (SIGKILL) cannot be caught. Tried on 2026-12-27: zsh and bash both show typing again at their next prompt.
+   zsh keeps Ctrl-Z and Ctrl-Y off in that window until `stty susp '^Z' dsusp '^Y'` or a new window; bash does not.
 5. The test `TestEntryDeliveredValueSurvivesExpiredReadDeadline` gives a real script 10 ms and fails about once in 20 runs, alone. It is made
    reliable here, because it guards the wait that this delta changes.
 

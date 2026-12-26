@@ -41,15 +41,20 @@ type Entry struct {
 func (e *Entry) open(script string, first *firstWindow) error {
 	launched := make(chan error, 1)
 	go func() { launched <- e.launcher.Launch(script) }()
-	select {
-	case err := <-launched:
-		if err != nil {
-			return err
+	for opening := true; opening; {
+		select {
+		case err := <-launched:
+			if err != nil {
+				return err
+			}
+			opening = false
+		case <-time.After(e.poll):
 		}
-	case first.stop = <-first.stops:
-		return errEntryStopped
+		// The last turn comes after the launch, so that the page's question about colours finds the terminal quiet.
+		if first.tend() {
+			return errEntryStopped
+		}
 	}
-	first.drop() // so that the page's question about colours finds the terminal quiet
 	if e.opened != nil {
 		e.opened()
 	}
@@ -133,7 +138,10 @@ func (e *Entry) Prompt(name string, overwrite bool, policy store.Policy) (string
 	if selected == "" || (policy != "" && selected != policy) {
 		return "", "", exit.New(exitUsage, "entry for %s did not complete", name)
 	}
-	res, err := waitEntryValue(valueCh, deadline)
+	res, err := waitEntryValue(valueCh, deadline, first)
+	if errors.Is(err, errEntryStopped) {
+		return "", "", err
+	}
 	if errors.Is(err, errEntryTimeout) {
 		return "", "", exit.New(exitUsage, "timed out waiting for entry of %s; nothing was stored", name)
 	}
@@ -149,12 +157,14 @@ func (e *Entry) Prompt(name string, overwrite bool, policy store.Policy) (string
 	return res.value, selected, nil
 }
 
-func waitEntryValue(valueCh <-chan valueResult, deadline time.Time) (valueResult, error) {
+func waitEntryValue(valueCh <-chan valueResult, deadline time.Time, first *firstWindow) (valueResult, error) {
 	timer := time.NewTimer(time.Until(deadline))
 	defer timer.Stop()
 	select {
 	case res := <-valueCh:
 		return res, nil
+	case first.stop = <-first.stops:
+		return valueResult{}, errEntryStopped
 	case <-timer.C:
 	}
 	select {

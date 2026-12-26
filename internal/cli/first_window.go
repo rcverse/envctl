@@ -23,6 +23,7 @@ type firstWindow struct {
 	last   time.Time
 	typed  bool
 	stops  chan os.Signal
+	broken chan os.Signal // a closed pipe must not end envctl while the terminal is held
 	stop   os.Signal
 }
 
@@ -30,7 +31,7 @@ type firstWindow struct {
 var partOfAnswer = regexp.MustCompile(`\x1b(?:[\]PX^_]|\[?$|\[\?[0-9;]*$)`)
 
 func holdFirstWindow() *firstWindow {
-	w := &firstWindow{fd: -1, stops: make(chan os.Signal, 4)}
+	w := &firstWindow{fd: -1, stops: make(chan os.Signal, 4), broken: make(chan os.Signal, 1)}
 	for _, sent := range []os.Signal{syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT} {
 		if !signal.Ignored(sent) {
 			signal.Notify(w.stops, sent)
@@ -38,20 +39,23 @@ func holdFirstWindow() *firstWindow {
 	}
 	if terminalFile(os.Stdin) {
 		w.fd = int(os.Stdin.Fd())
+		signal.Notify(w.broken, syscall.SIGPIPE)
 		w.take()
 	}
 	return w
 }
 
-// take hides typing. The system stops a background job that changes the terminal, so that one waits for fg.
+// take hides typing. The system stops a background job that changes the terminal, so that one waits for fg. After a
+// stop that envctl did not see, the shell has turned typing on again, and take hides it anew.
 func (w *firstWindow) take() {
-	if w.held || w.fd < 0 || !inForeground(w.fd) {
+	if w.fd < 0 || !inForeground(w.fd) {
 		return
 	}
 	settings, err := unix.IoctlGetTermios(w.fd, ioctlGetTermios)
-	if err != nil {
+	if err != nil || w.held && settings.Lflag&unix.ECHO == 0 {
 		return
 	}
+	again := w.held
 	w.before = *settings
 	settings.Lflag &^= unix.ICANON | unix.ECHO
 	settings.Cc[unix.VMIN], settings.Cc[unix.VTIME] = 1, 0
@@ -61,7 +65,9 @@ func (w *firstWindow) take() {
 		return
 	}
 	w.held = true
-	w.ahead = w.read(nil)
+	if !again {
+		w.ahead = w.read(nil)
+	}
 }
 
 // read adds what has come to some.
@@ -107,11 +113,18 @@ func (w *firstWindow) release() {
 	if !w.held {
 		return
 	}
-	quiet := 50 * time.Millisecond
+	// A paste on a slow connection pauses, and its end must not go on alone.
+	quiet, began := 50*time.Millisecond, time.Now()
 	if time.Since(w.last) < time.Second {
-		quiet = 300 * time.Millisecond // a paste on a slow connection pauses, and its end must not go on alone
+		quiet = 300 * time.Millisecond
 	}
-	dropPaste(w.fd, quiet)
+	for waits(w.fd, quiet) {
+		w.drop()
+		if quiet = 300 * time.Millisecond; w.stop != nil && time.Since(began) > 2*time.Second {
+			break // a key that repeats must not keep envctl from ending
+		}
+	}
+	discardTerminalInput(w.fd)
 	for _, key := range w.ahead {
 		unix.IoctlSetPointerInt(w.fd, unix.TIOCSTI, int(key))
 	}
@@ -133,8 +146,16 @@ func (w *firstWindow) tend() (ending bool) {
 	return false
 }
 
+// forget drops what waited before, as the terminal itself does at Ctrl-C, Ctrl-\ and Ctrl-Z.
+func (w *firstWindow) forget() {
+	if w.before.Lflag&unix.NOFLSH == 0 {
+		w.ahead = nil
+	}
+}
+
 // pause gives the terminal back, then stops every program of this job, as Ctrl-Z does.
 func (w *firstWindow) pause() {
+	w.forget()
 	w.release()
 	goesOn := make(chan os.Signal, 1)
 	signal.Notify(goesOn, syscall.SIGCONT)
@@ -149,7 +170,11 @@ func (w *firstWindow) pause() {
 
 // end gives the terminal back. After a signal it ends envctl the way that signal does.
 func (w *firstWindow) end() {
+	if w.stop == syscall.SIGINT || w.stop == syscall.SIGQUIT {
+		w.forget()
+	}
 	w.release()
+	signal.Stop(w.broken)
 	signal.Stop(w.stops)
 	if w.stop == nil {
 		select {

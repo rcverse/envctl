@@ -35,7 +35,10 @@ func (w answeredWindow) Launch(script string) error {
 		}
 	}()
 	os.WriteFile(filepath.Join(w.folder, "pid"), []byte(strconv.Itoa(os.Getpid())), 0o600)
-	return os.Rename(filepath.Join(w.folder, "pid"), filepath.Join(w.folder, "open"))
+	os.Rename(filepath.Join(w.folder, "pid"), filepath.Join(w.folder, "open"))
+	slow, _ := time.ParseDuration(os.Getenv("ENVCTL_TEST_WINDOW_OPENS_IN"))
+	time.Sleep(slow)
+	return nil
 }
 
 // This comes before the init in migrate_test.go, which runs envctl.
@@ -345,5 +348,108 @@ func TestTheColourQuestionAndTheFirstWindow(t *testing.T) {
 				t.Errorf("the colours or the answer are wrong:\n%q", screen)
 			}
 		})
+	}
+}
+
+// The terminal itself forgets what waits at these keys, so a pasted list of commands stops there.
+func TestStoppingForgetsWhatWaited(t *testing.T) {
+	for label, tc := range map[string]struct{ key, script, says string }{
+		"Ctrl-C": {"\x03", aroundWindow, "exit 130"}, `Ctrl-\`: {"\x1c", aroundWindow, "exit 2"},
+		"Ctrl-Z": {"\x1a", interactive, "suspended"},
+	} {
+		t.Run(label, func(t *testing.T) {
+			t.Parallel()
+			r := newFirstWindow(t, "set NEW_KEY", "print '[go]'; sleep 0.3; "+tc.script)
+			steps := []menuStep{{wait: "[go]", input: "echo second\n"}, r.opened(""), after(100*time.Millisecond, tc.key)}
+			if tc.script == interactive {
+				steps = []menuStep{after(400*time.Millisecond, "sleep 0.3; $ENVCTL\n"), after(100*time.Millisecond, "echo second\n"), r.opened(""), after(100*time.Millisecond, tc.key), {wait: tc.says}, after(300*time.Millisecond, "exit\nexit\n")}
+			}
+			screen, _ := driveMenu(t, r.cmd, steps...)
+			if strings.Contains(screen, "next line:") || strings.Contains(screen, "\nsecond\n") || !strings.Contains(screen, tc.says) {
+				t.Errorf("what waited runs after %s:\n%s", label, screen)
+			}
+		})
+	}
+}
+
+func TestKeysWorkWhileTheWindowOpens(t *testing.T) {
+	t.Run("Ctrl-Z", func(t *testing.T) {
+		t.Parallel()
+		r := newFirstWindow(t, "set NEW_KEY", interactive, "ENVCTL_TEST_WINDOW_OPENS_IN=2s", "ENVCTL_TEST_WINDOW_LIMIT=4s")
+		began := time.Now()
+		driveMenu(t, r.cmd, after(300*time.Millisecond, "$ENVCTL\n"), r.opened("\x1a"), menuStep{wait: "suspended", before: func() {
+			if took := time.Since(began); took > 1800*time.Millisecond {
+				t.Errorf("Ctrl-Z waited for the window: %v", took)
+			}
+		}}, after(100*time.Millisecond, "exit\nexit\n"))
+	})
+	t.Run("Ctrl-C after a long paste", func(t *testing.T) {
+		t.Parallel()
+		r := newFirstWindow(t, "set NEW_KEY", aroundWindow, "ENVCTL_TEST_WINDOW_OPENS_IN=6s")
+		began := time.Now()
+		screen, _ := driveMenu(t, r.cmd, r.opened(strings.Repeat(pastedKey+"\r", 60)), after(100*time.Millisecond, "\x03"))
+		r.clean(screen)
+		if took := time.Since(began); took > 5*time.Second || !strings.Contains(screen, "exit 130") {
+			t.Errorf("Ctrl-C waited for the window: %v\n%s", took, screen)
+		}
+	})
+}
+
+func TestASignalEndsTheWaitWhateverElseGoesOn(t *testing.T) {
+	t.Run("a key repeats", func(t *testing.T) {
+		t.Parallel()
+		r := newFirstWindow(t, "set NEW_KEY", aroundWindow, "ENVCTL_TEST_WINDOW_LIMIT=30s")
+		steps := []menuStep{r.opened("k"), r.signal(syscall.SIGTERM)}
+		for range 100 {
+			steps = append(steps, after(35*time.Millisecond, "k"))
+		}
+		began := time.Now()
+		var ended time.Duration
+		steps[len(steps)-1].before = func() {
+			if syscall.Kill(r.pid(), 0) == nil {
+				ended = time.Since(began)
+			}
+		}
+		if screen, _ := driveMenu(t, r.cmd, steps...); ended > 0 || !strings.Contains(screen, "exit 143") {
+			t.Errorf("envctl still runs after %v:\n%s", ended, screen)
+		}
+	})
+	t.Run("the value never comes", func(t *testing.T) {
+		t.Parallel()
+		r := newFirstWindow(t, "set NEW_KEY", aroundWindow, "ENVCTL_TEST_WINDOW_LIMIT=9s")
+		began := time.Now()
+		screen, _ := driveMenu(t, r.cmd, r.opened(""), menuStep{before: func() {
+			folder, _ := filepath.Glob(filepath.Join(r.folder, "tmp", "envctl-entry-*"))
+			os.WriteFile(filepath.Join(folder[0], "status"), []byte("command\n"), 0o600)
+		}}, after(300*time.Millisecond, "\x03"))
+		r.clean(screen)
+		if took := time.Since(began); took > 6*time.Second || !strings.Contains(screen, "exit 130") {
+			t.Errorf("Ctrl-C waited %v:\n%s", took, screen)
+		}
+	})
+	t.Run("ignored from the start", func(t *testing.T) {
+		t.Parallel()
+		r := newFirstWindow(t, "set NEW_KEY", strings.Replace(aroundWindow, "trap : INT QUIT", "trap '' INT", 1))
+		screen, _ := driveMenu(t, r.cmd, r.opened(""), after(100*time.Millisecond, "\x03"), r.answer(saveAnswer))
+		if !strings.Contains(screen, "exit 0") {
+			t.Errorf("Ctrl-C ended a command that ignores it:\n%s", screen)
+		}
+	})
+	t.Run("a closed pipe", func(t *testing.T) {
+		t.Parallel()
+		r := newFirstWindow(t, "--tui set NEW_KEY", aroundWindow, "ENVCTL_RUN=$ENVCTL | head -1")
+		screen, _ := driveMenu(t, r.cmd, r.opened(""), after(200*time.Millisecond, pastedKey), r.answer(saveAnswer))
+		r.clean(screen)
+		r.wantSaved("NEW_KEY", "synthetic-new-value", store.Hidden)
+	})
+}
+
+// Another program can stop envctl without a key. The shell then shows typing again, and fg must hide it.
+func TestAStopFromOutsideAndFg(t *testing.T) {
+	r := newFirstWindow(t, "set NEW_KEY", interactive)
+	screen, _ := driveMenu(t, r.cmd, after(300*time.Millisecond, "$ENVCTL\n"), r.opened(""), r.signal(syscall.SIGSTOP), menuStep{wait: "suspended"}, after(300*time.Millisecond, "fg\n"), menuStep{wait: "continued"},
+		after(300*time.Millisecond, pastedKey+"\r"), r.answer(saveAnswer), menuStep{wait: "Saved"}, after(300*time.Millisecond, "exit\n"))
+	if strings.Contains(screen, "synthetic") {
+		t.Errorf("what is typed after fg shows:\n%q", screen)
 	}
 }

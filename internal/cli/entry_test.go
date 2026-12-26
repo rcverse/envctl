@@ -590,7 +590,7 @@ func TestEntryCompletedValueWinsDeadline(t *testing.T) {
 	for i := 0; i < 100; i++ {
 		valueCh := make(chan valueResult, 1)
 		valueCh <- valueResult{value: "synthetic-completed-at-deadline"}
-		res, err := waitEntryValue(valueCh, time.Now().Add(-time.Second))
+		res, err := waitEntryValue(valueCh, time.Now().Add(-time.Second), &firstWindow{fd: -1})
 		if err != nil {
 			t.Fatalf("iteration %d: completed entry lost to the deadline: %v", i, err)
 		}
