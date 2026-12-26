@@ -89,7 +89,7 @@ envctl doctor
 For this release, expect `envctl 0.8.0`. `envctl doctor` tells you whether your shell can find
 envctl and whether envctl's list of key names agrees with your login Keychain (macOS's encrypted
 password store). A new installation with no keys needs neither a shell startup line nor a backup.
-If it reports a problem, see [troubleshooting](troubleshooting.md).
+If it reports a problem, see [troubleshooting](troubleshooting.md). To see what to do next, run `envctl` on its own.
 
 On Linux, run `envctl --version`.
 

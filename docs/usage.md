@@ -2,6 +2,7 @@
 
 | I want to | Go to |
 |---|---|
+| See what to do next | [Start with envctl on its own](#start-with-envctl-on-its-own) |
 | Save a key | [Add a key](#add-a-key) |
 | Decide who gets it | [Choose Shell or Command](#choose-shell-or-command) |
 | Run a program with a key | [Give a key to one program](#give-a-key-to-one-program) |
@@ -22,6 +23,20 @@ encrypted password store, then decide which programs receive it. In the commands
 
 To have a coding agent do this with you, see [agent setup](agent-setup.md). `envctl skill --print`
 shows the skill (instructions an agent can load) built into your copy of envctl.
+
+## Start with envctl on its own
+
+```sh
+envctl
+```
+
+In your own terminal this shows how many keys you have, what needs your attention and what to do next. It
+finds what [`envctl doctor`](#see-what-is-saved) finds, such as a backup that is out of date, and puts the repair first.
+Choose a step with ↑↓ and press Enter, or press Q to leave. The command stands beside each step, so you can type
+it yourself next time. Nothing changes until you choose a step, and each step asks what its command always asks.
+
+In a pipe or a script, `envctl` prints the first help page. `envctl --help` shows it anywhere, `envctl help set` explains
+one command, and `envctl help all` lists every option, setting and exit code.
 
 ## Add a key
 
@@ -353,13 +368,13 @@ and multi-line certificates in files. envctl does not back up on its own: you de
 
 | Option | Effect |
 |---|---|
-| `--no-interaction` | Refuses prompts. `set`, `ask`, `peek` and `migrate` cannot run with it. Commands with an approval flag, such as `remove --yes`, still need that flag. |
+| `--no-interaction` | Refuses prompts. `envctl` on its own shows its page without the menu. `set`, `ask`, `peek` and `migrate` cannot run with it. Commands with an approval flag, such as `remove --yes`, still need that flag. |
 | `--no-tui` | Plain output. |
 | `--tui` | Structured output, as shown to a person at a terminal. |
 
 | Environment variable | Effect |
 |---|---|
-| `NO_COLOR` | Removes colour only. |
+| `NO_COLOR` | Removes colour only. Otherwise envctl uses darker colours when your terminal says that its background is light. |
 | `ENVCTL_TUI=auto\|always\|never` | Sets the output style. The default is `auto`. |
 | `ENVCTL_DIR` | Uses another folder for envctl's state (default `~/.config/envctl`). |
 | `ENVCTL_SERVICE` | Uses another Keychain service, the label envctl files keys under (default `envctl`). |

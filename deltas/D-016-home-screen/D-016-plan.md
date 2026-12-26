@@ -26,7 +26,7 @@ D-016-home-screen · governed by: D-016-spec.md
 - [x] T7 The menu acts on a step — serves A5, A6, A14 · boundary: the home page, the menu reader, their tests · check: real runs in a made-up terminal of
   each step, of going back, leaving, a signal and a window of 24 lines — red on a terminal left changed, a lost exit code, and a pasted key repeated
   on the screen
-- [ ] T8 Guides, skill and website match — serves A15 · boundary: `docs/` guides, README, `operator-skill/`, `site/`, their tests · check: documentation and
+- [x] T8 Guides, skill and website match — serves A15 · boundary: `docs/` guides, README, `operator-skill/`, `site/`, their tests · check: documentation and
   site tests, `scripts/check-site`, and a search for each old statement
 - [ ] T9 0.8.0 beside the new version — serves every item · boundary: none in the product · check: the plain-output comparison against 0.8.0 with only named
   differences, each situation side by side, pictures in Terminal.app, and `scripts/run-suites`
