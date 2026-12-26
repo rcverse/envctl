@@ -84,6 +84,8 @@ internal/cli/documentation_test.go
 internal/cli/early_keys_test.go
 internal/cli/entry.go
 internal/cli/entry_test.go
+internal/cli/first_window.go
+internal/cli/first_window_test.go
 internal/cli/folder_darwin_test.go
 internal/cli/freshness.go
 internal/cli/freshness_test.go

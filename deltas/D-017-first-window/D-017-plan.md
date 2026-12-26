@@ -5,7 +5,7 @@ D-017-first-window · governed by: D-017-spec.md
 
 - [x] T1 The test of a value that arrives before the deadline passes every time — respects Decision 5 · serves A9 · boundary: that test · check: 200 runs of it
   — red on a run in which the window's own 10 ms limit ends first
-- [ ] T2 While the new window is open, the first terminal hides and drops what is typed, and has its settings back however the command ends — serves A1, A2,
+- [x] T2 While the new window is open, the first terminal hides and drops what is typed, and has its settings back however the command ends — serves A1, A2,
   A3, A5, A6, A7, A8, A9 · respects Decisions 1, 2, 3, 4 · boundary: the entry window's wait, its launch, the terminal helpers, their tests · method: TDD ·
   check: tests in a made-up terminal round a shell — red on a pasted key that shows or reaches the shell, on Ctrl-C lost after a long paste, on a waiting
   command lost, on settings left changed, on a folder left behind, and on a terminal touched from the background

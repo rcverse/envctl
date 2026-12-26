@@ -17,6 +17,9 @@ const (
 // disabledKey turns off a key of the terminal, such as the one that suspends.
 const disabledKey = 0
 
+// delayedSuspend is a second key that suspends. Linux has the one.
+const delayedSuspend = unix.VSUSP
+
 // programPipe joins a program's output to its reader.
 func programPipe() (r, w *os.File, err error) { return os.Pipe() }
 

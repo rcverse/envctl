@@ -15,6 +15,9 @@ import (
 	"github.com/rcverse/envctl/internal/store"
 )
 
+// errEntryStopped says that a signal ends envctl. No caller sees it, because envctl is gone first.
+var errEntryStopped = exit.New(exitUsage, "entry interrupted")
+
 // errEntryTimeout marks the five-minute limit: the waiting caller must not
 // hang forever.
 var errEntryTimeout = errors.New("entry timed out")
@@ -33,10 +36,18 @@ type Entry struct {
 }
 
 // open launches the window and says so. A launch that fails says nothing here.
-func (e *Entry) open(script string) error {
-	if err := e.launcher.Launch(script); err != nil {
-		return err
+func (e *Entry) open(script string, first *firstWindow) error {
+	launched := make(chan error, 1)
+	go func() { launched <- e.launcher.Launch(script) }()
+	select {
+	case err := <-launched:
+		if err != nil {
+			return err
+		}
+	case first.stop = <-first.stops:
+		return errEntryStopped
 	}
+	first.drop() // so that the page's question about colours finds the terminal quiet
 	if e.opened != nil {
 		e.opened()
 	}
@@ -63,6 +74,8 @@ func (e *Entry) Prompt(name string, overwrite bool, policy store.Policy) (string
 	if err := store.ValidateName(name); err != nil {
 		return "", "", exit.New(exitUsage, "%v", err)
 	}
+	first := holdFirstWindow()
+	defer first.end() // last, because a signal ends envctl there
 	dir, err := os.MkdirTemp("", "envctl-entry-")
 	if err != nil {
 		return "", "", exit.New(exitSystem, "cannot prepare entry for %s", name)
@@ -97,10 +110,10 @@ func (e *Entry) Prompt(name string, overwrite bool, policy store.Policy) (string
 		data, err := io.ReadAll(conn)
 		valueCh <- valueResult{value: string(data), err: err}
 	}()
-	if err := e.open(script); err != nil {
+	if err := e.open(script, first); err != nil {
 		return "", "", exit.New(exitUsage, "cannot open a terminal window to enter %s: %v", name, err)
 	}
-	status, err := e.wait(dir, deadline)
+	status, err := e.wait(dir, deadline, first)
 	if status == "timeout" || errors.Is(err, errEntryTimeout) {
 		return "", "", exit.New(exitUsage, "timed out waiting for entry of %s; nothing was stored", name)
 	}
@@ -151,9 +164,12 @@ func waitEntryValue(valueCh <-chan valueResult, deadline time.Time) (valueResult
 
 // wait polls for the script's status file, which is written only when
 // entry resolves one way or another, until the deadline passes.
-func (e *Entry) wait(dir string, deadline time.Time) (string, error) {
+func (e *Entry) wait(dir string, deadline time.Time, first *firstWindow) (string, error) {
 	statusPath := filepath.Join(dir, "status")
 	for {
+		if first.tend() {
+			return "", errEntryStopped
+		}
 		data, err := os.ReadFile(statusPath)
 		if err == nil {
 			if s := strings.TrimSpace(string(data)); s != "" {
