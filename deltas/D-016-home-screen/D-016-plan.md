@@ -28,6 +28,10 @@ D-016-home-screen · governed by: D-016-spec.md
   on the screen
 - [x] T8 Guides, skill and website match — serves A15 · boundary: `docs/` guides, README, `operator-skill/`, `site/`, their tests · check: documentation and
   site tests, `scripts/check-site`, and a search for each old statement
-- [ ] T9 0.8.0 beside the new version — serves every item · boundary: none in the product · check: the plain-output comparison against 0.8.0 with only named
+- [x] T9 0.8.0 beside the new version — serves every item · boundary: none in the product · check: the plain-output comparison against 0.8.0 with only named
   differences, each situation side by side, pictures in Terminal.app, and `scripts/run-suites`
   poke: as someone who does not know envctl: make a new backup. Then: does the home screen look and feel right?
+
+notes: for acceptance, `.harness/staging/D-016/try.sh` opens the owner's try-out, `show.txt` holds the five situations beside 0.8.0, and `pictures/` the
+Terminal.app windows on white. `.harness/staging/D-016/clean.sh COMMAND` runs a check on what is staged alone, because an unexplained
+`.claude/hooks/__pycache__/` in the working tree fails the public scan; the owner has been told of it.
