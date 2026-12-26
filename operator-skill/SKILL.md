@@ -144,6 +144,8 @@ Do not run that program with a key again until it no longer prints one.
 ## Check health and inventory
 
 Run `envctl doctor` for names-only consistency, installation, shell-hook and backup-coverage findings.
+Always name a command: `envctl` on its own opens a menu for the user in a terminal and waits for a key. Suggest it to a
+user who wants to see what to do next.
 Doctor never repairs state. Explain findings in terms of the user’s task. A Mac with no Shell
 keys needs no startup hook. A missing hook can explain why a tool launched normally cannot find
 a Shell key. Offer the user the choice of running it with `run --only` or setting up their own

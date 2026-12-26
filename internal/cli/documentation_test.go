@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -14,7 +15,7 @@ import (
 
 var markdownLinkPattern = regexp.MustCompile(`\[[^]]+\]\(([^)]+)\)`)
 var shellBlockPattern = regexp.MustCompile("(?s)```sh\\n(.*?)```")
-var shellCommandPattern = regexp.MustCompile(`(?m)^\s*envctl(?:\s+--no-interaction)?\s+([a-z]+)`)
+var shellCommandPattern = regexp.MustCompile(`(?m)^[ \t]*envctl(?:[ \t]+--no-interaction)?[ \t]+([a-z]+)`)
 var inlineCommandPattern = regexp.MustCompile("`envctl(?: --no-interaction)? ([a-z]+)[^`]*`")
 
 func TestPublicDocumentationCoverage(t *testing.T) {
@@ -111,11 +112,6 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 }
 
 func TestPublicDocumentationLinksAndExamples(t *testing.T) {
-	commands := map[string]bool{
-		"scope": true, "set": true, "ask": true, "peek": true, "list": true, "hide": true,
-		"unhide": true, "remove": true, "migrate": true, "skill": true, "export": true, "run": true,
-		"backup": true, "load": true, "restore": true, "doctor": true, "manifest": true,
-	}
 	for _, path := range []string{"README.md", "SECURITY.md", "docs/install.md", "docs/agent-setup.md", "docs/for-agents.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/release.md", "docs/cutover.md", "docs/linux-rehearsal.md", "operator-skill/SKILL.md"} {
 		t.Run(path, func(t *testing.T) {
 			content := readPublicDocument(t, path)
@@ -150,7 +146,7 @@ func TestPublicDocumentationLinksAndExamples(t *testing.T) {
 				}
 			}
 			checkCommand := func(command string) {
-				if !commands[command] {
+				if !slices.Contains(commandNames, command) {
 					t.Errorf("unknown envctl command in example: %q", command)
 				}
 			}

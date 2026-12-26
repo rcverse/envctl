@@ -3,6 +3,7 @@ package cli
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"io"
 	"io/fs"
@@ -78,7 +79,7 @@ func init() {
 	if os.Getenv("ENVCTL_TEST_MIGRATE_HELPER") != "1" {
 		return
 	}
-	migrateSupported = true
+	migrateSupported, homeSupported = true, true
 	if path := os.Getenv("ENVCTL_TEST_MIGRATE_PID"); path != "" {
 		os.WriteFile(path, []byte(strconv.Itoa(os.Getpid())), 0o600)
 	}
@@ -86,13 +87,14 @@ func init() {
 	migrateManaged = func(path string) bool { return filepath.Base(path) == os.Getenv("ENVCTL_TEST_MIGRATE_MANAGED") }
 	if raw := os.Getenv("ENVCTL_TEST_MIGRATE_TIMEOUT"); raw != "" {
 		migrateTimeout, _ = time.ParseDuration(raw)
+		homeTimeout = migrateTimeout
 	}
 	if raw := os.Getenv("ENVCTL_TEST_MIGRATE_OPENED"); raw != "" {
 		ago, _ := time.ParseDuration(raw)
 		terminalOpened = func() (time.Time, bool) { return time.Now().Add(-ago), true }
 	}
 	if columns := os.Getenv("ENVCTL_TEST_MIGRATE_COLUMNS"); columns != "" {
-		size := exec.Command("/bin/stty", "cols", columns, "rows", "60")
+		size := exec.Command("/bin/stty", "cols", columns, "rows", cmp.Or(os.Getenv("ENVCTL_TEST_MIGRATE_ROWS"), "60"))
 		size.Stdin = os.Stdin
 		size.Run()
 	}

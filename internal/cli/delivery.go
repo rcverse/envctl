@@ -99,7 +99,7 @@ func writeDeliveryWarnings(stderr io.Writer, state renderState, command, title s
 		return
 	}
 	if state.enabled {
-		page := state.page.On(stderr)
+		page := state.errorPage(stderr)
 		page.Title(command, title)
 		for _, warning := range warnings {
 			page.Message(render.Warn, "Skipped "+warning.name+". "+warning.explanation)
@@ -135,7 +135,7 @@ func writeMasked(stderr io.Writer, state renderState, names []string) {
 	}
 	list := strings.Join(names, ", ")
 	if state.enabled {
-		page := state.page.On(stderr)
+		page := state.errorPage(stderr)
 		page.Title("run", "Run a program with your keys")
 		page.Message(render.Warn, "The program printed "+list+". envctl masked it in this output.")
 		return
@@ -146,7 +146,7 @@ func writeMasked(stderr io.Writer, state renderState, names []string) {
 // writeLost says that output is missing. The program has gone, and may not have known.
 func writeLost(stderr io.Writer, state renderState, why string) {
 	if state.enabled {
-		page := state.page.On(stderr)
+		page := state.errorPage(stderr)
 		page.Title("run", "Run a program with your keys")
 		page.Message(render.Fail, "Some of the program's output could not be written.", "The reason: "+why)
 		return

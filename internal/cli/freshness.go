@@ -24,6 +24,7 @@ const (
 
 // backupCoverage is how the last backup compares with the keys envctl has.
 type backupCoverage struct {
+	made    time.Time
 	differs bool     // other names or scopes than envctl's list
 	older   []string // the same names and scopes, and values changed since
 }
@@ -55,13 +56,13 @@ func lastBackup(s *store.Store, index map[string]store.Policy) (backupCoverage, 
 		records = append(records, archiveRecord{name: name, policy: policy})
 	}
 	if fields[1] != archiveCoverageFingerprint(records) {
-		return backupCoverage{differs: true}, nil
+		return backupCoverage{made: created, differs: true}, nil
 	}
 	changes, err := s.ValueChanges()
 	if err != nil {
 		return backupCoverage{}, errBackupRecord
 	}
-	var coverage backupCoverage
+	coverage := backupCoverage{made: created}
 	for _, name := range slices.Sorted(maps.Keys(changes)) {
 		if _, listed := index[name]; listed && !changes[name].Before(created) {
 			coverage.older = append(coverage.older, name)
@@ -110,7 +111,7 @@ func mutationFreshnessResult(s *store.Store, stderr io.Writer, state renderState
 	}
 	if plain, attended := coverage.warning(); plain != "" {
 		if state.enabled {
-			state.page.On(stderr).Message(render.Warn, attended, newBackup)
+			state.errorPage(stderr).Message(render.Warn, attended, newBackup)
 		} else {
 			fmt.Fprintln(stderr, "note: "+plain)
 		}

@@ -35,7 +35,7 @@ func helpExampleLines(help string) []string {
 }
 
 func TestRootHelpSucceedsOnStdout(t *testing.T) {
-	code, stdout, stderr := runCapture("--help")
+	code, stdout, stderr := runCapture("help", "all")
 	if code != exitOK {
 		t.Fatalf("exit code = %d, want %d", code, exitOK)
 	}
@@ -87,7 +87,7 @@ func TestRootHelpExamplesAreCopyable(t *testing.T) {
 	// real state directory or Keychain service.
 	t.Setenv("ENVCTL_DIR", t.TempDir())
 	t.Setenv("ENVCTL_SERVICE", "envctl-test-help")
-	_, stdout, _ := runCapture("--help")
+	_, stdout, _ := runCapture("help", "all")
 	examples := helpExampleLines(stdout)
 	if len(examples) == 0 {
 		t.Fatal("no examples found in root help")
@@ -106,7 +106,7 @@ func TestRootHelpExamplesAreCopyable(t *testing.T) {
 }
 
 func TestRootHelpDescribesPeek(t *testing.T) {
-	code, stdout, stderr := runCapture("--help")
+	code, stdout, stderr := runCapture("help", "all")
 	if code != exitOK || stderr != "" {
 		t.Fatalf("root help: exit %d, stderr %q", code, stderr)
 	}
@@ -130,7 +130,7 @@ func TestNoArgsPrintsHelp(t *testing.T) {
 func TestRenderedHelp(t *testing.T) {
 	t.Setenv("ENVCTL_TUI", "always")
 	t.Setenv("NO_COLOR", "1")
-	code, stdout, stderr := runCapture("--help")
+	code, stdout, stderr := runCapture("help", "all")
 	if code != exitOK || stderr != "" {
 		t.Fatalf("rendered root help: exit %d, stderr %q", code, stderr)
 	}
@@ -213,8 +213,8 @@ func TestPlainHelpAndErrors(t *testing.T) {
 		t.Fatalf("plain root help changed: exit %d, stderr %q", code, stderr)
 	}
 	for _, want := range []string{"--tui", "--no-tui", "ENVCTL_TUI"} {
-		if !strings.Contains(stdout, want) {
-			t.Errorf("root help missing rendering control %q", want)
+		if !strings.Contains(fullHelp, want) {
+			t.Errorf("the reference is missing rendering control %q", want)
 		}
 	}
 

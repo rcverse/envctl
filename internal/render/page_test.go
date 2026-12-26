@@ -14,7 +14,7 @@ func wide(columns int) func() int { return func() int { return columns } }
 
 func pageAt(columns int) (*bytes.Buffer, Page) {
 	var out bytes.Buffer
-	return &out, NewPage(&out, None, wide(columns))
+	return &out, NewPage(&out, always(None), wide(columns))
 }
 
 func wantPage(t *testing.T, out *bytes.Buffer, want string) {
@@ -155,7 +155,7 @@ func TestPageOpensWithAnError(t *testing.T) {
 
 func TestPageIsSharedByBothStreams(t *testing.T) {
 	var stdout, stderr bytes.Buffer
-	p := NewPage(&stdout, None, wide(80))
+	p := NewPage(&stdout, always(None), wide(80))
 	p.Title("set", "Save a key")
 	e := p.On(&stderr)
 	e.Title("error", "")
@@ -319,7 +319,7 @@ func TestPageColourFormsKeepTheLayout(t *testing.T) {
 	madeUpRun(p)
 	for name, mode := range map[string]ColourMode{"basic": Basic, "256": Colour256} {
 		var out bytes.Buffer
-		madeUpRun(NewPage(&out, mode, wide(44)))
+		madeUpRun(NewPage(&out, always(mode), wide(44)))
 		if got := colourCodes.ReplaceAllString(out.String(), ""); got != plain.String() {
 			t.Errorf("%s colour changes the layout:\n%s", name, got)
 		}
@@ -333,7 +333,7 @@ func TestPageColourFormsKeepTheLayout(t *testing.T) {
 
 func TestPageColours(t *testing.T) {
 	var out bytes.Buffer
-	p := NewPage(&out, Colour256, wide(80))
+	p := NewPage(&out, always(Colour256), wide(80))
 	p.Title("remove", "Remove a key")
 	p.Question("Remove it?")
 	p.Answer("y")

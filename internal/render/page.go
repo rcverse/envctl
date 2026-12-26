@@ -5,6 +5,7 @@ import (
 	"math"
 	"regexp"
 	"strings"
+	"sync"
 	"unicode"
 )
 
@@ -22,6 +23,7 @@ type sheet struct {
 	ink
 	width  func() int
 	titled bool
+	onward bool // a command chosen on this page may still name its task
 	open   bool // the last line has no end yet, such as a question that waits for its answer
 	part   bool // the caller asked for a blank line before whatever comes next
 	last   lineKind
@@ -49,9 +51,11 @@ const (
 	fieldLine
 )
 
-// NewPage starts a page. width reports the terminal's columns, or 0 when nobody knows.
-func NewPage(w io.Writer, mode ColourMode, width func() int) Page {
-	return Page{w: w, sheet: &sheet{ink: ink{emberPalette(mode)}, width: width}}
+// NewPage starts a page. mode is asked once, before the first text that can have a colour. width reports the
+// terminal's columns, or 0 when nobody knows.
+func NewPage(w io.Writer, mode func() ColourMode, width func() int) Page {
+	palette := sync.OnceValue(func() palette { return emberPalette(mode()) })
+	return Page{w: w, sheet: &sheet{ink: ink{palette}, width: width}}
 }
 
 // On is the same page, written to another stream of the same terminal.
@@ -93,17 +97,33 @@ func (p Page) start(next lineKind) {
 // Title opens the page. Later titles in the same run add nothing. An error page has no task to name.
 func (p Page) Title(command, task string) {
 	if p.titled {
+		if p.onward && task != "" {
+			p.start(titleLine)
+			p.task(task)
+		}
+		p.onward = false
 		return
 	}
 	p.titled = true
 	p.start(titleLine)
-	p.line(p.bold(p.p.heading, "✦ ENVCTL") + " " + p.meta("/ "+strings.ToUpper(command)))
+	name := p.bold(p.p().heading, "✦ ENVCTL")
+	if command != "" {
+		name += " " + p.meta("/ "+strings.ToUpper(command))
+	}
+	p.line(name)
+	p.task(task)
+}
+
+func (p Page) task(task string) {
 	for _, line := range Wrap(task, p.columns()-2) {
 		if task != "" {
 			p.line("  " + p.strong(line)) // a help title names its command, which is no command to copy
 		}
 	}
 }
+
+// Onward lets the command that the user chose on this page name its task under what is there.
+func (p Page) Onward() { p.part, p.onward = true, true }
 
 // Part makes the next line begin a new part.
 func (p Page) Part() { p.part = true }
@@ -149,7 +169,10 @@ func (p Page) Menu() {
 	p.last = bodyLine
 }
 
-func (p Page) Current(text string) string { return p.bold(p.p.accent, text) }
+func (p Page) Current(text string) string { return p.bold(p.p().accent, text) }
+
+// Example is a command to copy, in a menu.
+func (p Page) Example(text string) string { return p.bold(p.p().heading, text) }
 
 func (p Page) Toned(tone MessageKind, text string) string {
 	_, role := p.mark(tone)
@@ -227,6 +250,9 @@ func (c Columns) Row(row Row) {
 		before += pad(cell, c.widths[i]) + "   "
 	}
 	end := func(text string) string { return p.paint(tone, text) }
+	if row.Tone == Example {
+		end = p.Example
+	}
 	switch {
 	case last == 0 || at+Width(before)+Width(row.Cells[last]) <= p.columns():
 		p.line(lead + before + end(row.Cells[last]))
@@ -371,7 +397,7 @@ func (p Page) styled(text string, style func(string) string) string {
 		if at[0] > end {
 			out.WriteString(style(text[end:at[0]]))
 		}
-		out.WriteString(p.bold(p.p.heading, text[at[0]:at[1]]))
+		out.WriteString(p.bold(p.p().heading, text[at[0]:at[1]]))
 		end = at[1]
 	}
 	if end < len(text) || end == 0 {

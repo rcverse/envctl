@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/rcverse/envctl/internal/doctor"
 	"github.com/rcverse/envctl/internal/exit"
@@ -24,6 +25,7 @@ type doctorFinding struct {
 	plain   string
 	summary string
 	details []string
+	next    homeStep // what the home page offers for it
 }
 
 const (
@@ -37,10 +39,18 @@ type doctorReport struct {
 	healthFailed bool
 	shellCount   int
 	index        map[string]store.Policy
+	backedUp     time.Time // when the last backup was made, if envctl can tell
+	missing      []string  // listed, and not in the Keychain
+	closed       bool      // the Keychain did not open
 }
 
 func (report *doctorReport) record(section, kind, plain, summary string, details ...string) {
 	report.findings = append(report.findings, doctorFinding{section: section, kind: kind, plain: plain, summary: summary, details: details})
+}
+
+// repair names the command that puts the last finding right. Without one, doctor's own details say what to do.
+func (report *doctorReport) repair(text string, args ...string) {
+	report.findings[len(report.findings)-1].next = commandStep(text, args...)
 }
 
 var doctorUserHomeDir = os.UserHomeDir
@@ -132,7 +142,7 @@ func doctorStorage(s *store.Store) (doctorReport, error) {
 	}
 	report := doctorReport{index: index}
 	if errors.Is(err, errKeychainInaccessible) {
-		report.healthFailed = true
+		report.healthFailed, report.closed = true, true
 		report.record(doctorCredentials, "FAIL", "Keychain is inaccessible; unlock it or check Keychain access",
 			"Your Keychain could not be opened.", "Unlock it, or check who may use it.")
 		return report, nil
@@ -154,6 +164,7 @@ func doctorStorage(s *store.Store) (doctorReport, error) {
 	}
 	slices.Sort(missing)
 	slices.Sort(orphans)
+	report.missing = missing
 	if len(missing) > 0 {
 		report.healthFailed = true
 		summary := "These keys are in envctl's list, but not in your Keychain."
@@ -163,6 +174,9 @@ func doctorStorage(s *store.Store) (doctorReport, error) {
 			details = []string{"To type it in again: envctl set " + missing[0]}
 		}
 		report.record(doctorCredentials, "FAIL", "indexed but missing from Keychain: "+strings.Join(missing, ", ")+" — re-enter with envctl set NAME to replace the value", summary, details...)
+		if len(missing) == 1 {
+			report.repair("Type "+missing[0]+" in again", "set", missing[0])
+		}
 	}
 	if len(orphans) > 0 {
 		report.healthFailed = true
@@ -222,6 +236,7 @@ func doctorEnvironment(s *store.Store, report doctorReport) (doctorReport, error
 	}
 	hookCheck := doctor.CheckHook(doctor.HasHook(hook), report.shellCount)
 	report.record(doctorSetup, hookCheck.Kind, hookCheck.Plain, hookCheck.Summary, hookCheck.Details...)
+	report.repair("See how to load Shell keys", "doctor")
 	if report.index == nil {
 		report.record(doctorBackup, "warn", "backup coverage cannot be checked while the names index is unreadable",
 			"Your backup cannot be checked until envctl's list can be read.")
@@ -234,16 +249,20 @@ func doctorEnvironment(s *store.Store, report doctorReport) (doctorReport, error
 		} else {
 			report.record(doctorBackup, "warn", "no backup stamp; run: envctl backup",
 				"No backup is recorded for your keys.", "To make one: envctl backup")
+			report.repair("Make a backup", "backup")
 		}
 		return report, nil
 	}
 	if err != nil {
 		report.record(doctorBackup, "warn", "backup stamp is unreadable or malformed; run: envctl backup",
 			"The record of your last backup could not be read.", newBackup)
+		report.repair("Make a new backup", "backup")
 		return report, nil
 	}
+	report.backedUp = coverage.made
 	if plain, attended := coverage.warning(); plain != "" {
 		report.record(doctorBackup, "warn", plain, attended, newBackup)
+		report.repair("Make a new backup", "backup")
 	} else {
 		report.record(doctorBackup, "ok", "backup covers the current name-and-policy set (values are not checked)",
 			"Your last backup covers every key and its scope.", "No changed value is noted since then. A change made outside envctl, or before version 0.8.0, does not show.")

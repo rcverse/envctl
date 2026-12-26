@@ -41,6 +41,7 @@ brew install rcverse/tap/envctl
 ```
 
 Then run `envctl --version`, which should print `envctl 0.8.0`, and `envctl doctor`, which checks your setup.
+Whenever you wonder what to do next, run `envctl` on its own. It shows what needs your attention, and you choose the next step with the arrow keys.
 The binary is not notarised by Apple. Homebrew checks it against the release’s published checksum.
 
 ### With your coding agent

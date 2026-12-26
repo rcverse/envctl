@@ -34,10 +34,15 @@ var (
 // readMenu drops anything typed early, shows the screen, then hands typed keys to handle until it
 // reports that it is done. The terminal is back in its normal mode whenever readMenu returns, a signal
 // included.
-func readMenu(stdin *os.File, timeout time.Duration, show func(), handle func(key menuKey, char byte) (done bool)) (result error) {
+func readMenu(stdin *os.File, timeout time.Duration, show func(), handle func(key menuKey, char byte) (done bool)) error {
+	return readKeys(stdin, timeout, "qQ", show, handle)
+}
+
+// readKeys is readMenu with the letters that quit.
+func readKeys(stdin *os.File, timeout time.Duration, quits string, show func(), handle func(key menuKey, char byte) (done bool)) (result error) {
 	fd := int(stdin.Fd())
 	interrupted := make(chan os.Signal, 1)
-	signal.Notify(interrupted, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
+	signal.Notify(interrupted, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT)
 	defer signal.Stop(interrupted)
 	old, err := term.MakeRaw(fd)
 	if err != nil {
@@ -89,7 +94,7 @@ func readMenu(stdin *os.File, timeout time.Duration, show func(), handle func(ke
 		switch char {
 		case '\r', '\n':
 			key = keyEnter
-		case 0x03, 0x04, 'q', 'Q':
+		case 0x03, 0x04:
 			key = keyQuit
 		case 0x1b:
 			// An arrow arrives as Escape, a bracket or O, and a final letter. Escape alone quits.
@@ -122,7 +127,11 @@ func readMenu(stdin *os.File, timeout time.Duration, show func(), handle func(ke
 				continue
 			}
 		}
-		if key == keyQuit {
+		if key == keyOther && strings.IndexByte(quits, char) >= 0 && lineWaiting(fd) {
+			dropPaste(fd, 50*time.Millisecond) // more at once is a paste, not an answer
+			continue
+		}
+		if key == keyQuit || strings.IndexByte(quits, char) >= 0 && key == keyOther {
 			return errMenuStopped
 		}
 		if handle(key, char) {
@@ -148,6 +157,15 @@ func (m *migration) confirm(question string) error {
 		m.page.Answer("n")
 	}
 	return err
+}
+
+func windowSize(stdout io.Writer) (width, height int) {
+	if file, ok := stdout.(*os.File); ok {
+		if w, h, err := term.GetSize(int(file.Fd())); err == nil && w > 0 && h > 0 {
+			return w, h
+		}
+	}
+	return 80, 24
 }
 
 type picker struct {
@@ -217,12 +235,7 @@ func (r *migrateRow) hint() string {
 // draw replaces the previous drawing. No line is wider than the window and rows scroll within it, because
 // moving the cursor up only works for lines that are still on the screen.
 func (p *picker) draw(m *migration) {
-	width, height := 80, 24
-	if file, ok := m.stdout.(*os.File); ok {
-		if w, h, err := term.GetSize(int(file.Fd())); err == nil && w > 0 && h > 0 {
-			width, height = w, h
-		}
-	}
+	width, height := windowSize(m.stdout)
 	nameWidth := 0
 	for _, row := range p.rows {
 		nameWidth = max(nameWidth, len(row.name))
@@ -291,23 +304,7 @@ func (p *picker) draw(m *migration) {
 		blocks = append(blocks, block)
 	}
 	// Show the chosen row and as many neighbours as fit.
-	first, last := p.at, p.at
-	if len(blocks) > 0 {
-		used := len(blocks[p.at])
-		for grew := true; grew; {
-			grew = false
-			if last+1 < len(blocks) && used+len(blocks[last+1]) <= room {
-				last++
-				used += len(blocks[last])
-				grew = true
-			}
-			if first > 0 && used+len(blocks[first-1]) <= room {
-				first--
-				used += len(blocks[first])
-				grew = true
-			}
-		}
-	}
+	first, last := around(blocks, p.at, room)
 	var out strings.Builder
 	if p.height > 0 {
 		fmt.Fprintf(&out, "\r\x1b[%dA\x1b[J", p.height)
@@ -325,6 +322,29 @@ func (p *picker) draw(m *migration) {
 	p.height = len(lines)
 	out.WriteString(strings.Join(lines, "\r\n") + "\r\n")
 	io.WriteString(m.stdout, out.String())
+}
+
+// around gives the first and last of the rows round one that fit in a number of lines together.
+func around(blocks [][]string, at, room int) (first, last int) {
+	first, last = at, at
+	if len(blocks) == 0 {
+		return first, last
+	}
+	used := len(blocks[at])
+	for grew := true; grew; {
+		grew = false
+		if last+1 < len(blocks) && used+len(blocks[last+1]) <= room {
+			last++
+			used += len(blocks[last])
+			grew = true
+		}
+		if first > 0 && used+len(blocks[first-1]) <= room {
+			first--
+			used += len(blocks[first])
+			grew = true
+		}
+	}
+	return first, last
 }
 
 // fit cuts text to a number of columns.

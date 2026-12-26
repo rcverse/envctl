@@ -3,12 +3,13 @@
 ## Take a first look
 
 ```sh
+envctl
 envctl doctor
 envctl list
 envctl --version
 ```
 
-`envctl doctor` checks your keys, installation, shell setup and backup coverage. It never repairs
+`envctl` on its own shows what needs attention and offers the next step. `envctl doctor` checks your keys, installation, shell setup and backup coverage. It never repairs
 anything, takes over a stray Keychain item's value or deletes anything, so it is safe to run. Read
 each finding and its remedy before you act. These commands show key names, never values. Names
 can still reveal what you use, so check the output before you share it.
@@ -20,6 +21,13 @@ can still reveal what you use, so check the output before you share it.
 
 In your own terminal envctl answers in whole sentences. In a pipe, a script or an agent's session it prints a
 shorter message, given here in brackets.
+
+**`"lst" is not an envctl command.`** (`unknown command "lst"`): check the spelling. When one command is close, envctl
+names it and does not run it.
+
+**Characters such as `]11;rgb:ffff/ffff/ffff` appear at your prompt:** before its first coloured page, envctl asks the terminal for its
+background colour, and a slow connection answered after more than a second. They do nothing; delete them. Set `NO_COLOR=1` or
+`TERM=xterm` there to stop envctl from asking.
 
 ## My program can't find the key
 

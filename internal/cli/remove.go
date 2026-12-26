@@ -97,3 +97,24 @@ func lineWaiting(fd int) bool {
 	n, err := unix.Select(fd+1, &ready, nil, nil, &unix.Timeval{})
 	return err == nil && n > 0
 }
+
+// waits reports whether something to read comes within a time.
+func waits(fd int, limit time.Duration) bool {
+	for deadline := time.Now().Add(limit); ; {
+		var ready unix.FdSet
+		ready.Set(fd)
+		pause := unix.NsecToTimeval(max(0, int64(time.Until(deadline))))
+		if n, err := unix.Select(fd+1, &ready, nil, nil, &pause); err != unix.EINTR {
+			return err == nil && n > 0
+		}
+	}
+}
+
+// dropPaste drops what comes until nothing has come for a time. A part of a paste could be a command, or a key.
+func dropPaste(fd int, quiet time.Duration) {
+	for rest := make([]byte, 256); waits(fd, quiet); {
+		if n, err := unix.Read(fd, rest); err != unix.EINTR && (n < 1 || err != nil) {
+			return
+		}
+	}
+}

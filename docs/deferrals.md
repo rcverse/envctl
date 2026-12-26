@@ -25,19 +25,18 @@ Each decision is parked deliberately and has a due moment.
 - **Key history** — no value history. Due: if rotation forensics become a need.
 - **Scheduled auto-backup** — no automation touches export or backup. Due: if stale-backup reminders
   prove insufficient.
-- **Standing TUI browser (`envctl tui`)** — a persistent management view. Due: if the polished flows
-  leave the owner wanting one.
-- **Palette and theme configurability** — Due: if the default palette reads poorly.
+- **Standing TUI browser (`envctl tui`)** — a persistent management view. Due: if the home page
+  leaves the owner wanting one.
+- **Palette and theme configurability** — Due: when someone can read neither the colours for a dark
+  background nor those for a light one.
 
 ## Your keys in one place
 
-- **Home screen** — `envctl` alone shows what needs attention and what to do next, with a shorter first help page and a
-  "did you mean" for a mistyped command. Settle there whether it answers **Standing TUI browser** above. Due: the next delta.
-- **Pale colours on a white background** — where a terminal has 256 colours, the title, details and emblems are too pale
-  on white, as in Terminal.app's light mode: 1.35, 1.9 and 1.5 to 1 by calculation. The repair changes the owner's palette.
-  Due: with the home screen.
+- **Typing in the first window while the entry window is open** — it shows there, and the shell reads it afterwards, so a key pasted into the
+  wrong window is on the screen. The repair hides and drops what is typed while `set`, `ask` and `peek` wait, and keeps Ctrl-C and the terminal's
+  settings right. Due: the next delta.
 - **One-time `.env` import, and a search for leftover copies** — a way to bring in keys that already sit in project files.
-  [Product](product.md#what-it-is-not) says envctl does not open those files, so that line is settled first. Due: after the home screen.
+  [Product](product.md#what-it-is-not) says envctl does not open those files, so that line is settled first. Due: after the wrong-window repair above.
 
 ## Masking a program's output
 
@@ -64,14 +63,12 @@ Each decision is parked deliberately and has a due moment.
 
 ## Screens
 
-- **"Credential" and "archive" in help and plain output** — screens say key and backup, while help and the messages that
-  scripts read keep the older words. Due: the next approved change to plain output.
+- **"Credential" and "archive" in help and plain output** — screens and the first help page say key and backup, while each command's help,
+  `envctl help all` and the messages that scripts read keep the older words. Due: the next approved change to those texts.
 - **`remove` and a name that was never saved** — it is reported as removed, as its help says. Due: the next change to
   what `remove` does.
-- **Colour codes in a file** — when only stderr is redirected, an error reaches the file with its colour codes. Due: the
-  next change to how envctl detects a terminal.
 - **Early keys in the entry window** — a key typed in the first few milliseconds, before the window turns echo off, can
-  show on it. Due: the next change to how the window starts.
+  show on it. Due: the next change to how the window is launched.
 - **A concurrent doctor test** — `TestAcceptanceHealthConcurrentSnapshot` failed once under load, when the macOS Keychain
   listing missed an item saved a moment before. Due: when it fails again, or the next change to doctor's Keychain listing.
 

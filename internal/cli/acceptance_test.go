@@ -275,7 +275,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		env, _ := acceptanceEnv(t, ts)
 		env = append(env, "ENVCTL_TUI=always", "NO_COLOR=1")
 
-		r := runBinary(t, env, "", "--help")
+		r := runBinary(t, env, "", "help", "all")
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered root help: exit %d, stderr %q", r.code, r.stderr)
 		}
@@ -639,7 +639,7 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 func TestAcceptanceHelpSurfaceAndUsageErrors(t *testing.T) {
 	ts := newThrowawayService(t)
 	env, _ := acceptanceEnv(t, ts)
-	for _, args := range [][]string{{"--help"}, {"set", "--help"}, {"list", "--help"}, {"export", "--help"}} {
+	for _, args := range [][]string{{"help", "all"}, {"set", "--help"}, {"list", "--help"}, {"export", "--help"}} {
 		r := runBinary(t, env, "", args...)
 		if r.code != exitOK {
 			t.Errorf("%v: exit %d, want %d (stderr %q)", args, r.code, exitOK, r.stderr)
@@ -653,7 +653,7 @@ func TestAcceptanceHelpSurfaceAndUsageErrors(t *testing.T) {
 			t.Errorf("%v: unexpected stderr %q", args, r.stderr)
 		}
 	}
-	root := runBinary(t, env, "", "--help")
+	root := runBinary(t, env, "", "help", "all")
 	for _, command := range []string{"set NAME", "list [--json]", "export"} {
 		if !strings.Contains(root.stdout, command) {
 			t.Errorf("root help does not list the delivered command %q", command)
@@ -765,12 +765,12 @@ func TestAcceptanceSkillPrintHelpAndUsage(t *testing.T) {
 		t.Errorf("skill --print: unexpected stderr %q", r.stderr)
 	}
 
-	for _, args := range [][]string{{"--help"}, {"skill", "--help"}} {
+	for _, args := range [][]string{{"help", "all"}, {"skill", "--help"}} {
 		r = runBinary(t, env, "", args...)
 		if r.code != exitOK || !strings.Contains(r.stdout, "Examples:") {
 			t.Errorf("%v: exit %d or missing examples (stderr %q)", args, r.code, r.stderr)
 		}
-		if args[0] == "--help" && !strings.Contains(r.stdout, "skill") {
+		if args[0] == "help" && !strings.Contains(r.stdout, "skill") {
 			t.Error("root help does not list skill")
 		}
 	}
@@ -1162,7 +1162,7 @@ func TestAcceptanceDocumentedSourceInstallation(t *testing.T) {
 	if r := runInstalled("--version"); r.code != exitOK || r.stdout != "envctl 0.8.0\n" || r.stderr != "" {
 		t.Errorf("installed version: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 	}
-	if r := runInstalled("--help"); r.code != exitOK || !strings.Contains(r.stdout, "envctl skill --print") {
+	if r := runInstalled("--help"); r.code != exitOK || r.stdout != rootHelp {
 		t.Errorf("installed root help: exit %d, stderr %q", r.code, r.stderr)
 	}
 	shared := filepath.Join(home, ".agents", "skills", "envctl")
@@ -1925,7 +1925,7 @@ func TestAcceptanceAskHelpAndUsageFailures(t *testing.T) {
 			t.Errorf("ask help missing %q", want)
 		}
 	}
-	root := runBinary(t, env, "", "--help")
+	root := runBinary(t, env, "", "help", "all")
 	if !strings.Contains(root.stdout, "ask NAME") || !strings.Contains(root.stdout, "3   reserved: human action required") {
 		t.Error("root help does not describe ask and reserved exit 3")
 	}
@@ -2175,7 +2175,7 @@ func TestAcceptancePeekHelpUsageAndOutputContainment(t *testing.T) {
 	if strings.Contains(r.stdout, "…") {
 		t.Error("peek help contains an example fragment")
 	}
-	root := runBinary(t, env, "", "--help")
+	root := runBinary(t, env, "", "help", "all")
 	for _, want := range []string{"peek NAME", "first four", "last four", "too short", "NAME peeked"} {
 		if !strings.Contains(root.stdout, want) {
 			t.Errorf("root help's peek description missing %q", want)

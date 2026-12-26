@@ -41,22 +41,34 @@ title, the blank lines, the columns and the wrapping, so a new command follows t
   backup's value". What differs or will change is in the warning colour.
 - **After a yes** a screen adds only what is new: one outcome line with its counts, and the name of anything that
   failed. A no or a cancel says what was not done, with •, because it is no failure. A limit or a mismatch is ✗.
-- **Colour.** Light ember for the title and for commands to copy, pale wasurenagusa blue for emblems and for what
+- **Colour.** On a dark background, light ember for the title and for commands to copy, pale wasurenagusa blue for emblems and for what
   the user chooses or types, pale matcha for success, pale kinako for warnings, soft coral for failures and warm
-  sumi for metadata. Basic-colour and no-colour forms have the same layout. With basic colours, metadata keeps the
+  sumi for metadata. On a light background each keeps its hue and is dark enough for 4.5 to 1 on white. The other forms have the same layout.
+  A terminal without 256 colours, or one that does not say what its background is, gets the basic colours. With basic colours, metadata keeps the
   terminal's own text colour, because a theme can set its grey almost equal to the background.
 
 Flows validate, plan, confirm, apply and summarise, and can be run again safely. `restore` shows the full comparison
 before the choices and the settled plan before the last question; with nothing to choose, it shows the plan alone.
 A listed key with no Keychain value is named as that fault, apart from a key new to this Mac.
 
-`migrate` is the one choosing screen in the caller's own terminal: a list with ↑↓ to go, Space to tick, S for scope
+`envctl` alone is the home page: `✦ ENVCTL` with no command, the count, what needs attention with failures first, then Next. Three
+alerts at most stand there, and a line counts the rest. The menu shows each step beside its command, so that the user learns it.
+A chosen step goes on under the same title and names its own task. Leaving takes the keys and the marker off and leaves the page.
+Before a backup the page says what the passphrase is for. Newcomers may paste a key too soon, so a paste at the menu chooses nothing, and in the
+name field it shows only when it has the form of a name. Names and commands stand whole at every width, because they are there to be copied.
+
+`migrate` has the choosing screen for many keys at once: a list with ↑↓ to go, Space to tick, S for scope
 and Enter for the next step. Its keys start on Shell, because they already load in every terminal and a silent
 change could stop the user's tools; the screen says that an agent can read a Shell key there. What envctl leaves
 alone is listed above it, each with its place and the reason. Two yes-or-no questions follow, one for the copy and
 one for the removal, where anything but `y` means no. A name appears only where it cannot be part of a value;
 otherwise the line number stands alone. The result says which keys moved, which stayed and where, and gives the way
 back. A suggested command ends its line, because the renderer colours to the end of it.
+
+envctl asks a terminal with 256 colours for its background just before the first coloured text, and reads the answer from the same place as the user's
+keys. So what the user types is part of this design: keys typed ahead stay unread, keys typed meanwhile go back unseen, in order and whole or not at all, and where a
+passphrase or the home menu follows, typing is hidden from before the question until then. `internal/cli/background.go` holds the question, and the
+fresh windows ask it in their own scripts, where an early key goes whole to the value prompt.
 
 The page is `internal/render/page.go`. The fresh windows run zsh scripts with the same rules, and always render
 structure because they are themselves human terminals. `internal/cli/screens_test.go` holds real screens of every

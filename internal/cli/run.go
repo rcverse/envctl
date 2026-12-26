@@ -28,7 +28,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return exitErrRender(err, stderr, state)
 	}
-	if writeRootInfo(stdout, state, args) {
+	if !showsHome(args, state) && writeRootInfo(stdout, state, args) {
 		return exitOK
 	}
 	if len(args) > 0 && args[0] == "load" {
@@ -38,7 +38,21 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return exitErrRender(err, stderr, state)
 	}
-	return exitErrRender(runErr(store.New(cfg), NewEntry(), args, stdout, stderr, state, controls.noInteraction), stderr, state)
+	return runCommand(store.New(cfg), NewEntry(), args, stdout, stderr, state, controls.noInteraction)
+}
+
+func showsHome(args []string, state renderState) bool {
+	return len(args) == 0 && state.enabled && homeSupported
+}
+
+// runCommand runs one command. Without one, the home page can choose it.
+func runCommand(s *store.Store, e *Entry, args []string, stdout, stderr io.Writer, state renderState, noInteraction bool) int {
+	if showsHome(args, state) {
+		if args = home(s, stdout, state, noInteraction); args == nil {
+			return exitOK
+		}
+	}
+	return exitErrRender(runErr(s, e, args, stdout, stderr, state, noInteraction), stderr, state)
 }
 
 // runStore is the test entry point for an explicitly supplied store.
@@ -55,11 +69,13 @@ func runStoreEntry(s *store.Store, e *Entry, args []string, stdout, stderr io.Wr
 	if err != nil {
 		return exitErrRender(err, stderr, state)
 	}
-	return exitErrRender(runErr(s, e, args, stdout, stderr, state, controls.noInteraction), stderr, state)
+	return runCommand(s, e, args, stdout, stderr, state, controls.noInteraction)
 }
 
 func resolveCallerRender(mode renderMode, stdout, stderr io.Writer) renderState {
-	return resolveRender(mode, terminalFile(os.Stdin), terminalWriter(stdout), os.LookupEnv).onPage(stdout, stderr)
+	state := resolveRender(mode, terminalFile(os.Stdin), terminalWriter(stdout), os.LookupEnv).onPage(stdout, stderr)
+	state.bareErrors = terminalWriter(stdout) && !terminalWriter(stderr)
+	return state
 }
 
 func exitErrRender(err error, stderr io.Writer, state renderState) int {
@@ -76,7 +92,7 @@ func exitErrRender(err error, stderr io.Writer, state renderState) int {
 	}
 	if state.enabled {
 		kind, text, details := attended(err)
-		page := state.page.On(stderr)
+		page := state.errorPage(stderr)
 		page.Title("error", "")
 		page.Part()
 		page.Message(kind, text, details...)
@@ -91,9 +107,19 @@ func writeRootInfo(stdout io.Writer, state renderState, args []string) bool {
 		fmt.Fprintln(stdout, "envctl "+envctlVersion)
 		return true
 	}
-	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" || args[0] == "help" {
+	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" || len(args) == 1 && args[0] == "help" {
 		writeHelp(stdout, state, "", rootHelp)
 		return true
+	}
+	if len(args) == 2 && args[0] == "help" {
+		text, ok := commandHelp(args[1])
+		if args[1] == "all" {
+			text, ok = fullHelp, true
+		}
+		if ok {
+			writeHelp(stdout, state, args[1], text)
+		}
+		return ok
 	}
 	return false
 }
@@ -148,5 +174,12 @@ func runErr(s *store.Store, e *Entry, args []string, stdout, stderr io.Writer, s
 	case "manifest":
 		return cmdManifestRender(s, args[1:], stdout, state)
 	}
-	return exit.New(exitUsage, "unknown command %q\n  envctl --help", args[0])
+	typed := args[0]
+	if typed == "help" && len(args) > 1 {
+		typed = args[1]
+	}
+	if near := nearCommand(typed); near != "" {
+		return exit.New(exitUsage, "unknown command %q\n  Did you mean envctl %s?\n  envctl --help", typed, near)
+	}
+	return exit.New(exitUsage, "unknown command %q\n  envctl --help", typed)
 }

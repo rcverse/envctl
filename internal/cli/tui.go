@@ -3,6 +3,7 @@ package cli
 import (
 	"io"
 	"os"
+	"regexp"
 	"strings"
 
 	"github.com/rcverse/envctl/internal/exit"
@@ -34,11 +35,19 @@ type renderState struct {
 	enabled bool
 	colour  render.ColourMode
 	page    render.Page // this run's one page, when enabled
+
+	bareErrors bool // errors go to a file while the page is on a terminal
 }
 
 // onPage gives the state its page. Text wraps at the width of the terminal that shows it.
 func (s renderState) onPage(stdout io.Writer, others ...io.Writer) renderState {
-	s.page = render.NewPage(stdout, s.colour, func() int {
+	colours := func() render.ColourMode {
+		if terminal, ok := stdout.(*os.File); ok && s.colour == render.Colour256 && terminalFile(terminal) {
+			return terminalColours(terminal)
+		}
+		return s.colour
+	}
+	s.page = render.NewPage(stdout, colours, func() int {
 		for _, w := range append([]io.Writer{stdout}, others...) {
 			if file, ok := w.(*os.File); ok {
 				if width, _, err := term.GetSize(int(file.Fd())); err == nil {
@@ -49,6 +58,25 @@ func (s renderState) onPage(stdout io.Writer, others ...io.Writer) renderState {
 		return 0
 	})
 	return s
+}
+
+// errorPage is the page for what goes to stderr. A file gets the words without the colours.
+func (s renderState) errorPage(stderr io.Writer) render.Page {
+	if s.bareErrors {
+		stderr = colourless{stderr}
+	}
+	return s.page.On(stderr)
+}
+
+type colourless struct{ io.Writer }
+
+var colourCode = regexp.MustCompile(`\x1b\[[0-9;]*m`)
+
+func (w colourless) Write(text []byte) (int, error) {
+	if _, err := w.Writer.Write(colourCode.ReplaceAll(text, nil)); err != nil {
+		return 0, err
+	}
+	return len(text), nil
 }
 
 type globalControls struct {
