@@ -8,7 +8,7 @@ D-016-home-screen · governed by: D-016-spec.md
 - [x] T2 Pages and menus use the darker colours on a light background — serves A10, A11 · respects Decisions 2, 3 · boundary: the page's palette,
   terminal detection, their tests · method: TDD · check: tests with a made-up terminal that answers light, dark, late, oddly or not at all, and one
   with text typed ahead — red on the pale title on white, on a typed letter lost, on an answer left for the shell, and on a background job stopped
-- [ ] T3 The entry and peek windows do the same — serves A10, A12 · boundary: the window scripts, their tests · check: the same made-up terminal
+- [x] T3 The entry and peek windows do the same — serves A10, A12 · boundary: the window scripts, their tests · check: the same made-up terminal
   round the real scripts, with early pastes and late answers — red on part of an early paste saved, on an answer inside a value, and on an entry that a
   late answer ends
   review: a security auditor — can asking the terminal for its background show, cut or keep any part of a key, or put anything into the shell?

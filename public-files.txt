@@ -136,6 +136,7 @@ internal/cli/terminal_linux.go
 internal/cli/tui.go
 internal/cli/tui_test.go
 internal/cli/value_changes_test.go
+internal/cli/window_background_test.go
 internal/cli/wording.go
 internal/cli/wording_test.go
 internal/doctor/hook.go

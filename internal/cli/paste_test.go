@@ -18,6 +18,31 @@ func (l scriptLauncher) Launch(script string) error {
 	return nil
 }
 
+type prompted struct {
+	value string
+	scope store.Policy
+	err   error
+}
+
+// promptOnATerminal runs the real entry window on a pseudo-terminal, with an empty scope when the window asks
+// for it.
+func promptOnATerminal(t *testing.T, scope store.Policy, env []string, steps ...menuStep) (prompted, string) {
+	t.Helper()
+	launcher := make(scriptLauncher, 1)
+	done := make(chan prompted, 1)
+	go func() {
+		e := &Entry{launcher: launcher, timeout: 8 * time.Second, poll: 5 * time.Millisecond}
+		value, scope, err := e.Prompt("MY_TOKEN", false, scope)
+		done <- prompted{value, scope, err}
+	}()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	cmd := ptyCommand(ctx, "/bin/zsh", "-fc", "/bin/stty cols 100 rows 40; exec /bin/zsh "+<-launcher)
+	cmd.Env = append(append(os.Environ(), "TERM=xterm-256color"), env...)
+	screen, _ := driveMenu(t, cmd, steps...)
+	return <-done, screen
+}
+
 // People copy a key from a web page, often with a line break, and paste it when the window opens.
 func TestPastingAKey(t *testing.T) {
 	const key, other = "ky-Rr-synthetic-pasted-0123456789", "ky-synthetic-second-9876543210"
@@ -50,24 +75,7 @@ func TestPastingAKey(t *testing.T) {
 	} {
 		t.Run(tc.label, func(t *testing.T) {
 			t.Parallel()
-			launcher := make(scriptLauncher, 1)
-			type outcome struct {
-				value string
-				scope store.Policy
-				err   error
-			}
-			done := make(chan outcome, 1)
-			go func() {
-				e := &Entry{launcher: launcher, timeout: 8 * time.Second, poll: 5 * time.Millisecond}
-				value, scope, err := e.Prompt("MY_TOKEN", false, "")
-				done <- outcome{value, scope, err}
-			}()
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			defer cancel()
-			cmd := ptyCommand(ctx, "/bin/zsh", "-fc", "/bin/stty cols 100 rows 40; exec /bin/zsh "+<-launcher)
-			cmd.Env = append(os.Environ(), "TERM=xterm-256color", "NO_COLOR=1")
-			screen, _ := driveMenu(t, cmd, tc.steps...)
-			got := <-done
+			got, screen := promptOnATerminal(t, "", []string{"NO_COLOR=1"}, tc.steps...)
 			if got.err != nil || got.value != tc.value || got.scope != tc.scope {
 				t.Errorf("saved %d characters as %q, error %v; screen\n%s", len(got.value), got.scope, got.err, screen)
 			}

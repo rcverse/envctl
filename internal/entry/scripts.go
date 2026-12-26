@@ -25,10 +25,18 @@ meta=
 ok_colour=
 warn_colour=
 fail_colour=
-if [[ -z ${NO_COLOR:-} && ${TERM:-dumb} != dumb ]]; then
+# choose_colours [light|unknown]: the background is dark unless it is given.
+choose_colours() {
   reset=$'\033[0m'
   bold=$'\033[1m'
-  if [[ $TERM == *256color* ]]; then
+  if [[ $TERM == *256color* && ${1:-} == light ]]; then
+    heading_colour=$'\033[1;38;5;94m'
+    accent=$'\033[38;5;25m'
+    meta=$'\033[38;5;241m'
+    ok_colour=$'\033[38;5;28m'
+    warn_colour=$'\033[38;5;130m'
+    fail_colour=$'\033[38;5;124m'
+  elif [[ $TERM == *256color* && ${1:-} != unknown ]]; then
     heading_colour=$'\033[1;38;5;223m'
     accent=$'\033[38;5;153m'
     meta=$'\033[38;5;250m'
@@ -39,11 +47,39 @@ if [[ -z ${NO_COLOR:-} && ${TERM:-dumb} != dumb ]]; then
     # Details keep the terminal's own text colour: themes set the basic grey close to the background.
     heading_colour=$'\033[1;33m'
     accent=$'\033[34m'
+    meta=
     ok_colour=$'\033[32m'
     warn_colour=$'\033[33m'
     fail_colour=$'\033[31m'
   fi
-fi
+}
+[[ -n ${NO_COLOR:-} || ${TERM:-dumb} == dumb ]] || choose_colours
+# ask_background asks a terminal with 256 colours for its background and chooses the colours again. The caller
+# has turned echo off. The terminal's answer ends with what kind of terminal it is. What else was heard is in
+# typed_early.
+typed_early=
+ask_background() {
+  local heard= key background= part
+  local -x LC_ALL=C
+  local -F began light=0
+  typeset -F SECONDS
+  [[ -n $heading_colour && $TERM == *256color* && -t 0 && -t 1 ]] || return 0
+  print -rn -- $'\033]11;?\033\\\033[c'
+  began=$SECONDS
+  while (( SECONDS - began < 1 )) && IFS= read -rs -t 1 -k 1 -u 0 key; do
+    heard+=$key
+    [[ ! $heard =~ $'\033\\[\\?[0-9;]*c$' ]] || break
+  done
+  if [[ $heard =~ $'\033\\]11;rgb:([0-9a-fA-F]{1,4})/([0-9a-fA-F]{1,4})/([0-9a-fA-F]{1,4})(\a|\033\\\\)' ]]; then
+    for key part in "$match[1]" 0.2126 "$match[2]" 0.7152 "$match[3]" 0.0722; do
+      (( light += part * (16#$key / (16.0 ** ${#key} - 1)) ** 2.2 ))
+    done
+    background=dark
+    (( light <= 0.18 )) || background=light
+  fi
+  typed_early=${(S)${(S)heard/$'\033]'*($'\a'|$'\033\\')/}/$'\033[?'*c/}
+  choose_colours ${background:-unknown}
+}
 window=80
 if [[ -t 0 ]]; then
   window=$(/bin/stty size <&0 2>/dev/null)
@@ -120,17 +156,24 @@ func Script(dir, name string, overwrite bool, timeout time.Duration, scope strin
 		"page_name=ENTRY\npage_title=" + ShellQuote(title) + "\n" +
 		"scope=" + ShellQuote(scope) + "\n" +
 		fmt.Sprintf("limit=%d\n", max(1, (timeout+10*time.Millisecond-1)/(10*time.Millisecond))) +
-		pageRules + "kind_colour=$" + colour + "\n" + entryBody
+		"kind_role=" + colour + "\n" + pageRules + entryBody
 }
 
 const entryBody = `typing=
-# escape_sequence reads what follows an Escape: an arrow, or the mark that a terminal puts round a paste.
-# After Escape alone it is empty.
+# escape_sequence reads what follows an Escape: an arrow, the mark that a terminal puts round a paste, or an
+# answer from the terminal. After Escape alone it is empty.
 escape_sequence() {
   local key
   sequence=
   IFS= read -rs -t 0.1 -k 1 -u 0 key || return 0
   sequence=$key
+  if [[ $key == ']' ]]; then
+    # A slow terminal's answer about its background.
+    while IFS= read -rs -t 0.1 -k 1 -u 0 key && [[ $key != $'\a' ]]; do
+      [[ $key != $'\e' ]] || { IFS= read -rs -t 0.1 -k 1 -u 0 _; return 0; }
+    done
+    return 0
+  fi
   [[ $key == '[' || $key == O ]] || return 0
   while IFS= read -rs -t 0.1 -k 1 -u 0 key; do
     sequence+=$key
@@ -170,6 +213,7 @@ read_masked() {
         case $sequence in
           ('[200~') pasting=1 broken=; continue ;;
           ('[201~') pasting= broken=; continue ;;
+          (']'|'[?'*c) continue ;;
         esac
         ;|
       ($'\003'|$'\004')
@@ -240,6 +284,16 @@ if [[ -t 0 ]]; then
   entry_tty=$(/bin/stty -g <&0) || fail_entry failed 'This window could not hide what you type. Nothing was saved.'
   /bin/stty raw -echo opost <&0 || fail_entry failed 'This window could not hide what you type. Nothing was saved.'
 fi
+early=
+ask_background
+if [[ -n $typed_early ]]; then
+  # A paste that came before the window was ready goes as a whole, because the rest of it may still arrive.
+  [[ $typed_early != *[$'\003\004']* ]] || cancel_entry
+  typed_early=
+  skip_rest
+  early=1
+fi
+kind_colour=${(P)kind_role}
 title_page
 print
 heading '◇' 'Key'
@@ -259,7 +313,6 @@ if [[ -t 0 && -t 1 && ${TERM:-dumb} != dumb ]]; then
 fi
 if [[ -z $scope ]]; then
   scope=command
-  early=
   heading '▤' 'Who gets it' '↑↓ Choose' 'Enter Next' 'Ctrl-C Cancel'
   scope_row() {
     local marker='  ' style= option=$1 label=$2 text=$3
@@ -306,7 +359,7 @@ if [[ -z $scope ]]; then
             ('[A'|OA) scope=shell; redraw_scope ;;
             ('[B'|OB) scope=command; redraw_scope ;;
             ('[200~') skip_paste; early=1; redraw_scope ;;
-            ('['*|O*) ;;
+            ('['*|O*|']') ;;
             (*) cancel_entry ;;
           esac
           ;;
@@ -340,7 +393,7 @@ keep_value() {
         escape_sequence
         case $sequence in
           ('[200~') skip_paste ;;
-          ('['*|O*) ;;
+          ('['*|O*|']') ;;
           (*) cancel_entry ;;
         esac
         ;;
@@ -389,12 +442,18 @@ func PeekScript(dir, name string, safe bool, timeout time.Duration) string {
 		pageRules + peekBody
 }
 
-const peekBody = `clear_peek() {
+const peekBody = `peek_tty=
+show_typing() {
+  [[ -z $peek_tty ]] || /bin/stty "$peek_tty" <&0 2>/dev/null
+  peek_tty=
+}
+clear_peek() {
   printf '\033[2J\033[3J\033[H'
 }
 # end_peek clears the window, which ends its page, so the closing line gets a page of its own.
 end_peek() {
   trap '' INT TERM HUP QUIT # nothing may end the script before the window is clear
+  show_typing
   kill $watchdog 2>/dev/null
   clear_peek
   titled=
@@ -411,6 +470,10 @@ trap timeout_peek TERM
   kill -TERM $$ 2>/dev/null
 ) </dev/null >/dev/null 2>&1 &
 watchdog=$!
+if [[ -t 0 ]] && peek_tty=$(/bin/stty -g <&0) && /bin/stty -echo -icanon min 1 time 0 <&0; then
+  ask_background
+fi
+show_typing
 zmodload zsh/net/socket 2>/dev/null
 if ! zsocket "$entry_dir/peek.sock" 2>/dev/null; then
   end_peek failed '✗' "$fail_colour" 'This window could not reach envctl. Nothing was shown.'
