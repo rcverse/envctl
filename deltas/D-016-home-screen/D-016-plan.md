@@ -1,0 +1,30 @@
+# D-016 — plan
+D-016-home-screen · governed by: D-016-spec.md
+
+## Tasks
+
+- [x] T1 Terminal.app's answer about its background, tried for real in Dark and Light — serves A10 · respects Decision 4 · boundary: none in the
+  product · check: a probe in the profiles Basic, Clear Dark and Clear Light, before and after a switch of the system's appearance
+- [ ] T2 Pages and menus use the darker colours on a light background — serves A10, A11 · respects Decisions 2, 3 · boundary: the page's palette,
+  terminal detection, their tests · method: TDD · check: tests with a made-up terminal that answers light, dark, late, oddly or not at all, and one
+  with text typed ahead — red on the pale title on white, on a typed letter lost, on an answer left for the shell, and on a background job stopped
+- [ ] T3 The entry and peek windows do the same — serves A10, A12 · boundary: the window scripts, their tests · check: the same made-up terminal
+  round the real scripts, with early pastes and late answers — red on part of an early paste saved, on an answer inside a value, and on an entry that a
+  late answer ends
+  review: a security auditor — can asking the terminal for its background show, cut or keep any part of a key, or put anything into the shell?
+- [ ] T4 Errors sent alone to a file have no colour codes — serves A13 · boundary: the page's use of stderr, its tests · check: a run with stdout on a
+  terminal and stderr in a file — red on 0.8.0's codes
+- [ ] T5 The short help page, `help all`, `help COMMAND`, and a suggestion for a mistyped command — serves A8, A9 · respects Decision 6 · boundary: root
+  help, unknown-command errors, their tests · method: TDD for the suggestion · check: tests that every command stands on the first page, that `help all` holds every
+  line of 0.8.0's page, and of near and far names — red on `get` leading to `set`, and on a guess that runs
+- [ ] T6 `envctl` alone shows keys, attention and next steps — serves A1, A2, A3, A4, A7 · respects Decisions 1, 5 · boundary: a home page, doctor's
+  findings, the backup's date, their tests · check: screen tests for each situation at 80 and 44 columns — red on a check that did not run read as passed, on
+  a repeated command, and on a warning above a failure
+- [ ] T7 The menu acts on a step — serves A5, A6, A14 · boundary: the home page, the menu reader, their tests · check: real runs in a made-up terminal of
+  each step, of going back, leaving, a signal and a window of 24 lines — red on a terminal left changed, a lost exit code, and a pasted key repeated
+  on the screen
+- [ ] T8 Guides, skill and website match — serves A15 · boundary: `docs/` guides, README, `operator-skill/`, `site/`, their tests · check: documentation and
+  site tests, `scripts/check-site`, and a search for each old statement
+- [ ] T9 0.8.0 beside the new version — serves every item · boundary: none in the product · check: the plain-output comparison against 0.8.0 with only named
+  differences, each situation side by side, pictures in Terminal.app, and `scripts/run-suites`
+  poke: as someone who does not know envctl: make a new backup. Then: does the home screen look and feel right?

@@ -12,6 +12,7 @@ README.md
 SECURITY.md
 conformance/matrix.tsv
 conformance/source-inventory.tsv
+deltas/D-016-home-screen/D-016-plan.md
 deltas/D-016-home-screen/D-016-spec.md
 deltas/D-016-home-screen/D-016-status.md
 docs/agent-setup.md

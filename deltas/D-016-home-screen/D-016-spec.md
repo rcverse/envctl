@@ -5,6 +5,8 @@ The owner wants `envctl` alone to show what needs attention and what to do next,
 repaired. Today `envctl` alone prints about 70 lines of help, which tells someone who rarely uses a terminal neither thing. On
 white, the title, details and marks have a contrast between 1.1 and 2.7 to 1; 4.5 is the usual minimum for text.
 
+The owner approved this brief on 2026-12-26.
+
 ## The brief
 
 **What you will get**
@@ -13,7 +15,7 @@ white, the title, details and marks have a contrast between 1.1 and 2.7 to 1; 4.
 - On a Mac with no keys, it says what a key is and offers three ways to start: save one, move them from `~/.zshrc`, or bring them
   from a backup.
 - You choose a next step with the arrow keys and Enter, and envctl does it. The command stands beside each step, so you can also type it.
-  Q gives your prompt back and leaves the page on the screen. (This line follows call 1.)
+  Q gives your prompt back and leaves the page on the screen.
 - A mistyped command gets a suggestion: `envctl lst` answers "Did you mean envctl list?". envctl never runs its guess.
 - The first help page is about half as long, grouped by what you want to do, in everyday words. Options, settings and exit codes
   move to `envctl help all`.
@@ -34,7 +36,8 @@ white, the title, details and marks have a contrast between 1.1 and 2.7 to 1; 4.
 **How you will be shown that it works**
 - `envctl` alone in 0.8.0 and in the new version, side by side, for each situation: no keys, all well, an old backup, several problems,
   many keys.
-- The real thing in a window with made-up keys, for you to use and judge.
+- The real thing in a window with made-up keys, for you to use and judge. You try it first as someone who does not know envctl, with one
+  task and no directions: make a new backup.
 - Pictures of Terminal.app with a white background, before and after, with the entry window among them.
 - Every other command's output compared with 0.8.0. Only the changes named here may differ.
 - A second check by a security reviewer: can the new colour check show, cut or keep any part of a key you type?
@@ -45,18 +48,20 @@ white, the title, details and marks have a contrast between 1.1 and 2.7 to 1; 4.
    still act. The cost: it waits for a key press, so an agent that runs `envctl` in a terminal of its own waits too, until it presses Q
    or five minutes pass. 1 has no such wait, but the user must type each command. 3 is the most to build, and it puts the list before
    the problem.
+   **Ruled:** 2, the page with a menu.
 2. Do the darker colours look right on white? Press W in the preview to compare. I recommend them: the same colour families,
    darker. The other way is one set of colours for every background, which would lose your pale colours on dark.
+   **Ruled:** the darker colours, as shown in the preview ("lgtm").
 3. During the build, may I open Terminal.app and switch your Mac to Light mode for about a minute, then switch it back? I recommend yes.
    An older report says that Terminal.app gives a wrong answer about its background in just this case, and only a real try settles it.
    Without it, you would do that check yourself at acceptance.
+   **Ruled:** yes.
 4. Can someone who rarely uses a terminal try the preview before I build? I recommend yes, if someone is at hand: ask them to "make a new
    backup" and say nothing more. The screen is meant for them, and a change is cheapest now. If nobody is, the build goes on and they
    can try the real one at acceptance.
+   **Ruled:** "i will pretend i do not know". The owner stands in for that person, on the real screen at acceptance.
 
 ## The working contract
-
-Written for option 2 of the preview and the darker colours; calls 1 and 2 can change it.
 
 ### Acceptance
 1. With stdin and stdout terminals and structure on, bare `envctl` prints one page: title, key count, attention, then Next. Exit code 0,
@@ -90,8 +95,8 @@ Written for option 2 of the preview and the darker colours; calls 1 and 2 can ch
    in a short time gets the basic colours, which its own theme sets.
 3. The light set, on white: title 94 (5.7), emblems and choices 25 (6.5), details 241 (6.1), success 28 (4.7), warning 130 (4.7),
    failure 124 (7.4). They keep the hues of the dark set.
-4. The first task is a trial of the background question in real Terminal.app, Light and Dark, with its default profile. A report from 2021 says that
-   the default profile answers dark in both. If so, that profile needs a second source, such as the system's appearance.
+4. The terminal's answer is the only source. Terminal.app 489.11 answers rightly in its default profile, white in Light and dark in Dark, usually in
+   under 5 ms. A report from 2021 of a wrong answer there no longer holds.
 5. The page never looks into startup files for keys: that would run migrate's whole reading at each start.
 6. Suggestions compare command names only and are never run, because a guess could be `remove`.
 
