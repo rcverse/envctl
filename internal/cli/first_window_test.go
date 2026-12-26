@@ -48,6 +48,7 @@ func init() {
 
 const (
 	windowOpen = "A new window is open."
+	nowhere    = "⚠ What you type here goes nowhere. Use the new window."
 	saveAnswer = "synthetic-new-value\n\n"
 	// aroundWindow runs envctl in a shell and compares the terminal before and after. The shell then reads what is left.
 	aroundWindow = `trap : INT QUIT; now() { stty -a | sed "1d; s/-*pendin//"; }; was=$(now); eval $ENVCTL_RUN; print "exit $?"; [[ $(now) == $was ]] && print "settings kept"; print "[ready]"
@@ -143,6 +144,9 @@ func TestTheFirstWindowHidesAndDropsWhatIsTyped(t *testing.T) {
 			r := newFirstWindow(t, tc.args, aroundWindow)
 			screen, _ := driveMenu(t, r.cmd, r.opened(tc.typed), r.answer(tc.answer))
 			r.clean(screen)
+			if plain := strings.Contains(tc.args, "--no-tui"); plain && strings.Contains(screen, "nowhere") || !plain && strings.Count(screen, nowhere) != 1 {
+				t.Errorf("the first window says the wrong thing:\n%s", screen)
+			}
 			if !strings.Contains(screen, tc.says) || !strings.Contains(screen, "exit 0") {
 				t.Errorf("the command did not finish:\n%s", screen)
 			}
@@ -195,6 +199,15 @@ func TestTheFirstWindowComesBackHoweverTheCommandEnds(t *testing.T) {
 			r.wantSaved("NEW_KEY", "", "")
 		})
 	}
+	t.Run("typed twice, in a narrow window", func(t *testing.T) {
+		t.Parallel()
+		r := newFirstWindow(t, "peek ONE_KEY", aroundWindow, "ENVCTL_TEST_MIGRATE_COLUMNS=44")
+		screen, _ := driveMenu(t, r.cmd, r.opened(pastedKey), after(200*time.Millisecond, pastedKey), r.answer("\n"))
+		r.clean(screen)
+		if strings.Count(screen, "\n  • A new window is open. Look at the key\n    there.\n  ⚠ What you type here goes nowhere. Use the\n    new window.\n\n  ✓") != 1 {
+			t.Errorf("the page is wrong:\n%s", screen)
+		}
+	})
 	t.Run("no window", func(t *testing.T) {
 		t.Parallel()
 		r := newFirstWindow(t, "set NEW_KEY", aroundWindow)
@@ -293,12 +306,21 @@ func TestTheColourQuestionAndTheFirstWindow(t *testing.T) {
 		"white":                 {saysWhite + saysKind, "", darkTitle},
 		"typed with the answer": {pastedKey + saysWhite + saysKind + "\r", "", darkTitle},
 		"late":                  {"", saysWhite + saysKind, basicTitle},
+		"late, its kind alone":  {saysWhite, saysKind, darkTitle},
+		"late, in pieces":       {"", saysWhite[:1] + "|" + saysWhite[1:12] + "|" + saysWhite[12:] + saysKind[:3] + "|" + saysKind[3:], basicTitle},
 	} {
 		t.Run(label, func(t *testing.T) {
 			t.Parallel()
 			r := newFirstWindow(t, "set NEW_KEY", "unset NO_COLOR; TERM=xterm-256color; "+aroundWindow)
-			screen, _ := driveMenu(t, r.cmd, menuStep{wait: backgroundQuestion, input: tc.answer}, menuStep{wait: windowOpen}, after(100*time.Millisecond, tc.late), r.answer(saveAnswer))
+			late := []menuStep{{wait: backgroundQuestion, input: tc.answer}, {wait: windowOpen}}
+			for _, piece := range strings.Split(tc.late, "|") {
+				late = append(late, after(100*time.Millisecond, piece))
+			}
+			screen, _ := driveMenu(t, r.cmd, append(late, r.answer(saveAnswer))...)
 			r.clean(screen)
+			if typed := strings.Contains(tc.answer, pastedKey); strings.Contains(screen, "goes nowhere") != typed {
+				t.Errorf("typed %v, but the page says otherwise:\n%q", typed, screen)
+			}
 			if !strings.Contains(screen, tc.title) || strings.Contains(screen, "rgb:") || strings.Contains(screen, "?1;2") {
 				t.Errorf("the colours or the answer are wrong:\n%q", screen)
 			}

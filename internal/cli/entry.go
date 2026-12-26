@@ -12,6 +12,7 @@ import (
 
 	"github.com/rcverse/envctl/internal/entry"
 	"github.com/rcverse/envctl/internal/exit"
+	"github.com/rcverse/envctl/internal/render"
 	"github.com/rcverse/envctl/internal/store"
 )
 
@@ -33,6 +34,7 @@ type Entry struct {
 	timeout  time.Duration
 	poll     time.Duration
 	opened   func() // called once the window is there, before the wait for it
+	typed    func() // called when the user first types in the terminal they started from
 }
 
 // open launches the window and says so. A launch that fails says nothing here.
@@ -55,9 +57,10 @@ func (e *Entry) open(script string, first *firstWindow) error {
 }
 
 // announcing is e with a word to the terminal the user typed in, for as long as a window is open.
-func (e *Entry) announcing(opened func()) *Entry {
+func (e *Entry) announcing(page render.Page, opened func()) *Entry {
 	window := *e
 	window.opened = opened
+	window.typed = func() { page.Message(render.Warn, "What you type here goes nowhere. Use the new window.") }
 	return &window
 }
 
@@ -166,9 +169,14 @@ func waitEntryValue(valueCh <-chan valueResult, deadline time.Time) (valueResult
 // entry resolves one way or another, until the deadline passes.
 func (e *Entry) wait(dir string, deadline time.Time, first *firstWindow) (string, error) {
 	statusPath := filepath.Join(dir, "status")
+	told := false
 	for {
 		if first.tend() {
 			return "", errEntryStopped
+		}
+		if first.typed && !told && e.typed != nil {
+			told = true
+			e.typed()
 		}
 		data, err := os.ReadFile(statusPath)
 		if err == nil {

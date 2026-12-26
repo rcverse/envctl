@@ -93,7 +93,7 @@ func (w *firstWindow) drop() (pausing bool) {
 	if key := w.before.Cc[unix.VSUSP]; key != disabledKey && w.before.Lflag&unix.ISIG != 0 && bytes.IndexByte(typed, key) >= 0 {
 		typed, pausing = bytes.ReplaceAll(typed, []byte{key}, nil), true
 	}
-	if !pausing && !w.typed && partOfAnswer.Match(typed) && time.Since(w.last) < 500*time.Millisecond {
+	if part := partOfAnswer.FindIndex(typed); !pausing && !w.typed && part != nil && part[0] == 0 && time.Since(w.last) < 500*time.Millisecond {
 		return false
 	}
 	w.typed = w.typed || len(typed) > 0
