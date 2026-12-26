@@ -1,6 +1,8 @@
 # D-017 — first window: what is typed there while envctl waits is hidden and dropped
 D-017-first-window · depth: normal · 2026-12-27 · source: ledger item "Typing in the first window while the entry window is open"
 
+The owner approved this brief on 2026-12-27.
+
 The owner's ask: "hide and drop what is typed in the first window while set, ask and peek wait". Today a key pasted into the wrong window
 stays on the screen, and the shell reads it afterwards.
 
@@ -32,15 +34,17 @@ stays on the screen, and the shell reads it afterwards.
 **Your calls**
 1. What happens to commands that were already waiting when the command started, as when you paste two `envctl set` lines at once into bash? I
    recommend that they stay and run afterwards, as today. To drop them too is simpler to build, but your second command would vanish without a word.
+   **Ruled:** they stay and run afterwards.
 2. Should the first window say that typing goes nowhere? I recommend the one line above, shown once. Without it, someone who pastes into the wrong
    window sees nothing happen and may paste again.
+   **Ruled:** yes, the line above, shown once.
 
 ## The working contract
 
 ### Acceptance
 1. With stdin a terminal and envctl in its foreground, echo is off from before the new window is asked for until the wait ends, for `set`, `ask` and
    `peek`, with structure or plain, and also when `set` starts from the home page.
-2. What arrives in that time is read and dropped while the wait goes on, so that a full terminal queue never holds Ctrl-C back. The end of a paste that
+2. What arrives in that time is read and dropped while the wait goes on. However much it is, Ctrl-C and Ctrl-Z work. The end of a paste that
    is still arriving when the wait ends is dropped with it.
 3. What waited before that time goes back to the terminal unchanged and in order, once, while echo is off (call 1). Where the system refuses
    to take it back, it is dropped.
@@ -56,8 +60,10 @@ stays on the screen, and the shell reads it afterwards.
 
 ### Decisions
 1. Only stdin is taken, never `/dev/tty`: a program that runs envctl with other input may be reading that terminal itself.
-2. The terminal keeps making signals from Ctrl-C, Ctrl-\ and Ctrl-Z, so that they reach every program of a pipeline as before.
-3. The wait drops input as it comes, rather than once at its end, because a terminal whose queue is full does not pass Ctrl-C on.
+2. The terminal keeps making signals from Ctrl-C and Ctrl-\, so that they reach every program of a pipeline as before. envctl reads Ctrl-Z as a
+   key, gives the terminal back, and then suspends the whole job itself, because Go cannot suspend a program from a suspend signal it has caught.
+3. The wait drops input as it comes, rather than once at its end, so that Ctrl-Z is seen and the user is told at once. In 0.8.0 a paste of over 1,000
+   characters with line breaks holds Ctrl-C back until the time limit.
 4. A forced kill (SIGKILL) cannot be caught. Tried on 2026-12-27: zsh and bash both show typing again at their next prompt.
 5. The test `TestEntryDeliveredValueSurvivesExpiredReadDeadline` gives a real script 10 ms and fails about once in 20 runs, alone. It is made
    reliable here, because it guards the wait that this delta changes.

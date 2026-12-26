@@ -635,11 +635,19 @@ type synchronousEntryLauncher struct {
 }
 
 func (l *synchronousEntryLauncher) Launch(script string) error {
+	// The deadline under test is envctl's. The window's own would end it in 10 ms, before a slow start is over.
+	text, err := os.ReadFile(script)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(script, bytes.Replace(text, []byte("\nlimit=1\n"), []byte("\nlimit=1000\n"), 1), 0o700); err != nil {
+		return err
+	}
 	cmd := exec.Command("/bin/zsh", script)
 	cmd.Stdin = strings.NewReader(l.stdin)
 	cmd.Stdout = io.Discard
 	cmd.Stderr = io.Discard
-	err := cmd.Run()
+	err = cmd.Run()
 	time.Sleep(50 * time.Millisecond)
 	return err
 }

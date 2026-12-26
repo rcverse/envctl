@@ -11,6 +11,7 @@ README.md
 SECURITY.md
 conformance/matrix.tsv
 conformance/source-inventory.tsv
+deltas/D-017-first-window/D-017-plan.md
 deltas/D-017-first-window/D-017-spec.md
 deltas/D-017-first-window/D-017-status.md
 docs/agent-setup.md
