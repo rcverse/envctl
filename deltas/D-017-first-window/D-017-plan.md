@@ -21,6 +21,6 @@ D-017-first-window · governed by: D-017-spec.md
 - [x] T8 The review's findings, repaired: stopping forgets what waited, keys work while the window opens, a signal always ends the wait, and a stop from
   outside does not leave typing visible — serves A1, A2, A3, A5, A6, A7 · boundary: the first window's code, the entry window's wait, their tests, the guides ·
   method: TDD · check: a test for each finding, red on `574779d`
-- [ ] T5 The version of today beside the new one — serves every item · boundary: none in the product · check: the brief's demonstrations, captured, and both suites
+- [x] T5 The version of today beside the new one — serves every item · boundary: none in the product · check: the brief's demonstrations, captured, and both suites
   poke: paste into the wrong window. Does the first window do and say the right thing?
   review: a security auditor — can a key typed in the first window still show, stay, or reach the shell?
