@@ -12,6 +12,8 @@ README.md
 SECURITY.md
 conformance/matrix.tsv
 conformance/source-inventory.tsv
+deltas/D-016-home-screen/D-016-spec.md
+deltas/D-016-home-screen/D-016-status.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md
 docs/archive/D-008-cutover-fixes.md

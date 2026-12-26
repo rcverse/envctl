@@ -1,0 +1,112 @@
+# D-016 — home screen: envctl alone shows what needs attention and what to do next
+D-016-home-screen · depth: normal · 2026-12-26 · source: the owner's ask, and two ledger items
+
+The owner wants `envctl` alone to show what needs attention and what to do next, and the pale colours on a white background
+repaired. Today `envctl` alone prints about 70 lines of help, which tells someone who rarely uses a terminal neither thing. On
+white, the title, details and marks have a contrast between 1.1 and 2.7 to 1; 4.5 is the usual minimum for text.
+
+## The brief
+
+**What you will get**
+- `envctl` alone shows how many keys you have, what needs your attention, and the next steps, with the most urgent first. When
+  all is well, it says so and gives the date of your last backup.
+- On a Mac with no keys, it says what a key is and offers three ways to start: save one, move them from `~/.zshrc`, or bring them
+  from a backup.
+- You choose a next step with the arrow keys and Enter, and envctl does it. The command stands beside each step, so you can also type it.
+  Q gives your prompt back and leaves the page on the screen. (This line follows call 1.)
+- A mistyped command gets a suggestion: `envctl lst` answers "Did you mean envctl list?". envctl never runs its guess.
+- The first help page is about half as long, grouped by what you want to do, in everyday words. Options, settings and exit codes
+  move to `envctl help all`.
+- On a white background, every colour is dark enough to read: at least 4.5 to 1. This holds for the window where you type a
+  key too.
+- When you send only errors to a file, the file has no colour codes in it.
+
+**What it will not do**
+- Change your colours on a dark background, or in Ghostty, where envctl uses your theme's own colours.
+- Change, save or remove anything by itself. Each step runs the command you know, with the same questions.
+- Show any part of a key, or look for keys in your startup files or projects.
+- Open a menu for a script, or for an agent whose output goes through a pipe. They get the short help page in place of the long one.
+- Change what any other command does or prints, apart from the mistyped command and the colours above. The help page of each
+  command keeps its older words, such as "credential".
+- Add themes or colour settings, a screen that stays open, or `.env` import.
+- Publish anything. The release is separate, after you accept this work.
+
+**How you will be shown that it works**
+- `envctl` alone in 0.8.0 and in the new version, side by side, for each situation: no keys, all well, an old backup, several problems,
+  many keys.
+- The real thing in a window with made-up keys, for you to use and judge.
+- Pictures of Terminal.app with a white background, before and after, with the entry window among them.
+- Every other command's output compared with 0.8.0. Only the changes named here may differ.
+- A second check by a security reviewer: can the new colour check show, cut or keep any part of a key you type?
+
+**Your calls**
+1. Which screen should `envctl` alone show? The preview has three: (1) a page that prints and stops, (2) the same page with a menu, (3) a
+   list of your keys to act on. I recommend 2. It shows what needs attention first, and someone who does not know the commands can
+   still act. The cost: it waits for a key press, so an agent that runs `envctl` in a terminal of its own waits too, until it presses Q
+   or five minutes pass. 1 has no such wait, but the user must type each command. 3 is the most to build, and it puts the list before
+   the problem.
+2. Do the darker colours look right on white? Press W in the preview to compare. I recommend them: the same colour families,
+   darker. The other way is one set of colours for every background, which would lose your pale colours on dark.
+3. During the build, may I open Terminal.app and switch your Mac to Light mode for about a minute, then switch it back? I recommend yes.
+   An older report says that Terminal.app gives a wrong answer about its background in just this case, and only a real try settles it.
+   Without it, you would do that check yourself at acceptance.
+4. Can someone who rarely uses a terminal try the preview before I build? I recommend yes, if someone is at hand: ask them to "make a new
+   backup" and say nothing more. The screen is meant for them, and a change is cheapest now. If nobody is, the build goes on and they
+   can try the real one at acceptance.
+
+## The working contract
+
+Written for option 2 of the preview and the darker colours; calls 1 and 2 can change it.
+
+### Acceptance
+1. With stdin and stdout terminals and structure on, bare `envctl` prints one page: title, key count, attention, then Next. Exit code 0,
+   problems or not.
+2. Attention comes from doctor's own checks, one sentence each, failures before warnings: list and Keychain disagree, damaged list,
+   Keychain closed, envctl on PATH missing or another version, Shell keys that no terminal loads, backup missing, out of date or unreadable. Beyond
+   three, one line gives the number left and names `envctl doctor`. A check that cannot run is said to have not run, never passed.
+3. With no attention, one line says so and gives the date of the last backup. With no keys, no backup is asked for.
+4. Next lists the repair for each attention line in the same order, then the everyday steps, without repeating a command.
+5. The menu takes ↑↓, Enter, and Q, Escape or Ctrl-C to leave; it closes after five minutes. On leaving, the page stays and the terminal is as
+   before, a signal included. A step that needs a name or a file asks for it first, checks it as the command does, and lets the
+   user go back. "Use a key" shows a finished `run` command and runs nothing.
+6. A chosen step runs the existing command, with its prompts, result and exit code, on the same page.
+7. No menu, and the page alone, with `--no-interaction`, or with structure forced where stdin or stdout is no terminal.
+8. Without structure, bare `envctl`, `envctl help` and `envctl --help` print the first help page as plain text. `envctl help all` prints
+   the rest, `envctl help COMMAND` that command's help. Every command is on the first page; nothing the old page said is lost.
+9. An unknown command close to a real one names it, on a screen and in plain output, with exit code 1. With none close, the message is as in 0.8.0.
+10. With 256 colours and a light background, every role reaches 4.5:1 on white, in pages, menus, and the entry and peek windows. On a dark
+    background the bytes are as in 0.8.0. Basic colours and `NO_COLOR` are as in 0.8.0.
+11. Asking the terminal for its background happens only when a page with 256 colours is about to be drawn, never for `export` into `eval`, pipes or
+    agents. The answer never shows, and never reaches the shell or a started program. What the user typed ahead still arrives.
+12. In the entry window the question is asked with typing hidden, before the value prompt. An early paste is kept whole or dropped whole.
+    A late or odd answer cannot become part of a value.
+13. An error written to a stderr that is no terminal carries no colour codes.
+14. Every screen passes the layout checks at 80 and 44 columns, and the menu fits a window of 24 lines.
+15. README, guides, website and the operator skill match. The skill sends agents to `list` and `doctor`, not to bare `envctl`.
+
+### Decisions
+1. The page reads doctor's findings instead of having checks of its own, so the two can never disagree.
+2. The background comes from the terminal's answer (OSC 11), because no setting reports it for every terminal. A terminal that does not answer
+   in a short time gets the basic colours, which its own theme sets.
+3. The light set, on white: title 94 (5.7), emblems and choices 25 (6.5), details 241 (6.1), success 28 (4.7), warning 130 (4.7),
+   failure 124 (7.4). They keep the hues of the dark set.
+4. The first task is a trial of the background question in real Terminal.app, Light and Dark, with its default profile. A report from 2021 says that
+   the default profile answers dark in both. If so, that profile needs a second source, such as the system's appearance.
+5. The page never looks into startup files for keys: that would run migrate's whole reading at each start.
+6. Suggestions compare command names only and are never run, because a guess could be `remove`.
+
+### Touched seams
+- Root command and help; doctor's findings; the menu reader shared with `migrate`; the page's palette and terminal detection; the entry and
+  peek window scripts; unknown-command errors; the operator skill; README, usage, troubleshooting, agent-setup and for-agents guides; the
+  website where it shows help.
+- Truth files: `docs/product.md` (current implementation), `docs/design.md` (colour, the home page, the menu), `docs/deferrals.md`.
+  No other delta is active.
+
+### Deferrals
+- A management screen that stays open (the ledger's standing TUI browser) — if the home screen leaves the owner wanting one.
+- Theme settings — when someone cannot read either colour set.
+- "Credential" and "archive" in each command's help and messages — the next approved change to those texts.
+- Early keys in the entry window, in the milliseconds before its script starts — the next change to how the window is launched.
+- One-time `.env` import — after this delta.
+Ledger: settled — home screen · pale colours on white · palette that reads poorly · colour codes in a file. Postponed — standing TUI browser ·
+older words outside the first help page · early keys, because the question comes after typing is hidden. None other due.
