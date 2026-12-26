@@ -1,6 +1,4 @@
 # Decisions — what earns an entry here
-<!-- installed by harness-init · read before recording a decision: after a quick fix, at a delta's
-     close, or whenever a choice may qualify -->
 
 **The test — all three must hold:**
 
