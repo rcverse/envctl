@@ -18,7 +18,7 @@ Then [check that it worked](#check-that-it-worked).
 With Go 1.27 or later, build the tagged release:
 
 ```sh
-go install github.com/rcverse/envctl@v0.7.0
+go install github.com/rcverse/envctl@v0.8.0
 ```
 
 The binary goes to `$(go env GOPATH)/bin`. Add that folder to your `PATH` (the list of folders
@@ -52,7 +52,7 @@ a Linux server or container can then [load an encrypted backup](recovery.md), wi
 changes back.
 
 These commands download the AMD64 binary and the
-[release checksums](https://github.com/rcverse/envctl/releases/download/v0.7.0/SHA256SUMS), then
+[release checksums](https://github.com/rcverse/envctl/releases/download/v0.8.0/SHA256SUMS), then
 install the binary if it matches.
 
 ```sh
@@ -60,8 +60,8 @@ install the binary if it matches.
   set -e
   download_dir=$(mktemp -d)
   cd "$download_dir"
-  release=https://github.com/rcverse/envctl/releases/download/v0.7.0
-  binary=envctl_0.7.0_linux_amd64
+  release=https://github.com/rcverse/envctl/releases/download/v0.8.0
+  binary=envctl_0.8.0_linux_amd64
   curl -fLO "$release/$binary"
   curl -fLO "$release/SHA256SUMS"
   checksum=$(awk -v binary="$binary" '$2 == binary { line = $0; count++ }
@@ -72,7 +72,7 @@ install the binary if it matches.
 )
 ```
 
-On ARM64, use `envctl_0.7.0_linux_arm64` instead. Make sure `$HOME/.local/bin` is on your `PATH`.
+On ARM64, use `envctl_0.8.0_linux_arm64` instead. Make sure `$HOME/.local/bin` is on your `PATH`.
 
 Every release's `SHA256SUMS` can be reproduced byte for byte from its tag.
 [The release runbook](release.md#reproduce-a-release) shows how.
@@ -86,7 +86,7 @@ envctl --version
 envctl doctor
 ```
 
-For this release, expect `envctl 0.7.0`. `envctl doctor` tells you whether your shell can find
+For this release, expect `envctl 0.8.0`. `envctl doctor` tells you whether your shell can find
 envctl and whether envctl's list of key names agrees with your login Keychain (macOS's encrypted
 password store). A new installation with no keys needs neither a shell startup line nor a backup.
 If it reports a problem, see [troubleshooting](troubleshooting.md).
@@ -111,7 +111,7 @@ envctl --version
 
 ### Go
 
-Run `go install` again with the new release tag in place of `v0.7.0`.
+Run `go install` again with the new release tag in place of `v0.8.0`.
 
 ### From source
 
