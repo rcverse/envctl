@@ -34,3 +34,7 @@ D-015-safe-defaults · opened 2026-12-26
   window look and feel right?
 - 2026-12-26 · waits: in a terminal with 256 colours and a white background, such as Terminal.app in light mode, the title (1.35 to 1), details (1.9 to 1)
   and emblems (1.5 to 1) are too pale to read well, by calculation — older than this delta, and the repair changes the colours the owner chose
+- 2026-12-26 · ruled: the second try and three decisions — "lgtm yes to all": the entry window looks and feels right, and takes a key once (nothing changes) ·
+  an agent that uses a terminal of its own sees keys unmasked in 0.8.0, and an option that masks there too comes later (→ `docs/deferrals.md` at the close) ·
+  pale colours on a white background are repaired with the home screen (→ `docs/deferrals.md` at the close)
+- 2026-12-26 · review: T7-2, can the changed entry window show, keep or send any of a key — a fresh Opus gate-reviewer — 0 must-fix, 0 noted
