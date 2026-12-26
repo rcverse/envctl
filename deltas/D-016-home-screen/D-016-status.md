@@ -22,3 +22,10 @@ D-016-home-screen · opened 2026-12-26
 - 2026-12-26 · settled: the home page gives the last backup on record and says that envctl cannot see whether the file is still there — its record holds no path
 - 2026-12-26 · settled: text pasted into the name field shows only when it has the form of a name, capitals with digits and _ — someone may paste the key there
 - 2026-12-26 · settled: while a key is missing, no backup is offered, and the page says what it waits for — a full backup needs every key
+- 2026-12-27 · review: T3-2, can the changed question or the name field show, cut or keep a key, or put anything into the shell — a fresh Opus gate-reviewer — 3
+  must-fix, 6 noted; 8 repaired: a key pasted at the menu went to the shell from its first q, one more character could show a hidden passphrase, the end of
+  a long paste went on alone, and five smaller ones; 1 waits for the owner
+- 2026-12-27 · settled: three small gaps stay — a key that arrives one character at a time cannot be told from typing, so it shows in the name field; so does a piece made of
+  capitals alone; and a key pressed in the tenth of a millisecond while others go back can land between them
+- 2026-12-27 · waits: while the entry window is open, the first window shows what is typed there and leaves it for the shell, so a key pasted into the wrong window
+  shows — the same in 0.8.0, and the repair changes how `set`, `ask` and `peek` wait

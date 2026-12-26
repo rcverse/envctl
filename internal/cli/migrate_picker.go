@@ -127,6 +127,10 @@ func readKeys(stdin *os.File, timeout time.Duration, quits string, show func(), 
 				continue
 			}
 		}
+		if key == keyOther && strings.IndexByte(quits, char) >= 0 && lineWaiting(fd) {
+			dropPaste(fd, 50*time.Millisecond) // more at once is a paste, not an answer
+			continue
+		}
 		if key == keyQuit || strings.IndexByte(quits, char) >= 0 && key == keyOther {
 			return errMenuStopped
 		}

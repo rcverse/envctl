@@ -51,6 +51,10 @@ func terminalColours(terminal *os.File) render.ColourMode {
 	quiet := *old
 	quiet.Lflag &^= unix.ICANON | unix.ECHO
 	quiet.Cc[unix.VMIN], quiet.Cc[unix.VTIME] = 1, 0
+	// Ctrl-Z waits for the answer, which would go to the shell. It arrives as a character that no key is.
+	suspend := old.Cc[unix.VSUSP]
+	quiet.Cc[unix.VSUSP] = disabledKey
+	suspends := old.Lflag&unix.ISIG != 0 && suspend != disabledKey
 	if err := unix.IoctlSetTermios(fd, ioctlSetTermios, &quiet); err != nil {
 		return render.Basic
 	}
@@ -61,6 +65,10 @@ func terminalColours(terminal *os.File) render.ColourMode {
 		if _, err := terminal.WriteString(backgroundQuestion); err == nil {
 			heard = hear(fd, interrupted)
 		}
+	}
+	stop := suspends && bytes.IndexByte(typedIn(heard), suspend) >= 0
+	if stop {
+		heard = bytes.ReplaceAll(heard, []byte{suspend}, nil)
 	}
 	if len(interrupted) == 0 {
 		// The terminal shows keys that go back while echo is on, and the next question may be for a passphrase.
@@ -74,6 +82,9 @@ func terminalColours(terminal *os.File) render.ColourMode {
 		return render.Basic
 	default:
 	}
+	if stop {
+		syscall.Kill(os.Getpid(), syscall.SIGTSTP)
+	}
 	return coloursFor(heard)
 }
 
@@ -83,6 +94,7 @@ func hear(fd int, interrupted chan os.Signal) []byte {
 	var heard []byte
 	some := make([]byte, 256)
 	known, ending, extra := false, false, false
+	var last time.Time
 	for deadline := time.Now().Add(backgroundLimit); time.Now().Before(deadline); {
 		if len(interrupted) > 0 && !ending {
 			deadline, ending = time.Now().Add(100*time.Millisecond), true
@@ -91,7 +103,9 @@ func hear(fd int, interrupted chan os.Signal) []byte {
 		ready.Set(fd)
 		pause := unix.NsecToTimeval(int64(5 * time.Millisecond))
 		if n, err := unix.Select(fd+1, &ready, nil, nil, &pause); n < 1 {
-			if known && backgroundAnswer.Match(heard) || err != nil && err != unix.EINTR {
+			// A paste can pause, and its parts belong together.
+			quiet := len(typedIn(heard)) == 0 || time.Since(last) > 50*time.Millisecond
+			if known && quiet && backgroundAnswer.Match(heard) || err != nil && err != unix.EINTR {
 				break
 			}
 			continue
@@ -103,7 +117,7 @@ func hear(fd int, interrupted chan os.Signal) []byte {
 		if err != nil || n < 1 {
 			break
 		}
-		heard = append(heard, some[:n]...)
+		heard, last = append(heard, some[:n]...), time.Now()
 		known = known || kindAnswer.Match(heard)
 		if known && !extra {
 			extra = true
@@ -115,11 +129,17 @@ func hear(fd int, interrupted chan os.Signal) []byte {
 	return heard
 }
 
+// typedIn is what a person typed among what was heard.
+func typedIn(heard []byte) []byte {
+	return bytes.ReplaceAll(anyAnswer.ReplaceAll(heard, nil), []byte{0}, nil)
+}
+
 // putBack gives keys typed during the question to whatever reads the terminal next, in their order. An answer
 // never goes back, and neither does a part of what was typed: it could be another command.
 func putBack(fd int, heard []byte) {
-	typed := bytes.ReplaceAll(anyAnswer.ReplaceAll(heard, nil), []byte{0}, nil)
+	typed := typedIn(heard)
 	if unfinishedAnswer.Match(typed) || len(typed) > putBackLimit {
+		dropPaste(fd, 50*time.Millisecond)
 		return
 	}
 	for _, key := range typed {

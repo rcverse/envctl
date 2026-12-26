@@ -158,7 +158,7 @@ func TestAPasteReachesTheShellWholeOrNotAtAll(t *testing.T) {
 				paste += fmt.Sprintf("echo line-%02d %s\n", n+1, strings.Repeat("x", 40))
 			}
 			out, cut := filepath.Join(f.home, "got"), tc.before*len(paste)/tc.lines
-			cmd := ptyCommand(t.Context(), "/bin/zsh", "-fc", `$ENVCTL; sleep 0.3; while IFS= read -r -t 0.5 line; do print -r -- "$line"; done > `+out)
+			cmd := ptyCommand(limited(t), "/bin/zsh", "-fc", `$ENVCTL; sleep 0.3; while IFS= read -r -t 0.5 line; do print -r -- "$line"; done > `+out)
 			cmd.Env = append(f.env, "ENVCTL="+os.Args[0], "ENVCTL_TEST_MIGRATE_ARGS=list")
 			steps := []menuStep{{wait: backgroundQuestion, input: paste[:max(0, cut)] + saysWhite + saysKind + paste[max(0, cut):]}}
 			if cut < 0 { // 0.8.0 left it alone, however long it was
@@ -225,7 +225,7 @@ func TestNoQuestionWithoutColourOrTerminal(t *testing.T) {
 		"a terminal it cannot read": func() string { return afterwards(t, "$ENVCTL > /dev/tty", menuStep{wait: "[ready]", input: "x\n"}) },
 		"into a file": func() string {
 			out := filepath.Join(f.home, "out")
-			cmd := ptyCommand(context.Background(), "/bin/zsh", "-fc", "$ENVCTL > "+out)
+			cmd := ptyCommand(limited(t), "/bin/zsh", "-fc", "$ENVCTL > "+out)
 			cmd.Env = append(f.env, "ENVCTL="+os.Args[0], "ENVCTL_TEST_MIGRATE_ARGS=--tui list")
 			screen, _ := driveMenu(t, cmd)
 			written, _ := os.ReadFile(out)
@@ -245,7 +245,7 @@ func TestErrorsAloneInAFileHaveNoColour(t *testing.T) {
 	f := inColour(t)
 	kept := filepath.Join(f.home, "errors")
 	for _, args := range []string{"lst", "run --only LOST_KEY,ONE_KEY -- /bin/echo hello", "scope ONE_KEY command"} {
-		cmd := ptyCommand(t.Context(), "/bin/zsh", "-fc", "$ENVCTL 2> "+kept)
+		cmd := ptyCommand(limited(t), "/bin/zsh", "-fc", "$ENVCTL 2> "+kept)
 		cmd.Env = append(f.env, "TERM=xterm", "ENVCTL="+os.Args[0], "ENVCTL_TEST_MIGRATE_ARGS="+args)
 		screen, _ := driveMenu(t, cmd)
 		written, err := os.ReadFile(kept)

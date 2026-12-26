@@ -60,13 +60,6 @@ func confirmRemoval(stdin io.Reader, stdout io.Writer, state renderState, name s
 
 // readYes waits for a typed answer and Enter, with no limit when timeout is 0. Only y and yes mean yes.
 func readYes(stdin io.Reader, state renderState, timeout time.Duration) (yes, inTime bool) {
-	line, inTime := readAnswer(stdin, state, timeout)
-	decision := strings.ToLower(strings.TrimSpace(line))
-	return decision == "y" || decision == "yes", inTime
-}
-
-// readAnswer waits for a typed line, with no limit when timeout is 0.
-func readAnswer(stdin io.Reader, state renderState, timeout time.Duration) (line string, inTime bool) {
 	type reply struct {
 		line string
 		err  error
@@ -87,23 +80,41 @@ func readAnswer(stdin io.Reader, state renderState, timeout time.Duration) (line
 	}
 	select {
 	case <-late:
-		return "", false
+		return false, false
 	case given := <-answer:
 		if state.enabled && typed && given.err == nil {
 			state.page.Ended()
 		}
-		return given.line, true
+		decision := strings.ToLower(strings.TrimSpace(given.line))
+		return decision == "y" || decision == "yes", true
 	}
 }
 
 // lineWaiting reports whether a whole typed line is there to read already.
-func lineWaiting(fd int) bool { return waits(fd, 0) }
-
-// waits reports whether there is something to read within a time.
-func waits(fd int, limit time.Duration) bool {
+func lineWaiting(fd int) bool {
 	var ready unix.FdSet
 	ready.Set(fd)
-	pause := unix.NsecToTimeval(int64(limit))
-	n, err := unix.Select(fd+1, &ready, nil, nil, &pause)
+	n, err := unix.Select(fd+1, &ready, nil, nil, &unix.Timeval{})
 	return err == nil && n > 0
+}
+
+// waits reports whether something to read comes within a time.
+func waits(fd int, limit time.Duration) bool {
+	for deadline := time.Now().Add(limit); ; {
+		var ready unix.FdSet
+		ready.Set(fd)
+		pause := unix.NsecToTimeval(max(0, int64(time.Until(deadline))))
+		if n, err := unix.Select(fd+1, &ready, nil, nil, &pause); err != unix.EINTR {
+			return err == nil && n > 0
+		}
+	}
+}
+
+// dropPaste drops what comes until nothing has come for a time. A part of a paste could be a command, or a key.
+func dropPaste(fd int, quiet time.Duration) {
+	for rest := make([]byte, 256); waits(fd, quiet); {
+		if n, err := unix.Read(fd, rest); err != unix.EINTR && (n < 1 || err != nil) {
+			return
+		}
+	}
 }

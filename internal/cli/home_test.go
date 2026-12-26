@@ -283,7 +283,7 @@ func TestHomeRestoreTakesTheFileAsItIs(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.write("--help", string(locked))
-	cmd := ptyCommand(t.Context(), "/bin/zsh", "-fc", "cd "+f.home+"; $ENVCTL")
+	cmd := ptyCommand(limited(t), "/bin/zsh", "-fc", "cd "+f.home+"; $ENVCTL")
 	cmd.Env = append(f.env, "ENVCTL="+os.Args[0], "ENVCTL_TEST_MIGRATE_ARGS=")
 	screen, _ := driveMenu(t, cmd, press(strings.Repeat(arrowDown, 2)+"\r"), menuStep{wait: "Backup file: ", input: "--help\r"}, menuStep{wait: "Passphrase: ", input: "\x03"})
 	if strings.Contains(screen, "Usage:") {
@@ -337,7 +337,7 @@ func TestHomeLeavesTheTerminalAsItWas(t *testing.T) {
 					}
 				}
 			}
-			cmd := ptyCommand(t.Context(), "/bin/zsh", "-fc", `$ENVCTL; print -r -- "exit $?"; stty -a | grep -oE -- "-?(icanon|echo) " | sort -u | tr -d "\n"; print "[ready]"`)
+			cmd := ptyCommand(limited(t), "/bin/zsh", "-fc", `$ENVCTL; print -r -- "exit $?"; stty -a | grep -oE -- "-?(icanon|echo) " | sort -u | tr -d "\n"; print "[ready]"`)
 			cmd.Env = append(f.env, "ENVCTL="+os.Args[0], "ENVCTL_TEST_MIGRATE_ARGS=", "ENVCTL_TEST_MIGRATE_PID="+pid, "ENVCTL_TEST_MIGRATE_TIMEOUT="+map[bool]string{true: "300ms", false: "20s"}[label == "time"])
 			screen, _ := driveMenu(t, cmd, end)
 			if !strings.Contains(screen, "exit 0\necho icanon [ready]") {

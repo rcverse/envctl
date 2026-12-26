@@ -15,6 +15,9 @@ const (
 	ioctlSetTermios = unix.TIOCSETA
 )
 
+// disabledKey turns off a key of the terminal, such as the one that suspends.
+const disabledKey = 0xff
+
 // programPipe joins a program's output to its reader. It is a socket pair, because Node drops what a pipe cannot
 // take at once when a program calls process.exit(), and a pipe takes 64 KB. macOS allows a socket 8 MB.
 func programPipe() (r, w *os.File, err error) {

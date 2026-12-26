@@ -107,8 +107,7 @@ func TestPeekWindowFollowsTheBackground(t *testing.T) {
 			go func() {
 				done <- (&Entry{launcher: launcher, timeout: 8 * time.Second, poll: 5 * time.Millisecond}).Peek("MY_TOKEN", "abcdefghijkl")
 			}()
-			ctx := t.Context()
-			cmd := ptyCommand(ctx, "/bin/zsh", "-fc", "/bin/stty cols 100 rows 40; /bin/zsh "+<-launcher+`; stty -a | grep -oE -- "-?(icanon|echo) " | sort -u | tr -d "\n"; print "[end]"`)
+			cmd := ptyCommand(limited(t), "/bin/zsh", "-fc", "/bin/stty cols 100 rows 40; /bin/zsh "+<-launcher+`; stty -a | grep -oE -- "-?(icanon|echo) " | sort -u | tr -d "\n"; print "[end]"`)
 			cmd.Env = append(os.Environ(), "TERM=xterm-256color")
 			answer, late := tc.answer, ""
 			if answer == "late" {
@@ -141,7 +140,7 @@ func TestWindowsAskOnlyATerminalWith256Colours(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, env := range []string{"TERM=xterm-ghostty", "TERM=xterm", "TERM=dumb", "NO_COLOR=1"} {
-		cmd := ptyCommand(t.Context(), "/bin/zsh", path)
+		cmd := ptyCommand(limited(t), "/bin/zsh", path)
 		cmd.Env = append(os.Environ(), "TERM=xterm-256color", env)
 		if screen, _ := driveMenu(t, cmd, menuStep{wait: "  Value     ", input: "\x03"}); strings.Contains(screen, "]11;?") {
 			t.Errorf("%s: the window asked for the background", env)

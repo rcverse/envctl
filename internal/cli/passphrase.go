@@ -20,11 +20,14 @@ func promptArchivePassphrase(command, title string, confirm bool, stdin *os.File
 	if stdin == nil || !term.IsTerminal(int(stdin.Fd())) {
 		return "", exit.New(exitUsage, "%s requires a real terminal for passphrase entry", command)
 	}
+	prompt := state.typing(stdout, "Passphrase: ", "Passphrase")
 	if state.enabled {
-		state.page.Title(command, title)
+		// The title asks the terminal for its background, and what is typed meanwhile must stay hidden until the prompt.
+		show, page := prompt.show, state.page.On(rawLines{stdout})
+		prompt.show = func() error { page.Title(command, title); return show() }
 	}
 	deadline := time.Now().Add(timeout)
-	passphrase, err := readMaskedLine(command, stdin, state.typing(stdout, "Passphrase: ", "Passphrase"), deadline)
+	passphrase, err := readMaskedLine(command, stdin, prompt, deadline)
 	if err != nil {
 		return "", err
 	}

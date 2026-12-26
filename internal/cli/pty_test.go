@@ -5,7 +5,16 @@ import (
 	"os/exec"
 	"runtime"
 	"strings"
+	"testing"
+	"time"
 )
+
+// limited ends a command that a fault keeps waiting, so that its test fails and does not hang.
+func limited(t *testing.T) context.Context {
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	t.Cleanup(cancel)
+	return ctx
+}
 
 // ptyCommand runs name with args under script(1), so the child sees a pseudo-terminal while
 // the test drives it through pipes. macOS's script takes the command as trailing arguments;

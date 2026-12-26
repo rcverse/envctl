@@ -75,7 +75,7 @@ The owner approved this brief on 2026-12-26.
    offered: a backup while a key is missing, which its line says, a missing key for a program, or saving while the list or the Keychain does not open.
 5. The menu takes ↑↓, Enter, and Q, Escape or Ctrl-C to leave; it closes after five minutes. On leaving, the page stays and the terminal is as
    before, a signal included. Names and commands stand whole at every width. A step that needs a name or a file asks for it first, checks it as the
-   command does, and lets the user go back. What is pasted as a name shows only when it is plainly one. A file is taken as typed, then as a shell
+   command does, and lets the user go back. A paste at the menu chooses nothing and is dropped. What is pasted as a name shows only when it is plainly one. A file is taken as typed, then as a shell
    would read it; one that opens with an identity gets the command to copy. "Use a key" shows a finished `run` command and runs nothing.
 6. A chosen step runs the existing command, with its prompts, result and exit code, on the same page.
 7. No menu, and the page alone, with `--no-interaction`, or with structure forced where stdin or stdout is no terminal.
@@ -88,7 +88,8 @@ The owner approved this brief on 2026-12-26.
 11. Asking the terminal for its background happens only when a page with 256 colours is about to be drawn, never for `export` into `eval`, pipes, agents
     or a background job. The answer never shows, and does not reach the shell or a started program when it comes within a second,
     and within 0.1 seconds of the terminal's answer about its kind. What was typed ahead
-    stays. What is typed during the question goes back unseen, in its order and with its arrows; more than 1,000 characters are dropped whole. Where the
+    stays. What is typed during the question goes back unseen, in its order and with its arrows; more than 1,000 characters are dropped whole.
+    From before the question until a passphrase prompt or the home menu, typing stays hidden. Where the
     system refuses to take keys back, as some Linux systems and sandboxes do, the terminal is not asked and gets the basic colours.
 12. In the entry window the question is asked with typing hidden, before the menu and the value prompt. The value prompt takes a key that came early
     whole; the menu drops it whole and says so. A late or odd answer never becomes part of a value: it is dropped, or the entry ends with nothing saved.

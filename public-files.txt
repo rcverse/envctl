@@ -15,6 +15,7 @@ conformance/source-inventory.tsv
 deltas/D-016-home-screen/D-016-plan.md
 deltas/D-016-home-screen/D-016-spec.md
 deltas/D-016-home-screen/D-016-status.md
+deltas/D-016-home-screen/reviews/T3-2-review-reply.md
 deltas/D-016-home-screen/reviews/T3-2-review-request.md
 deltas/D-016-home-screen/reviews/T3-review-reply.md
 deltas/D-016-home-screen/reviews/T3-review-request.md
@@ -86,6 +87,7 @@ internal/cli/delivery.go
 internal/cli/doctor.go
 internal/cli/doctor_test.go
 internal/cli/documentation_test.go
+internal/cli/early_keys_test.go
 internal/cli/entry.go
 internal/cli/entry_test.go
 internal/cli/folder_darwin_test.go

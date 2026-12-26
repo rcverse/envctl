@@ -2,21 +2,23 @@ package cli
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"io"
 	"maps"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"runtime"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/rcverse/envctl/internal/entry"
 	"github.com/rcverse/envctl/internal/render"
 	"github.com/rcverse/envctl/internal/store"
-	"golang.org/x/sys/unix"
 )
 
 // Keys are managed on a Mac, so other systems keep the help page.
@@ -28,7 +30,7 @@ var homeTimeout = 5 * time.Minute
 type homeStep struct {
 	text, command string
 	args          []string // nil when the user has to add something first
-	add           func(h homePage) []string
+	add           func(h *homePage) []string
 }
 
 func commandStep(text string, args ...string) homeStep {
@@ -36,25 +38,78 @@ func commandStep(text string, args ...string) homeStep {
 }
 
 var (
-	setStep     = homeStep{text: "Save or replace a key", command: "envctl set NAME", add: homePage.nameToSet}
-	useStep     = homeStep{text: "Use a key in a program", command: "envctl run --only NAME -- COMMAND", add: homePage.showUse}
-	restoreStep = homeStep{text: "Bring keys from a backup", command: "envctl restore FILE", add: homePage.fileToRestore}
+	setStep     = homeStep{text: "Save or replace a key", command: "envctl set NAME", add: (*homePage).nameToSet}
+	useStep     = homeStep{text: "Use a key in a program", command: "envctl run --only NAME -- COMMAND", add: (*homePage).showUse}
+	restoreStep = homeStep{text: "Bring keys from a backup", command: "envctl restore FILE", add: (*homePage).fileToRestore}
 )
 
 type homePage struct {
 	stdout io.Writer
 	state  renderState
-	names  []string // the keys that a program can get
+	names  []string          // the keys that a program can get
+	first  func(render.Page) // what the first menu draws above itself
+	ended  context.Context   // done when a signal asks envctl to end
 }
 
 // home shows what needs attention and what to do next. It returns the command that the user chose, or nil.
 func home(s *store.Store, stdout io.Writer, state renderState, noInteraction bool) []string {
 	report := homeReport(s)
-	h := homePage{stdout: stdout, state: state, names: slices.DeleteFunc(slices.Sorted(maps.Keys(report.index)), func(name string) bool {
+	h := &homePage{stdout: stdout, state: state, names: slices.DeleteFunc(slices.Sorted(maps.Keys(report.index)), func(name string) bool {
 		return slices.Contains(report.missing, name)
 	})}
 	alerts := attention(report)
+	steps := nextSteps(report, alerts)
+	if noInteraction || !terminalFile(os.Stdin) || !terminalWriter(stdout) || os.Getenv("TERM") == "dumb" {
+		h.summary(state.page, report, alerts)
+		state.page.Heading("→", "Next", "")
+		var rows []render.Row
+		for _, step := range steps {
+			rows = append(rows, render.Row{Cells: []string{step.text, step.command}, Tone: render.Example})
+		}
+		state.page.Rows(rows...)
+		return nil
+	}
+	var done func()
+	h.ended, done = signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT)
+	defer done()
 	page := state.page
+	// The title asks the terminal for its background. The menu has hidden typing by then, so a key that is pasted
+	// early never shows.
+	h.first = func(page render.Page) { h.summary(page, report, alerts) }
+	rows := make([]menuRow, len(steps))
+	for i, step := range steps {
+		rows[i] = menuRow{step.text, step.command}
+	}
+	for at := 0; ; {
+		var chosen bool
+		if at, chosen = h.menu("→", "Next", "Leave", rows, at); !chosen {
+			return nil
+		}
+		step := steps[at]
+		page.Part()
+		if step.add == nil {
+			if step.command == "envctl backup" {
+				page.Text("Choose a passphrase for the backup, and keep it somewhere safe. Nobody can open the backup without it.")
+			}
+			page.Onward()
+			return step.args
+		}
+		args := step.add(h)
+		if h.ended.Err() != nil {
+			return nil
+		}
+		if args != nil {
+			if len(args) == 0 {
+				return nil
+			}
+			page.Onward()
+			return args
+		}
+	}
+}
+
+// summary is the page above its next steps.
+func (h *homePage) summary(page render.Page, report doctorReport, alerts []doctorFinding) {
 	switch {
 	case report.index == nil:
 		page.Title("", "Your keys on this Mac")
@@ -84,42 +139,6 @@ func home(s *store.Store, stdout io.Writer, state renderState, noInteraction boo
 	if len(alerts) == 0 && len(report.index) > 0 {
 		page.Message(render.OK, "Nothing needs your attention.",
 			"The last backup on record is from "+day(report.backedUp, time.Now())+", with every key in it. envctl cannot see whether you still have the file.")
-	}
-	steps := nextSteps(report, alerts)
-	if noInteraction || !terminalFile(os.Stdin) || !terminalWriter(stdout) || os.Getenv("TERM") == "dumb" {
-		page.Heading("→", "Next", "")
-		var rows []render.Row
-		for _, step := range steps {
-			rows = append(rows, render.Row{Cells: []string{step.text, step.command}, Tone: render.Example})
-		}
-		page.Rows(rows...)
-		return nil
-	}
-	rows := make([]menuRow, len(steps))
-	for i, step := range steps {
-		rows[i] = menuRow{step.text, step.command}
-	}
-	for at := 0; ; {
-		var chosen bool
-		if at, chosen = h.menu("→", "Next", "Leave", rows, at); !chosen {
-			return nil
-		}
-		step := steps[at]
-		page.Part()
-		if step.add == nil {
-			if step.command == "envctl backup" {
-				page.Text("Choose a passphrase for the backup, and keep it somewhere safe. Nobody can open the backup without it.")
-			}
-			page.Onward()
-			return step.args
-		}
-		if args := step.add(h); args != nil {
-			if len(args) == 0 {
-				return nil
-			}
-			page.Onward()
-			return args
-		}
 	}
 }
 
@@ -220,7 +239,7 @@ const brokenRow = "\x00" // a row that the terminal makes by breaking the line b
 
 // menu lets the user choose a row, with the arrow keys and Enter. It leaves the rows on the page, and the chosen
 // one marked.
-func (h homePage) menu(emblem, title, leave string, rows []menuRow, at int) (int, bool) {
+func (h *homePage) menu(emblem, title, leave string, rows []menuRow, at int) (int, bool) {
 	height := 0
 	// whole gives a line that no window cuts short. The terminal breaks one that is too wide, and the rows it takes
 	// more are counted.
@@ -267,7 +286,19 @@ func (h homePage) menu(emblem, title, leave string, rows []menuRow, at int) (int
 	}
 	raw := rawLines{h.stdout}
 	keys := "↑↓ Choose   Enter Go   Q " + leave
-	err := readMenu(os.Stdin, homeTimeout, func() { h.state.page.On(raw).Menu(); draw(raw, keys, true) }, func(key menuKey, _ byte) bool {
+	err := readMenu(os.Stdin, homeTimeout, func() {
+		page := h.state.page.On(raw)
+		if h.first != nil {
+			h.first(page)
+			h.first = nil
+		}
+		page.Menu()
+		draw(raw, keys, true)
+	}, func(key menuKey, _ byte) bool {
+		if (key == keyEnter || key == keyOther) && lineWaiting(int(os.Stdin.Fd())) {
+			dropPaste(int(os.Stdin.Fd()), 50*time.Millisecond) // a pasted key chooses nothing
+			return false
+		}
 		switch key {
 		case keyEnter:
 			return true
@@ -288,7 +319,7 @@ func (h homePage) menu(emblem, title, leave string, rows []menuRow, at int) (int
 }
 
 // nameToSet asks for the name of the key to save. The key itself is typed in its own window.
-func (h homePage) nameToSet() []string {
+func (h *homePage) nameToSet() []string {
 	page := h.state.page
 	page.Text("Give the key a name, such as OPENAI_API_KEY. The key itself goes into a window that opens next. Enter alone goes back.")
 	for {
@@ -309,7 +340,7 @@ var pastedName = regexp.MustCompile(`^[A-Z_][A-Z0-9_]*$`)
 
 // typeName reads a name and shows it as it is typed. Someone who pastes the key here by mistake must not find it on
 // the screen, so what arrives all at once is shown only when it is plainly a name.
-func (h homePage) typeName() (name, refused string) {
+func (h *homePage) typeName() (name, refused string) {
 	fd := int(os.Stdin.Fd())
 	raw := rawLines{h.stdout}
 	var burst []byte
@@ -342,11 +373,7 @@ func (h homePage) typeName() (name, refused string) {
 			return typed != text
 		}
 		// The rest of a paste must not show either, once the terminal is as it was.
-		for rest := make([]byte, 256); waits(fd, 50*time.Millisecond); {
-			if n, err := unix.Read(fd, rest); n < 1 || err != nil {
-				break
-			}
-		}
+		dropPaste(fd, 300*time.Millisecond)
 		return true
 	})
 	if err != nil {
@@ -356,7 +383,7 @@ func (h homePage) typeName() (name, refused string) {
 }
 
 // fileToRestore asks for a backup file. A file dragged into a terminal arrives as a quoted path.
-func (h homePage) fileToRestore() []string {
+func (h *homePage) fileToRestore() []string {
 	page := h.state.page
 	page.Text("Drag the backup file from Finder into this window, or type its path. Enter alone goes back.")
 	for {
@@ -404,7 +431,7 @@ func needsIdentity(path string) bool {
 }
 
 // showUse shows the command that starts a program with one key. It runs nothing.
-func (h homePage) showUse() []string {
+func (h *homePage) showUse() []string {
 	rows := make([]menuRow, len(h.names))
 	for i, name := range h.names {
 		rows[i].text = name
@@ -421,14 +448,25 @@ func (h homePage) showUse() []string {
 }
 
 // ask reads one line. Enter alone, or no answer in time, goes back.
-func (h homePage) ask(label string) (string, bool) {
-	page := h.state.page
+func (h *homePage) ask(label string) (string, bool) {
+	page, fd := h.state.page, int(os.Stdin.Fd())
+	early := lineWaiting(fd) // its Enter showed before the question did
 	if page.Field(label) != nil {
 		return "", false
 	}
-	line, inTime := readAnswer(os.Stdin, h.state, homeTimeout)
-	line = strings.TrimSpace(line)
-	return line, inTime && line != ""
+	// Nothing reads until a line is there, so that nothing goes on reading after the time is up.
+	for deadline := time.Now().Add(homeTimeout); !waits(fd, 100*time.Millisecond); {
+		if h.ended.Err() != nil || time.Now().After(deadline) {
+			return "", false
+		}
+	}
+	typed := make([]byte, 4096)
+	n, err := os.Stdin.Read(typed)
+	if err == nil && !early {
+		page.Ended()
+	}
+	line := strings.TrimSpace(string(typed[:max(0, n)]))
+	return line, line != ""
 }
 
 // typedPath reads a path as a shell would read one word: quotes, backslashes and ~.
