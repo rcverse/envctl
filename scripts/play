@@ -1,0 +1,41 @@
+#!/bin/zsh
+# Try envctl with made-up keys, a made-up home and a stand-in for the Keychain. Nothing in it can reach your keys, your
+# startup files or your skill folders.
+#
+#     scripts/play --window   opens a Ghostty window to play in
+#     scripts/play            prints the path of a shell to run, for example in tmux
+#
+# In the shell without a window, `envctl set` and `envctl peek` open nothing on the desktop. While one waits, run the
+# script it left in the folder that is printed, with zsh in a second terminal: that script is the window.
+cd ${0:A:h}/.. || exit 1
+root=$(mktemp -d /tmp/envctl-play.XXXXXX) || exit 1
+home=$root/home
+mkdir -p $root/{bin,tmp} $home/.config/envctl || exit 1
+go build -tags acceptance -o $root/bin/envctl . && go build -o $root/bin/security ./internal/rehearsal/keychain || exit 1
+
+value=made-up-value-0123456789
+print -r -- "{\"envctl\": {\"DEPLOY_TOKEN\": \"$value\", \"GITHUB_TOKEN\": \"$value\", \"OPENAI_API_KEY\": \"$value\"}}" > $root/keychain.json
+print -l 'envctl-index v1' 'DEPLOY_TOKEN hidden' 'GITHUB_TOKEN export' 'OPENAI_API_KEY export' > $home/.config/envctl/names
+print -l 'export EDITOR=vim' 'export SENTRY_TOKEN=made-up-sentry-value-01' > $home/.zshrc
+cat > $home/.zprofile <<X
+path=($root/bin /usr/bin /bin)
+PROMPT='%B%% %b'
+print -l 'Made-up keys only. Nothing here can reach your own.' '' 'Try: envctl list, envctl set NEW_KEY, envctl migrate, envctl doctor' \\
+  'A made-up key to paste, 40 characters: made-up-key-abcdefghijklmnop-0123456789x' ''
+X
+# migrate rightly refuses startup files that changed after the terminal opened
+touch -A -010000 $home/.zshrc $home/.zprofile
+
+headless=(ENVCTL_TEST_LAUNCHER=synthetic ENVCTL_TEST_ENTRY_SILENT=1)
+[[ $1 == --window ]] && headless=()
+cat > $root/shell <<X
+#!/bin/zsh -f
+cd $home && exec env -i HOME=$home TERM=\$TERM TERMINFO=\$TERMINFO LANG=en_GB.UTF-8 PATH=$root/bin:/usr/bin:/bin TMPDIR=$root/tmp \\
+  SHLVL=0 ENVCTL_TEST_SECURITY=$root/bin/security PLAY_KEYCHAIN=$root/keychain.json $headless /bin/zsh -li
+X
+chmod +x $root/shell
+if [[ $1 == --window ]]; then
+  open -n -a Ghostty.app --args --window-save-state=never --window-width=100 --window-height=48 -e $root/shell
+else
+  print -l "shell:           $root/shell" "window scripts:  $root/tmp/envctl-*/*.command"
+fi

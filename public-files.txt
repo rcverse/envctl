@@ -139,6 +139,7 @@ internal/doctor/hook.go
 internal/doctor/hook_test.go
 internal/entry/scripts.go
 internal/exit/exit.go
+internal/rehearsal/keychain/main.go
 internal/rehearsal/main.go
 internal/render/page.go
 internal/render/page_test.go
@@ -167,6 +168,7 @@ scripts/draw-images
 scripts/homebrew-formula
 scripts/linux-headless-rehearsal
 scripts/package-smoke
+scripts/play
 scripts/release-candidate
 scripts/release-guard
 scripts/run-suites

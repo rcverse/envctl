@@ -21,5 +21,4 @@
 - **Reference repositories** — outside repositories that supplied earlier implementations or
   research remain read-only references. Their names and locations stay in the private development
   archive.
-- **Publication and cutover** — public release, zsh repository rename/archive and replacement of
-  the zsh product each require explicit approval.
+- **Publication** — every public release requires explicit approval.

@@ -58,7 +58,7 @@ unless the owner says otherwise.
   before it merges.
 - **The owner's in this repo**:
   - product direction and the protective rules around secret values
-  - real-credential access, publication, and replacement of the zsh product
+  - real-credential access and publication
   - approving a delta's brief
   - approving its plan, where it has one *
   - seeing a preview before the brief is approved, when how the product looks or behaves is still open
@@ -159,9 +159,9 @@ files and reality goes to the owner.
 ## Commands
 
 - build: `go build ./...` · test: `go test ./...` · run: `go run .` · lint: `go vet ./...`
-- Drive it, as an agent: `.harness/staging/D-015/play.sh HEAD --no-window` (gitignored, so on the owner's Mac only) builds
-  the last commit in `/tmp/envctl-play` with made-up keys, a made-up home and a stand-in for the Keychain. Start
-  `/tmp/envctl-play/start.sh` in `tmux`, type with `send-keys`, and read the screen with `capture-pane`.
+- Drive it, as an agent: `scripts/play` builds the working tree with made-up keys, a made-up home and a stand-in for the
+  Keychain, and prints a shell to run. Start that shell in `tmux`, type with `send-keys`, and read the screen with
+  `capture-pane`. `scripts/play --window` opens the same thing for the owner.
 - The trusted check — the one the owner believes: `go test -count=1 ./...` and
   `go test -tags=acceptance -count=1 ./...`, using synthetic credentials and isolated state.
   `scripts/run-suites` runs the same tests in parallel parts, in about 40 seconds; run nothing heavy beside it.
