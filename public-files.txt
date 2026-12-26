@@ -12,15 +12,6 @@ README.md
 SECURITY.md
 conformance/matrix.tsv
 conformance/source-inventory.tsv
-deltas/D-016-home-screen/D-016-plan.md
-deltas/D-016-home-screen/D-016-spec.md
-deltas/D-016-home-screen/D-016-status.md
-deltas/D-016-home-screen/reviews/T3-2-review-reply.md
-deltas/D-016-home-screen/reviews/T3-2-review-request.md
-deltas/D-016-home-screen/reviews/T3-review-reply.md
-deltas/D-016-home-screen/reviews/T3-review-request.md
-deltas/D-016-home-screen/reviews/delta-review-reply.md
-deltas/D-016-home-screen/reviews/delta-review-request.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md
 docs/archive/D-008-cutover-fixes.md
@@ -31,6 +22,7 @@ docs/archive/D-012-release-wording.md
 docs/archive/D-013-migrate.md
 docs/archive/D-014-screens.md
 docs/archive/D-015-safe-defaults.md
+docs/archive/D-016-home-screen.md
 docs/context.md
 docs/cutover.md
 docs/decisions/2026-11-07-memory-only-entry-transport.md
