@@ -50,41 +50,45 @@ Flows validate, plan, confirm, apply and summarise, and can be run again safely.
 before the choices and the settled plan before the last question; with nothing to choose, it shows the plan alone.
 A listed key with no Keychain value is named as that fault, apart from a key new to this Mac.
 
-`migrate` is the one choosing screen in the caller's own terminal: a list with ↑↓ to go, Space to tick, S for
-scope and Enter for the next step. What envctl leaves alone is listed above it, each with its place and the
-reason. Two yes-or-no questions follow, one for the copy and one for the removal, where anything but `y`
-means no. A name appears only where it cannot be part of a value; otherwise the line number stands alone.
-The result says which keys moved, which stayed and where, and gives the way back. A suggested command ends
-its line, because the renderer colours to the end of it.
+`migrate` is the one choosing screen in the caller's own terminal: a list with ↑↓ to go, Space to tick, S for scope
+and Enter for the next step. Its keys start on Shell, because they already load in every terminal and a silent
+change could stop the user's tools; the screen says that an agent can read a Shell key there. What envctl leaves
+alone is listed above it, each with its place and the reason. Two yes-or-no questions follow, one for the copy and
+one for the removal, where anything but `y` means no. A name appears only where it cannot be part of a value;
+otherwise the line number stands alone. The result says which keys moved, which stayed and where, and gives the way
+back. A suggested command ends its line, because the renderer colours to the end of it.
 
 The page is `internal/render/page.go`. The fresh windows run zsh scripts with the same rules, and always render
 structure because they are themselves human terminals. `internal/cli/screens_test.go` holds real screens of every
 command to these rules, at 80 and 44 columns, and fails for a command that has none there.
 
-The attended list leads with the count and groups names under Shell and Command, omitting empty
-groups. Doctor separates scope counts from startup-hook detection and groups findings by Keychain
-and envctl's list, installation and shell setup, and backup. Delivery warnings give the name and reason on stderr so shell assignments and
-child output retain their own streams, and end with a blank line before the program's own output. Removal names the credential and both stores in the caller's
-confirmation prompt. Success gets a separate receipt after reconciliation. `--no-interaction`
-suppresses prompts, and supported operations can proceed with explicit `--yes`.
+The attended list leads with the count and groups names under Shell and Command, omitting empty groups. Doctor
+separates scope counts from startup-hook detection and groups findings by Keychain and envctl's list, installation
+and shell setup, and backup. Delivery warnings give the name and reason on stderr so shell assignments and child
+output retain their own streams, and end with a blank line before the program's own output. The note that names
+masked keys comes last, after the program's output. Removal names the credential and both stores in the caller's
+confirmation prompt. Success gets a separate receipt after reconciliation. `--no-interaction` suppresses prompts,
+and supported operations can proceed with explicit `--yes`.
 
 ## The user's own terminal
 
-The freshly spawned terminal window is the trust signal. It is visibly the user's own terminal,
-frontmost and running only the entry or identification prompt. Entry is masked, and the prompt names
-its subject. First entry begins at a vertical menu, Who gets it, with Shell selected. The
-`>` marker and highlight move together across the selected row. An explicit scope or rotation goes directly to the value prompt with the scope
-displayed. The entry window resolves independently after five minutes and rejects unsupported
-input without echoing it. Both windows start without the user's `~/.zshenv`, so nothing in it can stop them or trace
-what is typed, and a value wider than the window goes on under its own first dot. `set`, `ask` and `peek` prefer Ghostty and fall back to Terminal.app;
-`ENVCTL_TERMINAL=ghostty` or `terminal` selects either explicitly without storing a preference. Entry
-values and identification fragments travel through a private, memory-only Unix socket, never a
-regular file. The attended receipt says whether envctl stored or rotated the credential. On the
-plain surface, `set` and first-time `ask` print `NAME set`, and an `ask` rotation prints
-`NAME rotated`. Envctl owns masked age passphrase entry in the calling real terminal: backup
-confirms it twice, restore and load ask once, and each has a five-minute limit. Passphrases go
-directly to in-process age; cancellation, mismatch and timeout produce operation-specific receipts
-without creating an archive, changing state or loading values.
+The freshly spawned terminal window is the trust signal. It is visibly the user's own terminal, frontmost and
+running only the entry or identification prompt. Entry is masked, and the prompt names its subject. First entry
+begins at a vertical menu, Who gets it, with Command selected below Shell. The `>` marker and highlight move
+together across the selected row, and the arrows stop at the ends, so "down, then Enter" always means Command.
+Whatever is typed or pasted there is dropped, and the window says to choose first. The value is entered once. The
+window then gives its number of characters and asks before it saves: Enter saves and R starts again. An explicit
+scope or rotation goes directly to the value prompt with the scope displayed. The entry window resolves
+independently after five minutes and rejects unsupported input without echoing it. Both windows start without the
+user's `~/.zshenv`, so nothing in it can stop them or trace what is typed, and a value wider than the window goes on
+under its own first dot. `set`, `ask` and `peek` prefer Ghostty and fall back to Terminal.app;
+`ENVCTL_TERMINAL=ghostty` or `terminal` selects either explicitly without storing a preference. Entry values and
+identification fragments travel through a private, memory-only Unix socket, never a regular file. The attended
+receipt says whether envctl stored or rotated the credential. On the plain surface, `set` and first-time `ask` print
+`NAME set`, and an `ask` rotation prints `NAME rotated`. Envctl owns masked age passphrase entry in the calling real
+terminal: backup confirms it twice, restore and load ask once, and each has a five-minute limit. Passphrases go
+directly to in-process age; cancellation, mismatch and timeout produce operation-specific receipts without creating
+an archive, changing state or loading values.
 
 `peek NAME` displays exactly the first and last four characters of values at least 12 characters
 long, separated by a fixed ellipsis. Shorter values show only a plain refusal. Enter finishes,
@@ -102,23 +106,23 @@ and redacted fragment stay within the human terminal boundary, and `peek` has no
 user receives a clear receipt of what changed. The agent relies on the direct `NAME set` or
 `NAME rotated` result rather than watching the names index or polling a separate workflow.
 
-The bundled operator skill is version-matched to the CLI. It teaches names-only management and
-human-entry requests. Before opening the entry window, the agent recommends a scope from the
-user’s task, explains what the labels mean and says what to press. It leaves the choice to the user
-and resumes only after verified storage. If a program prints a key, the agent stops, names the key
-without its value, suggests replacing it, and keeps that program from running with a key until it
-stops printing one. It reminds the user about an old copy they mentioned and leaves the clean-up to
-them. Agents may run `doctor` and
-`manifest`; archive creation, restoration and loading remain human-operated, including recipient and
-identity modes.
+The bundled operator skill is version-matched to the CLI. It teaches names-only management and human-entry requests.
+Before opening the entry window, the agent recommends a scope from the user’s task, explains what the labels mean
+and says what to press. It runs `envctl run` without a terminal of its own, so that printed keys are masked, and
+adds `--raw-output` only when the user asks or a command writes a key into a file they named. It leaves the choice
+to the user and resumes only after verified storage. If a program prints a key, the agent stops, names the key
+without its value, suggests replacing it, and keeps that program from running with a key until it stops printing
+one. It reminds the user about an old copy they mentioned and leaves the clean-up to them. Agents may run `doctor`
+and `manifest`; archive creation, restoration and loading remain human-operated, including recipient and identity
+modes.
 
 ## Value boundaries
 
-Full values are never logged or committed. They cross the output boundary only through
-`export`-into-eval, explicit archive `load` stdout, the selected `run` child environment and
-age-encrypted backup archives, and through `migrate --undo`, which writes a moved key back into the
-user's startup file after they agree. `peek` displays only a short prefix and suffix in the user's own
-terminal. Every other surface is names-only.
+Full values are never logged or committed. They cross the output boundary only through `export`-into-eval, explicit
+archive `load` stdout, the selected `run` child environment and age-encrypted backup archives, and through `migrate
+--undo`, which writes a moved key back into the user's startup file after they agree. A key that the selected
+program prints is passed on whole only to a terminal, or with `--raw-output`. `peek` displays only a short prefix
+and suffix in the user's own terminal. Every other surface is names-only.
 
 The documentation plainly states what envctl does not protect: an agent with local execution in an
 exported shell can read exported values.

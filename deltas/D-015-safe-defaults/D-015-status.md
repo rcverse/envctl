@@ -38,3 +38,5 @@ D-015-safe-defaults · opened 2026-12-26
   an agent that uses a terminal of its own sees keys unmasked in 0.8.0, and an option that masks there too comes later (→ `docs/deferrals.md` at the close) ·
   pale colours on a white background are repaired with the home screen (→ `docs/deferrals.md` at the close)
 - 2026-12-26 · review: T7-2, can the changed entry window show, keep or send any of a key — a fresh Opus gate-reviewer — 0 must-fix, 0 noted
+- 2026-12-26 · acceptance: approved at 1cd8d91
+- 2026-12-26 · close: delta — ready to merge
