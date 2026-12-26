@@ -65,36 +65,41 @@ The owner approved this brief on 2026-12-26.
 
 ### Acceptance
 1. With stdin and stdout terminals and structure on, bare `envctl` prints one page: title, key count, attention, then Next. Exit code 0,
-   problems or not.
+   problems or not. A setting that envctl cannot use, such as a wrong `ENVCTL_SERVICE`, is an error, as for every command.
 2. Attention comes from doctor's own checks, one sentence each, failures before warnings: list and Keychain disagree, damaged list,
    Keychain closed, envctl on PATH missing or another version, Shell keys that no terminal loads, backup missing, out of date or unreadable. Beyond
    three, one line gives the number left and names `envctl doctor`. A check that cannot run is said to have not run, never passed.
-3. With no attention, one line says so and gives the date of the last backup. With no keys, no backup is asked for.
-4. Next lists the repair for each attention line in the same order, then the everyday steps, without repeating a command.
+3. With no attention, the page says so, gives the date of the last backup on record, and says that envctl cannot see whether the file is still there. With
+   no keys, no backup is asked for.
+4. Next lists the repair for each attention line in the same order, then the everyday steps, without repeating a command. What cannot work yet is not
+   offered: a backup while a key is missing, which its line says, a missing key for a program, or saving while the list or the Keychain does not open.
 5. The menu takes ↑↓, Enter, and Q, Escape or Ctrl-C to leave; it closes after five minutes. On leaving, the page stays and the terminal is as
-   before, a signal included. A step that needs a name or a file asks for it first, checks it as the command does, and lets the
-   user go back. "Use a key" shows a finished `run` command and runs nothing.
+   before, a signal included. Names and commands stand whole at every width. A step that needs a name or a file asks for it first, checks it as the
+   command does, and lets the user go back. What is pasted as a name shows only when it is plainly one. A file is taken as typed, then as a shell
+   would read it; one that opens with an identity gets the command to copy. "Use a key" shows a finished `run` command and runs nothing.
 6. A chosen step runs the existing command, with its prompts, result and exit code, on the same page.
 7. No menu, and the page alone, with `--no-interaction`, or with structure forced where stdin or stdout is no terminal.
 8. Without structure, bare `envctl`, `envctl help` and `envctl --help` print the first help page as plain text. `envctl help all` prints
-   the rest, `envctl help COMMAND` that command's help. Every command is on the first page; nothing the old page said is lost.
+   the rest, `envctl help COMMAND` that command's help, and another word after `help` is an unknown command. Every command is on the first page; nothing the old page said is lost.
 9. An unknown command close to a real one names it, on a screen and in plain output, with exit code 1. With none close, the message is as in 0.8.0.
 10. With 256 colours and a light background, every role reaches 4.5:1 on white, in pages, menus, and the entry and peek windows. On a dark
-    background the bytes are as in 0.8.0. Basic colours and `NO_COLOR` are as in 0.8.0.
+    background the bytes are as in 0.8.0. Basic colours and `NO_COLOR` are as in 0.8.0. Ghostty has
+    its theme's colours because it calls itself `xterm-ghostty`; with `TERM` set to a 256-colour name it is treated as any other terminal.
 11. Asking the terminal for its background happens only when a page with 256 colours is about to be drawn, never for `export` into `eval`, pipes, agents
-    or a background job. The answer never shows, and does not reach the shell or a started program when it comes within a second. What was typed ahead
-    stays. What is typed during the question goes back unseen, in its order and with its arrows; more than 1,000 characters are dropped whole. A Linux
-    that refuses to take keys back is not asked, and gets the basic colours.
+    or a background job. The answer never shows, and does not reach the shell or a started program when it comes within a second,
+    and within 0.1 seconds of the terminal's answer about its kind. What was typed ahead
+    stays. What is typed during the question goes back unseen, in its order and with its arrows; more than 1,000 characters are dropped whole. Where the
+    system refuses to take keys back, as some Linux systems and sandboxes do, the terminal is not asked and gets the basic colours.
 12. In the entry window the question is asked with typing hidden, before the menu and the value prompt. The value prompt takes a key that came early
     whole; the menu drops it whole and says so. A late or odd answer never becomes part of a value: it is dropped, or the entry ends with nothing saved.
-13. An error written to a stderr that is no terminal carries no colour codes.
+13. While the page is on a terminal, an error written to a file carries no colour codes. `--tui` with both streams in files keeps its codes, as in 0.8.0.
 14. Every screen passes the layout checks at 80 and 44 columns, and the menu fits a window of 24 lines.
 15. README, guides, website and the operator skill match. The skill sends agents to `list` and `doctor`, not to bare `envctl`.
 
 ### Decisions
 1. The page reads doctor's findings instead of having checks of its own, so the two can never disagree.
 2. The background comes from the terminal's answer (OSC 11), because no setting reports it for every terminal. A terminal that does not answer
-   in a short time gets the basic colours, which its own theme sets.
+   within a second gets the basic colours, which its own theme sets.
 3. The light set, on white: title 94 (5.7), emblems and choices 25 (6.5), details 241 (6.1), success 28 (4.7), warning 130 (4.7),
    failure 124 (7.4). They keep the hues of the dark set.
 4. The terminal's answer is the only source. Terminal.app 489.11 answers rightly in its default profile, white in Light and dark in Dark, usually in

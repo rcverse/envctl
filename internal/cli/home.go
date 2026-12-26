@@ -7,13 +7,16 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/rcverse/envctl/internal/entry"
 	"github.com/rcverse/envctl/internal/render"
 	"github.com/rcverse/envctl/internal/store"
+	"golang.org/x/sys/unix"
 )
 
 // Keys are managed on a Mac, so other systems keep the help page.
@@ -41,24 +44,26 @@ var (
 type homePage struct {
 	stdout io.Writer
 	state  renderState
-	names  []string
+	names  []string // the keys that a program can get
 }
 
 // home shows what needs attention and what to do next. It returns the command that the user chose, or nil.
 func home(s *store.Store, stdout io.Writer, state renderState, noInteraction bool) []string {
 	report := homeReport(s)
-	h := homePage{stdout: stdout, state: state, names: slices.Sorted(maps.Keys(report.index))}
+	h := homePage{stdout: stdout, state: state, names: slices.DeleteFunc(slices.Sorted(maps.Keys(report.index)), func(name string) bool {
+		return slices.Contains(report.missing, name)
+	})}
 	alerts := attention(report)
 	page := state.page
 	switch {
 	case report.index == nil:
 		page.Title("", "Your keys on this Mac")
-	case len(h.names) == 0:
+	case len(report.index) == 0:
 		page.Title("", "No keys saved yet")
 		page.Part()
 		page.Text("A key is a password that one program uses to talk to another. envctl keeps yours in your Mac's Keychain.")
 	default:
-		page.Title("", render.Counted(len(h.names), "key", "keys")+" saved on this Mac")
+		page.Title("", render.Counted(len(report.index), "key", "keys")+" saved on this Mac")
 	}
 	page.Part()
 	for i, alert := range alerts {
@@ -70,12 +75,17 @@ func home(s *store.Store, stdout io.Writer, state renderState, noInteraction boo
 		if alert.kind == "FAIL" {
 			kind = render.Fail
 		}
-		page.Message(kind, alert.summary)
+		var details []string
+		if alert.section == doctorBackup && len(report.missing) > 0 {
+			details = []string{"This has to wait until " + strings.Join(report.missing, ", ") + " is in your Keychain again."}
+		}
+		page.Message(kind, alert.summary, details...)
 	}
-	if len(alerts) == 0 && len(h.names) > 0 {
-		page.Message(render.OK, "Nothing needs your attention. Your last backup is from "+day(report.backedUp, time.Now())+" and covers every key.")
+	if len(alerts) == 0 && len(report.index) > 0 {
+		page.Message(render.OK, "Nothing needs your attention.",
+			"The last backup on record is from "+day(report.backedUp, time.Now())+", with every key in it. envctl cannot see whether you still have the file.")
 	}
-	steps := nextSteps(alerts, len(h.names) > 0)
+	steps := nextSteps(report, alerts)
 	if noInteraction || !terminalFile(os.Stdin) || !terminalWriter(stdout) || os.Getenv("TERM") == "dumb" {
 		page.Heading("→", "Next", "")
 		var rows []render.Row
@@ -135,7 +145,7 @@ func attention(report doctorReport) []doctorFinding {
 	var found []doctorFinding
 	for _, finding := range report.findings {
 		noKeys := report.index != nil && len(report.index) == 0
-		if finding.kind != "ok" && !(finding.section == doctorBackup && (noKeys || report.index == nil)) {
+		if finding.kind != "ok" && !(finding.section == doctorBackup && noKeys) {
 			found = append(found, finding)
 		}
 	}
@@ -152,10 +162,14 @@ func attention(report doctorReport) []doctorFinding {
 	return found
 }
 
-// nextSteps puts the repair of each alert first. No command stands there twice.
-func nextSteps(alerts []doctorFinding, keys bool) []homeStep {
+// nextSteps puts the repair of each alert first. No command stands there twice, and none that cannot work yet: a
+// backup needs every key, and nothing can be saved while envctl's list or the Keychain cannot be opened.
+func nextSteps(report doctorReport, alerts []doctorFinding) []homeStep {
 	var steps []homeStep
 	add := func(step homeStep) {
+		if step.command == "envctl backup" && len(report.missing) > 0 {
+			return
+		}
 		at := slices.IndexFunc(steps, func(s homeStep) bool { return s.command == step.command })
 		if at < 0 {
 			steps = append(steps, step)
@@ -170,12 +184,18 @@ func nextSteps(alerts []doctorFinding, keys bool) []homeStep {
 		}
 		add(step)
 	}
-	if keys {
+	switch {
+	case report.index == nil:
+	case report.closed:
+		add(commandStep("See your keys", "list"))
+	case len(report.index) > 0:
 		add(setStep)
-		add(useStep)
+		if len(report.missing) < len(report.index) {
+			add(useStep)
+		}
 		add(commandStep("See your keys", "list"))
 		add(commandStep("Back up your keys", "backup"))
-	} else {
+	default:
 		first := setStep
 		first.text = "Save your first key"
 		add(first)
@@ -196,10 +216,17 @@ func day(date, now time.Time) string {
 
 type menuRow struct{ text, command string }
 
+const brokenRow = "\x00" // a row that the terminal makes by breaking the line before it
+
 // menu lets the user choose a row, with the arrow keys and Enter. It leaves the rows on the page, and the chosen
 // one marked.
 func (h homePage) menu(emblem, title, leave string, rows []menuRow, at int) (int, bool) {
 	height := 0
+	// whole gives a line that no window cuts short. The terminal breaks one that is too wide, and the rows it takes
+	// more are counted.
+	whole := func(width int, lead, text string, paint func(string) string) []string {
+		return append([]string{lead + paint(text)}, slices.Repeat([]string{brokenRow}, (render.Width(lead+text)-1)/width)...)
+	}
 	draw := func(stdout io.Writer, keys string, marked bool) {
 		width, tall := windowSize(h.stdout)
 		wide, command := 0, 0
@@ -213,14 +240,13 @@ func (h homePage) menu(emblem, title, leave string, rows []menuRow, at int) (int
 			if marked && i == at {
 				lead, paint = "  > ", page.Current
 			}
-			text := lead + row.text
 			switch {
 			case row.command == "":
-				blocks[i] = []string{paint(fit(text, width-1))}
+				blocks[i] = whole(width, "", lead+row.text, paint)
 			case len("    ")+wide+len("   ")+command < width:
 				blocks[i] = []string{paint(lead+fmt.Sprintf("%-*s", wide, row.text)+"   ") + page.Example(row.command)}
 			default:
-				blocks[i] = []string{paint(fit(text, width-1)), "      " + page.Example(fit(row.command, width-7))}
+				blocks[i] = append(whole(width, "", lead+row.text, paint), whole(width, "      ", row.command, page.Example)...)
 			}
 		}
 		lines := page.HeadingLines(emblem, title, keys, width-1)
@@ -236,6 +262,7 @@ func (h homePage) menu(emblem, title, leave string, rows []menuRow, at int) (int
 			out = fmt.Sprintf("\r\x1b[%dA\x1b[J", height)
 		}
 		height = len(lines)
+		lines = slices.DeleteFunc(lines, func(line string) bool { return line == brokenRow })
 		io.WriteString(stdout, out+strings.Join(lines, "\n")+"\n")
 	}
 	raw := rawLines{h.stdout}
@@ -265,17 +292,67 @@ func (h homePage) nameToSet() []string {
 	page := h.state.page
 	page.Text("Give the key a name, such as OPENAI_API_KEY. The key itself goes into a window that opens next. Enter alone goes back.")
 	for {
-		name, ok := h.ask("Name")
-		if !ok {
+		name, refused := h.typeName()
+		if refused == "" && name == "" {
 			return nil
 		}
-		if store.ValidateName(name) == nil {
+		if refused == "" {
 			return []string{"set", name}
 		}
-		// What was typed is not repeated: it may be the key.
 		page.Part()
-		page.Message(render.Warn, badName)
+		page.Message(render.Warn, refused)
 	}
+}
+
+// Pasted text shows only if it has the form that names have and keys do not.
+var pastedName = regexp.MustCompile(`^[A-Z_][A-Z0-9_]*$`)
+
+// typeName reads a name and shows it as it is typed. Someone who pastes the key here by mistake must not find it on
+// the screen, so what arrives all at once is shown only when it is plainly a name.
+func (h homePage) typeName() (name, refused string) {
+	fd := int(os.Stdin.Fd())
+	raw := rawLines{h.stdout}
+	var burst []byte
+	err := readKeys(os.Stdin, homeTimeout, "", func() { h.state.page.On(raw).Field("Name") }, func(key menuKey, char byte) bool {
+		if key == keyUp || key == keyDown {
+			return false
+		}
+		if burst = append(burst, char); lineWaiting(fd) {
+			return false
+		}
+		typed := string(burst)
+		burst = nil
+		text := strings.TrimRight(typed, "\r\n")
+		switch {
+		case text == "":
+			return true
+		case text == "\x7f" || text == "\b":
+			if name != "" {
+				name = name[:len(name)-1]
+				io.WriteString(h.stdout, "\b \b")
+			}
+			return false
+		case len(text) > 1 && !pastedName.MatchString(name+text):
+			refused = "That looked like a key, so envctl did not show it. Type the key's name here, such as OPENAI_API_KEY."
+		case store.ValidateName(name+text) != nil:
+			refused = badName
+		default:
+			name += text
+			io.WriteString(h.stdout, text)
+			return typed != text
+		}
+		// The rest of a paste must not show either, once the terminal is as it was.
+		for rest := make([]byte, 256); waits(fd, 50*time.Millisecond); {
+			if n, err := unix.Read(fd, rest); n < 1 || err != nil {
+				break
+			}
+		}
+		return true
+	})
+	if err != nil {
+		return "", ""
+	}
+	return name, refused
 }
 
 // fileToRestore asks for a backup file. A file dragged into a terminal arrives as a quoted path.
@@ -287,13 +364,43 @@ func (h homePage) fileToRestore() []string {
 		if !ok {
 			return nil
 		}
-		path := typedPath(typed)
-		if info, err := os.Stat(path); err == nil && !info.IsDir() {
+		path := typed
+		if !isFile(path) {
+			path = typedPath(typed)
+		}
+		if isFile(path) {
+			if !filepath.IsAbs(path) {
+				path = "." + string(filepath.Separator) + path // a name such as --help is a file here
+			}
+			if needsIdentity(path) {
+				page.Part()
+				page.Message(render.Info, "This backup opens with an age identity file and not with a passphrase. Put that file's path in place of IDENTITY.",
+					"envctl restore "+entry.ShellQuote(path)+" --identity IDENTITY")
+				return []string{}
+			}
 			return []string{"restore", path}
 		}
 		page.Part()
 		page.Message(render.Warn, "There is no file at that path.")
 	}
+}
+
+func isFile(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && !info.IsDir()
+}
+
+// needsIdentity reports whether an age file was made for recipients. Its first lines say how it opens.
+func needsIdentity(path string) bool {
+	file, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer file.Close()
+	head := make([]byte, 256)
+	n, _ := io.ReadFull(file, head)
+	version, stanza, _ := strings.Cut(string(head[:n]), "\n")
+	return version == "age-encryption.org/v1" && !strings.HasPrefix(stanza, "-> scrypt ")
 }
 
 // showUse shows the command that starts a program with one key. It runs nothing.

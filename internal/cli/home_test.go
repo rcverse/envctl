@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rcverse/envctl/internal/archive"
 	"github.com/rcverse/envctl/internal/store"
 )
 
@@ -35,13 +36,18 @@ func TestAttentionAndNextSteps(t *testing.T) {
 		index        map[string]store.Policy
 		findings     []doctorFinding
 		shown, steps string
+		missing      []string
+		closed       bool
 	}{
-		{"all well", index, []doctorFinding{fine}, "", everyday + " | backup | --help"},
-		{"a failure stands before a warning", index, []doctorFinding{fine, optional, stale, lost}, "lost stale hook", "set A_KEY | backup | doctor | " + everyday + " | --help"},
-		{"two for doctor", index, []doctorFinding{path, optional}, "path hook", "doctor | " + everyday + " | backup | --help"},
-		{"four", index, []doctorFinding{lost, path, optional, stale}, "lost path stale hook", "set A_KEY | doctor | backup | " + everyday + " | --help"},
-		{"no keys", map[string]store.Policy{}, []doctorFinding{stale}, "", "set NAME | migrate | restore FILE | --help"},
-		{"no list", nil, []doctorFinding{path, stale}, "path", "doctor | set NAME | migrate | restore FILE | --help"},
+		{"all well", index, []doctorFinding{fine}, "", everyday + " | backup | --help", nil, false},
+		{"a failure stands before a warning", index, []doctorFinding{fine, optional, stale, lost}, "lost stale hook", "set A_KEY | backup | doctor | " + everyday + " | --help", nil, false},
+		{"two for doctor", index, []doctorFinding{path, optional}, "path hook", "doctor | " + everyday + " | backup | --help", nil, false},
+		{"four", index, []doctorFinding{lost, path, optional, stale}, "lost path stale hook", "set A_KEY | doctor | backup | " + everyday + " | --help", nil, false},
+		{"no keys", map[string]store.Policy{}, []doctorFinding{stale}, "", "set NAME | migrate | restore FILE | --help", nil, false},
+		{"no list", nil, []doctorFinding{path}, "path", "doctor | --help", nil, false},
+		{"the only key is missing", index, []doctorFinding{lost, stale}, "lost stale", "set A_KEY | set NAME | list | --help", []string{"A_KEY"}, false},
+		{"one of two is missing", map[string]store.Policy{"A_KEY": store.Export, "B_KEY": store.Export}, []doctorFinding{lost, stale}, "lost stale", "set A_KEY | " + everyday + " | --help", []string{"A_KEY"}, false},
+		{"a closed Keychain", index, []doctorFinding{path}, "path", "doctor | list | --help", nil, true},
 	} {
 		alerts := attention(doctorReport{index: tc.index, findings: tc.findings})
 		var shown []string
@@ -51,14 +57,14 @@ func TestAttentionAndNextSteps(t *testing.T) {
 		if got := strings.Join(shown, " "); got != tc.shown {
 			t.Errorf("%s: shows %q, want %q", tc.label, got, tc.shown)
 		}
-		if got := commandsOf(nextSteps(alerts, len(tc.index) > 0)); got != tc.steps {
+		if got := commandsOf(nextSteps(doctorReport{index: tc.index, missing: tc.missing, closed: tc.closed}, alerts)); got != tc.steps {
 			t.Errorf("%s: next is\n%s\nwant\n%s", tc.label, got, tc.steps)
 		}
 	}
-	if steps := nextSteps([]doctorFinding{path, optional}, true); steps[0].text != "See how to repair these" {
+	if steps := nextSteps(doctorReport{index: index}, []doctorFinding{path, optional}); steps[0].text != "See how to repair these" {
 		t.Errorf("two problems share the step %q", steps[0].text)
 	}
-	if steps := nextSteps([]doctorFinding{optional}, true); steps[0].text != "See how to load Shell keys" {
+	if steps := nextSteps(doctorReport{index: index}, []doctorFinding{optional}); steps[0].text != "See how to load Shell keys" {
 		t.Errorf("one problem has the step %q", steps[0].text)
 	}
 }
@@ -122,7 +128,7 @@ func TestHomePages(t *testing.T) {
 		fixture  func(*testing.T) screenFixture
 		has, not []string
 	}{
-		{"all well", healthy, []string{"✦ ENVCTL\n  3 keys saved on this Mac\n\n  ✓ Nothing needs your attention. Your last backup is from 23 December 2025 and\n    covers every key.\n\n→ Next   ↑↓"}, []string{"⚠", "✗", "envctl doctor"}},
+		{"all well", healthy, []string{"✦ ENVCTL\n  3 keys saved on this Mac\n\n  ✓ Nothing needs your attention.\n    The last backup on record is from 23 December 2025, with every key in it.\n    envctl cannot see whether you still have the file.\n\n→ Next   ↑↓"}, []string{"⚠", "✗", "envctl doctor"}},
 		{"nothing saved", func(t *testing.T) screenFixture {
 			f := healthy(t)
 			os.WriteFile(f.store.NamesPath(), []byte("envctl-index v1\n"), 0o600)
@@ -133,12 +139,13 @@ func TestHomePages(t *testing.T) {
 			f := healthy(t)
 			os.WriteFile(f.store.NamesPath(), []byte("envctl-index v1\nnot a name export\n"), 0o600)
 			return f
-		}, []string{"  Your keys on this Mac\n\n  ✗ The file with envctl's list is damaged.", "envctl doctor"}, []string{"✓", "No keys saved"}},
+		}, []string{"  Your keys on this Mac\n\n  ✗ The file with envctl's list is damaged.", "Your backup cannot be checked until", "envctl doctor"}, []string{"✓", "No keys saved", "envctl set"}},
 		{"a Keychain that does not open", func(t *testing.T) screenFixture {
 			f := healthy(t)
 			os.WriteFile(f.store.SecurityBin, []byte("#!/bin/sh\nexit 51\n"), 0o755)
 			return f
-		}, []string{"3 keys saved", "✗ Your Keychain could not be opened."}, []string{"✓"}},
+		}, []string{"3 keys saved", "✗ Your Keychain could not be opened."}, []string{"✓", "envctl set", "envctl backup"}},
+		{"a missing key", func(t *testing.T) screenFixture { return newScreenFixture(t, false) }, []string{"✗ LOST_KEY is in", "⚠ Your last backup no longer matches your keys.\n    This has to wait until LOST_KEY is in your Keychain again."}, []string{"envctl backup"}},
 		{"checks that cannot run", func(t *testing.T) screenFixture {
 			f := healthy(t)
 			os.Remove(filepath.Join(f.home, ".zshrc"))
@@ -183,7 +190,7 @@ func TestHomeRunsTheChosenStep(t *testing.T) {
 		{"backup, two passphrases", []menuStep{press(down(3)), {wait: "Passphrase: ", input: "made up\r"}, {wait: "again: ", input: "other\r"}}, exitUsage, []string{"✗ "}},
 		{"a program", []menuStep{press(down(1)), {wait: "  TWO_KEY\r\n", input: down(1)}}, exitOK, []string{"• This starts a program with ONE_KEY.", "\n    envctl run --only ONE_KEY -- COMMAND\n"}},
 		{"back from the keys", []menuStep{press(down(1)), {wait: "  TWO_KEY\r\n", input: "q"}, press("q")}, exitOK, nil},
-		{"set, with no window", []menuStep{press("\r"), {wait: "Name: ", input: "a-pasted-synthetic-key\r"}, {wait: "Name: ", input: "NEW_KEY\r"}}, exitSystem, []string{"⚠ A key's name holds letters, digits and _"}},
+		{"set, with no window", []menuStep{press("\r"), {wait: "Name: ", input: "NEW_KEY\r"}}, exitSystem, []string{"✎ Name: NEW_KEY\n"}},
 		{"back from the name", []menuStep{press("\r"), {wait: "Name: ", input: "\r"}, press("q")}, exitOK, nil},
 	} {
 		t.Run(tc.label, func(t *testing.T) {
@@ -198,13 +205,105 @@ func TestHomeRunsTheChosenStep(t *testing.T) {
 					t.Errorf("no %q in\n%s", want, screen)
 				}
 			}
-			if strings.Count(screen, "a-pasted") > 1 {
-				t.Errorf("a pasted key is repeated:\n%s", screen)
-			}
 			if strings.Count(screen, "✦ ENVCTL") != 1 {
 				t.Errorf("more than one title in\n%s", screen)
 			}
 		})
+	}
+}
+
+// A key pasted where the name goes never shows. A name does, typed or pasted.
+func TestHomeNameField(t *testing.T) {
+	refused, bad := "⚠ That looked like a key, so envctl did not show it.", "⚠ A key's name holds letters, digits and _"
+	typed := func(text string) (steps []menuStep) {
+		for _, char := range text {
+			steps = append(steps, after(15*time.Millisecond, string(char)))
+		}
+		return steps
+	}
+	for _, tc := range []struct {
+		label  string
+		steps  []menuStep
+		has    []string
+		hidden string
+	}{
+		{"a pasted key", []menuStep{{wait: "Name: ", input: "a-synthetic-key-0123456789"}}, []string{refused}, "synthetic"},
+		{"with a line break", []menuStep{{wait: "Name: ", input: "a-synthetic-key-0123456789\r"}}, []string{refused}, "synthetic"},
+		{"one that could be a name", []menuStep{{wait: "Name: ", input: "ghp_synthetic0123456789\r"}}, []string{refused}, "ghp_"},
+		{"in two parts", []menuStep{{wait: "Name: ", input: "ghp_synth"}, after(20*time.Millisecond, "etic0123456789\r")}, []string{refused}, "etic"},
+		{"after the start of a name", []menuStep{{wait: "Name: ", input: "M"}, after(30*time.Millisecond, "Y-synthetic-key\r")}, []string{refused}, "synthetic"},
+		{"a pasted name", []menuStep{{wait: "Name: ", input: "OPENAI_API_KEY"}, after(50*time.Millisecond, "\r")}, []string{"✎ Name: OPENAI_API_KEY\n"}, ""},
+		{"a typed name", append([]menuStep{{wait: "Name: "}}, typed("my_quick_KEyy\x7f\r")...), []string{"✎ Name: my_quick_KEyy\b \b\n"}, ""},
+		{"a typed space", append([]menuStep{{wait: "Name: "}}, typed("MY KEY")...), []string{bad}, ""},
+	} {
+		t.Run(tc.label, func(t *testing.T) {
+			t.Parallel()
+			f := healthy(t)
+			steps := append([]menuStep{press("\r")}, tc.steps...)
+			if strings.HasPrefix(tc.has[0], "⚠") {
+				steps = append(steps, menuStep{wait: "Name: ", input: "\r"}, press("q"))
+			}
+			screen, _ := f.run("", []string{"ENVCTL_TERMINAL=none", "ENVCTL_TEST_MIGRATE_COLUMNS=80"}, steps...)
+			for _, want := range tc.has {
+				if !strings.Contains(screen, want) {
+					t.Errorf("no %q in\n%q", want, screen)
+				}
+			}
+			if tc.hidden != "" && strings.Contains(screen, tc.hidden) {
+				t.Errorf("%q shows in\n%s", tc.hidden, screen)
+			}
+		})
+	}
+}
+
+func TestHomeRestoreTakesTheFileAsItIs(t *testing.T) {
+	f := healthy(t)
+	plain, err := os.ReadFile(filepath.Join(f.home, "keys.age"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.write("my'keys.age", string(plain))
+	f.write("my keys.age", string(plain))
+	os.WriteFile(f.store.NamesPath(), []byte("envctl-index v1\n"), 0o600)
+	os.RemoveAll(f.keychain)
+	for typed, path := range map[string]string{"my'keys.age": `'my'\''keys.age'`, `my\ keys.age`: `'my keys.age'`} {
+		screen, code := f.run("", nil, press(strings.Repeat(arrowDown, 2)+"\r"), menuStep{wait: "Backup file: ", input: f.home + "/" + typed + "\r"})
+		want := "envctl restore '" + f.home + "/" + strings.TrimPrefix(path, "'") + " --identity IDENTITY"
+		if code != exitOK || !strings.Contains(screen, "opens with an age identity file") || !strings.Contains(screen, want) {
+			t.Errorf("%s: exit %d, no %q in\n%s", typed, code, want, screen)
+		}
+	}
+	// A backup with a passphrase goes on to the passphrase, whatever its name is.
+	recipient, err := archive.PassphraseRecipient("made up")
+	if err != nil {
+		t.Fatal(err)
+	}
+	locked, err := archive.Encrypt([]byte("synthetic"), recipient)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.write("--help", string(locked))
+	cmd := ptyCommand(t.Context(), "/bin/zsh", "-fc", "cd "+f.home+"; $ENVCTL")
+	cmd.Env = append(f.env, "ENVCTL="+os.Args[0], "ENVCTL_TEST_MIGRATE_ARGS=")
+	screen, _ := driveMenu(t, cmd, press(strings.Repeat(arrowDown, 2)+"\r"), menuStep{wait: "Backup file: ", input: "--help\r"}, menuStep{wait: "Passphrase: ", input: "\x03"})
+	if strings.Contains(screen, "Usage:") {
+		t.Errorf("a file named --help opened the help:\n%s", screen)
+	}
+}
+
+// What a person may copy is never cut short, and the menu still redraws in place.
+func TestHomeShowsLongNamesWhole(t *testing.T) {
+	f := newScreenFixture(t, false)
+	index := "envctl-index v1\nONE_KEY export\n" + veryLongName + " export\n"
+	if err := os.WriteFile(f.store.NamesPath(), []byte(index), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	screen, _ := f.run("", []string{"ENVCTL_TEST_MIGRATE_COLUMNS=44", "ENVCTL_TEST_MIGRATE_ROWS=24"}, press(strings.Repeat(arrowDown, 5)+"q"))
+	if strings.Contains(screen, "…") || !strings.Contains(screen, "envctl set "+veryLongName+"\n") {
+		t.Errorf("a name is cut:\n%s", screen)
+	}
+	if shown := settle(screen, 44); strings.Count(shown, "→ Next") != 1 || strings.Count(shown, "envctl --help") != 1 {
+		t.Errorf("the menu left a part of itself behind:\n%s", shown)
 	}
 }
 
@@ -214,8 +313,8 @@ func TestHomeRestoresFromAFile(t *testing.T) {
 	os.RemoveAll(f.keychain)
 	os.Rename(filepath.Join(f.home, "keys.age"), filepath.Join(f.home, "my keys.age"))
 	screen, code := f.run("", nil, press(strings.Repeat(arrowDown, 2)+"\r"),
-		menuStep{wait: "Backup file: ", input: "/no/such/file\r"}, menuStep{wait: "Backup file: ", input: f.home + "/my\\ keys.age \r"}, menuStep{wait: "Passphrase: ", input: "wrong\r"})
-	if code != exitUsage || !strings.Contains(screen, "⚠ There is no file at that path.") || !strings.Contains(screen, "✗ ") {
+		menuStep{wait: "Backup file: ", input: "/no/such/file\r"}, menuStep{wait: "Backup file: ", input: f.home + "/my\\ keys.age \r"})
+	if code != exitOK || !strings.Contains(screen, "⚠ There is no file at that path.") || !strings.Contains(screen, "--identity IDENTITY") {
 		t.Errorf("exit %d\n%s", code, screen)
 	}
 }
@@ -223,17 +322,17 @@ func TestHomeRestoresFromAFile(t *testing.T) {
 // However the menu ends, the shell gets its terminal back as it was.
 func TestHomeLeavesTheTerminalAsItWas(t *testing.T) {
 	for label, end := range map[string]menuStep{
-		"q": press("q"), "Escape": press("\x1b"), "Ctrl-C": press("\x03"), "time": press(""),
+		"quit": {wait: lastRow, before: func() {}}, "q": press("q"), "Escape": press("\x1b"), "Ctrl-C": press("\x03"), "time": press(""),
 		"a signal": {wait: lastRow, before: func() {}},
 	} {
 		t.Run(label, func(t *testing.T) {
 			t.Parallel()
 			f := healthy(t)
 			pid := filepath.Join(f.home, "pid")
-			if label == "a signal" {
+			if number := map[string]syscall.Signal{"a signal": syscall.SIGTERM, "quit": syscall.SIGQUIT}[label]; number != 0 {
 				end.before = func() {
 					raw, _ := os.ReadFile(pid)
-					if n, err := strconv.Atoi(string(raw)); err != nil || syscall.Kill(n, syscall.SIGTERM) != nil {
+					if n, err := strconv.Atoi(string(raw)); err != nil || syscall.Kill(n, number) != nil {
 						t.Error("no signal sent")
 					}
 				}
@@ -258,7 +357,7 @@ func TestHomeMenusFitTheWindow(t *testing.T) {
 		f.save(fmt.Sprintf("SOME_KEY_%02d", i))
 	}
 	screen, _ := f.run("", []string{"ENVCTL_TEST_MIGRATE_COLUMNS=44", "ENVCTL_TEST_MIGRATE_ROWS=12"},
-		menuStep{wait: "envctl set LOST_KEY\r\n", input: strings.Repeat(arrowDown, 4) + "\r"}, menuStep{wait: "Q Back\r\n", input: strings.Repeat(arrowDown, 25) + "\r"})
+		menuStep{wait: "envctl set LOST_KEY\r\n", input: strings.Repeat(arrowDown, 3) + "\r"}, menuStep{wait: "Q Back\r\n", input: strings.Repeat(arrowDown, 25) + "\r"})
 	ups := regexp.MustCompile(`\x1b\[(\d+)A`).FindAllStringSubmatch(screen, -1)
 	if len(ups) < 25 {
 		t.Fatalf("the menus moved %d times:\n%s", len(ups), screen)
@@ -268,7 +367,7 @@ func TestHomeMenusFitTheWindow(t *testing.T) {
 			t.Fatalf("a menu of %d lines in a window of 12", lines)
 		}
 	}
-	if !strings.Contains(screen, "of 33)") || !strings.Contains(screen, "This starts a program with SOME_KEY_23.") {
+	if !strings.Contains(screen, "of 32)") || !strings.Contains(screen, "This starts a program with SOME_KEY_24.") {
 		t.Errorf("the chosen key is not the marked one:\n%s", screen[max(0, len(screen)-900):])
 	}
 }

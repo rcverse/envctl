@@ -34,10 +34,15 @@ var (
 // readMenu drops anything typed early, shows the screen, then hands typed keys to handle until it
 // reports that it is done. The terminal is back in its normal mode whenever readMenu returns, a signal
 // included.
-func readMenu(stdin *os.File, timeout time.Duration, show func(), handle func(key menuKey, char byte) (done bool)) (result error) {
+func readMenu(stdin *os.File, timeout time.Duration, show func(), handle func(key menuKey, char byte) (done bool)) error {
+	return readKeys(stdin, timeout, "qQ", show, handle)
+}
+
+// readKeys is readMenu with the letters that quit.
+func readKeys(stdin *os.File, timeout time.Duration, quits string, show func(), handle func(key menuKey, char byte) (done bool)) (result error) {
 	fd := int(stdin.Fd())
 	interrupted := make(chan os.Signal, 1)
-	signal.Notify(interrupted, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
+	signal.Notify(interrupted, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT)
 	defer signal.Stop(interrupted)
 	old, err := term.MakeRaw(fd)
 	if err != nil {
@@ -89,7 +94,7 @@ func readMenu(stdin *os.File, timeout time.Duration, show func(), handle func(ke
 		switch char {
 		case '\r', '\n':
 			key = keyEnter
-		case 0x03, 0x04, 'q', 'Q':
+		case 0x03, 0x04:
 			key = keyQuit
 		case 0x1b:
 			// An arrow arrives as Escape, a bracket or O, and a final letter. Escape alone quits.
@@ -122,7 +127,7 @@ func readMenu(stdin *os.File, timeout time.Duration, show func(), handle func(ke
 				continue
 			}
 		}
-		if key == keyQuit {
+		if key == keyQuit || strings.IndexByte(quits, char) >= 0 && key == keyOther {
 			return errMenuStopped
 		}
 		if handle(key, char) {

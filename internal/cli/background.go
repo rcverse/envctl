@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"os"
 	"os/signal"
 	"regexp"
@@ -37,7 +38,7 @@ func terminalColours(terminal *os.File) render.ColourMode {
 		return render.Basic
 	}
 	// Without reading, as after > /dev/tty, the answer would stay for whatever reads the terminal next.
-	if flags, err := unix.FcntlInt(uintptr(fd), unix.F_GETFL, 0); err != nil || flags&unix.O_ACCMODE != unix.O_RDWR || !canPutBack() {
+	if flags, err := unix.FcntlInt(uintptr(fd), unix.F_GETFL, 0); err != nil || flags&unix.O_ACCMODE != unix.O_RDWR {
 		return render.Basic
 	}
 	old, err := unix.IoctlGetTermios(fd, ioctlGetTermios)
@@ -54,8 +55,9 @@ func terminalColours(terminal *os.File) render.ColourMode {
 		return render.Basic
 	}
 	var heard []byte
-	// What was typed ahead belongs to a question or a shell that comes later, so it stays where it is.
-	if !lineWaiting(fd) {
+	// What was typed ahead belongs to a question or a shell that comes later, so it stays where it is. What is
+	// typed from here on has to go back, and a system can refuse that: an empty character shows it first.
+	if !lineWaiting(fd) && unix.IoctlSetPointerInt(fd, unix.TIOCSTI, 0) == nil {
 		if _, err := terminal.WriteString(backgroundQuestion); err == nil {
 			heard = hear(fd, interrupted)
 		}
@@ -76,11 +78,11 @@ func terminalColours(terminal *os.File) render.ColourMode {
 }
 
 // hear collects what the terminal sends until it has said what kind it is and nothing more waits, or the time
-// is up. After a signal it gives the answer a moment to come, so that the shell does not get it.
+// is up. A colour can still follow the kind, so it gets a moment more. After a signal it gives the answer a moment to come, so that the shell does not get it.
 func hear(fd int, interrupted chan os.Signal) []byte {
 	var heard []byte
 	some := make([]byte, 256)
-	known, ending := false, false
+	known, ending, extra := false, false, false
 	for deadline := time.Now().Add(backgroundLimit); time.Now().Before(deadline); {
 		if len(interrupted) > 0 && !ending {
 			deadline, ending = time.Now().Add(100*time.Millisecond), true
@@ -89,7 +91,7 @@ func hear(fd int, interrupted chan os.Signal) []byte {
 		ready.Set(fd)
 		pause := unix.NsecToTimeval(int64(5 * time.Millisecond))
 		if n, err := unix.Select(fd+1, &ready, nil, nil, &pause); n < 1 {
-			if known || err != nil && err != unix.EINTR {
+			if known && backgroundAnswer.Match(heard) || err != nil && err != unix.EINTR {
 				break
 			}
 			continue
@@ -103,6 +105,12 @@ func hear(fd int, interrupted chan os.Signal) []byte {
 		}
 		heard = append(heard, some[:n]...)
 		known = known || kindAnswer.Match(heard)
+		if known && !extra {
+			extra = true
+			if soon := time.Now().Add(100 * time.Millisecond); soon.Before(deadline) {
+				deadline = soon
+			}
+		}
 	}
 	return heard
 }
@@ -110,7 +118,7 @@ func hear(fd int, interrupted chan os.Signal) []byte {
 // putBack gives keys typed during the question to whatever reads the terminal next, in their order. An answer
 // never goes back, and neither does a part of what was typed: it could be another command.
 func putBack(fd int, heard []byte) {
-	typed := anyAnswer.ReplaceAll(heard, nil)
+	typed := bytes.ReplaceAll(anyAnswer.ReplaceAll(heard, nil), []byte{0}, nil)
 	if unfinishedAnswer.Match(typed) || len(typed) > putBackLimit {
 		return
 	}

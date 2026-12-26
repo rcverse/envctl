@@ -109,8 +109,8 @@ type screenRun struct {
 var screens = []screenRun{
 	{label: "home, left", args: "", steps: []menuStep{{wait: "envctl --help\r\n", input: "q"}}},
 	{label: "home, doctor", args: "", steps: []menuStep{{wait: "envctl --help\r\n", input: arrowDown + "\r"}}, repeats: true},
-	{label: "home, a name", args: "", steps: []menuStep{{wait: "envctl --help\r\n", input: strings.Repeat(arrowDown, 3) + "\r"}, {wait: "Name: ", input: "not-a-name\r"}, {wait: "Name: ", input: "NEW_KEY\r"}}},
-	{label: "home, use a key", args: "", steps: []menuStep{{wait: "envctl --help\r\n", input: strings.Repeat(arrowDown, 4) + "\r"}, {wait: "  TWO_KEY\r\n", input: arrowDown + "\r"}}},
+	{label: "home, a name", args: "", steps: []menuStep{{wait: "envctl --help\r\n", input: strings.Repeat(arrowDown, 2) + "\r"}, {wait: "Name: ", input: "not-a-name\r"}, {wait: "Name: ", input: "NEW_KEY\r"}}},
+	{label: "home, use a key", args: "", steps: []menuStep{{wait: "envctl --help\r\n", input: strings.Repeat(arrowDown, 3) + "\r"}, {wait: "  TWO_KEY\r\n", input: arrowDown + "\r"}}},
 	{label: "home, a backup, cancelled", args: "", steps: []menuStep{{wait: "envctl --help\r\n", input: arrowDown + "\r"}, {wait: "Passphrase: ", input: "\x03"}}, setup: func(f screenFixture) { f.save("LOST_KEY") }},
 	{label: "home, no menu", args: "--no-interaction"},
 	{label: "a mistyped command", args: "lsit"},
@@ -211,7 +211,10 @@ func TestEveryScreenFollowsThePage(t *testing.T) {
 					shown = page + "\n"
 				}
 				if screen.repeats {
-					_, report, _ := strings.Cut(shown, "\n\n  Check envctl's health\n")
+					_, report, found := strings.Cut(shown, "\n\n  Check envctl's health\n")
+					if !found {
+						t.Fatalf("doctor's own page is missing:\n%s", shown)
+					}
 					shown = "✦ ENVCTL\n  Check envctl's health\n" + report
 				}
 				wantLayout(t, fmt.Sprintf("exit %d", code), shown, width)

@@ -60,12 +60,17 @@ func TestPagesFollowTheBackground(t *testing.T) {
 		{"dark", saysDark + saysKind, paleTitle},
 		{"only its kind", saysKind, basicTitle},
 		{"nothing", "", basicTitle},
+		{"its kind first", "swapped", darkTitle},
 	} {
 		t.Run(tc.label, func(t *testing.T) {
 			t.Parallel()
 			f := inColour(t)
 			began := time.Now()
-			screen, code := f.run("list", nil, menuStep{wait: backgroundQuestion, input: tc.answer})
+			steps := []menuStep{{wait: backgroundQuestion, input: tc.answer}}
+			if tc.answer == "swapped" {
+				steps = []menuStep{{wait: backgroundQuestion, input: saysKind}, after(40*time.Millisecond, saysWhite)}
+			}
+			screen, code := f.run("list", nil, steps...)
 			if code != exitOK || !strings.Contains(screen, tc.want) {
 				t.Errorf("exit %d, the page has no %q:\n%q", code, tc.want, screen)
 			}

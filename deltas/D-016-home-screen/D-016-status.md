@@ -14,3 +14,11 @@ D-016-home-screen · opened 2026-12-26
 - 2026-12-26 · settled: away from a Mac, `envctl` alone shows the help page — keys are managed on a Mac only
 - 2026-12-26 · settled: before a backup, the home screen says to keep the passphrase safe — a newcomer met a bare "Passphrase:" in the first try
 - 2026-12-26 · settled: `envctl get` leads to no suggestion — the nearest command is `set`, which would replace the key that the user wants to see
+- 2026-12-26 · review: delta, contract and a newcomer who updates from 0.8.0 — Codex, gpt-6.2-sol at high effort — contract: 5 must-fix, 1 noted; critic: 5
+  must-fix. All repaired or stated in the contract: a colour that follows the terminal's kind could reach the shell, SIGQUIT left the menu's terminal raw, a skipped
+  check was not named, long names were cut; a key pasted as a name stayed on the screen, the line about the backup claimed more than envctl knows, steps were offered
+  that could not work, a backup with an identity met a passphrase prompt, and some file names were misread
+- 2026-12-26 · settled: `envctl help` with an unknown word is an error, where 0.8.0 showed the help page — a mistyped command there gets the same suggestion
+- 2026-12-26 · settled: the home page gives the last backup on record and says that envctl cannot see whether the file is still there — its record holds no path
+- 2026-12-26 · settled: text pasted into the name field shows only when it has the form of a name, capitals with digits and _ — someone may paste the key there
+- 2026-12-26 · settled: while a key is missing, no backup is offered, and the page says what it waits for — a full backup needs every key

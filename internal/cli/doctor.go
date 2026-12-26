@@ -40,6 +40,8 @@ type doctorReport struct {
 	shellCount   int
 	index        map[string]store.Policy
 	backedUp     time.Time // when the last backup was made, if envctl can tell
+	missing      []string  // listed, and not in the Keychain
+	closed       bool      // the Keychain did not open
 }
 
 func (report *doctorReport) record(section, kind, plain, summary string, details ...string) {
@@ -140,7 +142,7 @@ func doctorStorage(s *store.Store) (doctorReport, error) {
 	}
 	report := doctorReport{index: index}
 	if errors.Is(err, errKeychainInaccessible) {
-		report.healthFailed = true
+		report.healthFailed, report.closed = true, true
 		report.record(doctorCredentials, "FAIL", "Keychain is inaccessible; unlock it or check Keychain access",
 			"Your Keychain could not be opened.", "Unlock it, or check who may use it.")
 		return report, nil
@@ -162,6 +164,7 @@ func doctorStorage(s *store.Store) (doctorReport, error) {
 	}
 	slices.Sort(missing)
 	slices.Sort(orphans)
+	report.missing = missing
 	if len(missing) > 0 {
 		report.healthFailed = true
 		summary := "These keys are in envctl's list, but not in your Keychain."

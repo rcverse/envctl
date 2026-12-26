@@ -31,6 +31,11 @@ D-016-home-screen · governed by: D-016-spec.md
 - [x] T9 0.8.0 beside the new version — serves every item · boundary: none in the product · check: the plain-output comparison against 0.8.0 with only named
   differences, each situation side by side, pictures in Terminal.app, and `scripts/run-suites`
   poke: as someone who does not know envctl: make a new backup. Then: does the home screen look and feel right?
+- [x] T11 The last review's findings, repaired: a pasted key never shows in the name field, the backup line claims only what envctl knows, steps that cannot
+  work yet are not offered, a backup with an identity gets its command, files are taken as typed, names stay whole, a colour may follow the kind, and a
+  system that refuses keys back is found by trying — serves A1, A2, A3, A4, A5, A11, A13 · boundary: the home page, the question, the menu reader, their
+  tests · method: TDD · check: a test for each fault in the program, and eleven planted faults
+  review T3-2: a security auditor — can the changed question, or the new name field, show, cut or keep any part of a key, or put anything into the shell?
 
 notes: for acceptance, `.harness/staging/D-016/try.sh` opens the owner's try-out, `show.txt` holds the five situations beside 0.8.0, and `pictures/` the
 Terminal.app windows on white. `.harness/staging/D-016/clean.sh COMMAND` runs a check on what is staged alone, because an unexplained

@@ -97,9 +97,13 @@ func readAnswer(stdin io.Reader, state renderState, timeout time.Duration) (line
 }
 
 // lineWaiting reports whether a whole typed line is there to read already.
-func lineWaiting(fd int) bool {
+func lineWaiting(fd int) bool { return waits(fd, 0) }
+
+// waits reports whether there is something to read within a time.
+func waits(fd int, limit time.Duration) bool {
 	var ready unix.FdSet
 	ready.Set(fd)
-	n, err := unix.Select(fd+1, &ready, nil, nil, &unix.Timeval{})
+	pause := unix.NsecToTimeval(int64(limit))
+	n, err := unix.Select(fd+1, &ready, nil, nil, &pause)
 	return err == nil && n > 0
 }
