@@ -31,6 +31,13 @@ until verified storage, then prints `NAME set` or `NAME rotated` in plain mode. 
 last four characters of values at least 12 characters long and clears the window on acknowledgement, cancellation or
 timeout. Successful acknowledgement prints `NAME peeked` to the caller in plain mode.
 
+`envctl` alone, in the user's own terminal, shows how many keys are saved, what needs attention and what to do next. The
+findings are doctor's, so the two never disagree, and each stands with its repair first in a menu that starts the ordinary command.
+What cannot work yet is not offered. With no keys it offers the three ways to begin. It claims about the last backup only what the
+record holds, because envctl cannot see whether the file is still there. Anywhere else, `envctl` prints the first help page: every
+command once, in everyday words, with the full reference in `envctl help all`. A mistyped command is answered with
+the nearest one, which is never run.
+
 Attended `list` groups names by scope. Plain `list` prints sorted names, and the sorted
 `hidden` array in `list --json` identifies Command keys. `scope NAME shell|command` changes
 the setting without reading the value. The `hide` and `unhide` commands remain available. `remove NAME` reconciles the
