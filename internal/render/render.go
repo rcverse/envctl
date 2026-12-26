@@ -116,7 +116,8 @@ const (
 	Warn
 	Fail
 	Info
-	Typing // a place to type
+	Typing  // a place to type
+	Example // a command to copy, as the last cell of a row
 )
 
 func (r ink) mark(kind MessageKind) (string, string) {

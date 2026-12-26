@@ -89,6 +89,8 @@ internal/cli/folder_darwin_test.go
 internal/cli/freshness.go
 internal/cli/freshness_test.go
 internal/cli/help.go
+internal/cli/home.go
+internal/cli/home_test.go
 internal/cli/launch.go
 internal/cli/launch_test.go
 internal/cli/layout_test.go

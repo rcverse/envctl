@@ -150,6 +150,15 @@ func (m *migration) confirm(question string) error {
 	return err
 }
 
+func windowSize(stdout io.Writer) (width, height int) {
+	if file, ok := stdout.(*os.File); ok {
+		if w, h, err := term.GetSize(int(file.Fd())); err == nil && w > 0 && h > 0 {
+			return w, h
+		}
+	}
+	return 80, 24
+}
+
 type picker struct {
 	title  string
 	rows   []*migrateRow
@@ -217,12 +226,7 @@ func (r *migrateRow) hint() string {
 // draw replaces the previous drawing. No line is wider than the window and rows scroll within it, because
 // moving the cursor up only works for lines that are still on the screen.
 func (p *picker) draw(m *migration) {
-	width, height := 80, 24
-	if file, ok := m.stdout.(*os.File); ok {
-		if w, h, err := term.GetSize(int(file.Fd())); err == nil && w > 0 && h > 0 {
-			width, height = w, h
-		}
-	}
+	width, height := windowSize(m.stdout)
 	nameWidth := 0
 	for _, row := range p.rows {
 		nameWidth = max(nameWidth, len(row.name))
@@ -291,23 +295,7 @@ func (p *picker) draw(m *migration) {
 		blocks = append(blocks, block)
 	}
 	// Show the chosen row and as many neighbours as fit.
-	first, last := p.at, p.at
-	if len(blocks) > 0 {
-		used := len(blocks[p.at])
-		for grew := true; grew; {
-			grew = false
-			if last+1 < len(blocks) && used+len(blocks[last+1]) <= room {
-				last++
-				used += len(blocks[last])
-				grew = true
-			}
-			if first > 0 && used+len(blocks[first-1]) <= room {
-				first--
-				used += len(blocks[first])
-				grew = true
-			}
-		}
-	}
+	first, last := around(blocks, p.at, room)
 	var out strings.Builder
 	if p.height > 0 {
 		fmt.Fprintf(&out, "\r\x1b[%dA\x1b[J", p.height)
@@ -325,6 +313,29 @@ func (p *picker) draw(m *migration) {
 	p.height = len(lines)
 	out.WriteString(strings.Join(lines, "\r\n") + "\r\n")
 	io.WriteString(m.stdout, out.String())
+}
+
+// around gives the first and last of the rows round one that fit in a number of lines together.
+func around(blocks [][]string, at, room int) (first, last int) {
+	first, last = at, at
+	if len(blocks) == 0 {
+		return first, last
+	}
+	used := len(blocks[at])
+	for grew := true; grew; {
+		grew = false
+		if last+1 < len(blocks) && used+len(blocks[last+1]) <= room {
+			last++
+			used += len(blocks[last])
+			grew = true
+		}
+		if first > 0 && used+len(blocks[first-1]) <= room {
+			first--
+			used += len(blocks[first])
+			grew = true
+		}
+	}
+	return first, last
 }
 
 // fit cuts text to a number of columns.

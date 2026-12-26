@@ -100,12 +100,19 @@ type screenRun struct {
 	setup       func(screenFixture)
 	early       bool   // the answer stands above the page
 	whole       string // text that no line may break, at 80 columns
+	repeats     bool   // doctor explains what the home page has said
 	secrets     string // a file it loads, whose folder and name have spaces
 }
 
 // screens lists at least one run of every command, by the ways a run can go. A new command fails
 // TestEveryScreenFollowsThePage until it is here.
 var screens = []screenRun{
+	{label: "home, left", args: "", steps: []menuStep{{wait: "envctl --help\r\n", input: "q"}}},
+	{label: "home, doctor", args: "", steps: []menuStep{{wait: "envctl --help\r\n", input: arrowDown + "\r"}}, repeats: true},
+	{label: "home, a name", args: "", steps: []menuStep{{wait: "envctl --help\r\n", input: strings.Repeat(arrowDown, 3) + "\r"}, {wait: "Name: ", input: "not-a-name\r"}, {wait: "Name: ", input: "NEW_KEY\r"}}},
+	{label: "home, use a key", args: "", steps: []menuStep{{wait: "envctl --help\r\n", input: strings.Repeat(arrowDown, 4) + "\r"}, {wait: "  TWO_KEY\r\n", input: arrowDown + "\r"}}},
+	{label: "home, a backup, cancelled", args: "", steps: []menuStep{{wait: "envctl --help\r\n", input: arrowDown + "\r"}, {wait: "Passphrase: ", input: "\x03"}}, setup: func(f screenFixture) { f.save("LOST_KEY") }},
+	{label: "home, no menu", args: "--no-interaction"},
 	{label: "a mistyped command", args: "lsit"},
 	{label: "no such command", args: "frobnicate"},
 	{label: "list", args: "list"},
@@ -157,7 +164,7 @@ const veryLongName = "A_KEY_WITH_A_NAME_THAT_IS_FAR_TOO_LONG_FOR_A_NARROW_WINDOW
 
 func TestEveryScreenFollowsThePage(t *testing.T) {
 	for _, name := range commandNames[:len(commandNames)-1] { // help keeps its own layout
-		if !slices.ContainsFunc(screens, func(s screenRun) bool { return strings.Fields(s.args)[0] == name }) {
+		if !slices.ContainsFunc(screens, func(s screenRun) bool { return strings.HasPrefix(s.args+" ", name+" ") }) {
 			t.Errorf("no screen of %q is held to the page's rules", name)
 		}
 	}
@@ -202,6 +209,10 @@ func TestEveryScreenFollowsThePage(t *testing.T) {
 						t.Fatalf("the page does not end with one blank line before what follows it:\n%s", shown)
 					}
 					shown = page + "\n"
+				}
+				if screen.repeats {
+					_, report, _ := strings.Cut(shown, "\n\n  Check envctl's health\n")
+					shown = "✦ ENVCTL\n  Check envctl's health\n" + report
 				}
 				wantLayout(t, fmt.Sprintf("exit %d", code), shown, width)
 				if flat := strings.Join(strings.Fields(shown), " "); screen.whole != "" && width == 80 && (strings.Count(shown, screen.whole) < 2 || strings.Count(flat, screen.whole) != strings.Count(shown, screen.whole)) {

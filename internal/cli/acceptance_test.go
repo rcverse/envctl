@@ -275,7 +275,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		env, _ := acceptanceEnv(t, ts)
 		env = append(env, "ENVCTL_TUI=always", "NO_COLOR=1")
 
-		r := runBinary(t, env, "", "--help")
+		r := runBinary(t, env, "", "help", "all")
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered root help: exit %d, stderr %q", r.code, r.stderr)
 		}

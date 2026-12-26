@@ -60,6 +60,13 @@ func confirmRemoval(stdin io.Reader, stdout io.Writer, state renderState, name s
 
 // readYes waits for a typed answer and Enter, with no limit when timeout is 0. Only y and yes mean yes.
 func readYes(stdin io.Reader, state renderState, timeout time.Duration) (yes, inTime bool) {
+	line, inTime := readAnswer(stdin, state, timeout)
+	decision := strings.ToLower(strings.TrimSpace(line))
+	return decision == "y" || decision == "yes", inTime
+}
+
+// readAnswer waits for a typed line, with no limit when timeout is 0.
+func readAnswer(stdin io.Reader, state renderState, timeout time.Duration) (line string, inTime bool) {
 	type reply struct {
 		line string
 		err  error
@@ -80,13 +87,12 @@ func readYes(stdin io.Reader, state renderState, timeout time.Duration) (yes, in
 	}
 	select {
 	case <-late:
-		return false, false
+		return "", false
 	case given := <-answer:
 		if state.enabled && typed && given.err == nil {
 			state.page.Ended()
 		}
-		decision := strings.ToLower(strings.TrimSpace(given.line))
-		return decision == "y" || decision == "yes", true
+		return given.line, true
 	}
 }
 

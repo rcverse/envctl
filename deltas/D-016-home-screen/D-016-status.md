@@ -11,3 +11,6 @@ D-016-home-screen · opened 2026-12-26
   shell, Ctrl-\ left echo off, a late answer showed in the peek window, some Linux systems refuse to take keys back
 - 2026-12-26 · settled: an answer that takes longer than a second can still reach the shell, and more than 1,000 characters pasted during the question are
   dropped — a terminal gives no way to take back what it has not sent yet, and part of a paste could be another command
+- 2026-12-26 · settled: away from a Mac, `envctl` alone shows the help page — keys are managed on a Mac only
+- 2026-12-26 · settled: before a backup, the home screen says to keep the passphrase safe — a newcomer met a bare "Passphrase:" in the first try
+- 2026-12-26 · settled: `envctl get` leads to no suggestion — the nearest command is `set`, which would replace the key that the user wants to see

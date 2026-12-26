@@ -20,10 +20,10 @@ D-016-home-screen · governed by: D-016-spec.md
 - [x] T5 The short help page, `help all`, `help COMMAND`, and a suggestion for a mistyped command — serves A8, A9 · respects Decision 6 · boundary: root
   help, unknown-command errors, their tests · method: TDD for the suggestion · check: tests that every command stands on the first page, that `help all` holds every
   line of 0.8.0's page, and of near and far names — red on `get` leading to `set`, and on a guess that runs
-- [ ] T6 `envctl` alone shows keys, attention and next steps — serves A1, A2, A3, A4, A7 · respects Decisions 1, 5 · boundary: a home page, doctor's
+- [x] T6 `envctl` alone shows keys, attention and next steps — serves A1, A2, A3, A4, A7 · respects Decisions 1, 5 · boundary: a home page, doctor's
   findings, the backup's date, their tests · check: screen tests for each situation at 80 and 44 columns — red on a check that did not run read as passed, on
   a repeated command, and on a warning above a failure
-- [ ] T7 The menu acts on a step — serves A5, A6, A14 · boundary: the home page, the menu reader, their tests · check: real runs in a made-up terminal of
+- [x] T7 The menu acts on a step — serves A5, A6, A14 · boundary: the home page, the menu reader, their tests · check: real runs in a made-up terminal of
   each step, of going back, leaving, a signal and a window of 24 lines — red on a terminal left changed, a lost exit code, and a pasted key repeated
   on the screen
 - [ ] T8 Guides, skill and website match — serves A15 · boundary: `docs/` guides, README, `operator-skill/`, `site/`, their tests · check: documentation and

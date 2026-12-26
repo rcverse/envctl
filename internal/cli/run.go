@@ -28,7 +28,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return exitErrRender(err, stderr, state)
 	}
-	if writeRootInfo(stdout, state, args) {
+	if !showsHome(args, state) && writeRootInfo(stdout, state, args) {
 		return exitOK
 	}
 	if len(args) > 0 && args[0] == "load" {
@@ -38,7 +38,21 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return exitErrRender(err, stderr, state)
 	}
-	return exitErrRender(runErr(store.New(cfg), NewEntry(), args, stdout, stderr, state, controls.noInteraction), stderr, state)
+	return runCommand(store.New(cfg), NewEntry(), args, stdout, stderr, state, controls.noInteraction)
+}
+
+func showsHome(args []string, state renderState) bool {
+	return len(args) == 0 && state.enabled && homeSupported
+}
+
+// runCommand runs one command. Without one, the home page can choose it.
+func runCommand(s *store.Store, e *Entry, args []string, stdout, stderr io.Writer, state renderState, noInteraction bool) int {
+	if showsHome(args, state) {
+		if args = home(s, stdout, state, noInteraction); args == nil {
+			return exitOK
+		}
+	}
+	return exitErrRender(runErr(s, e, args, stdout, stderr, state, noInteraction), stderr, state)
 }
 
 // runStore is the test entry point for an explicitly supplied store.
@@ -55,7 +69,7 @@ func runStoreEntry(s *store.Store, e *Entry, args []string, stdout, stderr io.Wr
 	if err != nil {
 		return exitErrRender(err, stderr, state)
 	}
-	return exitErrRender(runErr(s, e, args, stdout, stderr, state, controls.noInteraction), stderr, state)
+	return runCommand(s, e, args, stdout, stderr, state, controls.noInteraction)
 }
 
 func resolveCallerRender(mode renderMode, stdout, stderr io.Writer) renderState {
