@@ -81,10 +81,12 @@ The owner approved this brief on 2026-12-26.
 9. An unknown command close to a real one names it, on a screen and in plain output, with exit code 1. With none close, the message is as in 0.8.0.
 10. With 256 colours and a light background, every role reaches 4.5:1 on white, in pages, menus, and the entry and peek windows. On a dark
     background the bytes are as in 0.8.0. Basic colours and `NO_COLOR` are as in 0.8.0.
-11. Asking the terminal for its background happens only when a page with 256 colours is about to be drawn, never for `export` into `eval`, pipes or
-    agents. The answer never shows, and never reaches the shell or a started program. What the user typed ahead still arrives.
-12. In the entry window the question is asked with typing hidden, before the value prompt. An early paste is kept whole or dropped whole.
-    A late or odd answer cannot become part of a value.
+11. Asking the terminal for its background happens only when a page with 256 colours is about to be drawn, never for `export` into `eval`, pipes, agents
+    or a background job. The answer never shows, and does not reach the shell or a started program when it comes within a second. What was typed ahead
+    stays. What is typed during the question goes back unseen, in its order and with its arrows; more than 1,000 characters are dropped whole. A Linux
+    that refuses to take keys back is not asked, and gets the basic colours.
+12. In the entry window the question is asked with typing hidden, before the menu and the value prompt. The value prompt takes a key that came early
+    whole; the menu drops it whole and says so. A late or odd answer never becomes part of a value: it is dropped, or the entry ends with nothing saved.
 13. An error written to a stderr that is no terminal carries no colour codes.
 14. Every screen passes the layout checks at 80 and 44 columns, and the menu fits a window of 24 lines.
 15. README, guides, website and the operator skill match. The skill sends agents to `list` and `doctor`, not to bare `envctl`.

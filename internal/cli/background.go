@@ -5,7 +5,6 @@ import (
 	"os/signal"
 	"regexp"
 	"strconv"
-	"strings"
 	"syscall"
 	"time"
 
@@ -19,10 +18,14 @@ const backgroundQuestion = "\x1b]11;?\x1b\\\x1b[c"
 
 const backgroundLimit = time.Second
 
+// A terminal keeps about 1,024 characters for a program that does not read them.
+const putBackLimit = 1000
+
 var (
 	backgroundAnswer = regexp.MustCompile(`\x1b\]11;rgb:([0-9a-fA-F]{1,4})/([0-9a-fA-F]{1,4})/([0-9a-fA-F]{1,4})[^\x07\x1b]*(?:\x07|\x1b\\)`)
 	kindAnswer       = regexp.MustCompile(`\x1b\[\?[0-9;]*c`)
-	anyAnswer        = regexp.MustCompile(`\x1b[\]PX^_][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1bO.`)
+	anyAnswer        = regexp.MustCompile(`\x1b[\]PX^_][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[\?[0-9;]*c`)
+	unfinishedAnswer = regexp.MustCompile(`\x1b[\]PX^_]`)
 )
 
 // terminalColours chooses the colours that can be read on this terminal's background. A terminal that does not
@@ -33,12 +36,16 @@ func terminalColours(terminal *os.File) render.ColourMode {
 	if group, err := unix.IoctlGetInt(fd, unix.TIOCGPGRP); err != nil || group != unix.Getpgrp() {
 		return render.Basic
 	}
+	// Without reading, as after > /dev/tty, the answer would stay for whatever reads the terminal next.
+	if flags, err := unix.FcntlInt(uintptr(fd), unix.F_GETFL, 0); err != nil || flags&unix.O_ACCMODE != unix.O_RDWR || !canPutBack() {
+		return render.Basic
+	}
 	old, err := unix.IoctlGetTermios(fd, ioctlGetTermios)
 	if err != nil {
 		return render.Basic
 	}
 	interrupted := make(chan os.Signal, 1)
-	signal.Notify(interrupted, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
+	signal.Notify(interrupted, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT)
 	defer signal.Stop(interrupted)
 	quiet := *old
 	quiet.Lflag &^= unix.ICANON | unix.ECHO
@@ -53,6 +60,10 @@ func terminalColours(terminal *os.File) render.ColourMode {
 			heard = hear(fd, interrupted)
 		}
 	}
+	if len(interrupted) == 0 {
+		// The terminal shows keys that go back while echo is on, and the next question may be for a passphrase.
+		putBack(fd, heard)
+	}
 	unix.IoctlSetTermios(fd, ioctlSetTermios, old)
 	select {
 	case caught := <-interrupted:
@@ -61,20 +72,24 @@ func terminalColours(terminal *os.File) render.ColourMode {
 		return render.Basic
 	default:
 	}
-	putBack(fd, heard)
 	return coloursFor(heard)
 }
 
-// hear collects what the terminal sends until it has said what kind it is, or the time is up.
+// hear collects what the terminal sends until it has said what kind it is and nothing more waits, or the time
+// is up. After a signal it gives the answer a moment to come, so that the shell does not get it.
 func hear(fd int, interrupted chan os.Signal) []byte {
 	var heard []byte
 	some := make([]byte, 256)
-	for deadline := time.Now().Add(backgroundLimit); time.Now().Before(deadline) && len(interrupted) == 0; {
+	known, ending := false, false
+	for deadline := time.Now().Add(backgroundLimit); time.Now().Before(deadline); {
+		if len(interrupted) > 0 && !ending {
+			deadline, ending = time.Now().Add(100*time.Millisecond), true
+		}
 		var ready unix.FdSet
 		ready.Set(fd)
 		pause := unix.NsecToTimeval(int64(5 * time.Millisecond))
 		if n, err := unix.Select(fd+1, &ready, nil, nil, &pause); n < 1 {
-			if err != nil && err != unix.EINTR {
+			if known || err != nil && err != unix.EINTR {
 				break
 			}
 			continue
@@ -86,17 +101,20 @@ func hear(fd int, interrupted chan os.Signal) []byte {
 		if err != nil || n < 1 {
 			break
 		}
-		if heard = append(heard, some[:n]...); kindAnswer.Match(heard) {
-			break
-		}
+		heard = append(heard, some[:n]...)
+		known = known || kindAnswer.Match(heard)
 	}
 	return heard
 }
 
-// putBack gives keys typed during the question to whatever reads the terminal next. An answer never goes back.
+// putBack gives keys typed during the question to whatever reads the terminal next, in their order. An answer
+// never goes back, and neither does a part of what was typed: it could be another command.
 func putBack(fd int, heard []byte) {
-	typed, _, _ := strings.Cut(string(anyAnswer.ReplaceAll(heard, nil)), "\x1b")
-	for _, key := range []byte(typed) {
+	typed := anyAnswer.ReplaceAll(heard, nil)
+	if unfinishedAnswer.Match(typed) || len(typed) > putBackLimit {
+		return
+	}
+	for _, key := range typed {
 		unix.IoctlSetPointerInt(fd, unix.TIOCSTI, int(key))
 	}
 }

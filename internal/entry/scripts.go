@@ -160,22 +160,37 @@ func Script(dir, name string, overwrite bool, timeout time.Duration, scope strin
 }
 
 const entryBody = `typing=
+# next_key [SECONDS] takes a key that came before the window was ready, and then what the terminal sends.
+next_key() {
+  if [[ -n $typed_early ]]; then
+    key=${typed_early[1]}
+    typed_early=${typed_early[2,-1]}
+    return 0
+  fi
+  IFS= read -rs ${1:+-t$1} -k 1 -u 0 key
+}
 # escape_sequence reads what follows an Escape: an arrow, the mark that a terminal puts round a paste, or an
 # answer from the terminal. After Escape alone it is empty.
 escape_sequence() {
   local key
   sequence=
-  IFS= read -rs -t 0.1 -k 1 -u 0 key || return 0
+  next_key 0.1 || return 0
   sequence=$key
   if [[ $key == ']' ]]; then
-    # A slow terminal's answer about its background.
-    while IFS= read -rs -t 0.1 -k 1 -u 0 key && [[ $key != $'\a' ]]; do
-      [[ $key != $'\e' ]] || { IFS= read -rs -t 0.1 -k 1 -u 0 _; return 0; }
+    # A slow terminal's answer about its background. One that stops in its middle counts as Escape alone,
+    # because its rest could become part of a key.
+    while next_key 0.1; do
+      [[ $key != $'\a' ]] || return 0
+      if [[ $key == $'\e' ]]; then
+        next_key 0.1 || break
+        return 0
+      fi
     done
+    sequence=
     return 0
   fi
   [[ $key == '[' || $key == O ]] || return 0
-  while IFS= read -rs -t 0.1 -k 1 -u 0 key; do
+  while next_key 0.1; do
     sequence+=$key
     (( #key < 64 || #key > 126 )) || return 0
   done
@@ -188,7 +203,7 @@ skip_paste() {
     [[ $last != $'\e[201~' ]] || return 0
   done
 }
-skip_rest() { [[ ! -t 0 ]] || while IFS= read -rs -t 0.05 -k 1 -u 0 _; do :; done; }
+skip_rest() { typed_early=; [[ ! -t 0 ]] || while IFS= read -rs -t 0.05 -k 1 -u 0 _; do :; done; }
 # read_masked shows one dot for each character. A long value goes on under its own first dot. The line
 # break that a paste often ends with does not end the entry, and no value has one inside it.
 read_masked() {
@@ -197,7 +212,7 @@ read_masked() {
   local key pasting= broken=
   local -i byte row=$(( columns - 13 ))
   local -x LC_ALL=C
-  while IFS= read -rs -k 1 -u 0 key; do
+  while next_key; do
     case $key in
       ($'\n'|$'\r')
         if [[ -n $pasting ]]; then
@@ -286,10 +301,9 @@ if [[ -t 0 ]]; then
 fi
 early=
 ask_background
-if [[ -n $typed_early ]]; then
-  # A paste that came before the window was ready goes as a whole, because the rest of it may still arrive.
-  [[ $typed_early != *[$'\003\004']* ]] || cancel_entry
-  typed_early=
+[[ $typed_early != *[$'\003\004']* ]] || cancel_entry
+if [[ -n $typed_early && -z $scope ]]; then
+  # The menu takes no key, and says so. The value prompt takes one that came early as if it came now.
   skip_rest
   early=1
 fi
@@ -472,8 +486,10 @@ trap timeout_peek TERM
 watchdog=$!
 if [[ -t 0 ]] && peek_tty=$(/bin/stty -g <&0) && /bin/stty -echo -icanon min 1 time 0 <&0; then
   ask_background
+  # A slow answer may still come, so what arrives stays hidden until the window is clear.
+  show_typing
+  peek_tty=$(/bin/stty -g <&0) && /bin/stty -echo <&0
 fi
-show_typing
 zmodload zsh/net/socket 2>/dev/null
 if ! zsocket "$entry_dir/peek.sock" 2>/dev/null; then
   end_peek failed '✗' "$fail_colour" 'This window could not reach envctl. Nothing was shown.'

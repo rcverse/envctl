@@ -22,9 +22,14 @@ func TestEntryWindowFollowsTheBackground(t *testing.T) {
 	ask := func(input string) menuStep { return menuStep{wait: backgroundQuestion, input: input} }
 	save := []menuStep{{wait: value, input: key + "\r"}, {wait: keep, input: "\r"}}
 	with := func(steps ...menuStep) []menuStep { return steps }
-	// later is typed by a person, well after what came before it.
-	later := func(input string) menuStep {
-		return menuStep{before: func() { time.Sleep(300 * time.Millisecond) }, input: input}
+	later := func(input string) menuStep { return after(300*time.Millisecond, input) }
+	saved := []menuStep{later("\r"), {wait: keep, input: "\r"}}
+	var byHand []menuStep
+	for i, char := range key {
+		if i == 3 {
+			byHand = append(byHand, menuStep{input: white})
+		}
+		byHand = append(byHand, after(70*time.Millisecond, string(char)))
 	}
 	for _, tc := range []struct {
 		label string
@@ -38,8 +43,11 @@ func TestEntryWindowFollowsTheBackground(t *testing.T) {
 		{"only its kind", store.Export, append(with(ask(saysKind)), save...), basicTitle},
 		{"no answer", store.Export, append(with(ask("")), save...), basicTitle},
 		{"no colour in it", store.Export, append(with(ask("\x1b]11;no colour\x07"+saysKind)), save...), basicTitle},
-		{"a paste before the answer", store.Export, append(with(ask(key+white)), save...), darkTitle},
-		{"a paste round the answer", store.Export, append(with(ask(key[:9]+saysWhite+key[9:20]+saysKind+key[20:]+"\n")), save...), darkTitle},
+		{"a paste before the answer", store.Export, append(with(ask(key+white)), saved...), darkTitle},
+		{"a paste round the answer", store.Export, with(ask(key[:9]+saysWhite+key[9:20]+saysKind+key[20:]+"\n"), menuStep{wait: keep, input: "\r"}), darkTitle},
+		{"a paste in two parts", store.Export, append(with(ask(key[:9]+white), after(80*time.Millisecond, key[9:])), saved...), darkTitle},
+		{"typed by hand", store.Export, append(append(with(ask("")), byHand...), saved...), darkTitle},
+		{"a paste in two parts, at the menu", "", append(with(ask(key[:9]+white), after(80*time.Millisecond, key[9:]), later("\r")), save...), darkTitle},
 		{"a paste after the answer", store.Export, with(ask(white+key+"\n"), menuStep{wait: keep, input: "\r"}), darkTitle},
 		{"a paste round the answer, at the menu", "", append(with(ask(key[:9]+white+key[9:]+"\n"), menuStep{wait: early, input: "\r"}), save...), darkTitle},
 		{"a late answer inside a key", store.Export, with(ask(""), menuStep{wait: value, input: key[:9] + white + key[9:]}, later("\r"), menuStep{wait: keep, input: "\r"}), basicTitle},
@@ -63,10 +71,20 @@ func TestEntryWindowFollowsTheBackground(t *testing.T) {
 			}
 		})
 	}
+	t.Run("a late answer in two parts", func(t *testing.T) {
+		for _, late := range []string{saysDark, saysWhite} {
+			got, screen := promptOnATerminal(t, store.Export, nil, ask(""), menuStep{wait: value, input: key + late[:len(late)-1]}, after(200*time.Millisecond, late[len(late)-1:]))
+			if got.err == nil || got.value != "" || !strings.Contains(screen, "a character envctl does not take") {
+				t.Errorf("saved %d characters, error %v, screen %q", len(got.value), got.err, screen)
+			}
+		}
+	})
 	t.Run("Ctrl-C at the question", func(t *testing.T) {
-		got, screen := promptOnATerminal(t, store.Export, nil, ask("\x03"+white))
-		if got.err == nil || !strings.Contains(screen, "Cancelled. Nothing was saved.") {
-			t.Errorf("error %v, screen %q", got.err, screen)
+		for _, scope := range []store.Policy{store.Export, ""} {
+			got, screen := promptOnATerminal(t, scope, nil, ask("\x03"+white))
+			if got.err == nil || !strings.Contains(screen, "Cancelled. Nothing was saved.") {
+				t.Errorf("error %v, screen %q", got.err, screen)
+			}
 		}
 	})
 }
@@ -79,6 +97,7 @@ func TestPeekWindowFollowsTheBackground(t *testing.T) {
 		{"white", saysWhite + saysKind, darkTitle},
 		{"dark", saysDark + saysKind, paleTitle},
 		{"no answer", "", basicTitle},
+		{"late", "late", basicTitle},
 		{"Enter typed with the answer", "\n" + saysWhite + "\n" + saysKind, darkTitle},
 	} {
 		t.Run(tc.label, func(t *testing.T) {
@@ -91,8 +110,12 @@ func TestPeekWindowFollowsTheBackground(t *testing.T) {
 			ctx := t.Context()
 			cmd := ptyCommand(ctx, "/bin/zsh", "-fc", "/bin/stty cols 100 rows 40; /bin/zsh "+<-launcher+`; stty -a | grep -oE -- "-?(icanon|echo) " | sort -u | tr -d "\n"; print "[end]"`)
 			cmd.Env = append(os.Environ(), "TERM=xterm-256color")
-			screen, _ := driveMenu(t, cmd, menuStep{wait: backgroundQuestion, input: tc.answer},
-				menuStep{wait: "abcd…ijkl", before: func() {
+			answer, late := tc.answer, ""
+			if answer == "late" {
+				answer, late = "", saysWhite+saysKind
+			}
+			screen, _ := driveMenu(t, cmd, menuStep{wait: backgroundQuestion, input: answer},
+				menuStep{wait: "abcd…ijkl", input: late}, menuStep{before: func() {
 					select {
 					case <-done:
 						t.Error("the window closed before anyone could read it")

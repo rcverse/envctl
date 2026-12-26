@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -78,6 +79,11 @@ func TestPagesFollowTheBackground(t *testing.T) {
 	}
 }
 
+// after is typed by a person, or sent by a slow terminal, well after what came before it.
+func after(wait time.Duration, input string) menuStep {
+	return menuStep{before: func() { time.Sleep(wait) }, input: input}
+}
+
 // afterwards runs envctl list in a shell on one terminal, then shows what that terminal still holds for the
 // shell.
 func afterwards(t *testing.T, list string, steps ...menuStep) string {
@@ -102,7 +108,7 @@ func TestKeysTypedAroundTheQuestionReachTheShell(t *testing.T) {
 	}{
 		{"before it", "sleep 0.4; $ENVCTL", []menuStep{{input: "gits"}, {wait: "[ready]", input: "tatus\n"}}},
 		{"a whole line before it", "sleep 0.4; $ENVCTL", []menuStep{{input: "gitstatus\n"}, {wait: "[ready]"}}},
-		{"with the answer", "$ENVCTL", []menuStep{{wait: backgroundQuestion, input: "git" + saysWhite + "s\x1b[A" + saysKind}, {wait: "[ready]", input: "tatus\n"}}},
+		{"with the answer", "$ENVCTL", []menuStep{{wait: backgroundQuestion, input: "git" + saysWhite + "s" + saysKind}, {wait: "[ready]", input: "tatus\n"}}},
 		{"after it", "$ENVCTL", []menuStep{{wait: backgroundQuestion, input: saysWhite + saysKind}, {wait: "[ready]", input: "gitstatus\n"}}},
 	} {
 		t.Run(tc.label, func(t *testing.T) {
@@ -114,11 +120,67 @@ func TestKeysTypedAroundTheQuestionReachTheShell(t *testing.T) {
 	}
 }
 
-// Only plain keys can be put back, so others typed before the question must never be read.
-func TestAnArrowTypedBeforeTheQuestionStays(t *testing.T) {
-	screen := afterwards(t, "sleep 0.4; $ENVCTL", menuStep{input: "gits\x1b[D"}, menuStep{wait: "[ready]", input: "tatus\n"})
-	if _, line, _ := strings.Cut(screen, "next line: "); !strings.Contains(line, "[Dtatus") {
-		t.Errorf("the shell did not get the arrow: %q", screen)
+// A command without the arrows that were typed in it is another command.
+func TestArrowsReachTheShell(t *testing.T) {
+	for label, steps := range map[string][]menuStep{
+		"before the question": {after(200*time.Millisecond, "rm ab\x1b[D\x7f")},
+		"with the answer":     {{wait: backgroundQuestion, input: "rm ab\x1b[D" + saysWhite + "\x7f" + saysKind}},
+		"another kind":        {{wait: backgroundQuestion, input: "rm ab\x1bOD\x7f" + saysWhite + saysKind}},
+	} {
+		list := "$ENVCTL"
+		if steps[0].wait == "" {
+			list = "sleep 0.5; $ENVCTL"
+		}
+		screen := afterwards(t, "stty erase undef; "+list, append(steps, menuStep{wait: "[ready]", input: "\n"})...)
+		if _, line, _ := strings.Cut(screen, "next line: "); !strings.Contains(line, "D$'\\C-?'") && !strings.Contains(line, "D$'\\177'") {
+			t.Errorf("%s: the shell did not get the arrow and the erase: %q", label, line)
+		}
+	}
+}
+
+// Lines in another order, or a part of them, are other commands.
+func TestAPasteReachesTheShellWholeOrNotAtAll(t *testing.T) {
+	for _, tc := range []struct {
+		label         string
+		lines, before int
+		whole         bool
+	}{{"after the answer", 8, 0, true}, {"round it", 8, 4, true}, {"before it", 8, 8, true}, {"long, before it", 40, 40, false}, {"long, round it", 40, 10, false}, {"long, before the question", 40, -1, true}} {
+		t.Run(tc.label, func(t *testing.T) {
+			t.Parallel()
+			f := inColour(t)
+			var paste string
+			for n := range tc.lines {
+				paste += fmt.Sprintf("echo line-%02d %s\n", n+1, strings.Repeat("x", 40))
+			}
+			out, cut := filepath.Join(f.home, "got"), tc.before*len(paste)/tc.lines
+			cmd := ptyCommand(t.Context(), "/bin/zsh", "-fc", `$ENVCTL; sleep 0.3; while IFS= read -r -t 0.5 line; do print -r -- "$line"; done > `+out)
+			cmd.Env = append(f.env, "ENVCTL="+os.Args[0], "ENVCTL_TEST_MIGRATE_ARGS=list")
+			steps := []menuStep{{wait: backgroundQuestion, input: paste[:max(0, cut)] + saysWhite + saysKind + paste[max(0, cut):]}}
+			if cut < 0 { // 0.8.0 left it alone, however long it was
+				cmd.Env = append(cmd.Env, "ENVCTL_TEST_MIGRATE_DELAY=300ms")
+				steps = []menuStep{{input: paste}}
+			}
+			driveMenu(t, cmd, steps...)
+			got, err := os.ReadFile(out)
+			if err != nil || string(got) != paste && (tc.whole || len(got) > 0) {
+				t.Errorf("error %v, the shell read %d of %d characters:\n%s", err, len(got), len(paste), got)
+			}
+		})
+	}
+}
+
+// backup asks for its passphrase just after the title.
+func TestAPassphraseTypedDuringTheQuestionStaysHidden(t *testing.T) {
+	for label, steps := range map[string][]menuStep{
+		"a slow answer": {{wait: backgroundQuestion, input: "correct-horse\r"}, after(150*time.Millisecond, saysWhite+saysKind)},
+		"no answer":     {{wait: backgroundQuestion, input: "correct-horse\r"}},
+	} {
+		f := inColour(t)
+		made := filepath.Join(f.home, "out.age")
+		screen, code := f.run("backup --only ONE_KEY --output "+made, nil, append(steps, menuStep{wait: "again: ", input: "correct-horse\r"})...)
+		if _, err := os.Stat(made); err != nil || code != exitOK || strings.Contains(screen, "correct") {
+			t.Errorf("%s: exit %d, %v, screen\n%s", label, code, err, screen)
+		}
 	}
 }
 
@@ -140,19 +202,22 @@ func TestABackgroundJobIsNotStopped(t *testing.T) {
 }
 
 func TestAnInterruptDuringTheQuestionEndsEnvctl(t *testing.T) {
-	screen := afterwards(t, `trap : INT; $ENVCTL`, menuStep{wait: backgroundQuestion, input: "\x03"}, menuStep{wait: "[ready]", input: "x\n"})
-	if strings.Contains(screen, "ONE_KEY") || !strings.Contains(screen, "exit 130") {
-		t.Errorf("Ctrl-C during the question gave %q", screen)
+	for _, tc := range []struct{ label, key, exit string }{{"Ctrl-C", "\x03", "exit 130\n"}, {"Ctrl-backslash", "\x1c", "exit 2\n"}} {
+		screen := afterwards(t, "trap : INT; $ENVCTL 2>/dev/null", menuStep{wait: backgroundQuestion, input: tc.key}, after(30*time.Millisecond, saysWhite+saysKind), menuStep{wait: "[ready]", input: "x\n"})
+		if strings.Contains(screen, "ONE_KEY") || !strings.Contains(screen, tc.exit) || !strings.Contains(screen, "next line: x\n") {
+			t.Errorf("%s during the question gave %q", tc.label, screen)
+		}
 	}
 }
 
 func TestNoQuestionWithoutColourOrTerminal(t *testing.T) {
 	f := inColour(t)
 	for label, run := range map[string]func() string{
-		"NO_COLOR":     func() string { screen, _ := f.run("list", []string{"NO_COLOR=1"}); return screen },
-		"basic":        func() string { screen, _ := f.run("list", []string{"TERM=xterm"}); return screen },
-		"plain":        func() string { screen, _ := f.run("--no-tui list", nil); return screen },
-		"run, a child": func() string { screen, _ := f.run("run --only ONE_KEY -- /bin/echo hello", nil); return screen },
+		"NO_COLOR":                  func() string { screen, _ := f.run("list", []string{"NO_COLOR=1"}); return screen },
+		"basic":                     func() string { screen, _ := f.run("list", []string{"TERM=xterm"}); return screen },
+		"plain":                     func() string { screen, _ := f.run("--no-tui list", nil); return screen },
+		"run, a child":              func() string { screen, _ := f.run("run --only ONE_KEY -- /bin/echo hello", nil); return screen },
+		"a terminal it cannot read": func() string { return afterwards(t, "$ENVCTL > /dev/tty", menuStep{wait: "[ready]", input: "x\n"}) },
 		"into a file": func() string {
 			out := filepath.Join(f.home, "out")
 			cmd := ptyCommand(context.Background(), "/bin/zsh", "-fc", "$ENVCTL > "+out)

@@ -43,3 +43,6 @@ func programPipe() (r, w *os.File, err error) {
 func discardTerminalInput(fd int) error {
 	return unix.IoctlSetPointerInt(fd, unix.TIOCFLUSH, 1) // FREAD: the input queue only
 }
+
+// canPutBack says whether a program may give typed keys back to its own terminal.
+func canPutBack() bool { return true }

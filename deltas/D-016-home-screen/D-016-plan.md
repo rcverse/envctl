@@ -12,6 +12,9 @@ D-016-home-screen · governed by: D-016-spec.md
   round the real scripts, with early pastes and late answers — red on part of an early paste saved, on an answer inside a value, and on an entry that a
   late answer ends
   review: a security auditor — can asking the terminal for its background show, cut or keep any part of a key, or put anything into the shell?
+- [x] T10 The security review's findings, repaired: keys go back unseen, in order and whole, the entry window keeps an early key whole, and a late or cut
+  answer is dropped or ends the entry — serves A11, A12 · boundary: the question in both places, their tests · method: TDD · check: a test for each finding,
+  red on `b4cc0fb`
 - [ ] T4 Errors sent alone to a file have no colour codes — serves A13 · boundary: the page's use of stderr, its tests · check: a run with stdout on a
   terminal and stderr in a file — red on 0.8.0's codes
 - [ ] T5 The short help page, `help all`, `help COMMAND`, and a suggestion for a mistyped command — serves A8, A9 · respects Decision 6 · boundary: root

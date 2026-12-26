@@ -3,7 +3,9 @@
 package cli
 
 import (
+	"errors"
 	"os"
+	"strings"
 
 	"golang.org/x/sys/unix"
 )
@@ -20,4 +22,11 @@ func programPipe() (r, w *os.File, err error) { return os.Pipe() }
 // discardTerminalInput drops typed or pasted input the program has not read yet.
 func discardTerminalInput(fd int) error {
 	return unix.IoctlSetInt(fd, unix.TCFLSH, unix.TCIFLUSH)
+}
+
+// canPutBack says whether a program may give typed keys back to its own terminal. Linux 6.2 and later can
+// refuse it.
+func canPutBack() bool {
+	setting, err := os.ReadFile("/proc/sys/dev/tty/legacy_tiocsti")
+	return errors.Is(err, os.ErrNotExist) || err == nil && strings.TrimSpace(string(setting)) == "1"
 }
