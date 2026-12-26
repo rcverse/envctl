@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Compare what scripts and agents read, byte for byte, between an earlier version and the working tree.
+
+    scripts/compare-plain REF [-v]
+
+Builds envctl at the Git reference and from the working tree, and runs every plain, JSON, export, load and manifest
+case with both, against made-up keys in made-up homes. It prints each case that differs. -v prints every case."""
+import concurrent.futures, json, os, pty, re, select, shutil, subprocess, sys, tempfile, time
+if len(sys.argv) < 2: sys.exit(__doc__)
+os.chdir(os.path.dirname(os.path.realpath(__file__)) + "/.."); WORK = tempfile.mkdtemp(prefix="envctl-compare."); os.makedirs(WORK + "/old")
+OLD, NEW, STUB, KEYGEN = (WORK + "/bin-" + n for n in ("old", "new", "security", "identity"))
+subprocess.run(["sh", "-c", 'git archive "$1" | tar xf - -C "$2/old"', "sh", sys.argv[1], WORK], check=True)
+for folder, args in ((WORK + "/old", ["-tags=acceptance", "-o", OLD, "."]), (".", ["-tags=acceptance", "-o", NEW, "."]), (".", ["-o", STUB, "./internal/rehearsal/keychain"]), (".", ["-o", KEYGEN, "./internal/rehearsal/identity"])): subprocess.run(["go", "build", *args], cwd=folder, check=True)
+V, W, E_, H_ = "made-up-value-0123456789", "made-up-older-value-9876", "export", "hidden"
+FOUR = {"DEPLOY_TOKEN": (V, H_), "GITHUB_TOKEN": (V, E_), "OPENAI_API_KEY": (V, E_), "STRIPE_API_KEY": (V, H_)}
+GHOST = {**FOUR, "GHOST_KEY": (None, E_)}
+CONFLICT = {"DEPLOY_TOKEN": (W, H_), "GITHUB_TOKEN": (V, H_), "STRIPE_API_KEY": (V, H_)}
+ident = WORK + "/id"; RCPT = subprocess.run([KEYGEN, ident], capture_output=True, text=True).stdout.strip()
+PW = "made up words only\r"; ALWAYS = {"ENVCTL_TUI": "always", "TERM": "xterm-256color"}
+
+def world(binary, state, stamp=None):
+    root = tempfile.mkdtemp(dir="/tmp", prefix="pl"); home = root + "/home"; d = home + "/.config/envctl"; os.makedirs(d); os.makedirs(home + "/Documents"); os.makedirs(root + "/bin"); os.makedirs(root + "/t")
+    shutil.copy(binary, root + "/bin/envctl"); shutil.copy(STUB, root + "/bin/security"); shutil.copy(ident, root + "/id")
+    json.dump({"envctl-demo": {n: v for n, (v, _) in state.items() if v is not None}}, open(root + "/kc.json", "w"))
+    open(d + "/names", "w").write("envctl-index v1\n" + "".join(f"{n} {p}\n" for n, (_, p) in sorted(state.items()) if p))
+    if stamp: open(d + "/backup-stamp", "w").write("2026-12-20T09:00:00Z " + "0" * 64 + "\n")
+    for a in ("keys.age", "pw.age"): shutil.copy(f"{ARCH}/{a}", home) if ARCH else None
+    env = {"HOME": home, "PATH": f"{root}/bin:/usr/bin:/bin", "TMPDIR": root + "/t", "ENVCTL_SERVICE": "envctl-demo", "ENVCTL_TEST_SECURITY": root + "/bin/security", "PLAY_KEYCHAIN": root + "/kc.json",
+           "ENVCTL_TEST_LAUNCHER": "synthetic", "ENVCTL_TEST_BACKUP_TIME": "2026-12-25T10:30:00Z", "ENVCTL_TEST_ARCHIVE_PROMPT_TIMEOUT": "2s", "TERM": "xterm-256color"}
+    return root, home, env
+def clean(root, *parts): return [re.sub(rb"envctl-(entry|peek)-\d+", b"envctl-DIR", p.replace(root.encode(), b"ROOT")) for p in parts]
+def run(binary, case):
+    name, state, args, opt = case; root, home, env = world(binary, state, opt.get("stamp")); env.update(opt.get("env", {}))
+    if opt.get("before"): opt["before"](root, home)
+    args = [a.replace("ROOT", root).replace("~", home) for a in args]
+    try:
+        if "pty" not in opt:
+            r = subprocess.run([root + "/bin/envctl", *args], input=opt.get("stdin", "").encode(), capture_output=True, env=env, cwd=home, timeout=30)
+            out = clean(root, r.stdout, r.stderr) + [r.returncode]
+        else:
+            pid, fd = pty.fork()
+            if pid == 0: os.chdir(home); os.execve(root + "/bin/envctl", ["envctl", *args], env)
+            buf, end, todo = b"", time.time() + 20, list(opt["pty"]); mark = 0
+            while time.time() < end:
+                if todo and todo[0][0].encode() in buf[mark:]: mark = len(buf); time.sleep(.06); os.write(fd, todo.pop(0)[1].encode())
+                if select.select([fd], [], [], .02)[0]:
+                    try: d = os.read(fd, 65536)
+                    except OSError: break
+                    if not d: break
+                    buf += d
+            out = clean(root, buf) + [os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])]
+        saved = {f: clean(root, open(os.path.join(home, f), "rb").read())[0] for f in opt.get("files", [])}
+        return out + [saved]
+    finally: shutil.rmtree(root, ignore_errors=True)
+C = []
+def c(name, state, args, **o): C.append((name, state, args, o))
+def cases():
+    for cmd in "set ask peek list scope hide unhide remove migrate skill export run backup load restore doctor manifest".split(): c("help " + cmd, {}, [cmd, "--help"]); c("bad option " + cmd, FOUR, [cmd, "--nope"]); c("no args " + cmd, FOUR, [cmd]) if cmd not in ("set", "ask", "peek") else None
+    for a in ([], ["--help"], ["--version"], ["help"], ["lsit"], ["list", "--json"], ["list", "--json", "--no"], ["list", "--json", "--help"]): c("root " + " ".join(a), FOUR, a); c("always " + " ".join(a), FOUR, a, env=ALWAYS) if "--json" in a and "--no" not in a or a == ["--version"] else None
+    c("json error, structured", FOUR, ["list", "--json", "--no"], env={"ENVCTL_TUI": "never"}); c("list empty", {}, ["list"]); c("json empty", {}, ["list", "--json"])
+    for st, n in ((FOUR, "four"), (GHOST, "ghost"), ({}, "none")):
+        for a in (["export"], ["export", "--only", "STRIPE_API_KEY,NO_SUCH"], ["run", "--", "/bin/echo", "hi"], ["run", "--only", "STRIPE_API_KEY", "--", "/usr/bin/env"], ["manifest"], ["doctor"], ["manifest", "--output", "~/m"]):
+            c(f"{n} {' '.join(a)}", st, a, files=["m"] if "--output" in a else [])
+    c("export structured", FOUR, ["export"], env=ALWAYS); c("manifest structured", FOUR, ["manifest"], env=ALWAYS); c("load structured", {}, ["load", "~/keys.age", "--identity", "ROOT/id"], env=ALWAYS)
+    for a in (["scope", "GITHUB_TOKEN", "command"], ["scope", "NOPE", "shell"], ["hide", "GITHUB_TOKEN"], ["unhide", "STRIPE_API_KEY"], ["hide", "NOPE"], ["remove", "GITHUB_TOKEN", "--yes"], ["remove", "NOPE", "--yes"], ["remove", "GITHUB_TOKEN"], ["--no-interaction", "remove", "GITHUB_TOKEN"], ["--no-interaction", "set", "A_KEY"], ["set", "GITHUB_TOKEN", "--scope", "shell"], ["peek", "NOPE"], ["migrate"], ["run", "--", "./nope"]):
+        c(" ".join(a), FOUR, a, files=[".config/envctl/names"]); c("stale " + " ".join(a), FOUR, a, stamp=True)
+    c("remove yes piped", FOUR, ["remove", "GITHUB_TOKEN"], stdin="y\n"); c("remove no piped", FOUR, ["remove", "GITHUB_TOKEN"], stdin="n\n"); c("remove fails", FOUR, ["remove", "GITHUB_TOKEN", "--yes"], env={"PLAY_FAIL": "delete"}); c("doctor locked", FOUR, ["doctor"], env={"PLAY_FAIL": "dump"})
+    ent = lambda *k: "".join(x + "\n" for x in k)
+    for cmd in ("set", "ask"):
+        c(cmd + " new", {}, [cmd, "A_KEY", "--scope", "shell"], stdin=ent(V, "")); c(cmd + " rotate", FOUR, [cmd, "STRIPE_API_KEY"], stdin=ent(W, ""), stamp=True); c(cmd + " mismatch", {}, [cmd, "A_KEY", "--hide"], stdin=ent(V, W)); c(cmd + " invalid", {}, [cmd, "A_KEY", "--hide"], stdin="ab\t\n")
+        c(cmd + " cancelled", {}, [cmd, "A_KEY", "--hide"], stdin="ab\x03"); c(cmd + " store fails", {}, [cmd, "A_KEY", "--hide"], stdin=ent(V, ""), env={"PLAY_FAIL": "add"}); c(cmd + " timeout", {}, [cmd, "A_KEY"], env={"ENVCTL_TEST_ENTRY_SILENT": "1", "ENVCTL_TEST_ENTRY_TIMEOUT": "300ms"})
+    c("peek", FOUR, ["peek", "STRIPE_API_KEY"], stdin="\n"); c("peek short", {"S": ("tiny", E_)}, ["peek", "S"], stdin="\n"); c("peek timeout", FOUR, ["peek", "STRIPE_API_KEY"], env={"ENVCTL_TEST_ENTRY_SILENT": "1", "ENVCTL_TEST_ENTRY_TIMEOUT": "300ms"})
+    older = lambda root, home: (os.makedirs(home + "/.agents/skills/envctl"), open(home + "/.agents/skills/envctl/SKILL.md", "w").write("older\n"))
+    for a in (["skill"], ["skill", "--dry-run"], ["skill", "--yes"], ["skill", "--force", "--yes"], ["skill", "--agent", "claude", "--yes"], ["skill", "--print"], ["skill", "--agent", "x"], ["--no-interaction", "skill"]): c("fresh " + " ".join(a), {}, a, stdin="n\n"); c("older " + " ".join(a), {}, a, stdin="y\n", before=older)
+    def locked(root, home): os.makedirs(home + "/.claude/skills"); os.chmod(home + "/.claude/skills", 0o500)
+    c("skill part fails", {}, ["skill", "--yes"], before=locked)
+    for a in ([], ["--only", "STRIPE_API_KEY"], ["--output", "~/no/where/x"], ["--only", "NOPE"], ["--recipient", "x"]): c("backup " + " ".join(a), FOUR, ["backup", *(["--recipient", RCPT] if "x" not in a else []), *a])
+    c("backup nothing", {}, ["backup"]); c("backup no terminal", FOUR, ["backup"]); stampdir = lambda root, home: os.makedirs(home + "/.config/envctl/backup-stamp"); c("backup stamp fails", FOUR, ["backup", "--recipient", RCPT], before=stampdir)
+    I = ["--identity", "ROOT/id"]
+    for a in ([], ["--only", "STRIPE_API_KEY,GITHUB_TOKEN"], ["--only", "NOPE"]): c("load " + " ".join(a), {}, ["load", "~/keys.age", *I, *a])
+    c("load missing", {}, ["load", "~/none.age", *I]); c("load no terminal", {}, ["load", "~/pw.age"]); c("load wrong id", {}, ["load", "~/pw.age", *I])
+    for st, n in (({}, "empty"), (FOUR, "same"), (CONFLICT, "conflict"), ({"DEPLOY_TOKEN": (V, None), "GITHUB_TOKEN": (W, None), "OPENAI_API_KEY": (None, H_)}, "unlisted")):
+        for a in (["--dry-run"], ["--yes"], ["--yes", "--overwrite"], ["--yes", "--keep", "DEPLOY_TOKEN,GITHUB_TOKEN"], ["--yes", "--keep", "NOPE"], []): c(f"restore {n} {' '.join(a)}", st, ["restore", "~/keys.age", *I, *a], stdin="y\n", files=[".config/envctl/names"])
+    c("restore part fails", {}, ["restore", "~/keys.age", *I, "--yes"], env={"PLAY_FAIL": "add:GITHUB_TOKEN"}); c("restore stamp fails", {}, ["restore", "~/keys.age", *I, "--yes"], before=stampdir)
+    # plain screens at a real terminal: --no-tui, and the prompt under eval
+    N = ["--no-tui"]
+    for a in (["set", "A_KEY"], ["ask", "A_KEY"], ["peek", "STRIPE_API_KEY"]): c("tty no window " + a[0], FOUR, N + a, pty=[], env={"ENVCTL_TERMINAL": "none", "ENVCTL_TEST_LAUNCHER": ""}); c("tty timeout " + a[0], FOUR, N + a, pty=[], env={"ENVCTL_TEST_ENTRY_SILENT": "1", "ENVCTL_TEST_ENTRY_TIMEOUT": "300ms"})
+    c("tty remove yes", FOUR, N + ["remove", "GITHUB_TOKEN"], pty=[("[y/N] ", "y\r")]); c("tty remove no", FOUR, N + ["remove", "GITHUB_TOKEN"], pty=[("[y/N] ", "\r")]); c("tty remove timeout", FOUR, N + ["remove", "GITHUB_TOKEN"], pty=[], env={"ENVCTL_TEST_ENTRY_TIMEOUT": "300ms"})
+    c("tty skill", {}, N + ["skill"], pty=[("[y/N] ", "y\r")]); c("tty list ci", FOUR, ["list"], pty=[], env={"CI": "1"}); c("tty error dumb", FOUR, ["lsit"], pty=[], env={"TERM": "dumb"}); c("tty migrate", {}, N + ["migrate"], pty=[])
+    c("tty backup", FOUR, N + ["backup"], pty=[("Passphrase: ", PW), ("Confirm passphrase: ", PW)]); c("tty backup mismatch", FOUR, N + ["backup"], pty=[("Passphrase: ", PW), ("Confirm passphrase: ", "x\r")]); c("tty backup cancel", FOUR, N + ["backup"], pty=[("Passphrase: ", "\x03")]); c("tty backup timeout", FOUR, N + ["backup"], pty=[]); c("tty backup empty", FOUR, N + ["backup"], pty=[("Passphrase: ", "\r")])
+    c("tty load", {}, N + ["load", "~/pw.age"], pty=[("Passphrase: ", PW)]); c("tty load wrong", {}, N + ["load", "~/pw.age"], pty=[("Passphrase: ", "no\r")])
+    c("tty restore", {}, N + ["restore", "~/pw.age"], pty=[("Passphrase: ", PW), ("[y/N] ", "y\r")]); c("tty restore no", {}, N + ["restore", "~/pw.age"], pty=[("Passphrase: ", PW), ("[y/N] ", "n\r")])
+    for keys, n in ((("o", "k", "y"), "ok"), (("k", "x", "o", "n"), "other key, no"), (("\r", "q"), "quit")): c("tty conflict " + n, CONFLICT, N + ["restore", "~/keys.age", *I], pty=[("[y/N] " if i == len(keys) - 1 and n != "quit" else "[o]? ", k) for i, k in enumerate(keys)])
+ARCH = None
+def main():
+    global ARCH
+    old, new = OLD, NEW; d = tempfile.mkdtemp(dir=WORK)
+    for f, extra, p in (("keys.age", ["--recipient", RCPT], None), ("pw.age", [], [("Passphrase: ", PW), ("Confirm passphrase: ", PW)])):
+        root, home, env = world(old, FOUR)
+        if p is None: subprocess.run([root + "/bin/envctl", "backup", *extra, "--output", f"{d}/{f}"], env=env, capture_output=True, check=True)
+        else:
+            pid, fd = pty.fork()
+            if pid == 0: os.execve(root + "/bin/envctl", ["envctl", "--no-tui", "backup", "--output", f"{d}/{f}"], env)
+            for w, k in p:
+                b = b""
+                while w.encode() not in b: b += os.read(fd, 4096)
+                time.sleep(.06); os.write(fd, k.encode())
+            try:
+                while os.read(fd, 4096): pass
+            except OSError: pass
+            os.waitpid(pid, 0)
+        shutil.rmtree(root)
+    ARCH = d; cases(); bad = 0
+    with concurrent.futures.ThreadPoolExecutor(20) as pool:
+        for case, a, b in zip(C, pool.map(lambda x: run(old, x), C), pool.map(lambda x: run(new, x), C)):
+            if "-v" in sys.argv: print(case[0], a)
+            if a != b: bad += 1; print("DIFFERS:", case[0], "\n  old", a, "\n  new", b)
+    print(f"{len(C)} plain cases, {bad} differ"); return bad > 0
+try: sys.exit(main())
+finally: shutil.rmtree(WORK, ignore_errors=True)

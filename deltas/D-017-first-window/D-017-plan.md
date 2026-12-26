@@ -13,6 +13,9 @@ D-017-first-window · governed by: D-017-spec.md
   check: the same tests — red on a second line, on a line for the terminal's own late answer, and on any new byte in plain output
 - [x] T4 The guides say what the first window does, and what it cannot do — serves the brief's limits · boundary: `docs/`, their tests · check: documentation tests, and
   each statement read against the product
+- [x] T6 The comparison of plain output and the planting of faults are repo scripts, because this is the fourth and third delta to use them — serves A9 ·
+  boundary: `scripts/`, `internal/rehearsal/`, `AGENTS.md` §Commands · check: the comparison against the version before this delta, and against a planted
+  change of a plain message — red on the change missed
 - [ ] T5 The version of today beside the new one — serves every item · boundary: none in the product · check: the brief's demonstrations, captured, and both suites
   poke: paste into the wrong window. Does the first window do and say the right thing?
   review: a security auditor — can a key typed in the first window still show, stay, or reach the shell?

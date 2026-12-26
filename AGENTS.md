@@ -169,6 +169,8 @@ files and reality goes to the owner.
 - The trusted check — the one the owner believes: `go test -count=1 ./...` and
   `go test -tags=acceptance -count=1 ./...`, using synthetic credentials and isolated state.
   `scripts/run-suites` runs the same tests in parallel parts, in about 40 seconds; run nothing heavy beside it.
+- Before a change to output lands: `scripts/compare-plain REF` compares what scripts and agents read with an earlier version, in
+  about half a minute. Show that a new test can fail: `scripts/plant-faults`.
 - website: see it with `python3 -m http.server -d site 4180` · after a change to `site/`, `scripts/check-site`, and
   `scripts/draw-images` when the opening, colours or logo changed
 

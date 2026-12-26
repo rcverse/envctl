@@ -150,6 +150,7 @@ internal/doctor/hook.go
 internal/doctor/hook_test.go
 internal/entry/scripts.go
 internal/exit/exit.go
+internal/rehearsal/identity/main.go
 internal/rehearsal/keychain/main.go
 internal/rehearsal/main.go
 internal/render/page.go
@@ -175,10 +176,12 @@ operator-skill/SKILL.md
 operator-skill/embed.go
 public-files.txt
 scripts/check-site
+scripts/compare-plain
 scripts/draw-images
 scripts/homebrew-formula
 scripts/linux-headless-rehearsal
 scripts/package-smoke
+scripts/plant-faults
 scripts/play
 scripts/release-candidate
 scripts/release-guard
