@@ -1,3 +1,5 @@
+.claude/hooks/guard.py
+.claude/settings.json
 .claude/skills/release/SKILL.md
 .github/workflows/check.yml
 .github/workflows/pages.yml
@@ -55,8 +57,6 @@ docs/usage.md
 docs/website-design.md
 go.mod
 go.sum
-guard/hooks/check_guard.py
-guard/kimi.plugin.json
 internal/archive/crypt.go
 internal/archive/crypt_test.go
 internal/cli/acceptance.go

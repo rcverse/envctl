@@ -1,8 +1,8 @@
 # Irreversibles — actions that wait for the user's go-ahead
 <!-- universal defaults + this repo's own entries ·
-     the installed guard is generated from this file; keep them in step ·
-     PreToolUse can only allow or deny before Kimi permissions, so the guard carries only
-     always-prohibited behaviour; the agent and Kimi permissions carry the ask-first rules -->
+     the installed guard, .claude/hooks/guard.py, is generated from this file; keep them in step ·
+     it blocks rm, forced pushes and printing the environment, and asks before other pushes and before
+     discarding uncommitted work; the agent carries the other rules -->
 
 - **Deleting files** — trash over `rm`, always; bulk or recursive deletion asks first.
   *(Recoverable beats gone.)*
