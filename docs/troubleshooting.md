@@ -80,6 +80,9 @@ a fresh terminal window`; also `ask` and `peek`): remove
 **`First choose with the arrow keys and Enter. Then paste your key.`**: you pasted or typed at the scope menu. envctl
 dropped it and showed none of it. Choose, press Enter, and paste again.
 
+**`What you type here goes nowhere. Use the new window.`**: you typed or pasted in the terminal where you started
+envctl. envctl dropped it and showed none of it. Paste it in the new window.
+
 **The number of characters is not what you expect:** the paste was cut short, or it brought something extra. Press R to
 start again.
 
