@@ -173,6 +173,28 @@ func (s *Store) ReadIndex() (map[string]Policy, error) {
 	return index, nil
 }
 
+// secureForReading closes a folder that others can open, as a write would. A sandbox can refuse that, and the
+// read then goes on, unless somebody else could have changed what is in the folder.
+func (s *Store) secureForReading() error {
+	info, err := os.Stat(s.Dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return exit.New(exit.System, "cannot secure the state directory")
+	}
+	stat, known := info.Sys().(*syscall.Stat_t)
+	mine := known && int(stat.Uid) == os.Geteuid()
+	mode := info.Mode().Perm()
+	if mine && mode&0o077 != 0 && os.Chmod(s.Dir, 0o700) == nil {
+		return nil
+	}
+	if !mine || mode&0o022 != 0 {
+		return exit.New(exit.System, "cannot secure the state directory")
+	}
+	return nil
+}
+
 // ensureDir guarantees the state directory exists with mode 0700 (Decision
 // 5), including when it pre-existed with a looser mode.
 func (s *Store) ensureDir() error {
@@ -187,36 +209,73 @@ func (s *Store) ensureDir() error {
 
 // writeIndex is called with the state lock held.
 func (s *Store) WriteIndex(index map[string]Policy) error {
-	tmp, err := os.CreateTemp(s.Dir, "names.tmp.*")
-	if err != nil {
-		return exit.New(exit.System, "cannot write the names index")
-	}
-	defer os.Remove(tmp.Name())
 	var b strings.Builder
 	b.WriteString(indexHeader + "\n")
 	for _, name := range slices.Sorted(maps.Keys(index)) {
 		fmt.Fprintf(&b, "%s %s\n", name, index[name])
 	}
-	if _, err := io.WriteString(tmp, b.String()); err != nil {
-		tmp.Close()
-		return exit.New(exit.System, "cannot write the names index")
-	}
-	if err := tmp.Close(); err != nil {
-		return exit.New(exit.System, "cannot write the names index")
-	}
-	if err := os.Rename(tmp.Name(), s.NamesPath()); err != nil {
+	if err := s.replaceFile(s.NamesPath(), b.String()); err != nil {
 		return exit.New(exit.System, "cannot write the names index")
 	}
 	return nil
 }
 
+// replaceFile puts a whole new private file in place of an old one, so no reader sees half of it.
+func (s *Store) replaceFile(path, text string) error {
+	tmp, err := os.CreateTemp(s.Dir, filepath.Base(path)+".tmp.*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := io.WriteString(tmp, text); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
+}
+
 // Keep a stable inode for the advisory lock. The kernel releases ownership
 // on last close, including when a writer and its mutation subprocess exit.
+//
+// A shared lock is for reading. It creates nothing, because a sandbox may let envctl read the folder and not
+// write it. Every write makes the lock file first, so where there is none no write is under way: the lock is
+// then nil, which is safe to close.
 func (s *Store) LockIndex(operation int) (*os.File, error) {
+	if operation == syscall.LOCK_SH {
+		if err := s.secureForReading(); err != nil {
+			return nil, err
+		}
+		return s.LockAsFound()
+	}
 	if err := s.ensureDir(); err != nil {
 		return nil, err
 	}
+	return s.lock(operation, os.O_CREATE|os.O_RDWR)
+}
+
+// CheckWritable fails when nothing could be saved, before a user types a key or waits for a backup.
+func (s *Store) CheckWritable() error {
+	if err := s.ensureDir(); err != nil {
+		return err
+	}
 	file, err := os.OpenFile(filepath.Join(s.Dir, ".index-lock"), os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0o600)
+	if err != nil {
+		return exit.New(exit.System, "index lock unavailable")
+	}
+	return file.Close()
+}
+
+// LockAsFound is a shared lock for doctor, which looks at the folder and repairs nothing.
+func (s *Store) LockAsFound() (*os.File, error) { return s.lock(syscall.LOCK_SH, os.O_RDONLY) }
+
+func (s *Store) lock(operation, flags int) (*os.File, error) {
+	file, err := os.OpenFile(filepath.Join(s.Dir, ".index-lock"), flags|syscall.O_NOFOLLOW, 0o600)
+	if operation == syscall.LOCK_SH && errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, exit.New(exit.System, "index lock unavailable")
 	}
@@ -273,10 +332,10 @@ func (s *Store) ReplaceSeen(name, value string, expected Policy, seen Seen) (boo
 	return s.saveSeen(name, value, "", expected, &seen)
 }
 
-// SaveShellEntry allows a concurrent Shell creation to become a rotation.
-// The write must still honour the scope confirmed in the entry window.
-func (s *Store) SaveShellEntry(name, value string) (bool, error) {
-	return s.save(name, value, Export, Export)
+// SaveChosen allows a concurrent creation with the scope chosen in the entry window to become a rotation.
+// The write must still honour the scope confirmed there.
+func (s *Store) SaveChosen(name, value string, chosen Policy) (bool, error) {
+	return s.save(name, value, chosen, chosen)
 }
 
 func (s *Store) save(name, value string, initialPolicy, expected Policy) (bool, error) {
@@ -318,6 +377,15 @@ func (s *Store) saveSeen(name, value string, initialPolicy, expected Policy, see
 	if initialPolicy == "" {
 		initialPolicy = Export
 	}
+	if !indexed {
+		index[name] = initialPolicy
+	}
+	// Noted before the write: whatever stops envctl from here on, a backup is taken for older, never for newer.
+	if oldErr != nil || old != value {
+		if s.NoteChanged(index, name) != nil {
+			return false, exit.New(exit.System, "cannot store %s: %v", name, exit.New(exit.System, "cannot write the names index"))
+		}
+	}
 	if err := s.AddLocked(lock, name, value); err != nil {
 		return false, err
 	}
@@ -329,9 +397,6 @@ func (s *Store) saveSeen(name, value string, initialPolicy, expected Policy, see
 	}
 	if rb != value {
 		return false, s.rollbackSet(lock, name, old, oldErr, "read-back mismatch")
-	}
-	if !indexed {
-		index[name] = initialPolicy
 	}
 	if err := s.WriteIndex(index); err != nil {
 		return false, s.rollbackSet(lock, name, old, oldErr, "index update failed")

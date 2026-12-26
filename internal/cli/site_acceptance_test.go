@@ -80,12 +80,12 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 	const value = "made-up-stripe-value-01"
 	transcript := filepath.Join(t.TempDir(), "window")
 	printed["set"] = drive(syntheticEnv(env, transcript), transcript, [][2]string{
-		{"envctl run --only.", "\x1b[B"}, {"> ◇ Command", "\r"}, {"  Value     ", value + "\r"}, {"  Again     ", value + "\r"},
+		{"envctl run --only.", "\r"}, {"  Value     ", value + "\r"}, {"Enter saves.", "\r"},
 	}, "set", names[0])
 	printed["entry"] = withoutColour(readTranscript(t, transcript))
 	printed["list"] = drive(env, "", nil, "list")
 	for _, name := range names[1:] {
-		if r := runSetSynthetic(t, env, name, "made-up-value\nmade-up-value\n", filepath.Join(t.TempDir(), "window")); r.code != exitOK {
+		if r := runSetSynthetic(t, env, name, "made-up-value\n\n", filepath.Join(t.TempDir(), "window")); r.code != exitOK {
 			t.Fatalf("set %s: exit %d, stderr %q", name, r.code, r.stderr)
 		}
 	}
@@ -99,7 +99,7 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 	asked, _ := acceptanceEnv(t, third)
 	transcript = filepath.Join(t.TempDir(), "window")
 	receipt := drive(syntheticEnv(asked, transcript), transcript, [][2]string{
-		{"envctl run --only.", "\x1b[B"}, {"> ◇ Command", "\r"}, {"  Value     ", value + "\r"}, {"  Again     ", value + "\r"},
+		{"envctl run --only.", "\r"}, {"  Value     ", value + "\r"}, {"Enter saves.", "\r"},
 	}, "--no-tui", "ask", names[0])
 	if heard := siteText(siteBlock(t, page, `id="heard-set">`, "<")); !strings.Contains(receipt, heard+"\r\n") || heard != names[0]+" set" {
 		t.Errorf("the site's agent hears %q, and envctl prints %q", heard, receipt)

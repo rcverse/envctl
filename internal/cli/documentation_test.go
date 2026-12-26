@@ -60,7 +60,7 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 			"envctl doctor",
 		},
 		"docs/usage.md": {
-			"images/shell.gif",
+			"images/entry.gif",
 			"envctl scope API_TOKEN command",
 			"envctl scope API_TOKEN shell",
 			"envctl set API_TOKEN",

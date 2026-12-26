@@ -26,10 +26,10 @@ type palette struct {
 func emberPalette(mode ColourMode) palette {
 	switch mode {
 	case Basic:
+		// Details take the terminal's own text colour: themes set the basic grey close to the background.
 		return palette{
 			heading: "33",
 			accent:  "34",
-			meta:    "90",
 			ok:      "32",
 			warn:    "33",
 			fail:    "31",

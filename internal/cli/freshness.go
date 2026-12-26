@@ -2,10 +2,13 @@ package cli
 
 import (
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -19,47 +22,97 @@ const (
 	newBackup   = "To make a new one: envctl backup"
 )
 
-func backupCoverageStale(s *store.Store) bool {
-	lock, err := s.LockIndex(syscall.LOCK_SH)
-	if err != nil {
-		return false
-	}
-	defer lock.Close()
-	index, err := s.ReadIndex()
-	if err != nil {
-		return false
-	}
+// backupCoverage is how the last backup compares with the keys envctl has.
+type backupCoverage struct {
+	differs bool     // other names or scopes than envctl's list
+	older   []string // the same names and scopes, and values changed since
+}
+
+var errBackupRecord = errors.New("backup record is unreadable")
+
+// lastBackup compares the record of the last backup with the index. os.ErrNotExist means there is none.
+func lastBackup(s *store.Store, index map[string]store.Policy) (backupCoverage, error) {
 	stamp, err := os.ReadFile(filepath.Join(s.Dir, "backup-stamp"))
+	if errors.Is(err, os.ErrNotExist) {
+		return backupCoverage{}, err
+	}
 	if err != nil {
-		return false
+		return backupCoverage{}, errBackupRecord
 	}
 	fields := strings.Fields(string(stamp))
 	if len(fields) != 2 {
-		return false
+		return backupCoverage{}, errBackupRecord
 	}
-	if _, err := time.Parse(time.RFC3339, fields[0]); err != nil {
-		return false
+	created, err := time.Parse(time.RFC3339, fields[0])
+	if err != nil {
+		return backupCoverage{}, errBackupRecord
 	}
-	fingerprint, err := hex.DecodeString(fields[1])
-	if err != nil || len(fingerprint) != 32 {
-		return false
+	if fingerprint, err := hex.DecodeString(fields[1]); err != nil || len(fingerprint) != 32 {
+		return backupCoverage{}, errBackupRecord
 	}
 	records := make([]archiveRecord, 0, len(index))
 	for name, policy := range index {
 		records = append(records, archiveRecord{name: name, policy: policy})
 	}
-	return fields[1] != archiveCoverageFingerprint(records)
+	if fields[1] != archiveCoverageFingerprint(records) {
+		return backupCoverage{differs: true}, nil
+	}
+	changes, err := s.ValueChanges()
+	if err != nil {
+		return backupCoverage{}, errBackupRecord
+	}
+	var coverage backupCoverage
+	for _, name := range slices.Sorted(maps.Keys(changes)) {
+		if _, listed := index[name]; listed && !changes[name].Before(created) {
+			coverage.older = append(coverage.older, name)
+		}
+	}
+	return coverage, nil
+}
+
+// warning is what to say about a backup that no longer matches, plain and on a screen, or nothing.
+func (c backupCoverage) warning() (plain, attended string) {
+	switch {
+	case c.differs:
+		return "backup does not cover the current name-and-policy set — run: envctl backup", staleBackup
+	case len(c.older) == 1:
+		return "backup holds an older value for " + c.older[0] + " — run: envctl backup",
+			"Your last backup has an older value for " + c.older[0] + "."
+	case len(c.older) > 1:
+		names := strings.Join(c.older, ", ")
+		return "backup holds an older value for " + names + " — run: envctl backup",
+			"Your last backup has older values for " + names + "."
+	}
+	return "", ""
+}
+
+func currentBackup(s *store.Store) (backupCoverage, error) {
+	lock, err := s.LockIndex(syscall.LOCK_SH)
+	if err != nil {
+		return backupCoverage{}, err
+	}
+	defer lock.Close()
+	index, err := s.ReadIndex()
+	if err != nil {
+		return backupCoverage{}, err
+	}
+	return lastBackup(s, index)
 }
 
 func mutationFreshnessResult(s *store.Store, stderr io.Writer, state renderState, err error) error {
 	if err != nil {
 		return err
 	}
-	if backupCoverageStale(s) {
+	// The change itself is done, so a record that cannot be read is left for doctor to report.
+	coverage, err := currentBackup(s)
+	if err != nil {
+		return nil
+	}
+	if plain, attended := coverage.warning(); plain != "" {
 		if state.enabled {
-			state.page.On(stderr).Message(render.Warn, staleBackup, newBackup)
+			state.page.On(stderr).Message(render.Warn, attended, newBackup)
 		} else {
-			fmt.Fprintln(stderr, "note: backup does not cover the current name-and-policy set — run: envctl backup")
+			fmt.Fprintln(stderr, "note: "+plain)
 		}
 	}
 	return nil

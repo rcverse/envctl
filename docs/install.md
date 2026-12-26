@@ -127,6 +127,10 @@ Repeat the [Linux download and checksum steps](#install-on-linux) for the new re
 
 ### Then review the bundled skill
 
+Do this every time you update. An older copy describes the older windows, so your agent may tell you to press the wrong key. In 0.8.0, a new key
+starts on Command, you enter it once, and `envctl run` masks keys in output that does not go to a terminal. A script that reads a key from that output needs
+[`--raw-output`](usage.md#when-a-program-prints-a-key).
+
 The skill is the set of instructions your coding agent loads. If you installed the copy bundled
 with envctl, preview what an update would change after upgrading:
 

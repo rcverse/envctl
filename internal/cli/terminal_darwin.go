@@ -2,10 +2,39 @@
 
 package cli
 
-import "golang.org/x/sys/unix"
+import (
+	"os"
+	"syscall"
+
+	"golang.org/x/sys/unix"
+)
 
 // ioctlGetTermios reads a terminal's settings on this platform.
 const ioctlGetTermios = unix.TIOCGETA
+
+// programPipe joins a program's output to its reader. It is a socket pair, because Node drops what a pipe cannot
+// take at once when a program calls process.exit(), and a pipe takes 64 KB. macOS allows a socket 8 MB.
+func programPipe() (r, w *os.File, err error) {
+	syscall.ForkLock.RLock()
+	pair, err := unix.Socketpair(unix.AF_UNIX, unix.SOCK_STREAM, 0)
+	if err == nil {
+		unix.CloseOnExec(pair[0])
+		unix.CloseOnExec(pair[1])
+	}
+	syscall.ForkLock.RUnlock()
+	if err != nil {
+		return nil, nil, err
+	}
+	// A Mac set to less takes the largest that it allows.
+	for size := pipeHolds; size > 64<<10; size /= 2 {
+		if unix.SetsockoptInt(pair[0], unix.SOL_SOCKET, unix.SO_RCVBUF, size) == nil &&
+			unix.SetsockoptInt(pair[1], unix.SOL_SOCKET, unix.SO_SNDBUF, size) == nil {
+			break
+		}
+	}
+	unix.Shutdown(pair[0], unix.SHUT_WR) // output goes one way
+	return os.NewFile(uintptr(pair[0]), "program output"), os.NewFile(uintptr(pair[1]), "program output"), nil
+}
 
 // discardTerminalInput drops typed or pasted input the program has not read yet.
 func discardTerminalInput(fd int) error {

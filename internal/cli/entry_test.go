@@ -87,8 +87,8 @@ func testEntry(l Launcher) *Entry {
 
 // blockingLauncher runs the real entry script like syntheticLauncher, but
 // its stdin is an io.Pipe the test feeds line by line, so the test can
-// inspect the workspace while entry is in flight — parked at the Confirm
-// read with the first value held only in the script's memory.
+// inspect the workspace while entry is in flight — parked at the
+// question with the value held only in the script's memory.
 type blockingLauncher struct {
 	stdin *io.PipeWriter
 	ready chan struct{}
@@ -121,7 +121,7 @@ func entryDir(t *testing.T, l *syntheticLauncher) string {
 }
 
 func TestEntryMatchingEntriesReturnValue(t *testing.T) {
-	l := &syntheticLauncher{stdin: "synthetic-value-one\nsynthetic-value-one\n"}
+	l := &syntheticLauncher{stdin: "synthetic-value-one\n\n"}
 	value, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export)
 	if err != nil {
 		t.Fatalf("Prompt: %v", err)
@@ -142,7 +142,7 @@ func TestEntryPromptNamesCredentialAndKind(t *testing.T) {
 	for label, tc := range cases {
 		log := filepath.Join(t.TempDir(), "window.log")
 		l := &syntheticLauncher{
-			stdin:  "synthetic-value-two\nsynthetic-value-two\n",
+			stdin:  "synthetic-value-two\n\n",
 			outLog: log,
 		}
 		if _, _, err := testEntry(l).Prompt("MY_TOKEN", tc.overwrite, store.Export); err != nil {
@@ -172,7 +172,7 @@ func TestEntryRenderedPresentation(t *testing.T) {
 		t.Run(tc.label, func(t *testing.T) {
 			log := filepath.Join(t.TempDir(), "window.log")
 			l := &syntheticLauncher{
-				stdin:  "synthetic-value-two\nsynthetic-value-two\n",
+				stdin:  "synthetic-value-two\n\n",
 				outLog: log,
 			}
 			if _, _, err := testEntry(l).Prompt("MY_TOKEN", tc.overwrite, store.Export); err != nil {
@@ -182,7 +182,8 @@ func TestEntryRenderedPresentation(t *testing.T) {
 			dots := strings.Repeat("•", 19)
 			want := "✦ ENVCTL / ENTRY\n  " + tc.heading + "\n\n◇ Key\n  MY_TOKEN   " + tc.kind + "\n\n" +
 				"▤ Who gets it\n  ◆ Shell   Every new terminal, and envctl run.\n            Needs envctl's loading line in ~/.zshrc.\n\n" +
-				"✎ Value   One dot per character   Backspace Erase   Ctrl-C Cancel\n  Value     " + dots + "\n  Again     " + dots + "\n\n" +
+				"✎ Paste or type it   One dot per character   Backspace Erase   Ctrl-C Cancel\n  Value     " + dots + "\n\n" +
+				"  ? 19 characters. Save this key?\n    Enter saves. R starts again. Ctrl-C cancels.\n\n" +
 				"  ✓ Got it: 19 characters.\n    You can close this window.\n"
 			if transcript != want {
 				t.Errorf("window =\n%s\nwant\n%s", transcript, want)
@@ -202,13 +203,13 @@ func TestEntryRenderedColour(t *testing.T) {
 		want string
 	}{
 		{term: "xterm-256color", want: "\x1b[1;38;5;223m✦ ENVCTL\x1b[0m \x1b[38;5;250m/ ENTRY\x1b[0m\n  \x1b[1mSave a key\x1b[0m"},
-		{term: "xterm", want: "\x1b[1;33m✦ ENVCTL\x1b[0m \x1b[90m/ ENTRY\x1b[0m\n  \x1b[1mSave a key\x1b[0m"},
+		{term: "xterm", want: "\x1b[1;33m✦ ENVCTL\x1b[0m / ENTRY\x1b[0m\n  \x1b[1mSave a key\x1b[0m"},
 	} {
 		t.Run(tc.term, func(t *testing.T) {
 			t.Setenv("TERM", tc.term)
 			log := filepath.Join(t.TempDir(), "window.log")
 			l := &syntheticLauncher{
-				stdin:  "synthetic-value-two\nsynthetic-value-two\n",
+				stdin:  "synthetic-value-two\n\n",
 				outLog: log,
 			}
 			if _, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export); err != nil {
@@ -224,7 +225,7 @@ func TestEntryRenderedColour(t *testing.T) {
 func TestEntryMaskedEditing(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	log := filepath.Join(t.TempDir(), "window.log")
-	l := &syntheticLauncher{stdin: "abc\x7fdef\nabc\x7fdef\n", outLog: log}
+	l := &syntheticLauncher{stdin: "abc\x7fdef\n\n", outLog: log}
 	value, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export)
 	if err != nil {
 		t.Fatalf("Prompt: %v", err)
@@ -233,8 +234,8 @@ func TestEntryMaskedEditing(t *testing.T) {
 		t.Errorf("value = %q, want backspace to edit the entered value", value)
 	}
 	transcript := readEntryTranscript(t, log)
-	if got := strings.Count(transcript, "•••\b \b•••"); got != 2 {
-		t.Errorf("masked editing transcript count = %d, want bullet and backspace feedback for both entries; transcript %q", got, transcript)
+	if got := strings.Count(transcript, "•••\b \b•••"); got != 1 {
+		t.Errorf("masked editing transcript count = %d, want bullet and backspace feedback; transcript %q", got, transcript)
 	}
 	if strings.Contains(transcript, value) {
 		t.Error("window transcript contains the edited synthetic value")
@@ -245,7 +246,7 @@ func TestEntryReportsOnlyCharacterCount(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	log := filepath.Join(t.TempDir(), "window.log")
 	marker := "synthetic-value-two"
-	l := &syntheticLauncher{stdin: marker + "\n" + marker + "\n", outLog: log}
+	l := &syntheticLauncher{stdin: marker + "\n\n", outLog: log}
 	if _, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export); err != nil {
 		t.Fatalf("Prompt: %v", err)
 	}
@@ -258,37 +259,20 @@ func TestEntryReportsOnlyCharacterCount(t *testing.T) {
 	}
 }
 
-func TestEntryMismatchFailsNamesOnly(t *testing.T) {
-	l := &syntheticLauncher{stdin: "first-marker-value\nsecond-marker-value\n"}
+// Cancelling at the question loses a value that was typed in full, and shows none of it.
+func TestEntryCancelledAfterAValue(t *testing.T) {
+	t.Setenv("NO_COLOR", "1")
+	const marker = "first-marker-value"
+	log := filepath.Join(t.TempDir(), "window.log")
+	l := &syntheticLauncher{stdin: marker + "\n\x03", outLog: log}
 	_, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export)
 	ce := entryError(t, err, "MY_TOKEN")
-	if !strings.Contains(ce.Message, "did not match") {
-		t.Errorf("error must report the mismatch, got %q", ce.Message)
-	}
-	for _, marker := range []string{"first-marker-value", "second-marker-value"} {
-		if strings.Contains(ce.Message, marker) {
-			t.Errorf("error must never contain an entered value, got %q", ce.Message)
-		}
-	}
-}
-
-func TestEntryRenderedMismatch(t *testing.T) {
-	t.Setenv("NO_COLOR", "1")
-	log := filepath.Join(t.TempDir(), "window.log")
-	l := &syntheticLauncher{stdin: "first-marker-value\nsecond-marker-value\n", outLog: log}
-	if _, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export); err == nil {
-		t.Fatal("Prompt succeeded on mismatch")
+	if !strings.Contains(ce.Message, "cancelled") || strings.Contains(ce.Message, marker) {
+		t.Errorf("error = %q", ce.Message)
 	}
 	transcript := readEntryFailureTranscript(t, log, "Nothing was saved")
-	for _, want := range []string{"\n\n  ✗ The two did not match. Nothing was saved.\n    You can close this window.\n"} {
-		if !strings.Contains(transcript, want) {
-			t.Errorf("mismatch window missing %q", want)
-		}
-	}
-	for _, marker := range []string{"first-marker-value", "second-marker-value"} {
-		if strings.Contains(transcript, marker) {
-			t.Error("mismatch window contains an entered synthetic value")
-		}
+	if !strings.Contains(transcript, "\n\n  • Cancelled. Nothing was saved.\n    You can close this window.\n") || strings.Contains(transcript, marker) {
+		t.Errorf("window\n%s", transcript)
 	}
 }
 
@@ -374,7 +358,7 @@ func TestAttendedEntryWindowReturnFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	cmd := exec.Command("/bin/zsh", script)
-	cmd.Stdin = strings.NewReader("synthetic-input\nsynthetic-input\n")
+	cmd.Stdin = strings.NewReader("synthetic-input\n\n")
 	window, err := cmd.CombinedOutput()
 	if err != nil || !bytes.Contains(window, []byte("\n\n  ✗ This window could not reach envctl. Nothing was saved.\n")) || bytes.Contains(window, []byte("synthetic-input")) {
 		t.Errorf("entry return failure: %v, output %q", err, window)
@@ -483,7 +467,7 @@ func TestEntryInvalidValueFails(t *testing.T) {
 func TestEntryPreservesWhitespace(t *testing.T) {
 	// Spaces are printable ASCII (A3): entry must not strip them.
 	want := " synthetic value with spaces "
-	l := &syntheticLauncher{stdin: want + "\n" + want + "\n"}
+	l := &syntheticLauncher{stdin: want + "\n\n"}
 	value, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export)
 	if err != nil {
 		t.Fatalf("Prompt: %v", err)
@@ -539,8 +523,8 @@ func TestEntryValueNeverTouchesARegularFile(t *testing.T) {
 	}()
 
 	fmt.Fprintln(l.stdin, marker)      // blocks until the script's first read consumes it
-	time.Sleep(200 * time.Millisecond) // parked at Confirm, value in flight
-	fmt.Fprintln(l.stdin, marker)      // blocks until the Confirm read consumes it
+	time.Sleep(200 * time.Millisecond) // parked at the question, value in flight
+	fmt.Fprintln(l.stdin)              // Enter saves
 
 	var out outcome
 	select {
@@ -570,7 +554,7 @@ func TestEntryValueNeverTouchesARegularFile(t *testing.T) {
 func TestEntryValueNeverLeaks(t *testing.T) {
 	marker := "synthetic-marker-9f8e7d6c"
 	log := filepath.Join(t.TempDir(), "window.log")
-	l := &syntheticLauncher{stdin: marker + "\n" + marker + "\n", outLog: log}
+	l := &syntheticLauncher{stdin: marker + "\n\n", outLog: log}
 	value, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export)
 	if err != nil {
 		t.Fatalf("Prompt: %v", err)
@@ -593,9 +577,9 @@ func TestEntryValueNeverLeaks(t *testing.T) {
 }
 
 func TestEntryFailureRemovesWorkspace(t *testing.T) {
-	l := &syntheticLauncher{stdin: "first-marker\nsecond-marker\n"}
+	l := &syntheticLauncher{stdin: "first-marker\n\x03"}
 	if _, _, err := testEntry(l).Prompt("MY_TOKEN", false, store.Export); err == nil {
-		t.Fatal("Prompt succeeded on a mismatch, want an entry failure")
+		t.Fatal("Prompt succeeded after a cancel, want an entry failure")
 	}
 	if _, err := os.Stat(entryDir(t, l)); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("entry workspace survived a failed Prompt: no value may persist (Decision 3)")
@@ -662,7 +646,7 @@ func (l *synchronousEntryLauncher) Launch(script string) error {
 
 func TestEntryDeliveredValueSurvivesExpiredReadDeadline(t *testing.T) {
 	marker := "synthetic-entry-delivered-before-observation"
-	l := &synchronousEntryLauncher{stdin: marker + "\n" + marker + "\n"}
+	l := &synchronousEntryLauncher{stdin: marker + "\n\n"}
 	e := &Entry{launcher: l, timeout: time.Nanosecond, poll: time.Millisecond}
 	value, _, err := e.Prompt("MY_TOKEN", false, store.Export)
 	if err != nil {
@@ -677,19 +661,19 @@ func TestEntryScopeMenu(t *testing.T) {
 	t.Setenv("TERM", "xterm-256color")
 	for _, colour := range []bool{false, true} {
 		t.Setenv("NO_COLOR", "1")
-		marker := "  > ◆ Shell     Every new terminal, and envctl run.\n"
+		marker := "  > ◇ Command   Only a program you name it for, with envctl run --only.\n"
 		if colour {
 			t.Setenv("NO_COLOR", "")
-			marker = "  \x1b[1m\x1b[38;5;153m> ◆ Shell     \x1b[0m\x1b[1m\x1b[38;5;153mEvery new terminal, and envctl run.\x1b[0m\n"
+			marker = "  \x1b[1m\x1b[38;5;153m> ◇ Command   \x1b[0m\x1b[1m\x1b[38;5;153mOnly a program you name it for, with envctl run --only.\x1b[0m\n"
 		}
 		log := filepath.Join(t.TempDir(), "window.log")
-		launcher := &syntheticLauncher{stdin: "synthetic\nsynthetic\n", outLog: log}
+		launcher := &syntheticLauncher{stdin: "synthetic\n\n", outLog: log}
 		if _, _, err := testEntry(launcher).Prompt("TEST_KEY", false, ""); err != nil {
 			t.Fatal(err)
 		}
 		view := readEntryTranscript(t, log)
-		if !strings.Contains(view, marker) || !strings.Contains(view, "    ◇ Command   Only a program you name it for, with envctl run --only.\n") {
-			t.Error("the menu does not show both scopes, with the first chosen")
+		if !strings.Contains(view, marker) || !strings.Contains(view, "    ◆ Shell     Every new terminal, and envctl run.\n") {
+			t.Error("the menu does not show both scopes, with Command chosen")
 		}
 		if !colour && strings.Contains(view, "\x1b[") {
 			t.Error("colour disabled but found ANSI styling")
@@ -710,6 +694,7 @@ func windowScreens(t *testing.T, width int, script string, steps ...menuStep) []
 	cmd := ptyCommand(ctx, "/bin/zsh", "-fc", fmt.Sprintf("/bin/stty cols %d rows 40; exec /bin/zsh %s", width, entry.ShellQuote(path)))
 	cmd.Env = append(os.Environ(), "TERM=xterm-256color", "NO_COLOR=1")
 	screen, _ := driveMenu(t, cmd, steps...)
+	screen = strings.NewReplacer("\x1b[?2004h", "", "\x1b[?2004l", "").Replace(screen) // marks round a paste
 	return strings.Split(screen, "\x1b[2J\x1b[3J\x1b[H")
 }
 
@@ -717,19 +702,19 @@ func windowScreens(t *testing.T, width int, script string, steps ...menuStep) []
 func TestEntryWindowEndings(t *testing.T) {
 	const value = "synthetic-window-value"
 	long := strings.Repeat("synthetic-", 10)
-	valueAt, againAt := menuStep{wait: "\n  Value     "}, menuStep{wait: "\n  Again     "}
+	valueAt, keepAt := menuStep{wait: "\n  Value     "}, menuStep{wait: "Enter saves."}
 	typed := func(step menuStep, keys string) menuStep { step.input = keys; return step }
 	for _, ending := range []struct {
 		label, scope, want string
 		limit              time.Duration
 		steps              []menuStep
 	}{
-		{"saved", "", "  ✗ This window could not reach envctl. Nothing was saved.", time.Minute, []menuStep{{wait: "--only.", input: arrowDown}, {wait: "> ◇ Command", input: "\r"}, typed(valueAt, value+"\r"), typed(againAt, value+"\r")}},
-		{"long value", "shell", "  ✗ This window could not reach envctl. Nothing was saved.", time.Minute, []menuStep{typed(valueAt, long+"\r"), typed(againAt, long+"xy\x7f\x7f\r")}},
-		{"mismatch", "shell", "  ✗ The two did not match. Nothing was saved.", time.Minute, []menuStep{typed(valueAt, value+"\r"), typed(againAt, "other\r")}},
+		{"saved", "", "  ✗ This window could not reach envctl. Nothing was saved.", time.Minute, []menuStep{{wait: "--only.", input: arrowUp}, {wait: "> ◆ Shell", input: "\r"}, typed(valueAt, value+"\r"), typed(keepAt, "\r")}},
+		{"long value", "shell", "  ✗ This window could not reach envctl. Nothing was saved.", time.Minute, []menuStep{typed(valueAt, long+"xy\x7f\x7f\r"), typed(keepAt, "\r")}},
+		{"cancel at the question", "shell", "  • Cancelled. Nothing was saved.", time.Minute, []menuStep{typed(valueAt, value+"\r"), typed(keepAt, "\x03")}},
 		{"cancel at the menu", "", "  • Cancelled. Nothing was saved.", time.Minute, []menuStep{{wait: "--only.", input: "\x03"}}},
 		{"cancel at the value", "command", "  • Cancelled. Nothing was saved.", time.Minute, []menuStep{typed(valueAt, "synth\x03")}},
-		{"a key that is no choice", "", "  ✗ First choose who gets the key,", time.Minute, []menuStep{{wait: "--only.", input: "x"}}},
+		{"two lines pasted", "shell", "  ✗ The paste had more than one line. Nothing was saved.", time.Minute, []menuStep{typed(valueAt, "\x1b[200~synth\netic\x1b[201~")}},
 		{"a tab", "shell", "  ✗ The value had a character envctl does not", time.Minute, []menuStep{typed(valueAt, "synth\t")}},
 		{"time limit", "shell", "  ✗ Time ran out. Nothing was saved.", 300 * time.Millisecond, []menuStep{typed(valueAt, "synth")}},
 	} {
@@ -768,9 +753,9 @@ func TestEntryWindowIgnoresTheUsersShellSettings(t *testing.T) {
 	}
 	cmd := exec.Command(script) // as a terminal starts it, by its first line
 	cmd.Env = append(os.Environ(), "HOME="+home, "ZDOTDIR="+home, "NO_COLOR=1")
-	cmd.Stdin = strings.NewReader("synthetic-one\nsynthetic-two\n")
+	cmd.Stdin = strings.NewReader("synthetic-one\n\x03")
 	window, err := cmd.CombinedOutput()
-	if err != nil || !strings.Contains(string(window), "The two did not match.") || strings.Contains(string(window), "synthetic") {
+	if err != nil || !strings.Contains(string(window), "• Cancelled.") || strings.Contains(string(window), "synthetic") {
 		t.Errorf("error %v, window\n%s", err, window)
 	}
 	wantLayout(t, "with the user's settings", string(window), 80)

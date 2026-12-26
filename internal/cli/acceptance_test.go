@@ -14,6 +14,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -165,10 +166,14 @@ func syntheticEnv(env []string, transcriptPath string) []string {
 }
 
 // runSetSynthetic runs `envctl set name` through the synthetic launcher
-// with the given keystrokes.
+// with the given keystrokes. A name that is not saved yet becomes a Shell key.
 func runSetSynthetic(t *testing.T, env []string, name, keystrokes, transcriptPath string) acceptanceRun {
 	t.Helper()
-	return runBinary(t, syntheticEnv(env, transcriptPath), keystrokes, "set", name)
+	args := []string{"set", name}
+	if names, _ := os.ReadFile(filepath.Join(envDir(env), "names")); !slices.Contains(strings.Fields(string(names)), name) {
+		args = append(args, "--scope", "shell")
+	}
+	return runBinary(t, syntheticEnv(env, transcriptPath), keystrokes, args...)
 }
 
 // readTranscript returns the window transcript once the entry script has
@@ -299,7 +304,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		second := "synthetic-acc-caller-second"
 		third := "synthetic-acc-caller-third"
 
-		r := runBinary(t, forced, first+"\n"+first+"\n", "set", "CALLER_CRED")
+		r := runBinary(t, forced, first+"\n\n", "set", "CALLER_CRED", "--scope", "shell")
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered set: exit %d, stderr %q", r.code, r.stderr)
 		}
@@ -308,7 +313,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 			t.Error("rendered set exposed the synthetic value")
 		}
 
-		r = runBinary(t, forced, second+"\n"+second+"\n", "ask", "CALLER_CRED")
+		r = runBinary(t, forced, second+"\n\n", "ask", "CALLER_CRED")
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered ask: exit %d, stderr %q", r.code, r.stderr)
 		}
@@ -364,7 +369,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 			t.Error("rendered export warning exposed the synthetic value")
 		}
 
-		r = runBinary(t, base, third+"\n"+third+"\n", "ask", "CALLER_CRED", "--no-tui")
+		r = runBinary(t, base, third+"\n\n", "ask", "CALLER_CRED", "--no-tui")
 		if r.code != exitOK || r.stdout != "CALLER_CRED rotated\n" || r.stderr != "" {
 			t.Errorf("plain ask: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 		}
@@ -465,7 +470,7 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 		first := "synthetic-acc-fresh-entry"
 		raw := first + "x\x7f"
 		transcript := filepath.Join(t.TempDir(), "set.log")
-		r := runBinary(t, syntheticEnv(env, transcript), raw+"\n"+raw+"\n", "set", "FRESH_CRED")
+		r := runBinary(t, syntheticEnv(env, transcript), raw+"\n\n", "set", "FRESH_CRED")
 		if r.code != exitOK || r.stdout != "FRESH_CRED set\n" || r.stderr != "" {
 			t.Fatalf("rendered fresh set: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 		}
@@ -473,7 +478,7 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 		layout := withoutColour(window)
 		for _, want := range []string{
 			"✦ ENVCTL / ENTRY", "  Save a key\n", "◇ Key\n  FRESH_CRED   new\n",
-			"\n\n✎ Value   One dot per character", "\n  Again     •", "•", "\b \b", "  ✓ Got it: 25 characters.\n",
+			"\n\n✎ Paste or type it   One dot per character", "\n  Value     •", "\n  ? 25 characters. Save this key?\n", "\b \b", "  ✓ Got it: 25 characters.\n",
 		} {
 			if !strings.Contains(layout, want) {
 				t.Errorf("set window missing %q", want)
@@ -492,7 +497,7 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 		second := "synthetic-acc-fresh-rotation"
 		transcript = filepath.Join(t.TempDir(), "ask.log")
 		noColour := append(append([]string{}, env...), "NO_COLOR=1")
-		r = runBinary(t, syntheticEnv(noColour, transcript), second+"\n"+second+"\n", "ask", "FRESH_CRED")
+		r = runBinary(t, syntheticEnv(noColour, transcript), second+"\n\n", "ask", "FRESH_CRED")
 		if r.code != exitOK || r.stdout != "FRESH_CRED rotated\n" || r.stderr != "" {
 			t.Fatalf("rendered fresh ask: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 		}
@@ -505,24 +510,24 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 		if strings.Contains(window, "\x1b[") || strings.Contains(window, second) {
 			t.Error("NO_COLOR ask window contains ANSI colour or the synthetic value")
 		}
-		if got := indexContent(t, dir); got != "envctl-index v1\nFRESH_CRED export\n" {
+		if got := indexContent(t, dir); got != "envctl-index v1\nFRESH_CRED hidden\n" {
 			t.Errorf("fresh entry changed the names index to %q", got)
 		}
 	})
 
-	t.Run("entry mismatch cancellation timeout and launch failure", func(t *testing.T) {
+	t.Run("entry cancellation timeout and launch failure", func(t *testing.T) {
 		ts := newThrowawayService(t)
 		env, _ := acceptanceEnv(t, ts)
 		env = append(env, "NO_COLOR=1", "TERM=xterm-256color")
 
-		transcript := filepath.Join(t.TempDir(), "mismatch.log")
-		r := runBinary(t, syntheticEnv(env, transcript), "synthetic-acc-first\nsynthetic-acc-second\n", "set", "MISMATCH")
-		if r.code != exitUsage || r.stdout != "" || !strings.Contains(r.stderr, "did not match") {
-			t.Fatalf("mismatch: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
+		transcript := filepath.Join(t.TempDir(), "cancel-late.log")
+		r := runBinary(t, syntheticEnv(env, transcript), "synthetic-acc-first\n\x03", "set", "CANCELLED_LATE")
+		if r.code != exitUsage || r.stdout != "" || !strings.Contains(r.stderr, "cancelled") {
+			t.Fatalf("cancelled after a value: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 		}
 		window := readTranscript(t, transcript)
-		if !strings.Contains(window, "\n\n  ✗ The two did not match. Nothing was saved.\n") || strings.Contains(window, "synthetic-acc-first") || strings.Contains(window, "synthetic-acc-second") {
-			t.Error("mismatch window lacks its failure closing or exposes an entered value")
+		if !strings.Contains(window, "\n\n  • Cancelled. Nothing was saved.\n") || strings.Contains(window, "synthetic-acc-first") {
+			t.Error("the window lacks its closing line or exposes an entered value")
 		}
 
 		transcript = filepath.Join(t.TempDir(), "cancel.log")
@@ -554,7 +559,7 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 			{"SHORT_CRED", "abcdefghijk"},
 		} {
 			ts.track(nv.name)
-			if r := runSetSynthetic(t, env, nv.name, nv.value+"\n"+nv.value+"\n", ""); r.code != exitOK {
+			if r := runSetSynthetic(t, env, nv.name, nv.value+"\n\n", ""); r.code != exitOK {
 				t.Fatalf("seed %s: exit %d (stderr %q)", nv.name, r.code, r.stderr)
 			}
 		}
@@ -1207,7 +1212,7 @@ func TestAcceptanceSetRoundTripThroughRealKeychain(t *testing.T) {
 
 	value := "synthetic-acc-set-value-1"
 	transcript := filepath.Join(t.TempDir(), "window.log")
-	r := runSetSynthetic(t, env, "MY_TOKEN", value+"\n"+value+"\n", transcript)
+	r := runSetSynthetic(t, env, "MY_TOKEN", value+"\n\n", transcript)
 	if r.code != exitOK {
 		t.Fatalf("set: exit %d, want %d (stderr %q)", r.code, exitOK, r.stderr)
 	}
@@ -1232,7 +1237,7 @@ func TestAcceptanceSetRoundTripThroughRealKeychain(t *testing.T) {
 	// and the index keeps a single entry.
 	value2 := "synthetic-acc-set-value-2"
 	transcript2 := filepath.Join(t.TempDir(), "window2.log")
-	r = runSetSynthetic(t, env, "MY_TOKEN", value2+"\n"+value2+"\n", transcript2)
+	r = runSetSynthetic(t, env, "MY_TOKEN", value2+"\n\n", transcript2)
 	if r.code != exitOK {
 		t.Fatalf("re-set: exit %d, want %d (stderr %q)", r.code, exitOK, r.stderr)
 	}
@@ -1270,7 +1275,7 @@ func TestAcceptanceSetFailuresStoreNothing(t *testing.T) {
 		keystrokes string
 		wantErr    string
 	}{
-		{"mismatch", "synthetic-acc-first\nsynthetic-acc-second\n", "did not match"},
+		{"cancellation after a value", "synthetic-acc-first\n\x03", "cancelled"},
 		{"cancellation", "", "cancelled"},
 		{"invalid value", "\n\n", "value"},
 	}
@@ -1345,10 +1350,10 @@ func TestAcceptanceListAndExportShapes(t *testing.T) {
 	// Populated state: exact sorted output in every form (A5, A6).
 	ts.track("ZEBRA")
 	ts.track("ALPHA")
-	if r := runSetSynthetic(t, env, "ZEBRA", "synthetic-acc-zebra'quote\nsynthetic-acc-zebra'quote\n", ""); r.code != exitOK {
+	if r := runSetSynthetic(t, env, "ZEBRA", "synthetic-acc-zebra'quote\n\n", ""); r.code != exitOK {
 		t.Fatalf("set ZEBRA: exit %d (stderr %q)", r.code, r.stderr)
 	}
-	if r := runSetSynthetic(t, env, "ALPHA", "synthetic-acc-alpha\nsynthetic-acc-alpha\n", ""); r.code != exitOK {
+	if r := runSetSynthetic(t, env, "ALPHA", "synthetic-acc-alpha\n\n", ""); r.code != exitOK {
 		t.Fatalf("set ALPHA: exit %d (stderr %q)", r.code, r.stderr)
 	}
 	r = runBinary(t, env, "", "list")
@@ -1379,7 +1384,7 @@ func TestAcceptanceExportNastyValuesRoundTrip(t *testing.T) {
 	env, _ := acceptanceEnv(t, ts)
 	for _, nv := range nastyExportValues {
 		ts.track(nv.name)
-		if r := runSetSynthetic(t, env, nv.name, nv.value+"\n"+nv.value+"\n", ""); r.code != exitOK {
+		if r := runSetSynthetic(t, env, nv.name, nv.value+"\n\n", ""); r.code != exitOK {
 			t.Fatalf("set %s: exit %d (stderr %q)", nv.name, r.code, r.stderr)
 		}
 	}
@@ -1400,7 +1405,7 @@ func TestAcceptanceExportMissingItemWarnsAndSkips(t *testing.T) {
 	ts := newThrowawayService(t)
 	env, dir := acceptanceEnv(t, ts)
 	ts.track("PRESENT")
-	if r := runSetSynthetic(t, env, "PRESENT", "synthetic-acc-present\nsynthetic-acc-present\n", ""); r.code != exitOK {
+	if r := runSetSynthetic(t, env, "PRESENT", "synthetic-acc-present\n\n", ""); r.code != exitOK {
 		t.Fatalf("set PRESENT: exit %d (stderr %q)", r.code, r.stderr)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "names"), []byte("GHOST\nPRESENT\n"), 0o600); err != nil {
@@ -1460,7 +1465,7 @@ func TestAcceptanceSelectiveExport(t *testing.T) {
 	env, dir := acceptanceEnv(t, ts)
 	for _, name := range []string{"VISIBLE", "OTHER", "PRIVATE_NAME"} {
 		ts.track(name)
-		r := runSetSynthetic(t, env, name, "synthetic-export-value\nsynthetic-export-value\n", "")
+		r := runSetSynthetic(t, env, name, "synthetic-export-value\n\n", "")
 		if r.code != exitOK {
 			t.Fatalf("export fixture %s: exit %d", name, r.code)
 		}
@@ -1488,7 +1493,7 @@ func TestAcceptanceRunDelivery(t *testing.T) {
 	for _, name := range []string{"VISIBLE", "PRIVATE_NAME"} {
 		ts.track(name)
 		value := "synthetic-run-" + name
-		if r := runSetSynthetic(t, env, name, value+"\n"+value+"\n", ""); r.code != exitOK {
+		if r := runSetSynthetic(t, env, name, value+"\n\n", ""); r.code != exitOK {
 			t.Fatalf("run fixture %s: exit %d", name, r.code)
 		}
 	}
@@ -1499,11 +1504,11 @@ func TestAcceptanceRunDelivery(t *testing.T) {
 	env = append(env, "VISIBLE=inherited-visible", "UNCHANGED=inherited-extra", "NO_COLOR=1")
 	const printEnvironment = `printf '%s\n' "$VISIBLE" "${PRIVATE_NAME-unset}" "$UNCHANGED" "$@"`
 	const staleWarning = "envctl: warning: STALE is indexed but missing from the Keychain; skipping\n"
-	r := runBinary(t, env, "", "run", "--", "/bin/sh", "-c", printEnvironment, "child")
+	r := runBinary(t, env, "", "run", "--raw-output", "--", "/bin/sh", "-c", printEnvironment, "child")
 	if r.code != exitOK || r.stdout != "synthetic-run-VISIBLE\nunset\ninherited-extra\n" || r.stderr != staleWarning {
 		t.Errorf("default run did not inject only export-visible credentials: exit %d, stderr %q", r.code, r.stderr)
 	}
-	r = runBinary(t, env, "", "run", "--only", "PRIVATE_NAME,UNKNOWN,STALE", "--", "/bin/sh", "-c", printEnvironment, "child", "--tui", "--no-interaction")
+	r = runBinary(t, env, "", "run", "--raw-output", "--only", "PRIVATE_NAME,UNKNOWN,STALE", "--", "/bin/sh", "-c", printEnvironment, "child", "--tui", "--no-interaction")
 	if r.code != exitOK || r.stdout != "inherited-visible\nsynthetic-run-PRIVATE_NAME\ninherited-extra\n--tui\n--no-interaction\n" ||
 		r.stderr != staleWarning+"envctl: warning: UNKNOWN is not in the names index; skipping\n" {
 		t.Errorf("selective run did not preserve child environment and argv: exit %d, stderr %q", r.code, r.stderr)
@@ -1568,7 +1573,7 @@ fi
 		t.Fatalf("install index failure stub: %v", err)
 	}
 	env = append(env, "ENVCTL_TEST_SECURITY="+stub)
-	r := runSetSynthetic(t, env, "NEW_CRED", "synthetic-acc-indexfail\nsynthetic-acc-indexfail\n", "")
+	r := runSetSynthetic(t, env, "NEW_CRED", "synthetic-acc-indexfail\n\n", "")
 	if r.code != exitSystem {
 		t.Errorf("set: exit %d, want %d: an index failure must never report success (A4)", r.code, exitSystem)
 	}
@@ -1590,7 +1595,7 @@ func TestAcceptanceRemoveWorkflow(t *testing.T) {
 	env, dir := acceptanceEnv(t, ts)
 	const name = "REMOVE_ME"
 	ts.track(name)
-	r := runSetSynthetic(t, env, name, "synthetic-remove-value\nsynthetic-remove-value\n", "")
+	r := runSetSynthetic(t, env, name, "synthetic-remove-value\n\n", "")
 	if r.code != exitOK {
 		t.Fatalf("remove fixture: exit %d", r.code)
 	}
@@ -1651,7 +1656,7 @@ func TestAcceptanceIndexMigration(t *testing.T) {
 		t.Fatal("list rewrote the legacy index")
 	}
 	ts.track("MIDDLE")
-	r := runSetSynthetic(t, env, "MIDDLE", "synthetic-migration-value\nsynthetic-migration-value\n", "")
+	r := runSetSynthetic(t, env, "MIDDLE", "synthetic-migration-value\n\n", "")
 	if r.code != exitOK || r.stdout != "MIDDLE set\n" {
 		t.Fatalf("migration set failed: exit %d", r.code)
 	}
@@ -1679,7 +1684,7 @@ func TestAcceptancePolicyWorkflow(t *testing.T) {
 	for _, command := range []string{"set", "ask"} {
 		name := strings.ToUpper(command) + "_PRIVATE"
 		ts.track(name)
-		r := runBinary(t, syntheticEnv(env, ""), "synthetic-hidden-value\nsynthetic-hidden-value\n", command, name, "--hide")
+		r := runBinary(t, syntheticEnv(env, ""), "synthetic-hidden-value\n\n", command, name, "--hide")
 		if r.code != exitOK || r.stdout != name+" set\n" || r.stderr != "" {
 			t.Fatalf("hidden %s: exit %d, stdout %q, stderr %q", command, r.code, r.stdout, r.stderr)
 		}
@@ -1692,7 +1697,7 @@ func TestAcceptancePolicyWorkflow(t *testing.T) {
 			t.Errorf("repeat hidden %s opened a terminal", command)
 		}
 	}
-	r := runBinary(t, syntheticEnv(env, ""), "synthetic-updated-value\nsynthetic-updated-value\n", "ask", "SET_PRIVATE")
+	r := runBinary(t, syntheticEnv(env, ""), "synthetic-updated-value\n\n", "ask", "SET_PRIVATE")
 	if r.code != exitOK || r.stdout != "SET_PRIVATE rotated\n" {
 		t.Fatalf("rotation: exit %d, stdout %q", r.code, r.stdout)
 	}
@@ -1733,8 +1738,7 @@ func TestAcceptanceConcurrentSets(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			<-start
-			keystrokes := fixture[i].value + "\n" + fixture[i].value + "\n"
-			results[i], runErrs[i] = runBinaryErr(syntheticEnv(env, ""), keystrokes, "set", fixture[i].name)
+			results[i], runErrs[i] = runBinaryErr(syntheticEnv(env, ""), fixture[i].value+"\n\n", "set", fixture[i].name, "--scope", "shell")
 		}(i)
 	}
 	close(start)
@@ -1793,7 +1797,7 @@ func TestAcceptanceLeakCheck(t *testing.T) {
 	ts.track("LEAK_CRED")
 	marker := "synthetic-acc-leak-marker-7c6d5e"
 	transcript := filepath.Join(t.TempDir(), "window.log")
-	r := runSetSynthetic(t, env, "LEAK_CRED", marker+"\n"+marker+"\n", transcript)
+	r := runSetSynthetic(t, env, "LEAK_CRED", marker+"\n\n", transcript)
 	if r.code != exitOK {
 		t.Fatalf("set: exit %d (stderr %q)", r.code, r.stderr)
 	}
@@ -1858,7 +1862,7 @@ func TestAcceptanceAskNewRotationAndLeakCheck(t *testing.T) {
 
 	first := "synthetic-acc-ask-first-marker"
 	transcript := filepath.Join(t.TempDir(), "ask-new.log")
-	r := runBinary(t, syntheticEnv(env, transcript), first+"\n"+first+"\n", "ask", "ASK_CRED")
+	r := runBinary(t, syntheticEnv(env, transcript), first+"\n\n", "ask", "ASK_CRED")
 	if r.code != exitOK || r.stdout != "ASK_CRED set\n" || r.stderr != "" {
 		t.Fatalf("new ask: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 	}
@@ -1872,13 +1876,13 @@ func TestAcceptanceAskNewRotationAndLeakCheck(t *testing.T) {
 	if got := acceptanceKeychainValue(t, ts.name, "ASK_CRED"); got != first {
 		t.Errorf("new ask stored %d bytes, want %d", len(got), len(first))
 	}
-	if got := indexContent(t, dir); got != "envctl-index v1\nASK_CRED export\n" {
+	if got := indexContent(t, dir); got != "envctl-index v1\nASK_CRED hidden\n" {
 		t.Errorf("index = %q, want one ASK_CRED entry", got)
 	}
 
 	second := "synthetic-acc-ask-rotated-marker"
 	transcript = filepath.Join(t.TempDir(), "ask-rotated.log")
-	r = runBinary(t, syntheticEnv(env, transcript), second+"\n"+second+"\n", "ask", "ASK_CRED")
+	r = runBinary(t, syntheticEnv(env, transcript), second+"\n\n", "ask", "ASK_CRED")
 	if r.code != exitOK || r.stdout != "ASK_CRED rotated\n" || r.stderr != "" {
 		t.Fatalf("rotating ask: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 	}
@@ -1892,7 +1896,7 @@ func TestAcceptanceAskNewRotationAndLeakCheck(t *testing.T) {
 	if got := acceptanceKeychainValue(t, ts.name, "ASK_CRED"); got != second {
 		t.Errorf("rotating ask stored %d bytes, want %d", len(got), len(second))
 	}
-	if got := indexContent(t, dir); got != "envctl-index v1\nASK_CRED export\n" {
+	if got := indexContent(t, dir); got != "envctl-index v1\nASK_CRED hidden\n" {
 		t.Errorf("index after rotation = %q, want one ASK_CRED entry", got)
 	}
 	if err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
@@ -1948,13 +1952,13 @@ func TestAcceptanceAskEntryFailuresPreserveState(t *testing.T) {
 		wantErr    string
 	}{
 		{"cancellation", "", "cancelled"},
-		{"mismatch", "synthetic-acc-ask-first\nsynthetic-acc-ask-second\n", "did not match"},
+		{"cancellation after a value", "synthetic-acc-ask-first\n\x03", "cancelled"},
 	} {
 		t.Run(tc.label, func(t *testing.T) {
 			ts := newThrowawayService(t)
 			env, dir := acceptanceEnv(t, ts)
 			ts.track("ASK_KEEP")
-			r := runBinary(t, syntheticEnv(env, ""), "synthetic-acc-ask-original\nsynthetic-acc-ask-original\n", "ask", "ASK_KEEP")
+			r := runBinary(t, syntheticEnv(env, ""), "synthetic-acc-ask-original\n\n", "ask", "ASK_KEEP")
 			if r.code != exitOK {
 				t.Fatalf("seed ask: exit %d (stderr %q)", r.code, r.stderr)
 			}
@@ -1968,7 +1972,7 @@ func TestAcceptanceAskEntryFailuresPreserveState(t *testing.T) {
 			if got := acceptanceKeychainValue(t, ts.name, "ASK_KEEP"); got != "synthetic-acc-ask-original" {
 				t.Error("failed rotation changed the previous value")
 			}
-			if got := indexContent(t, dir); got != "envctl-index v1\nASK_KEEP export\n" {
+			if got := indexContent(t, dir); got != "envctl-index v1\nASK_KEEP hidden\n" {
 				t.Errorf("index after failed rotation = %q, want one ASK_KEEP entry", got)
 			}
 		})
@@ -1992,7 +1996,7 @@ func TestAcceptanceAskTimeoutPreservesPreviousState(t *testing.T) {
 	ts := newThrowawayService(t)
 	env, dir := acceptanceEnv(t, ts)
 	ts.track("ASK_TIMEOUT")
-	r := runBinary(t, syntheticEnv(env, ""), "synthetic-acc-ask-before-timeout\nsynthetic-acc-ask-before-timeout\n", "ask", "ASK_TIMEOUT")
+	r := runBinary(t, syntheticEnv(env, ""), "synthetic-acc-ask-before-timeout\n\n", "ask", "ASK_TIMEOUT")
 	if r.code != exitOK {
 		t.Fatalf("seed ask: exit %d (stderr %q)", r.code, r.stderr)
 	}
@@ -2011,7 +2015,7 @@ func TestAcceptanceAskTimeoutPreservesPreviousState(t *testing.T) {
 	if got := acceptanceKeychainValue(t, ts.name, "ASK_TIMEOUT"); got != "synthetic-acc-ask-before-timeout" {
 		t.Error("timeout changed the previous value")
 	}
-	if got := indexContent(t, dir); got != "envctl-index v1\nASK_TIMEOUT export\n" {
+	if got := indexContent(t, dir); got != "envctl-index v1\nASK_TIMEOUT hidden\n" {
 		t.Errorf("index after timeout = %q, want one ASK_TIMEOUT entry", got)
 	}
 }
@@ -2025,14 +2029,14 @@ func TestAcceptanceAskDeadlineBoundaryPrefersCompletedEntry(t *testing.T) {
 		"ENVCTL_TEST_ENTRY_TIMEOUT=50ms",
 	)
 	marker := "synthetic-acc-ask-boundary-marker"
-	r := runBinary(t, boundaryEnv, marker+"\n"+marker+"\n", "ask", "ASK_BOUNDARY")
+	r := runBinary(t, boundaryEnv, marker+"\n\n", "ask", "ASK_BOUNDARY")
 	if r.code != exitOK || r.stdout != "ASK_BOUNDARY set\n" || r.stderr != "" {
 		t.Errorf("deadline boundary: exit %d, stdout %q, stderr %q; want completed entry to win", r.code, r.stdout, r.stderr)
 	}
 	if got := acceptanceKeychainValue(t, ts.name, "ASK_BOUNDARY"); got != marker {
 		t.Error("deadline-boundary entry was not stored byte-identically")
 	}
-	if got := indexContent(t, dir); got != "envctl-index v1\nASK_BOUNDARY export\n" {
+	if got := indexContent(t, dir); got != "envctl-index v1\nASK_BOUNDARY hidden\n" {
 		t.Errorf("index after deadline-boundary entry = %q, want one ASK_BOUNDARY entry", got)
 	}
 	if strings.Contains(r.stdout, marker) || strings.Contains(r.stderr, marker) {
@@ -2064,7 +2068,7 @@ func TestAcceptancePeekLengthBoundaryAndUnchangedState(t *testing.T) {
 			ts := newThrowawayService(t)
 			env, dir := acceptanceEnv(t, ts)
 			ts.track("BOUNDARY")
-			if r := runSetSynthetic(t, env, "BOUNDARY", tc.value+"\n"+tc.value+"\n", ""); r.code != exitOK {
+			if r := runSetSynthetic(t, env, "BOUNDARY", tc.value+"\n\n", ""); r.code != exitOK {
 				t.Fatalf("seed set: exit %d (stderr %q)", r.code, r.stderr)
 			}
 			beforeIndex := indexContent(t, dir)
@@ -2109,7 +2113,7 @@ func TestAcceptancePeekCancellationMissingAndTimeout(t *testing.T) {
 		env, dir := acceptanceEnv(t, ts)
 		ts.track("CANCEL_PEEK")
 		value := "synthetic-peek-cancel"
-		if r := runSetSynthetic(t, env, "CANCEL_PEEK", value+"\n"+value+"\n", ""); r.code != exitOK {
+		if r := runSetSynthetic(t, env, "CANCEL_PEEK", value+"\n\n", ""); r.code != exitOK {
 			t.Fatalf("seed set: exit %d (stderr %q)", r.code, r.stderr)
 		}
 		beforeIndex := indexContent(t, dir)
@@ -2143,7 +2147,7 @@ func TestAcceptancePeekCancellationMissingAndTimeout(t *testing.T) {
 		env, dir := acceptanceEnv(t, ts)
 		ts.track("TIMEOUT_PEEK")
 		value := "synthetic-peek-timeout"
-		if r := runSetSynthetic(t, env, "TIMEOUT_PEEK", value+"\n"+value+"\n", ""); r.code != exitOK {
+		if r := runSetSynthetic(t, env, "TIMEOUT_PEEK", value+"\n\n", ""); r.code != exitOK {
 			t.Fatalf("seed set: exit %d (stderr %q)", r.code, r.stderr)
 		}
 		beforeIndex := indexContent(t, dir)
@@ -2207,7 +2211,7 @@ func TestAcceptancePeekLaunchFailurePreservesState(t *testing.T) {
 	env, dir := acceptanceEnv(t, ts)
 	ts.track("NO_WINDOW_PEEK")
 	value := "synthetic-peek-no-window"
-	if r := runSetSynthetic(t, env, "NO_WINDOW_PEEK", value+"\n"+value+"\n", ""); r.code != exitOK {
+	if r := runSetSynthetic(t, env, "NO_WINDOW_PEEK", value+"\n\n", ""); r.code != exitOK {
 		t.Fatalf("seed set: exit %d (stderr %q)", r.code, r.stderr)
 	}
 	beforeIndex := indexContent(t, dir)
@@ -2224,10 +2228,10 @@ func TestAcceptanceArchiveRecipientBackupAndLoad(t *testing.T) {
 	for _, name := range []string{"ALPHA", "PRIVATE"} {
 		ts.track(name)
 	}
-	if r := runSetSynthetic(t, env, "ALPHA", "synthetic-acc-alpha\nsynthetic-acc-alpha\n", ""); r.code != exitOK {
+	if r := runSetSynthetic(t, env, "ALPHA", "synthetic-acc-alpha\n\n", ""); r.code != exitOK {
 		t.Fatalf("seed ALPHA: exit %d", r.code)
 	}
-	if r := runBinary(t, syntheticEnv(env, ""), "synthetic-acc-private\nsynthetic-acc-private\n", "set", "PRIVATE", "--hide"); r.code != exitOK {
+	if r := runBinary(t, syntheticEnv(env, ""), "synthetic-acc-private\n\n", "set", "PRIVATE", "--hide"); r.code != exitOK {
 		t.Fatalf("seed PRIVATE: exit %d", r.code)
 	}
 	identity, err := age.GenerateX25519Identity()
@@ -2383,7 +2387,7 @@ func TestAcceptanceArchivePassphraseBackupAndLoad(t *testing.T) {
 	ts := newThrowawayService(t)
 	env, _ := acceptanceEnv(t, ts)
 	ts.track("ALPHA")
-	if r := runSetSynthetic(t, env, "ALPHA", "synthetic-acc-alpha\nsynthetic-acc-alpha\n", ""); r.code != exitOK {
+	if r := runSetSynthetic(t, env, "ALPHA", "synthetic-acc-alpha\n\n", ""); r.code != exitOK {
 		t.Fatalf("seed ALPHA: exit %d", r.code)
 	}
 	env = append(env,
@@ -2544,7 +2548,7 @@ func TestAcceptanceRestoreV2FlagsReportsAndFreshness(t *testing.T) {
 		{name: "ABSENT", value: "synthetic-restore-absent"},
 	} {
 		ts.track(item.name)
-		if r := runSetSynthetic(t, env, item.name, item.value+"\n"+item.value+"\n", ""); r.code != exitOK {
+		if r := runSetSynthetic(t, env, item.name, item.value+"\n\n", ""); r.code != exitOK {
 			t.Fatalf("seed %s: exit %d", item.name, r.code)
 		}
 	}
@@ -2604,7 +2608,7 @@ func TestAcceptanceRestoreV2FlagsReportsAndFreshness(t *testing.T) {
 		t.Errorf("restore stamp = %q, want %q", stamp, wantStamp)
 	}
 
-	if r := runSetSynthetic(t, env, "OVER", "synthetic-restore-new-current\nsynthetic-restore-new-current\n", ""); r.code != exitOK {
+	if r := runSetSynthetic(t, env, "OVER", "synthetic-restore-new-current\n\n", ""); r.code != exitOK {
 		t.Fatalf("reseed OVER: exit %d", r.code)
 	}
 	r = runBinary(t, env, "", "--no-interaction", "restore", "--identity", identityPath, "--yes", archivePath, "--overwrite")
@@ -2631,7 +2635,7 @@ func TestAcceptanceRestoreKeepFirstMenu(t *testing.T) {
 	env = append(env, "ENVCTL_TUI=never")
 	for _, name := range []string{"ALPHA", "BETA"} {
 		ts.track(name)
-		if r := runSetSynthetic(t, env, name, "synthetic-menu-current-"+name+"\nsynthetic-menu-current-"+name+"\n", ""); r.code != exitOK {
+		if r := runSetSynthetic(t, env, name, "synthetic-menu-current-"+name+"\n\n", ""); r.code != exitOK {
 			t.Fatalf("seed %s: exit %d", name, r.code)
 		}
 	}
@@ -2814,7 +2818,7 @@ func TestAcceptanceRestoreConcurrentMutationCannotUseStalePlan(t *testing.T) {
 	env, _ := acceptanceEnv(t, ts)
 	env = append(env, "ENVCTL_TUI=never")
 	ts.track("ALPHA")
-	if r := runSetSynthetic(t, env, "ALPHA", "synthetic-concurrent-before\nsynthetic-concurrent-before\n", ""); r.code != exitOK {
+	if r := runSetSynthetic(t, env, "ALPHA", "synthetic-concurrent-before\n\n", ""); r.code != exitOK {
 		t.Fatalf("seed ALPHA: exit %d", r.code)
 	}
 	identityPath, archivePath := writeRestoreArchive(t, []archiveRecord{{name: "ALPHA", policy: store.Export, value: "synthetic-concurrent-archive"}})
@@ -2826,7 +2830,7 @@ func TestAcceptanceRestoreConcurrentMutationCannotUseStalePlan(t *testing.T) {
 	output := runArchiveBinaryPTY(t, env, []string{"restore", "--identity", identityPath, archivePath},
 		archivePTYStep{wait: "ALPHA:", input: "o", beforeInput: func() {
 			go func() {
-				r, err := runBinaryErr(syntheticEnv(env, ""), "synthetic-concurrent-newer\nsynthetic-concurrent-newer\n", "set", "ALPHA")
+				r, err := runBinaryErr(syntheticEnv(env, ""), "synthetic-concurrent-newer\n\n", "set", "ALPHA")
 				mutation <- mutationResult{run: r, err: err}
 			}()
 			time.Sleep(300 * time.Millisecond)
@@ -2843,7 +2847,7 @@ func TestAcceptanceRestoreConcurrentMutationCannotUseStalePlan(t *testing.T) {
 	}
 	select {
 	case result := <-mutation:
-		if result.err != nil || result.run.code != exitOK || result.run.stdout != "ALPHA set\n" || result.run.stderr != "" {
+		if result.err != nil || result.run.code != exitOK || result.run.stdout != "ALPHA set\n" || result.run.stderr != "note: backup holds an older value for ALPHA — run: envctl backup\n" {
 			t.Errorf("concurrent mutation: %v, exit %d, stdout %q, stderr %q", result.err, result.run.code, result.run.stdout, result.run.stderr)
 		}
 	case <-time.After(5 * time.Second):
@@ -2879,10 +2883,10 @@ func TestAcceptanceHealthFindings(t *testing.T) {
 		ts := newThrowawayService(t)
 		env, home := acceptanceDoctorEnvironment(t, ts)
 		ts.track("ALPHA")
-		if r := runSetSynthetic(t, env, "ALPHA", "synthetic-health-alpha\nsynthetic-health-alpha\n", ""); r.code != exitOK {
+		if r := runSetSynthetic(t, env, "ALPHA", "synthetic-health-alpha\n\n", ""); r.code != exitOK {
 			t.Fatalf("seed ALPHA: exit %d", r.code)
 		}
-		stamp := "2026-12-10T14:30:00Z 635abcf1d09346e230d64d3cd05ba9817711d9fd8ce0252b6234c5fb8200823a\n"
+		stamp := "2099-12-10T14:30:00Z 635abcf1d09346e230d64d3cd05ba9817711d9fd8ce0252b6234c5fb8200823a\n"
 		if err := os.WriteFile(filepath.Join(envDir(env), "backup-stamp"), []byte(stamp), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -2915,7 +2919,7 @@ func TestAcceptanceHealthFindings(t *testing.T) {
 		env, home := acceptanceDoctorEnvironment(t, ts)
 		for _, name := range []string{"INDEXED", "ORPHAN"} {
 			ts.track(name)
-			if r := runSetSynthetic(t, env, name, "synthetic-health-"+name+"\nsynthetic-health-"+name+"\n", ""); r.code != exitOK {
+			if r := runSetSynthetic(t, env, name, "synthetic-health-"+name+"\n\n", ""); r.code != exitOK {
 				t.Fatalf("seed %s: exit %d", name, r.code)
 			}
 		}
@@ -2955,7 +2959,7 @@ func TestAcceptanceHealthConcurrentSnapshot(t *testing.T) {
 	ts := newThrowawayService(t)
 	env, _ := acceptanceDoctorEnvironment(t, ts)
 	ts.track("ALPHA")
-	if r := runSetSynthetic(t, env, "ALPHA", "synthetic-health-lock\nsynthetic-health-lock\n", ""); r.code != exitOK {
+	if r := runSetSynthetic(t, env, "ALPHA", "synthetic-health-lock\n\n", ""); r.code != exitOK {
 		t.Fatalf("seed ALPHA: exit %d", r.code)
 	}
 	s := store.New(store.Config{Dir: envDir(env), Service: ts.name})
@@ -2994,11 +2998,11 @@ func TestAcceptanceInventoryAndOperator(t *testing.T) {
 		{name: "PRIVATE", value: "synthetic-inventory-private"},
 	} {
 		ts.track(item.name)
-		args := []string{"set", item.name}
+		args := []string{"set", item.name, "--scope", "shell"}
 		if item.name == "PRIVATE" {
-			args = append(args, "--hide")
+			args = []string{"set", item.name, "--hide"}
 		}
-		if r := runBinary(t, syntheticEnv(env, ""), item.value+"\n"+item.value+"\n", args...); r.code != exitOK {
+		if r := runBinary(t, syntheticEnv(env, ""), item.value+"\n\n", args...); r.code != exitOK {
 			t.Fatalf("seed %s: exit %d", item.name, r.code)
 		}
 	}

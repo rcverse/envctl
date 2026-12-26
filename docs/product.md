@@ -21,13 +21,15 @@ values directly to a vault or agent.
 
 ## Current implementation
 
-The Go binary provides credential entry, identification, policy changes, removal and selective
-delivery on macOS. `set NAME` and `ask NAME` collect masked, matching entry in a fresh Ghostty
-window, with Terminal.app as fallback. For a first entry, the user chooses Shell or Command
-in the window. An explicit `--scope` chooses the setting before entry. Rotation preserves it. `ask` blocks until verified storage, then
-prints `NAME set` or `NAME rotated` in plain mode. `peek NAME` shows only the first and last four
-characters of values at least 12 characters long and clears the window on acknowledgement,
-cancellation or timeout. Successful acknowledgement prints `NAME peeked` to the caller in plain mode.
+The Go binary provides credential entry, identification, policy changes, removal and selective delivery on macOS.
+`set NAME` and `ask NAME` collect masked entry in a fresh Ghostty window, with Terminal.app as fallback. For a first
+entry, the user chooses Shell or Command in the window, where Command is selected: a key reaches only the programs
+the user names it for unless they choose otherwise. An explicit `--scope` chooses the setting before entry. Rotation
+preserves it. The user pastes or types the value once, sees how many characters arrived, and saves with Enter or
+starts again. Text pasted before the scope is chosen is dropped, and the window says what to do first. `ask` blocks
+until verified storage, then prints `NAME set` or `NAME rotated` in plain mode. `peek NAME` shows only the first and
+last four characters of values at least 12 characters long and clears the window on acknowledgement, cancellation or
+timeout. Successful acknowledgement prints `NAME peeked` to the caller in plain mode.
 
 Attended `list` groups names by scope. Plain `list` prints sorted names, and the sorted
 `hidden` array in `list --json` identifies Command keys. `scope NAME shell|command` changes
@@ -37,11 +39,18 @@ the bundled operator skill. Installation requires confirmation or `--yes` when t
 and replacing a differing copy also requires `--force`. `--version` reports the binary's version,
 which matches the skill metadata. `--no-interaction` refuses commands that would prompt.
 
-`export` prints sorted, eval-safe assignments for Shell keys. `--only` restricts the selection.
-Plain `run` delivers Shell keys to a child command. `run --only` selects keys of either scope
-by name. The child inherits its environment
-with selected values added. Missing selections are skipped with names-only warnings, and a system
-read failure interrupts delivery before export output or child launch.
+`export` prints sorted, eval-safe assignments for Shell keys. `--only` restricts the selection. Plain `run` delivers
+Shell keys to a child command. `run --only` selects keys of either scope by name, and `--only API_KEY=SHOP_API_KEY`
+supplies a saved key under the name a program expects. The child inherits its environment with selected values
+added. Missing selections are skipped with names-only warnings, and a system read failure interrupts delivery before
+export output or child launch.
+
+When a program started with `run` prints a key and the output is not a terminal, the reader sees `[NAME masked]`
+and a final note names the key. This covers the keys `run` supplied and saved keys the program inherited, and it goes on
+for a program left running after `run` returns. Output to a terminal is untouched, so an agent that runs envctl in a
+terminal of its own sees what a person would. `--raw-output` passes everything on for one command.
+Masking catches accidents: it leaves values under 8 characters and changed forms such as base64, and it cannot stop a
+program from sending a key elsewhere.
 
 `backup` encrypts a consistent full or selected snapshot with in-process age, using either a masked,
 double-confirmed passphrase or age recipients, classic or post-quantum but one kind per archive. The
@@ -61,11 +70,11 @@ where it is, with the reason, when a line is not plain, when another line may ch
 running terminal shows that the files do more with it than envctl can read. The next run, in a new
 terminal, says whether the moved keys load there.
 
-`doctor` checks Keychain/index consistency, installation, shell-hook configuration and backup
-coverage without repairing state. `manifest` prints or atomically writes a sorted names-only
-inventory. `load` reads an archive on macOS or Linux without Keychain or write-back and emits only
-export-visible records. Successful credential or policy mutations warn when an existing backup no
-longer covers the current name-and-policy set.
+`doctor` checks Keychain/index consistency, installation, shell-hook configuration and backup coverage without
+repairing state. Reads work where envctl's folder cannot be written, as in Claude Code's sandbox. `manifest` prints
+or atomically writes a sorted names-only inventory. `load` reads an archive on macOS or Linux without Keychain or
+write-back and emits only export-visible records. After a successful change, envctl warns when the last backup no
+longer covers the current names and scopes, or holds an older value for a key that envctl has replaced since.
 
 The first public release, v0.5.0, is published at [rcverse/envctl](https://github.com/rcverse/envctl).
 Mac users install it with `brew install rcverse/tap/envctl` or build from source. The owner’s
@@ -154,8 +163,10 @@ The wider workflow below is product direction; features not named as current rem
 - **CLI binary:** the single product artifact and only writer. It embeds the operator skill.
 - **macOS login Keychain:** the store of record, using service `envctl` and the credential name as
   account, reached only through the security-subprocess interface.
-- **Local state directory:** the names-and-policy index and backup stamp. It contains names and
-  flags, never values.
+- **Local state directory:** the names-and-policy index, the backup stamp and the value changes. It contains
+  names, flags and times, never values.
+- **Output reader:** a second envctl process that `run` starts when output has to be masked. It takes the values
+  through a private pipe and stays while anything can still write to that output.
 - **Age-encrypted archives:** the portability channel for recovery and read-only headless consumers.
 - **Terminal launcher:** owns secret entry and `peek`, with a detection chain and Terminal.app as the
   floor. It spawns a fresh, frontmost user terminal on macOS.
@@ -175,7 +186,9 @@ passphrases happen only in the user's real terminal. Archives are validated whol
   `security` cannot provide.
 - **Backup archive:** one age-encrypted file covering a full or selected name set.
 - **Backup stamp:** the archive time and a fingerprint of covered names and delivery policies, so
-  name or policy drift reads as staleness. Value rotation does not change this fingerprint.
+  name or policy drift reads as staleness.
+- **Value changes:** when envctl last saved a different value for each name, so a backup made before then reads
+  as stale. A value changed outside envctl is not seen.
 - **Operator skill:** a version-matched artifact bundled with the CLI.
 - **Manifest:** a committed, names-only inventory; user state, not product state.
 

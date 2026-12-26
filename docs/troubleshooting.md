@@ -43,6 +43,20 @@ starts your program.
 rest of the environment as it is, so look at the terminal that started the program. Never print an
 environment that holds keys in order to debug it.
 
+**The output says `[NAME masked]`** (`note: masked NAME in the program's output`): the program printed that key, and its
+output was not going to a terminal. envctl put the name there instead. If a file or another program needs the real value,
+run the command again with [`--raw-output`](usage.md#when-a-program-prints-a-key), and mind who can read the result.
+
+**`The program was not started, because envctl could not get ready to mask its output.`** (`cannot mask the program's
+output; it was not started`): your Mac refused to start another process, for example because too many are running. Try
+again. `--raw-output` runs the program without masking.
+
+**`Some of the program's output could not be written.`** (`the program's output could not be written`): the reason follows, such as a full disk. Do not
+trust the file or result you have. Fix the cause and run the program again.
+
+**A program says that its output is not seekable:** it needs to move about in the file it writes, and envctl stands between them. Run it with `--raw-output`,
+and mind who can read the file.
+
 ## Entry window problems
 
 The entry window is the separate terminal where you type a key. The command waits for it, so you
@@ -55,9 +69,16 @@ or Terminal.app works. `ENVCTL_TERMINAL` must be `auto`, `ghostty` or `terminal`
 a fresh terminal window`; also `ask` and `peek`): remove
 `--no-interaction`.
 
-**`Cancelled.`**, **`The two did not match.`** or **`Time ran out.`** (the limit is five minutes), each
-followed by **`Nothing was saved.`** (`entry cancelled`, `the two entries did not match`, `timed out waiting
-for entry`): run `envctl set NAME` or
+**`First choose with the arrow keys and Enter. Then paste your key.`**: you pasted or typed at the scope menu. envctl
+dropped it and showed none of it. Choose, press Enter, and paste again.
+
+**The number of characters is not what you expect:** the paste was cut short, or it brought something extra. Press R to
+start again.
+
+**`The paste had more than one line.`**: a key is a single line. Copy the key alone. Nothing was saved.
+
+**`Cancelled.`** or **`Time ran out.`** (the limit is five minutes), each
+followed by **`Nothing was saved.`** (`entry cancelled`, `timed out waiting for entry`): run `envctl set NAME` or
 `envctl ask NAME` again if you want another try.
 
 **`The value had a character envctl does not take`** (`invalid value for NAME: use printable ASCII`): a
@@ -141,12 +162,13 @@ may not read `~/.zshrc`. Start it with `envctl run --only NAME -- COMMAND`, or p
 | `Your Keychain could not be opened.` (`Keychain is inaccessible`) | The login Keychain (macOS's encrypted password store) is locked or refused access. | Unlock it and check access. `ENVCTL_SERVICE` selects which Keychain entries envctl uses; do not point experiments at real keys. |
 | `Your shell cannot find envctl.` or `The envctl your shell finds did not say it is version …` (`on PATH is missing`, `does not match this binary`) | Your shell finds no envctl, or a different version. | Check `command -v envctl`, `envctl --version` and your `PATH`, then see [installation](install.md). |
 | `New terminals do not load your Shell keys.` (`shell export hook is missing`) | The automatic loading line is not in `~/.zshrc`. | Optional. See [My program can't find the key](#my-program-cant-find-the-key). You can leave it out if you use `envctl run --only`. With no Shell keys, no line is needed. |
-| `No backup is recorded for your keys.` or `The record of your last backup could not be read.` (`no backup stamp`, `backup stamp is unreadable or malformed`) | envctl has no usable record of a backup. | Run `envctl backup`. |
+| `No backup is recorded for your keys.` or `The record of your last backup could not be read.` (`no backup stamp`, `backup stamp is unreadable or malformed`) | envctl has no usable record of a backup. | Run `envctl backup`, which also writes a damaged record anew. |
 | `Your last backup no longer matches your keys.` (`backup does not cover the current name-and-policy set`) | Key names or scopes changed since the recorded backup. | Run `envctl backup`. |
+| `Your last backup has an older value for NAME.` (`backup holds an older value for NAME`) | envctl saved another value for that key after the backup. | Run `envctl backup`. |
 
 The same backup warning can follow a change you make. In plain output it is a `note:` line. Coverage compares names
-and scopes only. **Values are not checked**, so replacing a key's value does not mark your backup
-as out of date.
+and scopes, and knows which values envctl has replaced since. The **values are not checked** against the backup itself, so a
+change made outside envctl does not show.
 
 **`The file that guards envctl's list is busy or cannot be opened.`** (`index lock unavailable`): another envctl command is changing the list, or a restore is waiting
 for your confirmation. Let it finish or cancel it, then retry. The lock holds no key value.

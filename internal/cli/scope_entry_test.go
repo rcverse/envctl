@@ -13,7 +13,7 @@ import (
 func TestScopeEntryAndRotation(t *testing.T) {
 	s, _ := newFakeStore(t)
 	run := func(args ...string) (int, string, string, *syntheticLauncher) {
-		l := &syntheticLauncher{stdin: "synthetic-test\nsynthetic-test\n", outLog: filepath.Join(t.TempDir(), "window")}
+		l := &syntheticLauncher{stdin: "synthetic-test\n\n", outLog: filepath.Join(t.TempDir(), "window")}
 		var out, problem strings.Builder
 		code := runStoreEntry(s, testEntry(l), args, &out, &problem)
 		return code, out.String(), problem.String(), l
@@ -68,7 +68,7 @@ func TestCommandRotationCannotBecomeShellDuringEntry(t *testing.T) {
 	if err := s.Remove(name); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := io.WriteString(launcher.stdin, "synthetic-new\nsynthetic-new\n"); err != nil {
+	if _, err := io.WriteString(launcher.stdin, "synthetic-new\n\n"); err != nil {
 		t.Fatal(err)
 	}
 	if code := <-done; code != exitUsage {
@@ -83,7 +83,7 @@ func TestCommandRotationCannotBecomeShellDuringEntry(t *testing.T) {
 	}
 }
 
-func TestShellEntryRejectsConcurrentCommandCreation(t *testing.T) {
+func TestCommandEntryRejectsConcurrentShellCreation(t *testing.T) {
 	s, _ := newFakeStore(t)
 	const name = "CONCURRENT_SCOPE"
 	launcher := &blockingLauncher{ready: make(chan struct{})}
@@ -98,10 +98,10 @@ func TestShellEntryRejectsConcurrentCommandCreation(t *testing.T) {
 		t.Fatal("ask did not reach the entry window")
 	}
 	defer launcher.stdin.Close()
-	if _, err := s.SetWithPolicy(name, "synthetic-command", store.Hidden); err != nil {
+	if _, err := s.SetWithPolicy(name, "synthetic-shell", store.Export); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := io.WriteString(launcher.stdin, "synthetic-shell\nsynthetic-shell\n"); err != nil {
+	if _, err := io.WriteString(launcher.stdin, "synthetic-command\n\n"); err != nil {
 		t.Fatal(err)
 	}
 	launcher.stdin.Close()
@@ -109,7 +109,7 @@ func TestShellEntryRejectsConcurrentCommandCreation(t *testing.T) {
 		t.Fatalf("concurrent ask: exit %d, stdout %q, stderr %q", code, stdout.String(), stderr.String())
 	}
 	value, err := s.Get(name)
-	if err != nil || value != "synthetic-command" {
-		t.Fatal("concurrent entry changed the existing Command value")
+	if err != nil || value != "synthetic-shell" {
+		t.Fatal("concurrent entry changed the existing Shell value")
 	}
 }

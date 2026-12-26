@@ -36,9 +36,9 @@ if [[ -z ${NO_COLOR:-} && ${TERM:-dumb} != dumb ]]; then
     warn_colour=$'\033[38;5;179m'
     fail_colour=$'\033[38;5;174m'
   else
+    # Details keep the terminal's own text colour: themes set the basic grey close to the background.
     heading_colour=$'\033[1;33m'
     accent=$'\033[34m'
-    meta=$'\033[90m'
     ok_colour=$'\033[32m'
     warn_colour=$'\033[33m'
     fail_colour=$'\033[31m'
@@ -124,20 +124,54 @@ func Script(dir, name string, overwrite bool, timeout time.Duration, scope strin
 }
 
 const entryBody = `typing=
-# read_masked shows one dot for each character. A long value goes on under its own first dot.
+# escape_sequence reads what follows an Escape: an arrow, or the mark that a terminal puts round a paste.
+# After Escape alone it is empty.
+escape_sequence() {
+  local key
+  sequence=
+  IFS= read -rs -t 0.1 -k 1 -u 0 key || return 0
+  sequence=$key
+  [[ $key == '[' || $key == O ]] || return 0
+  while IFS= read -rs -t 0.1 -k 1 -u 0 key; do
+    sequence+=$key
+    (( #key < 64 || #key > 126 )) || return 0
+  done
+}
+# skip_paste drops a marked paste, and skip_rest what else arrives at once, as in a paste without marks.
+skip_paste() {
+  local key last=
+  while IFS= read -rs -t 1 -k 1 -u 0 key; do
+    last=${last[-5,-1]}$key
+    [[ $last != $'\e[201~' ]] || return 0
+  done
+}
+skip_rest() { [[ ! -t 0 ]] || while IFS= read -rs -t 0.05 -k 1 -u 0 _; do :; done; }
+# read_masked shows one dot for each character. A long value goes on under its own first dot. The line
+# break that a paste often ends with does not end the entry, and no value has one inside it.
 read_masked() {
   entered=
   typing=1
-  local key
+  local key pasting= broken=
   local -i byte row=$(( columns - 13 ))
   local -x LC_ALL=C
   while IFS= read -rs -k 1 -u 0 key; do
     case $key in
       ($'\n'|$'\r')
+        if [[ -n $pasting ]]; then
+          [[ -z $entered ]] || broken=1
+          continue
+        fi
         typing=
         print
         return 0
         ;;
+      ($'\e')
+        escape_sequence
+        case $sequence in
+          ('[200~') pasting=1 broken=; continue ;;
+          ('[201~') pasting= broken=; continue ;;
+        esac
+        ;|
       ($'\003'|$'\004')
         cancel_entry
         ;;
@@ -151,6 +185,9 @@ read_masked() {
         fi
         ;;
       (*)
+        if [[ -n $broken ]]; then
+          fail_entry invalid 'The paste had more than one line. Nothing was saved.'
+        fi
         printf -v byte '%d' "'$key"
         if (( byte < 32 || byte > 126 )); then
           fail_entry invalid 'The value had a character envctl does not take, such as a tab or an accent. Nothing was saved.'
@@ -178,6 +215,7 @@ cancel_entry() { end_entry cancelled '•' "$meta" 'Cancelled. Nothing was saved
 trap cancel_entry INT TERM HUP
 trap 'fail_entry timeout "Time ran out. Nothing was saved."' USR1
 entry_tty=
+marks_pastes=
 watchdog=
 cleanup_entry() {
   if [[ -n $watchdog ]]; then
@@ -185,8 +223,9 @@ cleanup_entry() {
     wait "$watchdog" 2>/dev/null
   fi
   if [[ -n $entry_tty ]]; then
+    [[ -z $marks_pastes ]] || print -rn -- $'\033[?2004l'
     # The rest of a paste must not stay behind for whatever reads this terminal next.
-    while IFS= read -rs -t 0 -k 1 -u 0 _; do :; done 2>/dev/null
+    while IFS= read -rs -t 0.05 -k 1 -u 0 _; do :; done 2>/dev/null
     /bin/stty "$entry_tty" <&0 2>/dev/null
   fi
 }
@@ -214,8 +253,13 @@ print
 who_shell='Every new terminal, and envctl\_\run.'
 who_shell_more="Needs envctl's loading line in ~/.zshrc."
 who_command='Only a program you name it for, with envctl\_\run\_\--only.'
+if [[ -t 0 && -t 1 && ${TERM:-dumb} != dumb ]]; then
+  marks_pastes=1
+  print -rn -- $'\033[?2004h'
+fi
 if [[ -z $scope ]]; then
-  scope=shell
+  scope=command
+  early=
   heading '▤' 'Who gets it' '↑↓ Choose' 'Enter Next' 'Ctrl-C Cancel'
   scope_row() {
     local marker='  ' style= option=$1 label=$2 text=$3
@@ -230,32 +274,49 @@ if [[ -z $scope ]]; then
     scope_row shell   '◆ Shell     ' "$who_shell"
     scope_row shell   '            ' "$who_shell_more"
     scope_row command '◇ Command   ' "$who_command"
+    if [[ -n $early ]]; then
+      print
+      (( menu_height += 1 ))
+      say "  ${warn_colour}⚠${reset} " 4 '' 'First choose with the arrow keys and Enter. Then paste your key.'
+    fi
+  }
+  redraw_scope() {
+    if [[ ${TERM:-dumb} != dumb ]]; then
+      print -rn -- $'\033['"${menu_height}A"$'\r\033[J'
+    fi
+    draw_scope
   }
   draw_scope
   if [[ -t 0 ]]; then
     while true; do
       IFS= read -rs -k 1 -u 0 key || cancel_entry
       case $key in
-        ($'\n'|$'\r') break ;;
+        ($'\n'|$'\r')
+          # More at once means a paste that begins with a line break.
+          IFS= read -rs -t 0.05 -k 1 -u 0 _ || break
+          skip_rest
+          early=1
+          redraw_scope
+          ;;
         ($'\003'|$'\004') cancel_entry ;;
         ($'\e')
-          IFS= read -rs -k 1 -u 0 prefix || cancel_entry
-          [[ $prefix == '[' || $prefix == 'O' ]] || cancel_entry
-          IFS= read -rs -k 1 -u 0 arrow || cancel_entry
-          case $arrow in
-            (A|B)
-              if [[ $scope == shell ]]; then scope=command; else scope=shell; fi
-              if [[ ${TERM:-dumb} != dumb ]]; then
-                print -rn -- $'\033['"${menu_height}A"$'\r\033[J'
-              fi
-              draw_scope
-              ;;
+          escape_sequence
+          case $sequence in
+            # The arrows stop at the ends, so that "down, then Enter" is always Command.
+            ('[A'|OA) scope=shell; redraw_scope ;;
+            ('[B'|OB) scope=command; redraw_scope ;;
+            ('[200~') skip_paste; early=1; redraw_scope ;;
+            ('['*|O*) ;;
             (*) cancel_entry ;;
           esac
           ;;
-        (*) fail_entry cancelled 'First choose who gets the key, with the arrow keys and Enter. Nothing was saved.' ;;
+        (*) skip_rest; early=1; redraw_scope ;;
       esac
     done
+    if [[ -n $early ]]; then
+      early=
+      redraw_scope
+    fi
   fi
 else
   heading '▤' 'Who gets it'
@@ -266,29 +327,56 @@ else
     say '  ◇ Command   ' 14 '' "$who_command"
   fi
 fi
-print
-heading '✎' 'Value' 'One dot per character' 'Backspace Erase' 'Ctrl-C Cancel'
-print -rn -- '  Value     '
-read_masked || cancel_entry
-first=$entered
-print -rn -- '  Again     '
-read_masked || cancel_entry
-second=$entered
-if [[ $first != $second ]]; then
-  fail_entry mismatch 'The two did not match. Nothing was saved.'
-fi
+# keep_value asks once more before anything is saved, and fails when the user wants to start again. What
+# arrives all at once is a paste, not an answer.
+keep_value() {
+  local key
+  while true; do
+    IFS= read -rs -k 1 -u 0 key || cancel_entry
+    case $key in
+      ($'\n'|$'\r') return 0 ;;
+      ($'\003'|$'\004') cancel_entry ;;
+      ($'\e')
+        escape_sequence
+        case $sequence in
+          ('[200~') skip_paste ;;
+          ('['*|O*) ;;
+          (*) cancel_entry ;;
+        esac
+        ;;
+      (r|R)
+        [[ -t 0 ]] || return 1
+        IFS= read -rs -t 0.05 -k 1 -u 0 _ || return 1
+        skip_rest
+        ;;
+      (*) skip_rest ;;
+    esac
+  done
+}
+while true; do
+  print
+  heading '✎' 'Paste or type it' 'One dot per character' 'Backspace Erase' 'Ctrl-C Cancel'
+  print -rn -- '  Value     '
+  read_masked || cancel_entry
+  counted="${#entered} characters"
+  [[ $counted != '1 characters' ]] || counted='1 character'
+  [[ -n $entered ]] || break
+  skip_rest
+  print
+  say "  ${accent}?${reset} " 4 '' "$counted. Save this key?"
+  say '    ' 4 "$meta" 'Enter saves. R starts again. Ctrl-C cancels.'
+  ! keep_value || break
+done
 zmodload zsh/net/socket 2>/dev/null
 if ! zsocket "$entry_dir/value.sock" 2>/dev/null; then
   fail_entry failed 'This window could not reach envctl. Nothing was saved.'
 fi
-print -rn -- "$first" >&$REPLY
+print -rn -- "$entered" >&$REPLY
 { print -r -- "$scope" > "$entry_dir/status"; } 2>/dev/null
-if [[ -z $first ]]; then
+if [[ -z $entered ]]; then
   closing '✗' "$fail_colour" 'You typed nothing, so nothing was saved.'
   exit 0
 fi
-counted="${#first} characters"
-[[ $counted != '1 characters' ]] || counted='1 character'
 closing '✓' "$ok_colour" "Got it: $counted."
 `
 

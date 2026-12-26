@@ -34,6 +34,7 @@ var said = map[string]string{
 	"scope expects exactly one credential name and shell or command\n  envctl scope API_TOKEN shell": "Name one key, then shell or command.\n  envctl scope API_TOKEN shell",
 	"use --only with a comma-separated list of credential names\n  envctl %s --help":                 "Give --only the keys' names, with commas between them.\n  envctl %s --help",
 	"--only requires valid credential names separated by commas\n  envctl %s --help":                 "Give --only the keys' names, with commas between them.\n  envctl %s --help",
+	"--only names two keys for one variable, %s\n  envctl run --help":                                "Two keys were named for %s, and a program can have one.\n  envctl run --help",
 	"run requires a command after --\n  envctl run -- ./my-command":                                  "Say which program to run, after two dashes.\n  envctl run -- ./my-command",
 	"backup --output requires one path\n  envctl backup --help":                                      "Give --output one path.\n  envctl backup --help",
 	"backup accepts --only once\n  envctl backup --help":                                             "Give --only once.\n  envctl backup --help",
@@ -88,7 +89,6 @@ var said = map[string]string{
 	"cannot prepare the restore conflict menu":                                                "This terminal could not be prepared for a question. Nothing was restored.",
 	"entry cancelled for %s; nothing was stored":                                              "Cancelled. Nothing was saved.",
 	"timed out waiting for entry of %s; nothing was stored":                                   "Time ran out. Nothing was saved.",
-	"the two entries did not match for %s; nothing was stored":                                "The two did not match. Nothing was saved.",
 	"invalid value for %s: use printable ASCII; nothing was stored":                           "The value had a character envctl does not take, such as a tab or an accent. Nothing was saved.",
 	"entry for %s did not complete":                                                           "The window for %s did not finish. Nothing was saved.",
 	"cannot prepare entry for %s":                                                             "The window for %s could not be prepared. Nothing was saved.",
@@ -137,6 +137,7 @@ var said = map[string]string{
 	"cannot obtain a consistent doctor snapshot":                                                "Your keys changed during the check. Try again.",
 	"cannot execute envctl on PATH":                                                             "The envctl that your shell finds could not be started.",
 	"cannot read the shell export hook":                                                         "Your ~/.zshrc could not be read.",
+	"cannot mask the program's output; it was not started":                                      "The program was not started, because envctl could not get ready to mask its output.",
 	"cannot start the child command; check the executable path":                                 "The program could not be started. Check its path.",
 	"cannot write manifest; the previous output was left unchanged":                             "The list could not be written. A file that was there before is unchanged.",
 

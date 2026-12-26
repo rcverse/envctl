@@ -287,7 +287,7 @@ func TestStoreIndexReadsAndMigratesLegacy(t *testing.T) {
 
 func TestStoreIndexRejectsBadRecordsBeforeWriting(t *testing.T) {
 	for _, tc := range []struct{ label, content string }{
-		{"duplicate legacy", "ALPHA\nALPHA\n"},
+		{"duplicate legacy", "ALPHA\n\n"},
 		{"duplicate policy", "envctl-index v1\nALPHA hidden\nALPHA export\n"},
 		{"invalid name", "envctl-index v1\nBAD-NAME hidden\n"},
 		{"malformed policy", "envctl-index v1\nALPHA unknown\n"},
@@ -766,5 +766,117 @@ func TestStoreSetWriteFailureNamesCredential(t *testing.T) {
 	}
 	if len(names) != 0 {
 		t.Errorf("Names = %v, want empty: a failed write must not reach the index (A4)", names)
+	}
+}
+
+// A sandbox lets an agent read the user's files and write only its project. Reads must work there, and
+// leave nothing behind anywhere.
+func TestReadsWorkInAFolderThatCannotBeWritten(t *testing.T) {
+	s, _ := newFakeStore(t)
+	if err := s.Set("ALPHA", "synthetic-alpha"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(s.Dir, ".index-lock")); err != nil {
+		t.Fatal(err)
+	}
+	folder := func() string {
+		info, err := os.Stat(s.Dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		entries, err := os.ReadDir(s.Dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		listing := info.Mode().String()
+		for _, entry := range entries {
+			listing += " " + entry.Name()
+		}
+		return listing
+	}
+	t.Cleanup(func() { os.Chmod(s.Dir, 0o700) })
+	for _, lock := range []string{"absent", "present"} {
+		if lock == "present" {
+			if err := os.WriteFile(filepath.Join(s.Dir, ".index-lock"), nil, 0o400); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := os.Chmod(s.Dir, 0o500); err != nil {
+			t.Fatal(err)
+		}
+		before := folder()
+		for _, args := range [][]string{{"list"}, {"export"}, {"run", "--", "/bin/echo", "ran"}, {"doctor"}, {"manifest"}} {
+			code, stdout, stderr := runStoreCapture(s, args...)
+			if (code != exitOK && args[0] != "doctor") || strings.Contains(stderr, "envctl:") || stdout == "" {
+				t.Errorf("%s with the lock %s: exit %d, stdout %q, stderr %q", args[0], lock, code, stdout, stderr)
+			}
+			if after := folder(); after != before {
+				t.Errorf("%s with the lock %s changed the folder from %q to %q", args[0], lock, before, after)
+			}
+		}
+		if err := os.Chmod(s.Dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// Others could plant names in a folder left open to them. A read closes it, and doctor, which repairs nothing,
+// leaves it.
+func TestReadSecuresALooseFolder(t *testing.T) {
+	s, _ := newFakeStore(t)
+	if err := s.Set("ALPHA", "synthetic-alpha"); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		args []string
+		want os.FileMode
+	}{{[]string{"doctor"}, 0o777}, {[]string{"export"}, 0o700}, {[]string{"run", "--", "/usr/bin/true"}, 0o700}} {
+		if err := os.Chmod(s.Dir, 0o777); err != nil {
+			t.Fatal(err)
+		}
+		runStoreCapture(s, tc.args...)
+		if info, err := os.Stat(s.Dir); err != nil || info.Mode().Perm() != tc.want {
+			t.Errorf("after %s the folder has mode %v, want %v", tc.args[0], info.Mode().Perm(), tc.want)
+		}
+	}
+}
+
+func TestReadsCreateNoFolder(t *testing.T) {
+	s, _ := newFakeStore(t)
+	s.Dir = filepath.Join(t.TempDir(), "absent")
+	for _, args := range [][]string{{"list"}, {"export"}, {"run", "--only", "ALPHA", "--", "/bin/echo", "ran"}, {"doctor"}} {
+		runStoreCapture(s, args...)
+		if _, err := os.Stat(s.Dir); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("%s created envctl's folder", args[0])
+		}
+	}
+	s.Get("ALPHA")
+	if _, err := os.Stat(s.Dir); !errors.Is(err, os.ErrNotExist) {
+		t.Error("reading one key created envctl's folder")
+	}
+}
+
+func TestReadWaitsForAWriteInProgress(t *testing.T) {
+	s, _ := newFakeStore(t)
+	if err := s.Set("ALPHA", "synthetic-alpha"); err != nil {
+		t.Fatal(err)
+	}
+	writer, err := s.LockIndex(syscall.LOCK_EX)
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := make(chan error, 1)
+	go func() {
+		_, err := s.Get("ALPHA")
+		read <- err
+	}()
+	select {
+	case <-read:
+		t.Error("a read did not wait for the write in progress")
+	case <-time.After(200 * time.Millisecond):
+	}
+	writer.Close()
+	if err := <-read; err != nil {
+		t.Error(err)
 	}
 }

@@ -20,7 +20,7 @@ import (
 var errEntryTimeout = errors.New("entry timed out")
 
 // Entry collects a credential value in a fresh, frontmost terminal window:
-// masked double entry with a five-minute limit, and a names-only completion
+// masked entry with a five-minute limit, and a names-only completion
 // for the caller. The value travels only through an in-memory unix socket
 // connection — no regular file ever holds it — and the private 0700 workspace
 // is removed before Prompt returns; the value never appears in argv, logs,
@@ -106,9 +106,6 @@ func (e *Entry) Prompt(name string, overwrite bool, policy store.Policy) (string
 	}
 	if err != nil {
 		return "", "", err
-	}
-	if status == "mismatch" {
-		return "", "", exit.New(exitUsage, "the two entries did not match for %s; nothing was stored", name)
 	}
 	if status == "cancelled" {
 		return "", "", exit.New(exitUsage, "entry cancelled for %s; nothing was stored", name)

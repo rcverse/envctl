@@ -17,9 +17,9 @@ You’re fixing a checkout timeout, and one test needs a Stripe key.
 
 > **You** Run the checkout test with STRIPE_API_KEY and check that it retries just once.
 >
-> **Agent** I’d choose Command because just the checkout test needs this key. I’ll open a separate terminal. Press the down arrow once for Command, then Enter. Type the key at Value and once more at Again. I’ll wait here and run the test once the save is confirmed.
+> **Agent** I’d choose Command because just the checkout test needs this key. I’ll open a separate terminal. Command is already selected, so press Enter. Paste the key, check its length and press Enter to save. I’ll wait here and run the test once the save is confirmed.
 
-![The agent loads the envctl skill, asks for STRIPE_API_KEY and waits. In a separate window, you choose Command and type the key twice, shown as dots. The agent sees “STRIPE_API_KEY set” and runs the checkout test.](docs/images/command.gif)
+![The agent loads the envctl skill, asks for STRIPE_API_KEY and waits. In a separate window, you keep Command, paste the key, shown as dots, and save it. The agent sees “STRIPE_API_KEY set” and runs the checkout test.](docs/images/command.gif)
 
 *The key, the conversation and the test result are made up. The text in the window on the right is envctl’s own.*
 
@@ -112,7 +112,7 @@ for success before running my requested command with
 envctl is not a sandbox. It helps an agent that follows instructions work without your keys in the chat.
 
 - **It can’t hide keys from everything on your Mac.** An agent in a terminal that loaded your Shell keys can read them. So can an agent allowed to run any command.
-- **It can’t control a program you give a key to.** That program can print the key or send it anywhere, and your agent sees what it prints. Give keys only to programs you trust.
+- **It can’t control a program you give a key to.** That program can send the key anywhere. If it prints the key, your agent usually sees `[NAME masked]` instead ([when it doesn’t](docs/security.md#how-a-programs-output-is-masked)). Give keys only to programs you trust.
 - **It doesn’t back up, sync or share keys for you.** You [make an encrypted backup](docs/recovery.md) yourself, and use it to move to another Mac.
 - **It manages keys on macOS only.** Linux can load a backup and nothing more.
 - **It stores single-line keys, tokens and passwords.** Keep SSH keys in your SSH agent and certificates in files.

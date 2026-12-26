@@ -128,10 +128,70 @@ func cmdExportRender(s *store.Store, args []string, stdout, stderr io.Writer, st
 	return nil
 }
 
+// writeMasked says which keys the program printed, because its output is no longer what it wrote.
+func writeMasked(stderr io.Writer, state renderState, names []string) {
+	if len(names) == 0 {
+		return
+	}
+	list := strings.Join(names, ", ")
+	if state.enabled {
+		page := state.page.On(stderr)
+		page.Title("run", "Run a program with your keys")
+		page.Message(render.Warn, "The program printed "+list+". envctl masked it in this output.")
+		return
+	}
+	fmt.Fprintf(stderr, "envctl: note: masked %s in the program's output\n", list)
+}
+
+// writeLost says that output is missing. The program has gone, and may not have known.
+func writeLost(stderr io.Writer, state renderState, why string) {
+	if state.enabled {
+		page := state.page.On(stderr)
+		page.Title("run", "Run a program with your keys")
+		page.Message(render.Fail, "Some of the program's output could not be written.", "The reason: "+why)
+		return
+	}
+	fmt.Fprintf(stderr, "envctl: the program's output could not be written: %s\n", why)
+}
+
 type childExitCode int
 
 func (code childExitCode) Error() string {
 	return fmt.Sprintf("child exited with status %d", code)
+}
+
+// runKey is a saved key and the variable that the program finds it in.
+type runKey struct {
+	variable string
+	name     string
+}
+
+// runSelection reads --only NAME or VARIABLE=NAME, and the names it needs from the store. A nil list means
+// every Shell key.
+func runSelection(args []string) (keys []runKey, names []string, err error) {
+	if len(args) != 2 || args[0] != "--only" || !strings.Contains(args[1], "=") {
+		names, err = deliverySelection("run", args)
+		return nil, names, err
+	}
+	for _, choice := range strings.Split(args[1], ",") {
+		variable, name, renamed := strings.Cut(choice, "=")
+		if !renamed {
+			name = variable
+		}
+		if store.ValidateName(variable) != nil || store.ValidateName(name) != nil {
+			return nil, nil, exit.New(exitUsage, "--only requires valid credential names separated by commas\n  envctl %s --help", "run")
+		}
+		key := runKey{variable, name}
+		if slices.Contains(keys, key) {
+			continue
+		}
+		if slices.ContainsFunc(keys, func(k runKey) bool { return k.variable == variable }) {
+			return nil, nil, exit.New(exitUsage, "--only names two keys for one variable, %s\n  envctl run --help", variable)
+		}
+		keys, names = append(keys, key), append(names, name)
+	}
+	slices.Sort(names)
+	return keys, slices.Compact(names), nil
 }
 
 func cmdRun(s *store.Store, args []string, stdout, stderr io.Writer, state renderState) error {
@@ -139,7 +199,12 @@ func cmdRun(s *store.Store, args []string, stdout, stderr io.Writer, state rende
 	if separator < 0 || separator+1 == len(args) || args[separator+1] == "" {
 		return exit.New(exitUsage, "run requires a command after --\n  envctl run -- ./my-command")
 	}
-	only, err := deliverySelection("run", args[:separator])
+	options := slices.Clone(args[:separator])
+	raw := slices.Index(options, "--raw-output")
+	if raw >= 0 {
+		options = slices.Delete(options, raw, raw+1)
+	}
+	keys, only, err := runSelection(options)
 	if err != nil {
 		return err
 	}
@@ -151,10 +216,42 @@ func cmdRun(s *store.Store, args []string, stdout, stderr io.Writer, state rende
 	command := exec.Command(args[separator+1], args[separator+2:]...)
 	command.Env = os.Environ()
 	for _, credential := range values {
-		command.Env = append(command.Env, credential.name+"="+credential.value)
+		if keys == nil {
+			command.Env = append(command.Env, credential.name+"="+credential.value)
+		}
+		for _, key := range keys {
+			if key.name == credential.name {
+				command.Env = append(command.Env, key.variable+"="+credential.value)
+			}
+		}
 	}
-	command.Stdin, command.Stdout, command.Stderr = os.Stdin, stdout, stderr
-	if err := command.Run(); err != nil {
+	var masks []maskedKey
+	if raw < 0 {
+		index, err := s.ReadIndex()
+		if err != nil {
+			return err
+		}
+		masks = masksFor(values, slices.Sorted(maps.Keys(index)), os.LookupEnv)
+	}
+	output, err := maskOutput(stdout, stderr, masks)
+	if err != nil {
+		return err
+	}
+	command.Stdin, command.Stdout, command.Stderr = os.Stdin, output.stdout, output.stderr
+	err = command.Start()
+	if err == nil {
+		output.started()
+		err = command.Wait()
+	}
+	said := output.finish()
+	writeMasked(stderr, state, said.Masked)
+	if said.Lost != "" {
+		writeLost(stderr, state, said.Lost)
+		if err == nil {
+			return childExitCode(exitSystem)
+		}
+	}
+	if err != nil {
 		var childErr *exec.ExitError
 		if errors.As(err, &childErr) {
 			if status, ok := childErr.Sys().(syscall.WaitStatus); ok && status.Signaled() {

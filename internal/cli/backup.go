@@ -23,6 +23,7 @@ import (
 const backupTitle = "Make an encrypted backup"
 
 var backupNow = time.Now
+var backupSnapshot = archiveSnapshot // a test changes a key just after it
 var backupPromptTimeout = 5 * time.Minute
 
 type backupOptions struct {
@@ -144,8 +145,9 @@ func archiveCoverageFingerprint(records []archiveRecord) string {
 	return fmt.Sprintf("%x", fingerprint)
 }
 
+// The time is exact, because a value can change in the same second.
 func archiveStamp(records []archiveRecord, created time.Time) []byte {
-	return []byte(fmt.Sprintf("%s %s\n", created.UTC().Format(time.RFC3339), archiveCoverageFingerprint(records)))
+	return []byte(fmt.Sprintf("%s %s\n", created.UTC().Format(time.RFC3339Nano), archiveCoverageFingerprint(records)))
 }
 
 func cmdBackupRender(s *store.Store, args []string, stdout io.Writer, state renderState, noInteraction bool) error {
@@ -164,12 +166,18 @@ func cmdBackupRender(s *store.Store, args []string, stdout io.Writer, state rend
 	if err != nil {
 		return err
 	}
+	if err := s.CheckWritable(); err != nil {
+		return err
+	}
+	if err := s.MendChanges(); err != nil {
+		return err
+	}
 	created := backupNow().UTC()
 	output, defaultOutput, err := backupOutputPath(options.output, created)
 	if err != nil {
 		return err
 	}
-	records, err := archiveSnapshot(s, options.only)
+	records, err := backupSnapshot(s, options.only)
 	if err != nil {
 		return err
 	}

@@ -232,7 +232,13 @@ func (p *picker) draw(m *migration) {
 	var foot []string
 	if p.scopes {
 		keys = "↑↓ Go   Space Tick   S Scope   Enter Next   Q Quit"
-		foot = append(foot, "", "  ◆ Shell     loads in every new terminal", "  ◇ Command   only when you name it")
+		foot = append(foot, "")
+		lead := "  ◆ Shell     "
+		for _, line := range render.Wrap("loads in every new terminal, where an agent can read it", width-1-render.Width(lead)) {
+			foot = append(foot, lead+line)
+			lead = strings.Repeat(" ", render.Width(lead))
+		}
+		foot = append(foot, "  ◇ Command   only when you name it")
 	}
 	title := p.title
 	if len(p.rows) == 0 {

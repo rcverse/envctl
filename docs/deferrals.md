@@ -29,14 +29,31 @@ Each decision is parked deliberately and has a due moment.
   leave the owner wanting one.
 - **Palette and theme configurability** — Due: if the default palette reads poorly.
 
+## Your keys in one place
+
+- **Home screen** — `envctl` alone shows what needs attention and what to do next, with a shorter first help page and a
+  "did you mean" for a mistyped command. Settle there whether it answers **Standing TUI browser** above. Due: the next delta.
+- **Pale colours on a white background** — where a terminal has 256 colours, the title, details and emblems are too pale
+  on white, as in Terminal.app's light mode: 1.35, 1.9 and 1.5 to 1 by calculation. The repair changes the owner's palette.
+  Due: with the home screen.
+- **One-time `.env` import, and a search for leftover copies** — a way to bring in keys that already sit in project files.
+  [Product](product.md#what-it-is-not) says envctl does not open those files, so that line is settled first. Due: after the home screen.
+
+## Masking a program's output
+
+- **An agent in a terminal of its own** — `run` masks nothing in a terminal, because it cannot tell an agent there from a
+  person. An option that masks in a terminal too, which the operator skill would always use, is the repair to consider.
+  Due: the next change to masking, or when an agent is found to run its commands that way.
+- **Changed forms of a key** — base64 and other encodings pass unmasked. Due: when a real leak shows one.
+- **Asking before each use of chosen keys** — a question to the user whenever a program gets one of them. Due: when someone
+  who uses envctl asks.
+
 ## Moving keys from startup files
 
 - **bash and other shells** — `migrate` and automatic loading support zsh. Due: when a user asks, with a
   loading guide for that shell.
 - **zsh files in another folder** — `migrate` stops when `ZDOTDIR` points elsewhere, and doctor reads only
   `~/.zshrc`. Due: when a user reports the stop, for both together.
-- **One saved key under another name** — for two programs that want the same variable name with different
-  keys. Due: when that clash is felt.
 - **Doctor's loading-line check** — it accepts lines that `migrate` rejects, such as one behind an unrelated
   condition. Due: the next change to doctor's shell checks.
 - **`exit` and `return` as plain words** — a line such as `trap ':' exit` counts as a place where the file may
@@ -84,9 +101,6 @@ Each decision is parked deliberately and has a due moment.
 
 ### Cutover follow-ups
 
-- **Read-only lock path for reads** — every Go read, a dry-run restore included, takes the index lock
-  and so can create the state directory and an empty `.index-lock`; a read on a machine without state
-  should create nothing. Due: the next change to store reads or restore locking.
 - **Rollback after Go changes** — a return to the zsh tool restores the pre-switch names file, so
   credentials added since come back unlisted, hidden ones become exported again, removed ones warn in
   every new shell, and Go (v2) archives cannot be read by the zsh `restore`; D-007's S2 review reply (tag `archive/D-007`)

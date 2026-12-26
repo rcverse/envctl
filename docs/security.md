@@ -14,9 +14,9 @@ Check these before you rely on envctl in daily work.
 1. **"Using envctl stops my coding agent from reading my secrets."**
    False if the agent runs inside a shell where you ran `eval "$(envctl export)"`, or has unrestricted local execution on your Mac (where tools running as you can query Keychain or read files on disk). Choose Command scope and use `run --only` to limit which keys envctl adds. Restrict what the agent can run separately.
 2. **"`envctl run --only` isolates the program it starts."**
-   False. `run --only` controls only which envctl keys are added to that program's process environment (the variables it receives). The program still inherits your existing shell environment, can read any value it receives, and can print or send it. Process environments may also be visible to other processes running as you, crash reports and debugging tools.
-3. **"A green `envctl doctor` check means my rotated secrets are backed up."**
-   False. The backup record holds the backup time and a fingerprint of names and delivery policies (your key names and their scopes). The **values are not checked**. If you change a secret's value without changing its name or scope, the record still looks current.
+   False. `run --only` controls only which envctl keys are added to that program's process environment (the variables it receives). The program still inherits your existing shell environment, can read any value it receives, and can send it anywhere. envctl masks a key it prints, but only when the key is printed as it is. Process environments may also be visible to other processes running as you, crash reports and debugging tools.
+3. **"A green `envctl doctor` check means my backup holds exactly what my Keychain holds."**
+   Not quite. envctl notes when it saves another value, and then says that your backup is out of date. The **values are not checked** against the backup, so a change made outside envctl, or before envctl 0.8.0, does not show.
 4. **"Closing the `peek` window erases every trace."**
    False. envctl clears the new terminal's display and scrollback on Enter, Ctrl-C or timeout, but cannot erase terminal logging, screen capture or accessibility recording outside envctl's control. Treat any terminal capture as holding the value.
 5. **"The `--recipient` and `--identity` flags, which need no prompt, are for agents."**
@@ -36,10 +36,11 @@ Check these before you rely on envctl in daily work.
 
 | Threat or capability | Protected by envctl? | Why, and what you control |
 | --- | --- | --- |
-| Secret values in CLI arguments, flags, logs or JSON | **Yes** | Apart from `export` and `load`, which exist to print values, envctl's output shows names only; typed keys and `peek` fragments travel over a memory-only connection |
+| Secret values in CLI arguments, flags, logs or JSON | **Yes** | Apart from `export` and `load`, which exist to print values, envctl's output shows names only; typed keys and `peek` fragments travel over a memory-only connection. The process that masks a program's output receives the keys through a private pipe |
 | Command keys leaking into shell `export` or `load` | **Yes** | They never enter `export` or `load`; only an explicit `run --only NAME` adds them |
 | Agent running in a shell with exported keys, or with local execution | **No** | envctl is no sandbox; avoid `export` or restrict the agent's shell |
-| A program you run printing or sending what `run` gave it | **No** | A program can read its own process environment |
+| A program printing a key to your agent, a pipe or a file | **Partly** | `run` puts `[NAME masked]` in place of a whole value of 8 characters or more. A changed value, such as base64, and anything you run with `--raw-output` pass as they are |
+| A program sending a key somewhere, or writing it to a file itself | **No** | A program can read its own process environment |
 | Terminal logging, screen recording or accessibility capture | **No** | Clearing scrollback cannot erase what other software recorded |
 | Compromised Keychain, weak passphrase or stolen identity file | **No** | Protect your Mac account, passphrases and identity files |
 | Team access control, cloud sync, value history, automatic backup | **No** | envctl is a local tool for one person, not a team vault |
@@ -58,14 +59,14 @@ See [backing up and moving your keys](recovery.md) for the steps.
 
 - **macOS Keychain holds the values.** They sit in your login Keychain (macOS's encrypted password store) under the service `envctl`, or the one set in `ENVCTL_SERVICE`, and the key name. envctl reads each write back to verify it before it updates its list of names.
 - **`migrate` reads values from your own files.** When you run it, it reads your zsh startup files without running them, and saves the keys you tick. It also compares those keys with the variables your terminal has, and shows only names. It puts a note with the key's name where each line was. It keeps no copy of the old file. It cannot reach copies in Git history, backups or shell history, so replace a key that was in plain text.
-- **Local files hold no values.** The folder `~/.config/envctl` (or `ENVCTL_DIR`) has envctl's list of names (the names index), which stores only **names and delivery policies** (`export` for Shell, `hidden` for Command), never values or partial values. The backup record holds the backup time and a fingerprint of those names and policies.
+- **Local files hold no values.** The folder `~/.config/envctl` (or `ENVCTL_DIR`) has envctl's list of names (the names index), which stores only **names and delivery policies** (`export` for Shell, `hidden` for Command), never values or partial values. The backup record holds the backup time and a fingerprint of those names and policies, and `value-changes` holds when envctl last saved a different value for each name.
 - **Keep tests apart.** Use separate `ENVCTL_DIR` and `ENVCTL_SERVICE` values for testing, away from your real ones.
 - **What a value can be.** A non-empty, single line of printable ASCII. envctl does not accept multiline, non-ASCII, binary or file-shaped secrets, has no full-value display, and accepts no secret through a command flag, environment variable or standard input.
 
 ## How a typed key travels
 
-`set` and `ask` open a new Ghostty or Terminal.app window where you type the value twice, shown as
-bullets. It returns to envctl over a private, **memory-only** connection (a Unix socket), never a
+`set` and `ask` open a new Ghostty or Terminal.app window where you paste or type the value, shown as
+bullets, and see its length before you save it. It returns to envctl over a private, **memory-only** connection (a Unix socket), never a
 regular file.
 
 `peek` shows only the first four and last four characters, in a new terminal window, and only for
@@ -84,7 +85,7 @@ sequenceDiagram
     participant T as Checkout test
     A->>E: envctl --no-tui ask STRIPE_API_KEY
     E->>W: Open a separate window
-    Note over W: Choose Command and enter the key twice
+    Note over W: Keep Command, paste the key and save
     W->>E: Send it over a private local socket
     E->>K: Store and verify the key
     E-->>A: STRIPE_API_KEY set
@@ -95,8 +96,23 @@ sequenceDiagram
     T-->>A: Test output and exit status
 ```
 
-**Run programs you trust.** If a program prints a key, the agent that ran it sees the key. The entry window keeps the value out of the agent’s confirmation message.
-The program gets the value and can print or transmit it. Command scope requires a name
+## How a program's output is masked
+
+When `envctl run` sends output anywhere but a terminal, a second envctl process stands between the program and the reader. It
+replaces each whole key with `[NAME masked]`: the keys envctl gave the program, and saved keys the program inherited. It
+receives the keys through a private pipe, never in its arguments, environment or a file, and stays for as long as
+something can still write to that output, so a program you leave running stays masked. Until then it holds those keys in memory, even if
+the program itself has dropped them. A process list shows it as `envctl __mask`.
+
+Masking catches accidents. It does not stop a program that means to give a key away: one that encodes, splits or
+sends it gets past. Keys under 8 characters are left alone, because they would match ordinary text. In a terminal nothing is
+masked. An agent that reads your terminal's screen, or that runs its commands in a terminal of its own, sees
+what you would see. The envctl skill tells agents to run `envctl run` without one.
+
+A sandbox round your agent, such as Claude Code’s, does not hide saved keys either: a command in it that may run `envctl run` gets the key it names.
+
+**Run programs you trust.** The entry window keeps the value out of the agent’s confirmation message.
+The program gets the value and can transmit it. Command scope requires a name
 each time, without prompting you for permission again. An unrestricted agent can run other
 commands on your Mac. envctl provides no sandbox.
 
@@ -104,7 +120,7 @@ commands on your Mac. envctl provides no sandbox.
 
 1. `export` prints it, normally for your own shell to evaluate (Command keys excluded).
 2. `load` prints it from a backup file (Command keys excluded).
-3. `run` puts it in the process environment of the program you selected.
+3. `run` puts it in the process environment of the program you selected, and passes a printed key on when the output is a terminal or you add `--raw-output`.
 4. `backup` writes it into an `age`-encrypted file.
 5. `migrate --undo` writes it back into your startup file as plain text, for a key you moved, after you agree.
 
