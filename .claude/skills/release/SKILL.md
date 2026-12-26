@@ -55,25 +55,24 @@ Push `main` with the owner's go-ahead, then wait for the `check` workflow.
 Done when: `origin/main` holds the version commit, the private scan passed on it, and `check` is
 green.
 
-## 4. Dry run
+## 4. Run the workflow, to the draft
+
+Look at whether the workflow itself changed since the last release tag:
+`git diff --stat TAG origin/main -- .github/workflows/release.yml`. If that prints anything, or there is no
+tag yet, do a dry run first. It reports checksums and keeps the binaries on the build and rehearsal runners.
 
 ```sh
 gh workflow run release.yml -f version=X.Y.Z -f dry_run=true
 gh run watch RUN --exit-status
 ```
 
-Done when: every job of the dry run succeeded. The workflow reports checksums and
-keeps binaries on the build and rehearsal runners. Fix a failure on `main` through
+Then, with the owner's go-ahead: `gh workflow run release.yml -f version=X.Y.Z -f dry_run=false`, and
+watch it until the `publish` job waits for approval. Fix a failure in either run on `main` through
 step 3 and run again.
-
-## 5. Real run, to the draft
-
-With the owner's go-ahead: `gh workflow run release.yml -f version=X.Y.Z -f dry_run=false`, then
-watch it until the `publish` job waits for approval.
 
 Done when: the draft release `vX.Y.Z` exists and `publish` is waiting.
 
-## 6. Confirm the draft on this Mac
+## 5. Confirm the draft on this Mac
 
 1. Download the draft's files: `gh release download vX.Y.Z --dir DRAFT_DIR`.
 2. Run the private acceptance scan over `DRAFT_DIR` as a release directory.
@@ -89,7 +88,7 @@ Done when: the scan and the rebuild passed, the notes are in place, and the owne
 If the owner declines, the draft stays a draft and no tag exists; delete the draft only with
 their consent.
 
-## 7. After publication: the tap
+## 6. After publication: the tap
 
 Confirm the release is published and immutable: `gh release view vX.Y.Z --json isDraft,isImmutable`.
 Then, in the tap's checkout (`brew tap rcverse/tap`, then `brew --repository rcverse/tap`), pull,
@@ -106,7 +105,7 @@ go-ahead, using their own GitHub login. No stored key writes the tap.
 
 Done when: `rcverse/homebrew-tap` holds the new formula and its audit passed.
 
-## 8. Check the public routes
+## 7. Check the public routes
 
 - `brew update`, then `brew upgrade envctl` (or `brew install rcverse/tap/envctl`), `brew test
   envctl` and `envctl --version`.
