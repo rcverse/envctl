@@ -1,5 +1,5 @@
 # AGENTS.md — how to work in this repo
-<!-- harness rules 6.2 · kept up to date by harness-setup -->
+<!-- harness rules 6.3 · kept up to date by harness-setup -->
 
 envctl is a public, macOS-first personal secrets CLI for developers who work with coding agents.
 Agents operate names-only workflows; secret entry and identification happen in the user's own terminal.
@@ -89,9 +89,13 @@ unless the owner says otherwise.
 ## Safety floors
 
 - **Irreversibles** (`docs/irreversibles.md`): stop, say what would happen in plain words, and get
-  the go-ahead, except where the entry itself says a brief the owner approved covers it. A direct ask for the
-  action is the intent; the go-ahead comes after the consequences are said. Where the runtime supports
-  it, an installed guard enforces this.
+  the go-ahead, except where the entry itself says a brief the owner approved covers it. Asked to take the
+  action now, say the consequences first; the go-ahead comes after them. Cleared for later, as in "push it once
+  the checks pass" before a night away, you have the go-ahead for the actions named: log it as `ruled` where a
+  delta is open, take each when the work reaches it, and report it. It never stands in for accepting a delta's
+  work they have not seen. No permission prompt backs this list up; the owner relies on you to keep it.
+- **Delete with `trash`**, files and folders alike, your own scratch included, so that a mistake can be taken
+  back. `rm` is for a machine that has no `trash`.
 - **At any stop, end the turn on the question.** Only the owner's answer in a later message decides
   it.
 - **A blocked tool call or a denied permission** is the safeguard working. Leave that action undone, with
@@ -130,8 +134,8 @@ unless the owner says otherwise.
   in one line first.
 - `docs/decisions/` — choices worth a future reader's time; its `README.md` holds the test and the
   entry shape.
-- `docs/irreversibles.md` — actions that always wait for the owner's go-ahead; the guard is generated
-  from it.
+- `docs/irreversibles.md` — actions that always wait for the owner's go-ahead, and what the guard
+  refuses.
 - `docs/archive/` — one note per finished delta, its full record at the tag `archive/D-NNN` ·
   `deltas/` — work in flight, each with its own log.
 - `.harness/` (gitignored) — the harness's workspace: `observations.md`, `staging/`.
@@ -170,7 +174,7 @@ files and reality goes to the owner.
 
 ## Environment quirks
 <!-- a line enters only after something actually broke here: what failed, what to do instead -->
-- `rm` is blocked by the safety hook; use `trash` for generated-file cleanup.
+- Use `trash` for generated-file cleanup.
 
 ## Style deviations
 
