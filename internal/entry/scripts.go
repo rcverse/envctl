@@ -36,9 +36,9 @@ if [[ -z ${NO_COLOR:-} && ${TERM:-dumb} != dumb ]]; then
     warn_colour=$'\033[38;5;179m'
     fail_colour=$'\033[38;5;174m'
   else
+    # Details keep the terminal's own text colour: themes set the basic grey close to the background.
     heading_colour=$'\033[1;33m'
     accent=$'\033[34m'
-    meta=$'\033[90m'
     ok_colour=$'\033[32m'
     warn_colour=$'\033[33m'
     fail_colour=$'\033[31m'

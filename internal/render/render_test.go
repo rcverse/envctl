@@ -26,7 +26,7 @@ func TestPaletteBasicAndNoColour(t *testing.T) {
 	wantBasic := palette{
 		heading: "33",
 		accent:  "34",
-		meta:    "90",
+		meta:    "", // the terminal's own text colour, which every theme keeps readable
 		ok:      "32",
 		warn:    "33",
 		fail:    "31",

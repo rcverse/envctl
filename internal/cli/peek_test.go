@@ -204,7 +204,7 @@ func TestPeekRenderedColour(t *testing.T) {
 		want string
 	}{
 		{term: "xterm-256color", want: "\x1b[1;38;5;223m✦ ENVCTL\x1b[0m \x1b[38;5;250m/ PEEK\x1b[0m\n  \x1b[1mCheck a saved key\x1b[0m"},
-		{term: "xterm", want: "\x1b[1;33m✦ ENVCTL\x1b[0m \x1b[90m/ PEEK\x1b[0m\n  \x1b[1mCheck a saved key\x1b[0m"},
+		{term: "xterm", want: "\x1b[1;33m✦ ENVCTL\x1b[0m / PEEK\x1b[0m\n  \x1b[1mCheck a saved key\x1b[0m"},
 	} {
 		t.Run(tc.term, func(t *testing.T) {
 			t.Setenv("TERM", tc.term)

@@ -43,7 +43,8 @@ title, the blank lines, the columns and the wrapping, so a new command follows t
   failed. A no or a cancel says what was not done, with •, because it is no failure. A limit or a mismatch is ✗.
 - **Colour.** Light ember for the title and for commands to copy, pale wasurenagusa blue for emblems and for what
   the user chooses or types, pale matcha for success, pale kinako for warnings, soft coral for failures and warm
-  sumi for metadata. Basic-colour and no-colour forms have the same layout.
+  sumi for metadata. Basic-colour and no-colour forms have the same layout. With basic colours, metadata keeps the
+  terminal's own text colour, because a theme can set its grey almost equal to the background.
 
 Flows validate, plan, confirm, apply and summarise, and can be run again safely. `restore` shows the full comparison
 before the choices and the settled plan before the last question; with nothing to choose, it shows the plan alone.

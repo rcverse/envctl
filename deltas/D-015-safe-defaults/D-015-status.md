@@ -29,3 +29,8 @@ D-015-safe-defaults · opened 2026-12-26
 - 2026-12-26 · settled: `run` exits with 2 and says why when output could not be written and the program did not know — otherwise a cut file looks whole
 - 2026-12-26 · settled: in the scope menu Command is below Shell, already selected, and arrows stop at the ends — an agent that still has the 0.7.0 skill says
   "down, then Enter" for Command, and that stays right
+- 2026-12-26 · ruled: the first try of the play window — "the migrate lines are difficult to see (due to my ghostty setting)", fix first → T12 · open: the
+  owner asked why the window takes a key once; the brief's call 1 says once, and nothing was changed: keep it, or ask twice again? · open: does the new entry
+  window look and feel right?
+- 2026-12-26 · waits: in a terminal with 256 colours and a white background, such as Terminal.app in light mode, the title (1.35 to 1), details (1.9 to 1)
+  and emblems (1.5 to 1) are too pale to read well, by calculation — older than this delta, and the repair changes the colours the owner chose
