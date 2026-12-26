@@ -28,7 +28,7 @@ func TestAskHelpAndRootHelp(t *testing.T) {
 		}
 	}
 
-	code, stdout, stderr = runStoreCapture(s, "--help")
+	code, stdout, stderr = runStoreCapture(s, "help", "all")
 	if code != exitOK || stderr != "" {
 		t.Fatalf("root help: exit %d, stderr %q", code, stderr)
 	}

@@ -106,7 +106,8 @@ type screenRun struct {
 // screens lists at least one run of every command, by the ways a run can go. A new command fails
 // TestEveryScreenFollowsThePage until it is here.
 var screens = []screenRun{
-	{label: "no such command", args: "lsit"},
+	{label: "a mistyped command", args: "lsit"},
+	{label: "no such command", args: "frobnicate"},
 	{label: "list", args: "list"},
 	{label: "a very long name", args: "list", setup: func(f screenFixture) { f.save(veryLongName) }},
 	{label: "a very long name, removed", args: "remove " + veryLongName + " --yes", setup: func(f screenFixture) { f.save(veryLongName) }},
@@ -155,11 +156,9 @@ var screens = []screenRun{
 const veryLongName = "A_KEY_WITH_A_NAME_THAT_IS_FAR_TOO_LONG_FOR_A_NARROW_WINDOW"
 
 func TestEveryScreenFollowsThePage(t *testing.T) {
-	for _, line := range strings.Split(rootHelp, "\n") {
-		if command := regexp.MustCompile(`^  ([a-z]+) `).FindStringSubmatch(line); command != nil && command[1] != "envctl" {
-			if !slices.ContainsFunc(screens, func(s screenRun) bool { return strings.Fields(s.args)[0] == command[1] }) {
-				t.Errorf("no screen of %q is held to the page's rules", command[1])
-			}
+	for _, name := range commandNames[:len(commandNames)-1] { // help keeps its own layout
+		if !slices.ContainsFunc(screens, func(s screenRun) bool { return strings.Fields(s.args)[0] == name }) {
+			t.Errorf("no screen of %q is held to the page's rules", name)
 		}
 	}
 	for _, screen := range screens {

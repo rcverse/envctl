@@ -7,11 +7,51 @@ import (
 	"github.com/rcverse/envctl/internal/render"
 )
 
-const rootHelp = `envctl — a macOS personal secrets CLI for developers who work with coding agents.
+// rootHelp is the first page: every command once, by what the user wants to do.
+const rootHelp = `envctl — keep your API keys in your Mac's Keychain and use them by name.
+
+Usage:
+  envctl                   See what needs your attention and what to do next.
+  envctl COMMAND [flags]
+
+Your keys:
+  set NAME       Save a key or replace its value, in a new window.
+  list           Show the names of your keys.
+  peek NAME      Show the first and last four characters, in a new window.
+  scope NAME     Change who gets a key: shell or command.
+  hide, unhide   Older names for changing who gets a key.
+  remove NAME    Remove a key.
+  migrate        Move keys out of your zsh startup files.
+
+Use them:
+  run            Start a program with your keys.
+  export         Print your Shell keys for a terminal to load.
+  ask NAME       For agents: ask the user to save a key.
+
+Keep them safe:
+  backup         Make an encrypted backup.
+  restore FILE   Bring keys back from a backup.
+  load FILE      Read a backup without a Keychain, as on Linux.
+  doctor         Check that everything works.
+  manifest       Print the names, to keep with a project.
+
+Work with an agent:
+  skill          Give your agent the instructions for envctl.
+
+More:
+  envctl COMMAND --help    One command, with examples.
+  envctl help all          Every option, setting and exit code.
+`
+
+// fullHelp is the reference behind the first page.
+const fullHelp = `envctl — a macOS personal secrets CLI for developers who work with coding agents.
 
 Usage:
   envctl [--tui|--no-tui] [--no-interaction] <command> [flags]
+  envctl
   envctl --help
+  envctl help <command>
+  envctl help all
   envctl --version
 
 Commands:
@@ -44,7 +84,7 @@ Commands:
   manifest       Print or write a sorted names-only credential inventory.
 
 Global options:
-  -h, --help        Show this help.
+  -h, --help        Show the first help page, or a command's own.
   --version         Print the envctl version.
   --no-interaction  Refuse prompts. Use --yes where a command accepts prior approval.
   --tui             Render attended output with structure and colour.

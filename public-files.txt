@@ -133,6 +133,8 @@ internal/cli/skill.go
 internal/cli/skill_test.go
 internal/cli/source_fixture_test.go
 internal/cli/store_test.go
+internal/cli/suggest.go
+internal/cli/suggest_test.go
 internal/cli/terminal_darwin.go
 internal/cli/terminal_linux.go
 internal/cli/tui.go

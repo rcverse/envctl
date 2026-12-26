@@ -19,6 +19,7 @@ import (
 var said = map[string]string{
 	// Commands and options
 	"unknown command %q\n  envctl --help":                                                            "%q is not an envctl command.\n  envctl --help",
+	"unknown command %q\n  Did you mean envctl %s?\n  envctl --help":                                 "%q is not an envctl command.\n  Did you mean envctl %s?\n  envctl --help",
 	"unknown option %q\n  envctl list\n  envctl list --help":                                         "%q is not an option here.\n  envctl list --help",
 	"unknown option %q\n  envctl %s API_TOKEN":                                                       "%q is not an option here.\n  envctl %s --help",
 	"unknown option %q\n  envctl peek API_TOKEN":                                                     "%q is not an option here.\n  envctl peek --help",

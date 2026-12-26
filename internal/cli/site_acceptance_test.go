@@ -144,7 +144,7 @@ func TestAcceptanceSiteShowsRealCommands(t *testing.T) {
 		}
 		return r.stdout
 	}
-	global, shown := help(), 0
+	global, shown := runBinary(t, nil, "", "help", "all").stdout, 0
 	for _, match := range siteCommandPattern.FindAllStringSubmatch(page, -1) {
 		for _, line := range strings.Split(siteText(match[1]+match[2]+match[3]), "\n") {
 			_, command, found := strings.Cut(line, "envctl ")

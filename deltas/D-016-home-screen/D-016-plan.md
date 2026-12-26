@@ -15,9 +15,9 @@ D-016-home-screen · governed by: D-016-spec.md
 - [x] T10 The security review's findings, repaired: keys go back unseen, in order and whole, the entry window keeps an early key whole, and a late or cut
   answer is dropped or ends the entry — serves A11, A12 · boundary: the question in both places, their tests · method: TDD · check: a test for each finding,
   red on `b4cc0fb`
-- [ ] T4 Errors sent alone to a file have no colour codes — serves A13 · boundary: the page's use of stderr, its tests · check: a run with stdout on a
+- [x] T4 Errors sent alone to a file have no colour codes — serves A13 · boundary: the page's use of stderr, its tests · check: a run with stdout on a
   terminal and stderr in a file — red on 0.8.0's codes
-- [ ] T5 The short help page, `help all`, `help COMMAND`, and a suggestion for a mistyped command — serves A8, A9 · respects Decision 6 · boundary: root
+- [x] T5 The short help page, `help all`, `help COMMAND`, and a suggestion for a mistyped command — serves A8, A9 · respects Decision 6 · boundary: root
   help, unknown-command errors, their tests · method: TDD for the suggestion · check: tests that every command stands on the first page, that `help all` holds every
   line of 0.8.0's page, and of near and far names — red on `get` leading to `set`, and on a guess that runs
 - [ ] T6 `envctl` alone shows keys, attention and next steps — serves A1, A2, A3, A4, A7 · respects Decisions 1, 5 · boundary: a home page, doctor's

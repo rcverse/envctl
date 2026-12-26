@@ -12,7 +12,7 @@ identity=$3
 state_dir=$4
 
 [ "$("$binary" --version)" = 'envctl 0.8.0' ]
-"$binary" --help | grep -q 'envctl skill --print'
+"$binary" help all | grep -q 'envctl skill --print'
 "$binary" skill --print | grep -q 'envctl-version: 0.8.0'
 
 exports=$(ENVCTL_DIR=$state_dir ENVCTL_SERVICE='invalid service' \

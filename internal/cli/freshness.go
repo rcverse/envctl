@@ -110,7 +110,7 @@ func mutationFreshnessResult(s *store.Store, stderr io.Writer, state renderState
 	}
 	if plain, attended := coverage.warning(); plain != "" {
 		if state.enabled {
-			state.page.On(stderr).Message(render.Warn, attended, newBackup)
+			state.errorPage(stderr).Message(render.Warn, attended, newBackup)
 		} else {
 			fmt.Fprintln(stderr, "note: "+plain)
 		}

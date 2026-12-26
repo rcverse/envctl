@@ -363,7 +363,7 @@ func cmdRestoreRender(s *store.Store, args []string, stdout, stderr io.Writer, s
 		menuResolved = true
 	} else if len(conflicts) > 0 {
 		if state.enabled {
-			page := state.page.On(stderr)
+			page := state.errorPage(stderr)
 			page.Title("restore", restoreTitle(options))
 			writeRestoreBackup(page, plan)
 			if options.dryRun {

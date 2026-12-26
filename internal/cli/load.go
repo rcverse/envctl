@@ -131,7 +131,7 @@ func cmdLoadRender(args []string, stdout, stderr io.Writer, state renderState, n
 	if state.enabled {
 		// Everything for the person comes first, and the exports stand apart below it.
 		writeDeliveryWarnings(stderr, state, "load", loadTitle, warnings)
-		state.page.On(stderr).Gap()
+		state.errorPage(stderr).Gap()
 		io.WriteString(stdout, exports.String())
 		return nil
 	}

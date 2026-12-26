@@ -235,3 +235,23 @@ func TestNoQuestionWithoutColourOrTerminal(t *testing.T) {
 		}
 	}
 }
+
+func TestErrorsAloneInAFileHaveNoColour(t *testing.T) {
+	f := inColour(t)
+	kept := filepath.Join(f.home, "errors")
+	for _, args := range []string{"lst", "run --only LOST_KEY,ONE_KEY -- /bin/echo hello", "scope ONE_KEY command"} {
+		cmd := ptyCommand(t.Context(), "/bin/zsh", "-fc", "$ENVCTL 2> "+kept)
+		cmd.Env = append(f.env, "TERM=xterm", "ENVCTL="+os.Args[0], "ENVCTL_TEST_MIGRATE_ARGS="+args)
+		screen, _ := driveMenu(t, cmd)
+		written, err := os.ReadFile(kept)
+		if err != nil || len(written) == 0 || strings.Contains(string(written), "\x1b") {
+			t.Errorf("%s: error %v, the file holds %q", args, err, written)
+		}
+		if args != "scope ONE_KEY command" {
+			continue
+		}
+		if !strings.Contains(screen, basicTitle) {
+			t.Errorf("the page on the terminal lost its colours: %q", screen)
+		}
+	}
+}
