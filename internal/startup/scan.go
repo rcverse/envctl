@@ -674,7 +674,7 @@ func (s *Scan) collect() {
 			if isComment(line) {
 				if m := commented.FindStringSubmatch(line); m != nil {
 					value := strings.Trim(m[3], "\"' \t\r")
-					if value != "" && !strings.ContainsAny(value[:1], "$<=") && likelyKey(m[2], value) {
+					if value != "" && !strings.ContainsAny(value[:1], "$<=") && LikelyKey(m[2], value) {
 						if (m[1] != "" || constant.MatchString(m[2])) && f.isCode(i) {
 							leave(m[2], place, whyComment)
 						} else {
@@ -709,7 +709,7 @@ func (s *Scan) collect() {
 		entries := byName[name]
 		likely, reason, elsewhere := false, "", false
 		for _, e := range entries {
-			likely = likely || likelyKey(name, e.value)
+			likely = likely || LikelyKey(name, e.value)
 			elsewhere = elsewhere || e.place.File.elsewhere
 			if e.reason != "" {
 				reason = e.reason
@@ -756,7 +756,7 @@ func (s *Scan) leaveLine(line string, place Place, leave func(string, Place, str
 	for _, m := range assigned.FindAllStringSubmatchIndex(text, -1) {
 		name, after := text[m[4]:m[5]], text[m[1]:]
 		value := strings.TrimLeft(after, "\"'")
-		if value == "" || !likelyKey(name, value) {
+		if value == "" || !LikelyKey(name, value) {
 			continue
 		}
 		// Only the start of a command, or a name spelled like a constant, is surely not a value.

@@ -11,6 +11,7 @@ README.md
 SECURITY.md
 conformance/matrix.tsv
 conformance/source-inventory.tsv
+deltas/D-019-project-scan/D-019-plan.md
 deltas/D-019-project-scan/D-019-spec.md
 deltas/D-019-project-scan/D-019-status.md
 docs/agent-setup.md
@@ -154,6 +155,8 @@ internal/doctor/hook.go
 internal/doctor/hook_test.go
 internal/entry/scripts.go
 internal/exit/exit.go
+internal/projects/read.go
+internal/projects/read_test.go
 internal/rehearsal/identity/main.go
 internal/rehearsal/keychain/main.go
 internal/rehearsal/main.go

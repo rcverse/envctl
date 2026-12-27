@@ -1,0 +1,88 @@
+package projects
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+)
+
+const v = "synthetic-Value/01+x=" // no reader sees anything special in it
+
+// Each case went through ten readers of .env files: Node 24.21's own, dotenv 17.4.2 and 16.6.1 for Node, dotenv-expand,
+// python-dotenv 1.2.5, dotenv 2.8.1 for Ruby, godotenv 1.5.1, compose-go 2.18.0, bash 3.2 and zsh 5.9. A value is used when all
+// that read one read the same. A carriage return at a line's end is the one exception: a shell keeps it.
+func TestLineIsUsedOnlyWhereReadersAgree(t *testing.T) {
+	for text, want := range map[string]string{
+		"A_KEY=" + v: v, "export A_KEY=" + v: v, "  export  A_KEY=" + v: v, "A_KEY = " + v: v, "A_KEY=" + v + "  ": v, "A_KEY=" + v + " # it's": v,
+		`A_KEY="` + v + `"`: v, `A_KEY='` + v + `'`: v, `A_KEY="` + v + `" # note`: v, "A_KEY=" + v + "\r": v, "\ufeffA_KEY=" + v: v,
+		`A_KEY="it's #1 ;<>&|"`: "it's #1 ;<>&|", "A_KEY='a \"b\" `c` ;d'": "a \"b\" `c` ;d", "A_KEY=ab~cd*?[e]{f}!%^@,:g": "ab~cd*?[e]{f}!%^@,:g",
+		"A_KEY=https://u:p@h.example/x?a=1&b=2": "https://u:p@h.example/x?a=1&b=2",
+		// Readers disagree about these.
+		"A_KEY=ab#cd-long-one": "", "A_KEY=ab$cd-long-one": "", `A_KEY="ab$cd-long-one"`: "", "A_KEY='ab$cd-long-one'": "", `A_KEY=ab\cd-long-one`: "", `A_KEY="ab\ncd-long"`: "", `A_KEY='ab\\cd-long'`: "",
+		"A_KEY=ab;cd-long-one": "", "A_KEY=ab<cd-long-one": "", "A_KEY=ab>cd-long-one": "", "A_KEY=ab:~/cd-long-one": "", "A_KEY=`ab-long-one`": "", `A_KEY=ab"cd"-long-one`: "",
+		`A_KEY="ab-long-one"cd`: "", `A_KEY="ab-long-one"#cd`: "", "A_KEY=ab-long-one\t# note": "", "A_KEY=ab-long\rB=1": "", "A_KEY: ab-long-one": "", "A_KEY=ab-long one": "",
+		"A_KEY=ab-long-é-one": "",
+	} {
+		got := read(text)
+		if len(got) != 1 || got[0].name != "A_KEY" || got[0].value != want || (got[0].reason == "") != (want != "") {
+			t.Errorf("read(%q) = %+v, want the value %q", text, got, want)
+		}
+	}
+}
+
+func TestFileIsReadLineByLine(t *testing.T) {
+	show := func(entries []entry) string {
+		var out []string
+		for _, e := range entries {
+			text := fmt.Sprintf("%d %s=%s", e.line, e.name, e.value)
+			if e.old {
+				text += " old"
+			}
+			if e.reason != "" {
+				text += " left"
+			}
+			out = append(out, text)
+		}
+		return strings.Join(out, ", ")
+	}
+	for _, tc := range []struct{ label, file, want string }{
+		{"the last line of a name counts", "A_KEY=first-value-1\n# note\nA_KEY=second-value-2\n", "1 A_KEY=first-value-1 old, 3 A_KEY=second-value-2"},
+		{"an empty last line too", "A_KEY=first-value-1\nA_KEY=\n", "1 A_KEY=first-value-1 old"},
+		{"a comment sets nothing", "#A_KEY=first-value-1\n", ""},
+		{"no name from inside a value", "A_KEY=\"-----BEGIN\nB_TOKEN=inside-value\n-----END\" # note\nC_KEY=third-value-3\n", "1 A_KEY= left, 4 C_KEY=third-value-3"},
+		{"a quote that never closes", "A_KEY='open-value\nB_TOKEN=second-value-2\n", "1 A_KEY= left"},
+		{"a quote that closes in another value", "A_KEY=\"open-value\nB_TOKEN=\"second-value-2\"\nC_KEY=third-value-3\n", "1 A_KEY= left"},
+		{"a line that goes on", "A_KEY=open-value\\\nB_TOKEN=second-value-2\nC_KEY=third-value-3\n", "1 A_KEY= left, 3 C_KEY=third-value-3"},
+		{"a pasted private key", "MIIEsecretKEY==\nabcTOKEN=\n", ""},
+		{"a key where a name goes", "ghp_0123456789abcdef=some-value-1\n", "1 = left"},
+		{"an unsure setting is no news", "GREETING=\"hello $USER\"\nHTML=<b>;x\n", ""},
+		{"Windows line ends", "A_KEY=first-value-1\r\nB_KEY=\"second-value-2\"\r\n", "1 A_KEY=first-value-1, 2 B_KEY=second-value-2"},
+	} {
+		if got := show(read(tc.file)); got != tc.want {
+			t.Errorf("%s:\n got %s\nwant %s", tc.label, got, tc.want)
+		}
+	}
+}
+
+func TestNoKeyIsNeverOffered(t *testing.T) {
+	for _, line := range []string{
+		"A_KEY=", "A_KEY=changeme", "A_KEY=change-me-please", "A_KEY=your-api-key-here", "A_KEY=your_api_key", "A_KEY=<insert key here>", "A_KEY=xxxxxxxxxxxxxxxx", "A_KEY=sk-xxxxxxxxxxxx", "A_KEY=0000000000", "A_KEY=placeholder-1",
+		"A_KEY=AKIAIOSFODNN7EXAMPLE", "A_KEY=a_key_for_you", "A_KEY=postgres", "A_KEY=short", `A_KEY="short" # and a long note`, "A_KEY=dev # and a long note", "A_KEY=TODO-add-this",
+		"A_KEY=$OTHER_KEY", "A_KEY=${OTHER_KEY}", `A_KEY="${OTHER_KEY}"`, "A_KEY=$(cat ~/key)", "DATABASE_URL=postgres://me:${DB_PASSWORD}@db.example.com/x",
+		"A_KEY=op://Private/thing/credential", "A_KEY=vault:secret/data/thing#key", "A_KEY=encrypted:BDqDBibm4wsYqMpCjTQ6BsDHmMadg9K3dAt", "A_KEY=arn:aws:secretsmanager:eu-west-1:1:secret:a", "A_KEY=ref+vault://secret/a",
+		"NEXT_PUBLIC_A_KEY=abcdefgh-1234", "VITE_A_KEY=abcdefgh-1234", "REACT_APP_A_KEY=abcdefgh-1234", "STRIPE_PUBLISHABLE_KEY=abcdefgh-1234", "VAPID_PUBLIC_KEY=abcdefgh-1234",
+		"DATABASE_URL=postgres://postgres:postgres@localhost:5432/app", "REDIS_URL=redis://:a-password@127.0.0.1:6379", "DATABASE_URL=postgres://app:app-pass@db:5432/app", "MONGO_URL=mongodb://root:some-pass@[::1]/x",
+		"A_KEY=~/a-path-to-it", "A_KEY=# put it here", "PORT=3000", "NODE_ENV=production", "PATH=/usr/bin:/bin-long",
+	} {
+		for _, e := range read(line) {
+			if e.likely || e.reason != "" {
+				t.Errorf("%q is taken for a key", line)
+			}
+		}
+	}
+	for _, line := range []string{"A_KEY=abcdefgh-1234", "A_KEY=test-key-abcdef123", "DATABASE_URL=postgres://app:app-pass@db.acme.dev/app", "SOMETHING=ghp_0123456789abcdef", "DB_PASSWORD=Summer-2026", "A_TOKEN=republican-method-9"} {
+		if got := read(line); len(got) != 1 || !got[0].likely {
+			t.Errorf("%q is not taken for a key: %+v", line, got)
+		}
+	}
+}

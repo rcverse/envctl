@@ -51,8 +51,8 @@ there. A key that is the user's own gets pasted into project after project, wher
    FOLDER itself may be any of these.
 2. A project is the nearest folder upwards that holds `.git`, else the file's own folder. All worktrees of one repository are one project.
 3. Keys are grouped by exact value. A group is recommended when it looks like a key and its value stands in two or more projects. It takes its most common name,
-   and names the others. Placeholders, references to another variable or to a vault, public settings (`NEXT_PUBLIC_`, `VITE_` and their like) and values that
-   envctl cannot keep are never offered.
+   and names the others. Placeholders, references to another variable or to a vault, public settings (`NEXT_PUBLIC_`, `VITE_` and their like), values under
+   8 characters, passwords for a database on this Mac or in a container, and values that envctl cannot keep are never offered.
 4. The list is `migrate`'s: arrows, Space, S, Enter, Q, and A for keys that one project uses, which start unticked. New keys start on Command. One yes-or-no question
    comes before any save, and anything but `y` saves nothing.
 5. Two groups with one name: the one in more projects is ticked, at a tie neither, and both can never be chosen. A name that envctl holds with another value is
@@ -60,7 +60,7 @@ there. A key that is the user's own gets pasted into project after project, wher
 6. A key that envctl holds is never offered again. Every place with its exact value is listed as file and line, if the value has at least 8 characters.
 7. Saves are verified as elsewhere. A failure names the key, and the others go on. A key or index that changed since the scan is refused.
 8. A line whose meaning differs between `.env` readers, a file over 1 MiB, one that is not text and one that cannot be read are each named with the reason, and the
-   scan goes on. No such line offers a key.
+   scan goes on. A line is named only if it looks like a key. No such line offers a key.
 9. No value, or part of one, reaches the screen, a file, a log, an argument or an error. Control characters in a path are not passed to the terminal.
 10. No file under FOLDER changes, nor its times apart from the time of reading.
 11. A pipe, `--no-tui`, `--no-interaction` or a terminal that cannot draw is refused with `migrate`'s exit code, before any file is opened. Ctrl-C ends the
