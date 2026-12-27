@@ -54,7 +54,8 @@ func setHere(s *store.Store, e *Entry, args []string, stdout, stderr io.Writer, 
 // more waits than the terminal could take back. All of that stays where it is, and a new window has to ask.
 func (t *ownTerminal) hold() bool {
 	t.fd = int(os.Stdin.Fd())
-	signal.Notify(t.broken, syscall.SIGPIPE)
+	// The system stops this whole job when the script sets a terminal that is the shell's again. envctl has to outlast that.
+	signal.Notify(t.broken, syscall.SIGPIPE, syscall.SIGTTOU)
 	if !t.hide() {
 		return false
 	}
@@ -89,6 +90,14 @@ func (t *ownTerminal) watch() {
 }
 
 func (t *ownTerminal) unwatch() { <-t.over }
+
+// end is the first window's, apart from Ctrl-\. Go answers that signal with a long report about the program.
+func (t *ownTerminal) end() {
+	if t.stop == syscall.SIGQUIT && t.giveBack() {
+		os.Exit(128 + int(syscall.SIGQUIT))
+	}
+	t.firstWindow.end()
+}
 
 // ask runs the entry window's script in this terminal. It returns the script's status and, for a refusal, its words.
 func (t *ownTerminal) ask(script string, timeout, poll time.Duration) (status, words string, err error) {
@@ -131,6 +140,9 @@ func (t *ownTerminal) ask(script string, timeout, poll time.Duration) (status, w
 	}
 	if !cmd.ProcessState.Success() {
 		io.WriteString(t.stdout, "\x1b[?2004l\n") // it had no time to end its line, or to stop the marks round a paste
+	}
+	if inForeground(t.fd) { // the script needs Ctrl-C as a key, and what follows needs it as a signal
+		unix.IoctlSetTermios(t.fd, ioctlSetTermios, &t.hidden)
 	}
 	t.last = time.Now() // so that the rest of a slow paste is waited for
 	if err != nil {

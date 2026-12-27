@@ -8,7 +8,7 @@
 - [x] T2 `set` asks in the user's own terminal, from the shell and from the home page, with the window's steps, words and refusals — serves A2, A3, A6 · respects
   Decisions 2, 3, 4 · boundary: the entry flow and its script, `set`, the home page's step, their tests · check: real-terminal tests of each step and each refusal beside
   the window's, and `scripts/compare-plain c510fa3` — red on a second title, a second outcome line, words that differ from the window's, or a window that opens
-- [ ] T3 The terminal is hidden before the first question and given back whole at every end — serves A4, A5, A6, A7 · respects Decision 4 · boundary: the first window's
+- [x] T3 The terminal is hidden before the first question and given back whole at every end — serves A4, A5, A6, A7 · respects Decision 4 · boundary: the first window's
   rules, the entry flow, their tests · check: real-terminal tests for save, cancel, refusal, time, INT, TERM, HUP, QUIT, Ctrl-Z, a stop from outside, pasted commands, a paste
   that goes on, and a Keychain that waits — red on a key that shows, a key or a part of a paste at the shell, a lost or changed command, settings that changed, or a wrong status
   - review T3: a security auditor — can a key typed at `set` show, stay, or reach the shell or a file?

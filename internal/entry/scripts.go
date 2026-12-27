@@ -302,6 +302,7 @@ cleanup_entry() {
   fi
   if [[ -n $entry_tty ]]; then
     [[ -z $marks_pastes ]] || print -rn -- $'\033[?2004l'
+    [[ -z $here ]] || return 0 # envctl drops the rest and sets the terminal, which can be the shell's by now
     # The rest of a paste must not stay behind for whatever reads this terminal next.
     while IFS= read -rs -t 0.05 -k 1 -u 0 _; do :; done 2>/dev/null
     /bin/stty "$entry_tty" <&0 2>/dev/null

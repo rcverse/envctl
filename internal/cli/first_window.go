@@ -17,6 +17,7 @@ import (
 type firstWindow struct {
 	fd     int          // -1 when stdin is no terminal: another one could belong to the program that runs envctl
 	before unix.Termios // the settings to give back
+	hidden unix.Termios // the settings that hide typing
 	held   bool
 	ahead  []byte // what waited before, such as the next command of several pasted together
 	heard  []byte // what may still turn out to be the terminal's own answer
@@ -75,7 +76,7 @@ func (w *firstWindow) hide() bool {
 	if unix.IoctlSetTermios(w.fd, ioctlSetTermios, settings) != nil {
 		return false
 	}
-	w.held = true
+	w.held, w.hidden = true, *settings
 	return true
 }
 
@@ -120,6 +121,10 @@ func (w *firstWindow) drop() (pausing bool) {
 // release drops the rest of a paste, then gives the terminal back as it was, with what waited there before.
 func (w *firstWindow) release() {
 	if !w.held {
+		return
+	}
+	if !inForeground(w.fd) { // ended after a stop from outside: the shell has the terminal, and has put it right
+		w.held, w.ahead = false, nil
 		return
 	}
 	// A paste on a slow connection pauses, and its end must not go on alone.
@@ -179,6 +184,14 @@ func (w *firstWindow) pause() {
 
 // end gives the terminal back. After a signal it ends envctl the way that signal does.
 func (w *firstWindow) end() {
+	if w.giveBack() {
+		syscall.Kill(os.Getpid(), w.stop.(syscall.Signal))
+		time.Sleep(time.Second)
+	}
+}
+
+// giveBack puts the terminal right, and reports whether a signal ends envctl.
+func (w *firstWindow) giveBack() (ending bool) {
 	if w.stop == syscall.SIGINT || w.stop == syscall.SIGQUIT {
 		w.forget()
 	}
@@ -189,11 +202,10 @@ func (w *firstWindow) end() {
 		select {
 		case w.stop = <-w.stops:
 		default:
-			return
+			return false
 		}
 	}
-	syscall.Kill(os.Getpid(), w.stop.(syscall.Signal))
-	time.Sleep(time.Second)
+	return true
 }
 
 // inForeground reports whether this program, and not another job of the shell, has the terminal.

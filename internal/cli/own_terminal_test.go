@@ -1,7 +1,17 @@
 package cli
 
 import (
+	"bytes"
+	"fmt"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -113,4 +123,307 @@ func TestTheHomePageAsksForTheKeyHere(t *testing.T) {
 		t.Errorf("screen\n%s", screen)
 	}
 	r.wantSaved("NEW_KEY", pastedKey, store.Hidden)
+}
+
+// ownTerminalRun runs set in a shell whose terminal is compared before and after, as the first window's tests do. A new
+// window would leave the file "open".
+type ownTerminalRun struct{ firstWindowRun }
+
+func newOwnTerminal(t *testing.T, args, script string, env ...string) ownTerminalRun {
+	t.Helper()
+	r := ownTerminalRun{newFirstWindow(t, args, script, env...)}
+	r.cmd.Env = append(r.cmd.Env, "ENVCTL_TEST_MIGRATE_PID="+filepath.Join(r.folder, "me"))
+	return r
+}
+
+func (r ownTerminalRun) pid() int {
+	raw, _ := os.ReadFile(filepath.Join(r.folder, "me"))
+	pid, err := strconv.Atoi(string(raw))
+	if err != nil {
+		r.t.Error("envctl did not start")
+	}
+	return pid
+}
+
+func (r ownTerminalRun) sends(at string, sent syscall.Signal) menuStep {
+	return menuStep{wait: at, before: func() { time.Sleep(50 * time.Millisecond); syscall.Kill(r.pid(), sent) }}
+}
+
+// slowKeychain makes the Keychain wait before one kind of request, as it does while it asks to be unlocked.
+func (r ownTerminalRun) slowKeychain(request string) {
+	r.t.Helper()
+	real := r.store.SecurityBin + "-real"
+	if err := os.Rename(r.store.SecurityBin, real); err != nil {
+		r.t.Fatal(err)
+	}
+	script := "#!/bin/zsh -f\n[[ $1 != " + request + "* ]] || { : > " + filepath.Join(r.folder, "waiting") + "; sleep 8; }\nexec " + real + " \"$@\"\n"
+	if err := os.WriteFile(r.store.SecurityBin, []byte(script), 0o755); err != nil {
+		r.t.Fatal(err)
+	}
+}
+
+func (r ownTerminalRun) keychainWaits() {
+	for range 1000 {
+		if _, err := os.Stat(filepath.Join(r.folder, "waiting")); err == nil {
+			time.Sleep(50 * time.Millisecond)
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	r.t.Error("the Keychain was not asked")
+}
+
+var toKeep = []menuStep{{wait: atMenu, input: "\r"}, {wait: atValue, input: pastedKey + "\r"}}
+
+func then(steps []menuStep, more ...menuStep) []menuStep { return append(slices.Clone(steps), more...) }
+
+func TestTheOwnTerminalComesBackAfterASignal(t *testing.T) {
+	for place, before := range map[string][]menuStep{atMenu: nil, atValue: toKeep[:1], atKeep: toKeep} {
+		for sent, exit := range map[syscall.Signal]string{syscall.SIGINT: "exit 130", syscall.SIGTERM: "exit 143", syscall.SIGHUP: "exit 129", syscall.SIGQUIT: "exit 131"} {
+			t.Run(strings.TrimSpace(place)+", "+sent.String(), func(t *testing.T) {
+				t.Parallel()
+				r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
+				screen, _ := driveMenu(t, r.cmd, then(before, r.sends(place, sent))...)
+				r.clean(screen)
+				if !strings.Contains(plainMarks(screen), "\n  ✗ Something stopped envctl. Nothing was saved.\n"+exit+"\n") || strings.Contains(screen, "goroutine") {
+					t.Errorf("want %s:\n%s", exit, screen)
+				}
+				if strings.Count(screen, marksOn) != strings.Count(screen, marksOff) {
+					t.Errorf("the terminal goes on marking pastes:\n%q", screen)
+				}
+				r.wantSaved("NEW_KEY", "", "")
+			})
+		}
+	}
+}
+
+// The rest of a paste can come late, and none of it may reach the shell.
+func TestTheEndOfAPasteAtSetDoesNotReachTheShell(t *testing.T) {
+	late := []menuStep{after(120*time.Millisecond, "ky-late"), after(120*time.Millisecond, "ky-later\r"), after(120*time.Millisecond, "ky-last\r")}
+	for label, steps := range map[string][]menuStep{
+		"refused": {{wait: atMenu, input: "\r"}, {wait: atValue, input: "ky-a\tky-b\rky-c"}},
+		"saved":   then(toKeep, menuStep{wait: atKeep, input: "\r"}),
+		"cancel":  {{wait: atMenu, input: "\r"}, {wait: atValue, input: "ky-a\x03ky-b"}},
+	} {
+		t.Run(label, func(t *testing.T) {
+			t.Parallel()
+			r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
+			screen, _ := driveMenu(t, r.cmd, append(steps, late...)...)
+			r.clean(screen)
+		})
+	}
+}
+
+// Lines pasted together with set reach the terminal before it runs. They are commands, and never the key.
+func TestCommandsPastedWithSetRunAfterwards(t *testing.T) {
+	const waiting = "envctl set B\nenvctl list; echo \t'ü'\npart"
+	come := regexp.MustCompile(`(?s)next line: envctl\\ set\\ B\n.*next line: envctl\\ list.*next line: part\n`)
+	value := func(input string) menuStep { return menuStep{wait: atValue, input: input} }
+	kept := menuStep{wait: atKeep, input: "\r"}
+	for label, tc := range map[string]struct {
+		args, saved, env string
+		steps            []menuStep
+		come             bool
+	}{
+		"saved":                        {"set NEW_KEY", pastedKey, "", then(toKeep, kept), true},
+		"saved, straight to the value": {"set NEW_KEY --scope command", pastedKey, "", []menuStep{value(pastedKey + "\r"), kept}, true},
+		"refused":                      {"set NEW_KEY --scope command", "", "", []menuStep{value("ky-\t")}, true},
+		"out of time":                  {"set NEW_KEY --scope command", "", "ENVCTL_TEST_WINDOW_LIMIT=500ms", []menuStep{value("ky-")}, true},
+		"cancelled":                    {"set NEW_KEY --scope command", "", "", []menuStep{value("ky-\x03")}, false},
+	} {
+		t.Run(label, func(t *testing.T) {
+			t.Parallel()
+			r := newOwnTerminal(t, tc.args, "print '[go]'; sleep 0.3; "+aroundWindow, tc.env)
+			steps := append([]menuStep{{wait: "[go]", input: waiting}}, tc.steps...)
+			if tc.come {
+				steps = append(steps, menuStep{wait: "[ready]", input: "\n"})
+			}
+			screen, _ := driveMenu(t, r.cmd, steps...)
+			if come.MatchString(screen) != tc.come || !tc.come && strings.Contains(screen, "next line:") || strings.Contains(screen, "ky-") {
+				t.Errorf("the commands that waited:\n%s", screen)
+			}
+			r.restored(screen)
+			scope := store.Hidden
+			if tc.saved == "" {
+				scope = ""
+			}
+			r.wantSaved("NEW_KEY", tc.saved, scope)
+		})
+	}
+}
+
+// A terminal cannot take back more than about 1,000 characters. Then nothing is taken, and a window asks.
+func TestALongListOfCommandsStaysWhole(t *testing.T) {
+	r := newOwnTerminal(t, "set NEW_KEY", "print '[go]'; sleep 0.3; "+aroundWindow)
+	var list strings.Builder
+	for n := range 60 {
+		fmt.Fprintf(&list, "echo line-%02d %s\n", n, strings.Repeat("x", 30))
+	}
+	screen, _ := driveMenu(t, r.cmd, menuStep{wait: "[go]", input: list.String()}, r.opened(""), r.answer(saveAnswer))
+	for n := range 60 {
+		if !strings.Contains(screen, fmt.Sprintf("next line: echo\\ line-%02d\\ %s\n", n, strings.Repeat("x", 30))) {
+			t.Fatalf("line %d is lost or changed:\n%s", n, screen)
+		}
+	}
+	r.restored(screen)
+	r.wantSaved("NEW_KEY", "synthetic-new-value", store.Hidden)
+}
+
+func TestCtrlZDoesNothingWhileSetAsks(t *testing.T) {
+	r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
+	screen, _ := driveMenu(t, r.cmd, menuStep{wait: atMenu, input: "\x1a"}, after(150*time.Millisecond, "\r"), menuStep{wait: atValue, input: "ky-"}, after(150*time.Millisecond, "\x1a"),
+		after(150*time.Millisecond, "one\r"), menuStep{wait: atKeep, input: "\x1a"}, after(150*time.Millisecond, "\r"))
+	r.clean(screen)
+	if strings.Contains(screen, "First choose") {
+		t.Errorf("Ctrl-Z counts as a paste:\n%s", screen)
+	}
+	r.wantSaved("NEW_KEY", "ky-one", store.Hidden)
+	t.Run("in a paste", func(t *testing.T) {
+		r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
+		screen, _ := driveMenu(t, r.cmd, menuStep{wait: atMenu, input: "\r"}, menuStep{wait: atValue, input: "ky-\x1aone\r"})
+		r.clean(screen)
+		r.wantSaved("NEW_KEY", "", "")
+	})
+}
+
+// Another program can stop envctl. The shell then has its terminal, and after fg typing is hidden again.
+func TestAStopFromOutsideWhileSetAsks(t *testing.T) {
+	typed := func(input string) menuStep { return after(300*time.Millisecond, input) }
+	start := []menuStep{typed("$ENVCTL\n"), {wait: atMenu, input: "\r"}}
+	t.Run("fg", func(t *testing.T) {
+		t.Parallel()
+		r := newOwnTerminal(t, "set NEW_KEY", interactive)
+		screen, _ := driveMenu(t, r.cmd, then(start, r.sends(atValue, syscall.SIGSTOP), menuStep{wait: "suspended"}, typed("stty -a | grep -oE ' -?echo '; echo hel''lo\n"), menuStep{wait: "\nhello"},
+			typed("fg\n"), menuStep{wait: "continued"}, typed(pastedKey+"\r"), menuStep{wait: atKeep, input: "\r"}, menuStep{wait: "Saved"}, typed("exit\n"))...)
+		if strings.Contains(screen, "synthetic") || !strings.Contains(screen, " echo ") {
+			t.Errorf("a stop shows the key, or leaves typing hidden:\n%q", screen)
+		}
+		r.wantSaved("NEW_KEY", pastedKey, store.Hidden)
+	})
+	t.Run("ended while stopped", func(t *testing.T) {
+		t.Parallel()
+		r := newOwnTerminal(t, "set NEW_KEY", interactive)
+		screen, _ := driveMenu(t, r.cmd, then(start, r.sends(atValue, syscall.SIGSTOP), menuStep{wait: "suspended"}, typed("kill %1\n"), typed("\n"), menuStep{wait: "terminated"}, typed("exit\n"))...)
+		if left, _ := os.ReadDir(filepath.Join(r.folder, "tmp")); len(left) > 0 {
+			t.Errorf("%s stays behind:\n%s", left[0].Name(), screen)
+		}
+	})
+}
+
+// The Keychain can wait for its password. Ctrl-C works then, and typing stays hidden.
+func TestTheOwnTerminalWhileTheKeychainWaits(t *testing.T) {
+	for label, tc := range map[string]struct {
+		request string
+		steps   []menuStep
+	}{"before the question": {"find-generic", nil}, "while it saves": {"-i", then(toKeep, menuStep{wait: atKeep, input: "\r"})}} {
+		t.Run(label, func(t *testing.T) {
+			t.Parallel()
+			r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
+			r.slowKeychain(tc.request)
+			began := time.Now()
+			screen, _ := driveMenu(t, r.cmd, append(tc.steps, menuStep{before: r.keychainWaits, input: pastedKey}, after(100*time.Millisecond, "\x1a"), after(100*time.Millisecond, "\x03"))...)
+			r.clean(screen)
+			if took := time.Since(began); took > 6*time.Second || !strings.Contains(screen, "exit 130\n") {
+				t.Errorf("after %v:\n%s", took, screen)
+			}
+		})
+	}
+}
+
+// Ctrl-C reaches the Keychain's program too. A stop for envctl alone does not wait for that program.
+func TestAStopForEnvctlAloneWhileTheKeychainWaits(t *testing.T) {
+	r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
+	r.slowKeychain("-i")
+	var asked time.Time
+	screen, _ := driveMenu(t, r.cmd, then(toKeep, menuStep{wait: atKeep, input: "\r"}, menuStep{before: r.keychainWaits}, r.sends("", syscall.SIGTERM), menuStep{before: func() { asked = time.Now() }},
+		menuStep{wait: "[ready]", before: func() {
+			if took := time.Since(asked); took > 3*time.Second {
+				t.Errorf("envctl ended after %v", took)
+			}
+		}})...)
+	r.clean(screen)
+	if !strings.Contains(screen, "exit 143\n") {
+		t.Errorf("screen\n%s", screen)
+	}
+}
+
+func TestQuestionsThatDieHalfway(t *testing.T) {
+	r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
+	screen, _ := driveMenu(t, r.cmd, then(toKeep[:1], menuStep{wait: atValue, input: "ky-"}, after(100*time.Millisecond, ""), menuStep{before: func() {
+		if err := exec.Command("/usr/bin/pkill", "-KILL", "-P", strconv.Itoa(r.pid())).Run(); err != nil {
+			t.Error(err)
+		}
+	}})...)
+	r.clean(screen)
+	if !strings.HasSuffix(strings.Split(screen, "\nexit 1\n")[0], "•••"+marksOff+"\n  ✗ envctl could not finish asking for NEW_KEY. Nothing was saved.") {
+		t.Errorf("screen\n%q", screen)
+	}
+	r.wantSaved("NEW_KEY", "", "")
+}
+
+func TestSetInTheBackgroundOpensAWindow(t *testing.T) {
+	r := newOwnTerminal(t, "set NEW_KEY", interactive)
+	screen, _ := driveMenu(t, r.cmd, after(300*time.Millisecond, "$ENVCTL &\n"), r.opened("echo hel''lo\n"), menuStep{wait: "hello"}, r.answer(saveAnswer), menuStep{wait: "Saved"}, after(300*time.Millisecond, "exit\n"))
+	if strings.Contains(screen, "tty output") || strings.Contains(screen, "tty input") {
+		t.Errorf("the shell stopped envctl:\n%s", screen)
+	}
+	r.wantSaved("NEW_KEY", "synthetic-new-value", store.Hidden)
+}
+
+// A forced kill leaves nobody to put the terminal right, but the questions must not go on reading what the user types.
+func TestTheQuestionsEndWithEnvctl(t *testing.T) {
+	r := newOwnTerminal(t, "set NEW_KEY", interactive)
+	screen, _ := driveMenu(t, r.cmd, after(300*time.Millisecond, "$ENVCTL\n"), menuStep{wait: atMenu, input: "\r"}, r.sends(atValue, syscall.SIGKILL), menuStep{wait: "killed"},
+		after(300*time.Millisecond, "echo hel''lo; ps -axo command | grep -c \"$TMPDIR/envctl-entry-[^\\\"]*command\" | sed 's/^/left /'\n"), menuStep{wait: "left "}, after(100*time.Millisecond, "exit\n"))
+	if !strings.Contains(screen, "\nhello\n") || !strings.Contains(screen, "left 0\n") {
+		t.Errorf("the questions go on:\n%s", screen)
+	}
+}
+
+// While the question waits, the value is only in memory.
+func TestAKeyTypedAtSetTouchesNoFileAndNoArgument(t *testing.T) {
+	r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
+	seen := 0
+	look := func() {
+		filepath.WalkDir(r.folder, func(path string, entry fs.DirEntry, err error) error {
+			if err == nil && entry.Type().IsRegular() {
+				seen++
+				if data, _ := os.ReadFile(path); bytes.Contains(data, []byte(pastedKey)) {
+					t.Errorf("%s holds the key", path)
+				}
+			}
+			return nil
+		})
+		if running, err := exec.Command("/bin/ps", "axeww").Output(); err != nil || bytes.Contains(running, []byte(pastedKey)) {
+			t.Errorf("a running program's arguments or environment hold the key, or ps failed: %v", err)
+		}
+	}
+	screen, _ := driveMenu(t, r.cmd, then(toKeep, menuStep{wait: atKeep, before: look, input: "\r"}, menuStep{wait: "Saved", before: look})...)
+	r.clean(screen)
+	if seen < 2 {
+		t.Errorf("looked at %d files, not at the script", seen)
+	}
+}
+
+// envctl asks the terminal for its background once, and what is typed meanwhile is no answer to a question.
+func TestTheColourQuestionAtSet(t *testing.T) {
+	for label, tc := range map[string]struct{ answer, late, title, heading string }{
+		"white":                 {saysWhite + saysKind, "", darkTitle, "\x1b[38;5;25m◇"},
+		"dark":                  {saysDark + saysKind, "", paleTitle, "\x1b[38;5;153m◇"},
+		"typed with the answer": {pastedKey + saysWhite + saysKind + "\r", "", darkTitle, "First choose"},
+		"Enter with the answer": {"\r" + saysWhite + saysKind, "", darkTitle, "First choose"},
+		"late, at the menu":     {"", saysWhite + saysKind, basicTitle, "\x1b[34m◇"},
+	} {
+		t.Run(label, func(t *testing.T) {
+			t.Parallel()
+			r := newOwnTerminal(t, "set NEW_KEY", "unset NO_COLOR; TERM=xterm-256color; "+aroundWindow)
+			screen, _ := driveMenu(t, r.cmd, menuStep{wait: backgroundQuestion, input: tc.answer}, menuStep{wait: atMenu}, after(150*time.Millisecond, tc.late), after(300*time.Millisecond, "\r"),
+				menuStep{wait: "  Value     ", input: pastedKey + "\r"}, menuStep{wait: atKeep, input: "\r"})
+			r.clean(screen)
+			if strings.Count(screen, backgroundQuestion) != 1 || !strings.Contains(screen, tc.title) || !strings.Contains(screen, tc.heading) || strings.Contains(screen, "rgb:") || strings.Contains(screen, "?1;2") {
+				t.Errorf("the colours or the answer are wrong:\n%q", screen)
+			}
+			r.wantSaved("NEW_KEY", pastedKey, store.Hidden)
+		})
+	}
 }
