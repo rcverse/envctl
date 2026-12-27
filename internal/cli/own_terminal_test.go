@@ -96,7 +96,7 @@ func TestSetHereGoesToTheValueWhenTheScopeIsKnown(t *testing.T) {
 			t.Parallel()
 			f := newScreenFixture(t, false)
 			screen, code := f.run("set "+args, []string{"ENVCTL_TERMINAL=none"}, menuStep{wait: atValue, input: "ky-synthetic\r"}, menuStep{wait: atKeep, input: "\r"})
-			if code != exitOK || !strings.HasPrefix(screen, "✦ ENVCTL / SET\n  "+want.title+"\n\n◇ Key\n") || !strings.Contains(screen, "\n"+marksOff+"  ✓ "+want.saved+"\n") || strings.Contains(screen, "Choose") {
+			if code != exitOK || !strings.HasPrefix(screen, "✦ ENVCTL / SET\n  "+want.title+"\n\n◇ Key\n") || !strings.Contains(screen, "\n  ✓ "+want.saved+"\n") || strings.Contains(screen, "Choose") {
 				t.Errorf("exit %d, screen\n%q", code, screen)
 			}
 			f.wantSaved(strings.Fields(args)[0], "ky-synthetic", want.scope)
@@ -150,13 +150,13 @@ func (r ownTerminalRun) sends(at string, sent syscall.Signal) menuStep {
 }
 
 // slowKeychain makes the Keychain wait before one kind of request, as it does while it asks to be unlocked.
-func (r ownTerminalRun) slowKeychain(request string) {
+func (r ownTerminalRun) slowKeychain(request, seconds string) {
 	r.t.Helper()
 	real := r.store.SecurityBin + "-real"
 	if err := os.Rename(r.store.SecurityBin, real); err != nil {
 		r.t.Fatal(err)
 	}
-	script := "#!/bin/zsh -f\n[[ $1 != " + request + "* ]] || { : > " + filepath.Join(r.folder, "waiting") + "; sleep 8; }\nexec " + real + " \"$@\"\n"
+	script := "#!/bin/zsh -f\n[[ $1 != " + request + "* ]] || { : > " + filepath.Join(r.folder, "waiting") + "; sleep " + seconds + "; }\nexec " + real + " \"$@\"\n"
 	if err := os.WriteFile(r.store.SecurityBin, []byte(script), 0o755); err != nil {
 		r.t.Fatal(err)
 	}
@@ -249,17 +249,63 @@ func TestAMarkedPasteIsDroppedToItsEnd(t *testing.T) {
 			r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
 			screen, _ := driveMenu(t, r.cmd, then(toKeep[:1], menuStep{wait: atValue, input: begin.input + stop}, after(1600*time.Millisecond, "ky-two\r"), late("ky-three\r\x1b[201~"))...)
 			r.clean(screen)
-			if !strings.Contains(screen, "Nothing was saved.\nexit 1\n") {
+			if !strings.Contains(plainMarks(screen), "Nothing was saved.\nexit 1\n") {
 				t.Errorf("screen\n%s", screen)
 			}
 		})
 	}
-	t.Run("its opening mark in two parts", func(t *testing.T) {
-		t.Parallel()
-		r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
-		screen, _ := driveMenu(t, r.cmd, menuStep{wait: atMenu, input: "\x1b"}, after(200*time.Millisecond, "[200~ky-one"), late("ky-two\r"), late("ky-three\r\x1b[201~"))
-		r.clean(screen)
-	})
+	for place, before := range map[string][]menuStep{atMenu: nil, atValue: toKeep[:1], atKeep: toKeep} {
+		for _, cut := range []int{1, 2, 3, 5} {
+			t.Run(fmt.Sprintf("%s, its opening mark cut after %d", strings.TrimSpace(place), cut), func(t *testing.T) {
+				t.Parallel()
+				r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
+				screen, _ := driveMenu(t, r.cmd, then(before, menuStep{wait: place, input: begin.input[:cut]}, after(200*time.Millisecond, begin.input[cut:]), rest[0], rest[1], rest[2], rest[3], late("\x03"))...)
+				r.clean(screen)
+				r.wantSaved("NEW_KEY", "", "")
+			})
+		}
+	}
+}
+
+// A paste can come right behind an Enter, before envctl has written its next line.
+func TestAMarkedPasteRightBehindEnter(t *testing.T) {
+	late := func(input string) menuStep { return after(600*time.Millisecond, input) }
+	rest := []menuStep{late("\rky-two\r"), late("ky-three\r"), late("ky-four\r"), late("ky-five\r\x1b[201~")}
+	behind := []menuStep{toKeep[0], {wait: atValue, input: pastedKey + "\r\x1b[200~ky-one"}}
+	for label, tc := range map[string]struct {
+		limit string
+		steps func(ownTerminalRun) []menuStep
+	}{
+		"a signal": {"", func(r ownTerminalRun) []menuStep {
+			return append([]menuStep{after(300*time.Millisecond, ""), r.sends("", syscall.SIGTERM)}, rest...)
+		}},
+		"time":   {"ENVCTL_TEST_WINDOW_LIMIT=1200ms", func(ownTerminalRun) []menuStep { return rest }},
+		"Ctrl-C": {"", func(ownTerminalRun) []menuStep { return then(rest, menuStep{wait: atKeep, input: "\x03"}) }},
+	} {
+		t.Run("the value's, "+label, func(t *testing.T) {
+			t.Parallel()
+			r := newOwnTerminal(t, "set NEW_KEY", aroundWindow, tc.limit)
+			screen, _ := driveMenu(t, r.cmd, then(behind, tc.steps(r)...)...)
+			r.clean(screen)
+			r.wantSaved("NEW_KEY", "", "") // an Enter inside the paste is no answer
+		})
+	}
+	for label, begin := range map[string][]menuStep{
+		"":               {{wait: atKeep, input: "\r\x1b[200~ky-one"}},
+		", its mark cut": {{wait: atKeep, input: "\r"}, after(200*time.Millisecond, "\x1b[20"), after(200*time.Millisecond, "0~ky-one")},
+	} {
+		t.Run("the last one, while the Keychain waits"+label, func(t *testing.T) {
+			t.Parallel()
+			r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
+			r.slowKeychain("-i", "1.5")
+			screen, _ := driveMenu(t, r.cmd, append(then(toKeep, begin...), rest...)...)
+			r.clean(screen)
+			if strings.LastIndex(screen, marksOff) < strings.Index(screen, "Saved NEW_KEY") {
+				t.Errorf("the terminal stops marking a paste before the outcome:\n%q", screen)
+			}
+			r.wantSaved("NEW_KEY", pastedKey, store.Hidden)
+		})
+	}
 }
 
 // Lines pasted together with set reach the terminal before it runs. They are commands, and never the key.
@@ -272,17 +318,23 @@ func TestCommandsPastedWithSetRunAfterwards(t *testing.T) {
 		args, saved, env string
 		steps            []menuStep
 		come             bool
+		sent             syscall.Signal
 	}{
-		"saved":                        {"set NEW_KEY", pastedKey, "", then(toKeep, kept), true},
-		"saved, straight to the value": {"set NEW_KEY --scope command", pastedKey, "", []menuStep{value(pastedKey + "\r"), kept}, true},
-		"refused":                      {"set NEW_KEY --scope command", "", "", []menuStep{value("ky-\t")}, true},
-		"out of time":                  {"set NEW_KEY --scope command", "", "ENVCTL_TEST_WINDOW_LIMIT=500ms", []menuStep{value("ky-")}, true},
-		"cancelled":                    {"set NEW_KEY --scope command", "", "", []menuStep{value("ky-\x03")}, false},
+		"saved":                        {"set NEW_KEY", pastedKey, "", then(toKeep, kept), true, 0},
+		"saved, straight to the value": {"set NEW_KEY --scope command", pastedKey, "", []menuStep{value(pastedKey + "\r"), kept}, true, 0},
+		"refused":                      {"set NEW_KEY --scope command", "", "", []menuStep{value("ky-\t")}, true, 0},
+		"out of time":                  {"set NEW_KEY --scope command", "", "ENVCTL_TEST_WINDOW_LIMIT=500ms", []menuStep{value("ky-")}, true, 0},
+		"cancelled":                    {"set NEW_KEY --scope command", "", "", []menuStep{value("ky-\x03")}, false, 0},
+		"stopped":                      {"set NEW_KEY --scope command", "", "", []menuStep{value("ky-")}, true, syscall.SIGTERM},
+		"stopped by Ctrl-C's signal":   {"set NEW_KEY --scope command", "", "", []menuStep{value("ky-")}, false, syscall.SIGINT},
 	} {
 		t.Run(label, func(t *testing.T) {
 			t.Parallel()
 			r := newOwnTerminal(t, tc.args, "print '[go]'; sleep 0.3; "+aroundWindow, tc.env)
 			steps := append([]menuStep{{wait: "[go]", input: waiting}}, tc.steps...)
+			if tc.sent != 0 {
+				steps = append(steps, r.sends("", tc.sent))
+			}
 			if tc.come {
 				steps = append(steps, menuStep{wait: "[ready]", input: "\n"})
 			}
@@ -355,7 +407,7 @@ func TestAStopFromOutsideWhileSetAsks(t *testing.T) {
 		t.Run("fg, "+label, func(t *testing.T) {
 			t.Parallel()
 			r := newOwnTerminal(t, "set NEW_KEY", interactive)
-			r.slowKeychain(tc.request)
+			r.slowKeychain(tc.request, "8")
 			steps := then([]menuStep{typed("$ENVCTL\n")}, tc.steps...)
 			screen, _ := driveMenu(t, r.cmd, then(steps, menuStep{before: r.keychainWaits}, r.sends("", syscall.SIGSTOP), menuStep{wait: "suspended"}, typed("fg\n"), menuStep{wait: "continued"}, typed("ky-second"), typed("\x03"), typed("exit\n"))...)
 			if strings.Contains(screen, "ky-second") {
@@ -382,7 +434,7 @@ func TestTheOwnTerminalWhileTheKeychainWaits(t *testing.T) {
 		t.Run(label, func(t *testing.T) {
 			t.Parallel()
 			r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
-			r.slowKeychain(tc.request)
+			r.slowKeychain(tc.request, "8")
 			began := time.Now()
 			screen, _ := driveMenu(t, r.cmd, append(tc.steps, menuStep{before: r.keychainWaits, input: pastedKey}, after(100*time.Millisecond, "\x1a"), after(100*time.Millisecond, "\x03"))...)
 			r.clean(screen)
@@ -396,7 +448,7 @@ func TestTheOwnTerminalWhileTheKeychainWaits(t *testing.T) {
 		t.Run(label+", behind a long paste", func(t *testing.T) {
 			t.Parallel()
 			r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
-			r.slowKeychain(tc.request)
+			r.slowKeychain(tc.request, "8")
 			began := time.Now()
 			screen, _ := driveMenu(t, r.cmd, then(tc.steps, menuStep{before: r.keychainWaits, input: strings.Repeat(pastedKey, 120)}, after(200*time.Millisecond, "\x03"))...)
 			r.clean(screen)
@@ -410,7 +462,7 @@ func TestTheOwnTerminalWhileTheKeychainWaits(t *testing.T) {
 // Ctrl-C reaches the Keychain's program too. A stop for envctl alone does not wait for that program.
 func TestAStopForEnvctlAloneWhileTheKeychainWaits(t *testing.T) {
 	r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
-	r.slowKeychain("-i")
+	r.slowKeychain("-i", "8")
 	var asked time.Time
 	screen, _ := driveMenu(t, r.cmd, then(toKeep, menuStep{wait: atKeep, input: "\r"}, menuStep{before: r.keychainWaits}, r.sends("", syscall.SIGTERM), menuStep{before: func() { asked = time.Now() }},
 		menuStep{wait: "[ready]", before: func() {
@@ -432,7 +484,7 @@ func TestQuestionsThatDieHalfway(t *testing.T) {
 		}
 	}})...)
 	r.clean(screen)
-	if !strings.HasSuffix(strings.Split(screen, "\nexit 1\n")[0], "•••"+marksOff+"\n  ✗ envctl could not finish asking for NEW_KEY. Nothing was saved.") {
+	if !strings.HasSuffix(strings.Split(plainMarks(screen), "\nexit 1\n")[0], "•••\n  ✗ envctl could not finish asking for NEW_KEY. Nothing was saved.") {
 		t.Errorf("screen\n%q", screen)
 	}
 	r.wantSaved("NEW_KEY", "", "")
@@ -447,7 +499,7 @@ func TestTheLimitHoldsForAStoppedScript(t *testing.T) {
 		}
 	}})
 	r.clean(screen)
-	if !strings.Contains(screen, "✗ Time ran out. Nothing was saved.\nexit 1\n") {
+	if !strings.Contains(plainMarks(screen), "✗ Time ran out. Nothing was saved.\nexit 1\n") {
 		t.Errorf("screen\n%s", screen)
 	}
 }

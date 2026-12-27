@@ -17,6 +17,9 @@
   opens a window in the user's own terminal
 - [x] T5 The acceptance tests leave no folder behind — serves the proof of A1 to A8, found because it had filled the owner's disk · boundary: `TestMain` in `internal/cli/acceptance_test.go` ·
   check: `scripts/run-suites`, then count `envctl-acceptance-*` in its temporary folder — red on one that stays
+- [x] T6 No part of a marked paste reaches the shell or answers a question, wherever its mark or an Enter falls — serves A4, A5 · respects Decision 4 · boundary: the entry script's
+  reading, the first window's reading and release, `ask` in `internal/cli/own_terminal.go`, their tests · check: real-terminal tests of a mark cut in two at each step, a paste right behind each
+  Enter with a signal, the limit, Ctrl-C and a slow Keychain, and commands that waited behind a TERM — red on a part at the shell, a key saved by the paste's own Enter, or a lost command
 
 poke: the website's "In the terminal" tab shows `set` in the same terminal — does it read right?
 notes: `scripts/run-suites` needs about 3 GB for a cold Go cache and its temporary files. On 2026-12-27 the disk was full, and a memory disk held both.

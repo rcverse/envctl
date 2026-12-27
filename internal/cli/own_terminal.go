@@ -142,6 +142,9 @@ func (t *ownTerminal) ask(script string, timeout, poll time.Duration) (status, w
 	if err := cmd.Start(); err != nil {
 		return "", "", err
 	}
+	if kind := os.Getenv("TERM"); kind != "" && kind != "dumb" {
+		t.marks = t.stdout // the script begins the marks, and they stay until the last of a paste is dropped
+	}
 	ended := make(chan struct{})
 	go func() { cmd.Wait(); close(ended) }()
 	late := time.After(timeout + 2*time.Second) // the script keeps the limit, and this is for one that cannot
@@ -172,7 +175,7 @@ func (t *ownTerminal) ask(script string, timeout, poll time.Duration) (status, w
 		}
 	}
 	if !cmd.ProcessState.Success() {
-		io.WriteString(t.stdout, "\x1b[?2004l\n") // it had no time to end its line, or to stop the marks round a paste
+		io.WriteString(t.stdout, "\n") // it had no time to end its line
 	}
 	if inForeground(t.fd) { // the script needs Ctrl-C as a key, and what follows needs it as a signal
 		unix.IoctlSetTermios(t.fd, ioctlSetTermios, &t.hidden)
@@ -182,7 +185,7 @@ func (t *ownTerminal) ask(script string, timeout, poll time.Duration) (status, w
 	said := append(strings.Split(string(outcome), "\n"), "", "", "")
 	status, words = said[0], said[1]
 	t.paste = said[2] != "" || len(outcome) == 0 // a script that did not finish could not say
-	if status == "cancelled" {
+	if status == "cancelled" && !t.stopped() {   // the script calls every signal a cancel, and the end knows which one it was
 		t.forget()
 	}
 	if err != nil {

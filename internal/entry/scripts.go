@@ -54,6 +54,18 @@ choose_colours() {
   fi
 }
 [[ -n ${NO_COLOR:-} || ${TERM:-dumb} == dumb || ${here:-} == none ]] || choose_colours ${here:-}
+marked= # the terminal has said that a paste began, and not yet that it ended
+heard_last=
+# take [SECONDS] reads one key from the terminal. Every key comes through here, so that a paste is never forgotten in
+# its middle.
+take() {
+  IFS= read -rs ${1:+-t$1} -k 1 -u 0 key || return 1
+  heard_last=${heard_last[-5,-1]}$key
+  case $heard_last in
+    ($'\e[200~') marked=1 ;;
+    ($'\e[201~') marked= ;;
+  esac
+}
 # ask_background asks a terminal with 256 colours for its background and chooses the colours again. The caller
 # has turned echo off. The terminal's answer ends with what kind of terminal it is. What else was heard is in
 # typed_early.
@@ -65,14 +77,14 @@ ask_background() {
   typeset -F SECONDS
   if [[ -n ${here:-} ]]; then
     # envctl has asked. What was typed since then came before the first question, as it does while a window asks.
-    while IFS= read -rs -t 0.01 -k 1 -u 0 key; do typed_early+=$key; done
+    while take 0.01; do typed_early+=$key; done
     typed_early=${typed_early//$'\032'/}
     return 0
   fi
   [[ -n $heading_colour && $TERM == *256color* && -t 0 && -t 1 ]] || return 0
   print -rn -- $'\033]11;?\033\\\033[c'
   began=$SECONDS
-  while (( SECONDS - began < 1 )) && IFS= read -rs -t 1 -k 1 -u 0 key; do
+  while (( SECONDS - began < 1 )) && take 1; do
     heard+=$key
     [[ ! $heard =~ $'\033\\[\\?[0-9;]*c$' ]] || break
   done
@@ -186,7 +198,7 @@ next_key() {
     typed_early=${typed_early[2,-1]}
     return 0
   fi
-  IFS= read -rs ${1:+-t$1} -k 1 -u 0 key
+  take $1
 }
 # escape_sequence reads what follows an Escape: an arrow, the mark that a terminal puts round a paste, or an
 # answer from the terminal. After Escape alone it is empty.
@@ -214,17 +226,12 @@ escape_sequence() {
     (( #key < 64 || #key > 126 )) || return 0
   done
 }
-# skip_paste drops a marked paste, and skip_rest what else arrives at once, as in a paste without marks.
-skip_paste() {
-  local key last=
-  pasting=1
-  while IFS= read -rs -t 1 -k 1 -u 0 key; do
-    last=${last[-5,-1]}$key
-    [[ $last != $'\e[201~' ]] || break
-  done
-  pasting=
+# skip_rest drops what else arrives at once, and a marked paste to its end.
+skip_rest() {
+  local key
+  typed_early=
+  [[ ! -t 0 ]] || while take ${${marked:+1}:-0.05}; do :; done
 }
-skip_rest() { typed_early=; [[ ! -t 0 ]] || while IFS= read -rs -t 0.05 -k 1 -u 0 _; do :; done; }
 # read_masked shows one dot for each character. A long value goes on under its own first dot. The line
 # break that a paste often ends with does not end the entry, and no value has one inside it.
 read_masked() {
@@ -290,7 +297,9 @@ end_entry() {
   [[ -z $typing ]] || print
   closing "$2" "$3" "$4"
   # A shell reads the user's own terminal next, so envctl has to know that a paste has not come to its end.
-  { print -rl -- "$1" ${here:+"$4"} ${here:+${pasting:+pasting}} > "$entry_dir/status"; } 2>/dev/null
+  # The mark that begins one can come in two parts.
+  [[ $heard_last != *$'\e['(|2|20|200) ]] || marked=1
+  { print -rl -- "$1" ${here:+"$4"} ${here:+${marked:+pasting}} > "$entry_dir/status"; } 2>/dev/null
   exit 0
 }
 fail_entry() { end_entry "$1" '✗' "$fail_colour" "$2"; }
@@ -306,8 +315,9 @@ cleanup_entry() {
     wait "$watchdog" 2>/dev/null
   fi
   if [[ -n $entry_tty ]]; then
+    # envctl drops the rest, ends the marks and sets the terminal, which can be the shell's by now.
+    [[ -z $here ]] || return 0
     [[ -z $marks_pastes ]] || print -rn -- $'\033[?2004l'
-    [[ -z $here ]] || return 0 # envctl drops the rest and sets the terminal, which can be the shell's by now
     # The rest of a paste must not stay behind for whatever reads this terminal next.
     while IFS= read -rs -t 0.05 -k 1 -u 0 _; do :; done 2>/dev/null
     /bin/stty "$entry_tty" <&0 2>/dev/null
@@ -379,12 +389,12 @@ if [[ -z $scope ]]; then
   draw_scope
   if [[ -t 0 ]]; then
     while true; do
-      IFS= read -rs -k 1 -u 0 key || cancel_entry
+      take || cancel_entry
       ! pauses || continue
       case $key in
         ($'\n'|$'\r')
           # More at once means a paste that begins with a line break.
-          IFS= read -rs -t 0.05 -k 1 -u 0 _ || break
+          take 0.05 || break
           skip_rest
           early=1
           redraw_scope
@@ -396,7 +406,7 @@ if [[ -z $scope ]]; then
             # The arrows stop at the ends, so that "down, then Enter" is always Command.
             ('[A'|OA) scope=shell; redraw_scope ;;
             ('[B'|OB) scope=command; redraw_scope ;;
-            ('[200~') skip_paste; early=1; redraw_scope ;;
+            ('[200~') skip_rest; early=1; redraw_scope ;;
             ('['*|O*|']') ;;
             (*) cancel_entry ;;
           esac
@@ -423,7 +433,7 @@ fi
 keep_value() {
   local key
   while true; do
-    IFS= read -rs -k 1 -u 0 key || cancel_entry
+    take || cancel_entry
     ! pauses || continue
     case $key in
       ($'\n'|$'\r') return 0 ;;
@@ -431,14 +441,14 @@ keep_value() {
       ($'\e')
         escape_sequence
         case $sequence in
-          ('[200~') skip_paste ;;
+          ('[200~') skip_rest ;;
           ('['*|O*|']') ;;
           (*) cancel_entry ;;
         esac
         ;;
       (r|R)
         [[ -t 0 ]] || return 1
-        IFS= read -rs -t 0.05 -k 1 -u 0 _ || return 1
+        take 0.05 || return 1
         skip_rest
         ;;
       (*) skip_rest ;;

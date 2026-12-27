@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"os/signal"
 	"regexp"
@@ -22,7 +23,9 @@ type firstWindow struct {
 	ahead  []byte // what waited before, such as the next command of several pasted together
 	heard  []byte // what may still turn out to be the terminal's own answer
 	last   time.Time
-	paste  bool // the terminal has said that a paste began, and not yet that it ended
+	paste  bool      // the terminal has said that a paste began, and not yet that it ended
+	tail   []byte    // the last few characters read, because a mark can come in two parts
+	marks  io.Writer // the terminal, while it marks where a paste begins and ends
 	typed  bool
 	stops  chan os.Signal
 	broken chan os.Signal // a closed pipe must not end envctl while the terminal is held
@@ -84,7 +87,7 @@ func (w *firstWindow) hide() bool {
 	return true
 }
 
-// read adds what has come to some.
+// read adds what has come to some, and notes whether a paste is on its way.
 func (w *firstWindow) read(some []byte) []byte {
 	for part := make([]byte, 256); lineWaiting(w.fd); {
 		n, err := unix.Read(w.fd, part)
@@ -95,7 +98,14 @@ func (w *firstWindow) read(some []byte) []byte {
 			break
 		}
 		some = append(some, part[:n]...)
+		w.tail = append(w.tail, part[:n]...)
 		clear(part[:n])
+		if began, ended := bytes.LastIndex(w.tail, pasteBegins), bytes.LastIndex(w.tail, pasteEnds); began != ended {
+			w.paste = began > ended
+		}
+		rest := copy(w.tail, w.tail[max(0, len(w.tail)-len(pasteEnds)+1):])
+		clear(w.tail[rest:])
+		w.tail = w.tail[:rest]
 	}
 	return some
 }
@@ -124,6 +134,10 @@ func (w *firstWindow) drop() (pausing bool) {
 
 // release drops the rest of a paste, then gives the terminal back as it was, with what waited there before.
 func (w *firstWindow) release() {
+	if w.marks != nil {
+		defer io.WriteString(w.marks, "\x1b[?2004l")
+		w.marks = nil
+	}
 	if !w.held {
 		return
 	}
@@ -136,7 +150,6 @@ func (w *firstWindow) release() {
 	if time.Since(w.last) < time.Second {
 		quiet = 300 * time.Millisecond
 	}
-	var end []byte
 	for {
 		limit, longest := quiet, 2*time.Second
 		if w.paste {
@@ -149,14 +162,7 @@ func (w *firstWindow) release() {
 		if len(came) == 0 {
 			break // the terminal is gone
 		}
-		end = append(end, came...)
 		clear(came)
-		if began, ended := bytes.LastIndex(end, pasteBegins), bytes.LastIndex(end, pasteEnds); began != ended {
-			w.paste = began > ended
-		}
-		rest := copy(end, end[max(0, len(end)-len(pasteEnds)+1):]) // a mark can come in two parts
-		clear(end[rest:])
-		end = end[:rest]
 		if quiet = 300 * time.Millisecond; w.stop != nil && time.Since(began) > longest {
 			break // a key that repeats must not keep envctl from ending
 		}
