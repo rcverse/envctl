@@ -1,6 +1,8 @@
 # D-018 — calmer screens: a blank line means a new section, and `set` asks where you are
 D-018-calmer-screens · depth: normal · 2026-12-27 · source: the owner's look at `migrate` while trying D-017
 
+The owner approved this brief on 2026-12-27.
+
 The owner's words: "blank lines shall signal section break?" and "why in cli, the entry shall be in a new window?" On `migrate`, 12 blank lines stand between and
 inside its sections, so a gap says nothing. And `set`, which people type themselves, sends them to a second window, where the key can go into the wrong one.
 
@@ -32,8 +34,10 @@ inside its sections, so a gap says nothing. And `set`, which people type themsel
    the wrong window goes away. The cost: envctl cannot tell your terminal from one that an agent controls. An agent that runs `set` in such a terminal gets
    the question there, and a key you typed into it would pass through the agent's hands. The skill tells agents to use `ask`, which always opens the window.
    If you say no, only the spacing is built.
+   **Ruled:** yes, for `set` alone.
 2. One gap that starts no section: the one under the list in `migrate`, above the lines that explain Shell and Command. I recommend that it stays, because without it
    those lines look like more keys. If you say no, the rule has no exception.
+   **Ruled:** yes, it stays.
 
 ## The working contract
 
@@ -62,7 +66,7 @@ inside its sections, so a gap says nothing. And `set`, which people type themsel
 - The page and its layout checks; every command's calls for a gap; the entry flow and its script; the first window's rules, shared for the time before and after; the home
   page's step; help; their tests.
 - `docs/design.md` (grammar, the user's own terminal), `docs/product.md`, `docs/security.md`, usage, troubleshooting, README, website and its pictures, the skill,
-  `docs/deferrals.md`. A decision entry for call 1, if yes. No other delta is active.
+  `docs/deferrals.md`. A decision entry for call 1. No other delta is active.
 
 ### Deferrals
 - One-time `.env` import, and a search for leftover copies — the first delta after this one.
@@ -71,3 +75,6 @@ launch does not change here) · typing just before and after the first window hi
 
 ### Preview
 `.harness/staging/D-018/preview/scripts/play --window`: both changes in a throwaway copy, without the handling of signals and of commands that waited.
+It runs the entry window's own script in the user's terminal, with the title and the last line left to the page, which showed that one source can serve both places
+(Decision 4). `git diff` there shows how. Its known gaps: the home page keeps its old blank lines, and a cancel at the value leaves one blank line before its outcome.
+The owner saw the spacing of `migrate` as text and approved the brief; whether they ran the preview is not recorded.
