@@ -24,3 +24,4 @@ D-019-project-scan · opened 2026-12-27
 - 2026-12-27 · review: T15-2 — gate-reviewer — the critic's question: 4 must-fix, 5 noted, 1 gap in the tests; all go into T16 and T17
 - 2026-12-27 · settled: `restore` refuses a value that is too long before the tool starts and lists the key as not restored, without the reason — this corrects the
   line above. envctl itself cannot have made a backup with such a value
+- 2026-12-28 · settled: at a yes-or-no question in `migrate` too, any key but a single y is a no, where some keys used to be ignored — "maybe" counted as a yes
