@@ -84,6 +84,45 @@ func TestDoctorStorageDriftNamesManualRemedies(t *testing.T) {
 	}
 }
 
+func TestDoctorStorageLooksUpAKeyTheListingSkipped(t *testing.T) {
+	s, _ := newFakeStore(t)
+	setupDoctorEnvironment(t)
+	for _, name := range []string{"ALPHA", "SKIPPED"} {
+		if err := s.Set(name, "synthetic-"+name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("FAKE_SECURITY_UNLISTED", "SKIPPED")
+	code, stdout, stderr := runStoreCapture(s, "doctor")
+	if code != exitOK || !strings.Contains(stdout, "ok: Keychain and index are consistent (2 names)\n") || stderr != "" {
+		t.Errorf("skipped by the listing: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	t.Setenv("FAKE_SECURITY_EXIT_FIND", "36")
+	code, stdout, stderr = runStoreCapture(s, "doctor")
+	if code != exitUsage || !strings.Contains(stdout, "FAIL: Keychain is inaccessible") || strings.Contains(stdout, "missing") || stderr != "" {
+		t.Errorf("skipped and not readable: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+}
+
+func TestDoctorStorageStartsABrokenListingAgain(t *testing.T) {
+	for broken, want := range map[string]string{
+		"2": "ok: Keychain and index are consistent (1 names)\n",
+		"9": "FAIL: Keychain is inaccessible; unlock it or check Keychain access\n",
+	} {
+		t.Run(broken+" broken", func(t *testing.T) {
+			s, _ := newFakeStore(t)
+			setupDoctorEnvironment(t)
+			if err := s.Set("ALPHA", "synthetic-alpha"); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("FAKE_SECURITY_BROKEN_LISTINGS", broken)
+			if _, stdout, stderr := runStoreCapture(s, "doctor"); !strings.HasPrefix(stdout, want) || stderr != "" {
+				t.Errorf("stdout %q, stderr %q", stdout, stderr)
+			}
+		})
+	}
+}
+
 func TestAttendedDoctorFindings(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	s, _ := newFakeStore(t)

@@ -53,11 +53,19 @@ cmd=${1:-}
 case "$cmd" in
 dump-keychain)
   [[ -n ${FAKE_SECURITY_EXIT_ENUM:-} ]] && exit "$FAKE_SECURITY_EXIT_ENUM"
+  # The real listing breaks off when an item goes while it runs.
+  printf . >> "$dir/listings"
+  if (( $(wc -c < "$dir/listings") <= ${FAKE_SECURITY_BROKEN_LISTINGS:-0} )); then
+    echo "security: SecKeychainSearchCopyNext: An invalid record was encountered." >&2
+    exit 1
+  fi
   for service_dir in "$dir"/*; do
     [[ -d $service_dir ]] || continue
     svc=${service_dir##*/}
     for f in "$service_dir"/*; do
       [[ -f $f ]] || continue
+      # The real listing can skip an item while another program writes to the Keychain.
+      [[ ${f##*/} == "${FAKE_SECURITY_UNLISTED:-}" ]] && continue
       printf 'keychain: "synthetic.keychain"\n'
       printf '    "acct"<blob>="%s"\n' "${f##*/}"
       printf '    "svce"<blob>="%s"\n' "$svc"

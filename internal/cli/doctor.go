@@ -55,17 +55,26 @@ func (report *doctorReport) repair(text string, args ...string) {
 
 var doctorUserHomeDir = os.UserHomeDir
 
-func keychainNames(s *store.Store) ([]string, error) {
+// keychainNames lists envctl's items in the Keychain. While another program writes to the Keychain, the listing can
+// break off, so it is started again, or skip an item, so each name of index it lacks is looked up by itself.
+func keychainNames(s *store.Store, index map[string]store.Policy) ([]string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
 		return nil, exit.New(exitSystem, "cannot locate the login Keychain")
 	}
 	keychainPath := filepath.Join(home, "Library", "Keychains", "login.keychain-db")
-	cmd := exec.Command(s.SecurityBin, "dump-keychain", keychainPath)
 	var out bytes.Buffer
-	cmd.Stdout = &out
-	cmd.Stderr = io.Discard
-	if err := cmd.Run(); err != nil {
+	for range 3 {
+		var said bytes.Buffer
+		out.Reset()
+		cmd := exec.Command(s.SecurityBin, "dump-keychain", keychainPath)
+		cmd.Stdout, cmd.Stderr = &out, &said
+		// Only a listing that broke off on its way is worth another try.
+		if err = cmd.Run(); err == nil || !strings.Contains(said.String(), "SecKeychainSearchCopyNext") {
+			break
+		}
+	}
+	if err != nil {
 		var exitErr *exec.ExitError
 		if errors.As(err, &exitErr) {
 			return nil, errKeychainInaccessible
@@ -103,6 +112,18 @@ func keychainNames(s *store.Store) ([]string, error) {
 		names = append(names, account)
 		account = ""
 	}
+	for name := range index {
+		if _, found := seen[name]; found {
+			continue
+		}
+		found, err := s.HasLocked(name)
+		if err != nil {
+			return nil, errKeychainInaccessible
+		}
+		if found {
+			names = append(names, name)
+		}
+	}
 	slices.Sort(names)
 	return names, nil
 }
@@ -127,7 +148,7 @@ func doctorStorage(s *store.Store) (doctorReport, error) {
 		}
 		return doctorReport{}, err
 	}
-	keychain, err := keychainNames(s)
+	keychain, err := keychainNames(s, index)
 	if err != nil && !errors.Is(err, errKeychainInaccessible) {
 		return doctorReport{}, err
 	}

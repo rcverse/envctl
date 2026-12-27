@@ -87,6 +87,16 @@ func (s *Store) GetLocked(name string) (string, error) {
 	return strings.TrimSuffix(out.String(), "\n"), nil
 }
 
+// HasLocked reports whether the Keychain holds an item for name, without reading its value.
+func (s *Store) HasLocked(name string) (bool, error) {
+	err := exec.Command(s.SecurityBin, "find-generic-password", "-a", name, "-s", s.Service).Run()
+	var ee *exec.ExitError
+	if errors.As(err, &ee) && ee.ExitCode() == 44 {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 func (s *Store) Get(name string) (string, error) {
 	lock, err := s.LockIndex(syscall.LOCK_SH)
 	if err != nil {

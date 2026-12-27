@@ -76,8 +76,6 @@ Each decision is parked deliberately and has a due moment.
   window is held.
 - **Ctrl-Z after a forced kill in zsh** — `kill -9` during `set`, `ask` or `peek` leaves Ctrl-Z off in that terminal, and
   [troubleshooting](troubleshooting.md) gives the repair. Due: when a user reports it.
-- **A concurrent doctor test** — `TestAcceptanceHealthConcurrentSnapshot` has failed twice under load. The first time, the macOS
-  Keychain listing missed an item saved a moment before. Alone it passes. Due: a quick fix right after D-018.
 
 ## Review follow-ups
 
