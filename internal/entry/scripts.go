@@ -284,6 +284,8 @@ read_masked() {
 end_entry() {
   trap '' INT TERM HUP USR1
   [[ -z $typing ]] || print
+  # A shell reads this terminal next, and a paste that stops the entry halfway can be slow to end.
+  [[ -z $here || -z ${pasting:-} ]] || skip_paste
   closing "$2" "$3" "$4"
   { print -rl -- "$1" ${here:+"$4"} > "$entry_dir/status"; } 2>/dev/null
   exit 0

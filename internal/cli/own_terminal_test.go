@@ -214,6 +214,21 @@ func TestTheEndOfAPasteAtSetDoesNotReachTheShell(t *testing.T) {
 	}
 }
 
+// The terminal marks where a paste ends, so a refusal in its middle waits for that mark and not for a pause.
+func TestAMarkedPasteIsDroppedToItsEnd(t *testing.T) {
+	for label, stop := range map[string]string{"refused": "\t", "cancelled": "\x03"} {
+		t.Run(label, func(t *testing.T) {
+			t.Parallel()
+			r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
+			screen, _ := driveMenu(t, r.cmd, menuStep{wait: atMenu, input: "\r"}, menuStep{wait: atValue, input: "\x1b[200~ky-one" + stop}, after(600*time.Millisecond, "ky-two\r"), after(600*time.Millisecond, "ky-three\r\x1b[201~"))
+			r.clean(screen)
+			if !strings.Contains(screen, "Nothing was saved.\nexit 1\n") {
+				t.Errorf("screen\n%s", screen)
+			}
+		})
+	}
+}
+
 // Lines pasted together with set reach the terminal before it runs. They are commands, and never the key.
 func TestCommandsPastedWithSetRunAfterwards(t *testing.T) {
 	const waiting = "envctl set B\nenvctl list; echo \t'ü'\npart"
