@@ -89,8 +89,8 @@ const scanPage = `✦ ENVCTL / SCAN
 
 ▤ Left for you (3)
   OPEN_KEY    ~/Dev/blog/.env.local, line 1
-    A quote opens here and does not close cleanly, so envctl offers nothing from
-    the rest of this file.
+    A quote or bracket opens here and does not close cleanly, so envctl offers
+    nothing from the rest of this file.
   ODD_TOKEN   ~/Dev/x�]0;owned�/.env, line 2
     Programs read this line in different ways, so envctl can't be sure of the
     value.

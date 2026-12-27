@@ -58,16 +58,13 @@ func (t *keyTask) scan(found *projects.Found) error {
 	if err != nil {
 		return err
 	}
-	names := slices.Collect(maps.Keys(index))
-	for _, key := range found.Keys {
-		names = append(names, key.Name)
-	}
-	slices.Sort(names)
-	names = slices.Compact(names)
+	names := slices.Sorted(maps.Keys(index))
 	index, values, err := t.saved(names)
 	if err != nil {
 		return err
 	}
+	// One listing, because asking for each name of a file would hold the user up. A save looks again.
+	unlisted, _ := keychainNames(t.store, nil)
 	if found.Files == 0 {
 		t.page.Message(render.Info, "No .env files there.")
 	} else {
@@ -84,7 +81,7 @@ func (t *keyTask) scan(found *projects.Found) error {
 			}
 		}
 	}
-	rows, others, kept, left := sortFound(found, index, values, holds)
+	rows, others, kept, left := sortFound(found, index, values, holds, unlisted)
 
 	switch {
 	case len(rows) > 0:
@@ -167,7 +164,7 @@ func (t *keyTask) scan(found *projects.Found) error {
 
 // sortFound sorts the keys of the files into those to offer, first the recommended ones, and those that envctl keeps or
 // leaves alone.
-func sortFound(found *projects.Found, index map[string]store.Policy, values map[string]string, holds map[string]bool) (rows, others []*migrateRow, kept []render.Row, left []startup.Left) {
+func sortFound(found *projects.Found, index map[string]store.Policy, values map[string]string, holds map[string]bool, unlisted []string) (rows, others []*migrateRow, kept []render.Row, left []startup.Left) {
 	left = slices.Clone(found.Left)
 	type rival struct { // one of the values under a name
 		*migrateRow
@@ -186,14 +183,14 @@ func sortFound(found *projects.Found, index map[string]store.Policy, values map[
 		case inKeychain && listed:
 			kept = append(kept, render.Row{Cells: []string{key.Name, row.projects}, Tone: render.Info})
 			continue
-		case inKeychain:
+		case !listed && slices.Contains(unlisted, key.Name):
 			left = append(left, startup.Left{Name: key.Name, Place: found.Places(key.Value)[0], Reason: "Your Keychain holds it, but envctl's list doesn't. Run: envctl doctor"})
 			continue
 		case listed:
 			row.state, row.policy = migrateMissing, policy
 		}
 		if len(key.Others) > 0 {
-			row.also = "Also called " + strings.Join(key.Others, ", ") + "."
+			row.also = "Also called " + someOf(key.Others) + "."
 		}
 		if len(key.Projects) > 1 {
 			rows = append(rows, row)
@@ -211,6 +208,15 @@ func sortFound(found *projects.Found, index map[string]store.Policy, values map[
 		}
 	}
 	return rows, others, kept, left
+}
+
+// someOf keeps a list of names short enough for one row.
+func someOf(names []string) string {
+	const shown = 3
+	if len(names) <= shown {
+		return strings.Join(names, ", ")
+	}
+	return fmt.Sprintf("%s and %d more", strings.Join(names[:shown], ", "), len(names)-shown)
 }
 
 func projectList(names []string) string {

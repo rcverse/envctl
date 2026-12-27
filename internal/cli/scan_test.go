@@ -1,11 +1,14 @@
 package cli
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/rcverse/envctl/internal/render"
 	"github.com/rcverse/envctl/internal/store"
 )
 
@@ -160,6 +163,50 @@ func TestScanKeepsWhatEnvctlHolds(t *testing.T) {
 	}
 	f.wantSaved("HELD_KEY", "synthetic-old-1", store.Export)
 	f.wantSaved("LOST_KEY", "synthetic-lost-1", store.Export)
+}
+
+// Moving the cursor up works only for lines that are still on the screen, and as many as envctl counts.
+func TestScanListFitsTheWindow(t *testing.T) {
+	t.Parallel()
+	var names strings.Builder
+	for i := range 400 {
+		fmt.Fprintf(&names, "SOME_%s_%03d_KEY=synthetic-shared\n", strings.Repeat("LONG_", 1+i%12), i)
+	}
+	f := newScanFixture(t, map[string]string{"Dev/🚀 one/.env": names.String() + "B_KEY=synthetic-b\n", "Dev/⚡️ two and a name that is too long for the window/.env": names.String() + "B_KEY=synthetic-b\n"})
+	for _, width := range []int{80, 44} {
+		env := []string{fmt.Sprintf("ENVCTL_TEST_MIGRATE_COLUMNS=%d", width), "ENVCTL_TEST_MIGRATE_ROWS=24"}
+		screen, _ := f.scan(env, menuStep{wait: "only when you name it", input: arrowDown}, menuStep{wait: "only when you name it", input: arrowDown}, menuStep{wait: "only when you name it", input: "q"})
+		for _, drawing := range strings.Split(screen, "\x1b[J")[1:] {
+			drawing, _, _ = strings.Cut(drawing, "\x1b[")
+			drawing, _, _ = strings.Cut(drawing, "  • Cancelled")
+			if lines := strings.Count(drawing, "\n"); lines > 23 {
+				t.Errorf("%d lines in a window of 24", lines)
+			}
+			for line := range strings.Lines(drawing) {
+				if columns := render.Width(strings.TrimRight(line, "\n")); columns >= width {
+					t.Errorf("%d columns in a window of %d: %q", columns, width, line)
+				}
+			}
+		}
+		if shown := settle(screen, width); strings.Count(shown, "◇ Choose what to save") != 1 || !strings.Contains(shown, "and 396 more.") {
+			t.Errorf("at %d columns the list left a part of itself behind:\n%s", width, shown)
+		}
+	}
+}
+
+// Other commands wait at most five seconds for envctl's lock.
+func TestScanAsksTheKeychainOnce(t *testing.T) {
+	t.Parallel()
+	var lines strings.Builder
+	for i := range 2000 {
+		fmt.Fprintf(&lines, "KEY_%d=synthetic-of-%d\n", i, i)
+	}
+	f := newScanFixture(t, map[string]string{"Dev/a/.env": lines.String()})
+	began := time.Now()
+	f.scan(nil, menuStep{wait: "2000 keys, each in only one project.", input: "q"})
+	if took := time.Since(began); took > 5*time.Second {
+		t.Errorf("2,000 names took %v", took)
+	}
 }
 
 func TestScanFailuresNameTheKey(t *testing.T) {

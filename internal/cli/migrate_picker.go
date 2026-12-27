@@ -310,7 +310,7 @@ func (p *picker) draw(m *keyTask) {
 		}{{row.also, render.Info}, {row.hint(), render.Warn}} {
 			for _, line := range render.Wrap(note.text, width-5) {
 				if line != "" {
-					block = append(block, "    "+m.page.Toned(note.tone, line))
+					block = append(block, "    "+m.page.Toned(note.tone, fit(line, width-5)))
 				}
 			}
 		}

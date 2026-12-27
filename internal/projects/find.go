@@ -48,18 +48,21 @@ type file struct {
 
 type finder struct {
 	*Found
-	folder, home string
-	device       int32
-	projects     map[string]project // by folder
-	names        map[string]string  // by project
-	lines        []found
+	folder, home  string
+	homeInfo, lib fs.FileInfo // the home folder and its Library, whatever the letters of their paths
+	device        int32
+	projects      map[string]project // by folder
+	ids           map[string]bool
+	lines         []found
 }
 
+// project is what a file belongs to. Its id says which folders are one project, and can rest on what a .git file claims.
+// Its name is always the folder that holds the file, so that no project can pass for another.
 type project struct{ id, name string }
 
 type found struct {
 	entry
-	project string
+	project project
 }
 
 // Find reads the .env files under a folder. It follows no link apart from the folder itself.
@@ -78,9 +81,11 @@ func Find(folder, home string) (*Found, error) {
 	if !info.IsDir() {
 		return nil, errors.New("not a folder")
 	}
-	f := &finder{Found: &Found{}, folder: folder, home: resolved(home), device: device(info), projects: map[string]project{}, names: map[string]string{}}
+	f := &finder{Found: &Found{}, folder: folder, home: resolved(home), device: device(info), projects: map[string]project{}, ids: map[string]bool{}}
+	f.homeInfo, _ = os.Stat(f.home)
+	f.lib, _ = os.Stat(filepath.Join(f.home, "Library"))
 	filepath.WalkDir(folder, f.visit)
-	f.Projects = len(f.names)
+	f.Projects = len(f.ids)
 	f.group()
 	return f.Found, nil
 }
@@ -104,13 +109,13 @@ func (f *finder) visit(path string, d fs.DirEntry, err error) error {
 		if path == f.folder {
 			return nil
 		}
-		if strings.HasPrefix(d.Name(), ".") || slices.Contains(dependencies, d.Name()) || path == filepath.Join(f.home, "Library") {
+		if strings.HasPrefix(d.Name(), ".") || slices.Contains(dependencies, d.Name()) {
 			return fs.SkipDir
 		}
 		if _, err := os.Lstat(filepath.Join(path, "pyvenv.cfg")); err == nil {
 			return fs.SkipDir
 		}
-		if info, err := d.Info(); err == nil && device(info) != f.device {
+		if info, err := d.Info(); err == nil && (device(info) != f.device || os.SameFile(info, f.lib)) {
 			return fs.SkipDir
 		}
 		return nil
@@ -128,12 +133,12 @@ func (f *finder) visit(path string, d fs.DirEntry, err error) error {
 	text := string(data)
 	f.files = append(f.files, file{at, strings.Split(text, "\n")})
 	p := f.projectOf(filepath.Dir(path))
-	f.names[p.id] = cmp.Or(f.names[p.id], p.name)
+	f.ids[p.id] = true
 	for _, e := range read(text) {
 		if e.reason != "" {
 			f.Left = append(f.Left, startup.Left{Name: e.name, Place: startup.Place{File: at, Line: e.line}, Reason: e.reason})
 		} else if !e.old {
-			f.lines = append(f.lines, found{e, p.id})
+			f.lines = append(f.lines, found{e, p})
 		}
 	}
 	return nil
@@ -194,12 +199,17 @@ func Show(path, home string) string {
 }
 
 func plain(text string) string {
-	return strings.Map(func(r rune) rune {
-		if unicode.IsPrint(r) {
+	text = strings.Map(func(r rune) rune {
+		switch {
+		case r == '\ufe0f': // makes some terminals draw the character before it wider
+			return -1
+		case unicode.IsPrint(r):
 			return r
 		}
 		return unicode.ReplacementChar
 	}, text)
+	// Spaces in a row could move the rest of a name to a line of its own, and "envctl " starts a command to copy.
+	return strings.NewReplacer("  ", "␣␣", "envctl ", "envctl␣").Replace(text)
 }
 
 // projectOf finds the nearest folder upwards that holds .git, or else takes the folder itself. A home folder kept in Git
@@ -209,19 +219,19 @@ func (f *finder) projectOf(folder string) project {
 		return known
 	}
 	p := project{id: folder, name: f.nameOf(folder)}
-	for at := folder; at != f.home && at != "/"; at = filepath.Dir(at) {
+	for at := folder; at != "/"; at = filepath.Dir(at) {
+		if info, err := os.Stat(at); err == nil && os.SameFile(info, f.homeInfo) {
+			break
+		}
 		git := filepath.Join(at, ".git")
 		info, err := os.Stat(git)
 		if err != nil {
 			continue
 		}
-		p.name = f.nameOf(at)
 		if !info.IsDir() {
-			if git = f.linkedGit(at); filepath.Base(git) == ".git" {
-				p.name = f.nameOf(filepath.Dir(git))
-			}
+			git = linkedGit(at)
 		}
-		p.id = git
+		p = project{id: git, name: f.nameOf(at)}
 		// One folder can have several paths: through a link, or in other capitals.
 		if info, err := os.Stat(git); err == nil {
 			if stat, ok := info.Sys().(*syscall.Stat_t); ok {
@@ -234,9 +244,10 @@ func (f *finder) projectOf(folder string) project {
 	return p
 }
 
-// linkedGit reads the .git file of a worktree or a submodule. Git keeps the worktrees of a repository in its worktrees
-// folder, so the path alone names the repository, and nothing at that path is opened.
-func (f *finder) linkedGit(folder string) string {
+// linkedGit reads the .git file of a worktree, a submodule or a repository kept elsewhere, and gives the repository's own
+// folder. Git keeps the worktrees of a repository in its worktrees folder, so the path alone names it, and nothing at that
+// path is opened.
+func linkedGit(folder string) string {
 	own := filepath.Join(folder, ".git")
 	data, reason := readFile(own)
 	path, found := strings.CutPrefix(strings.TrimSpace(string(data)), "gitdir: ")
@@ -249,7 +260,7 @@ func (f *finder) linkedGit(folder string) string {
 	if path = filepath.Clean(path); filepath.Base(filepath.Dir(path)) == "worktrees" {
 		return filepath.Dir(filepath.Dir(path))
 	}
-	return own
+	return path
 }
 
 // nameOf is a folder as the list of projects shows it.
@@ -282,10 +293,10 @@ func (f *finder) group() {
 				uses[l.name] = map[string]bool{}
 				k.Others = append(k.Others, l.name)
 			}
-			if !projects[l.project] {
-				k.Projects = append(k.Projects, f.names[l.project])
+			if !projects[l.project.id] {
+				k.Projects = append(k.Projects, l.project.name)
 			}
-			projects[l.project], uses[l.name][l.project], likely[l.name] = true, true, likely[l.name] || l.likely
+			projects[l.project.id], uses[l.name][l.project.id], likely[l.name] = true, true, likely[l.name] || l.likely
 		}
 		slices.Sort(k.Projects)
 		slices.SortFunc(k.Others, func(a, b string) int {

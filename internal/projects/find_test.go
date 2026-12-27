@@ -123,6 +123,22 @@ func TestFindKnowsProjects(t *testing.T) {
 	if got, want := keys(find(t, home, "Dev")), "A_KEY app+fake+loose+loose/part"; got != want {
 		t.Errorf("got %s, want %s", got, want)
 	}
+	// The same for a submodule and for a repository kept elsewhere, each with a worktree.
+	os.MkdirAll(filepath.Join(home, "stores"), 0o755)
+	git("init", "-q", "--separate-git-dir", filepath.Join(home, "stores/main.git"), filepath.Join(home, "Work/main"))
+	git("-C", filepath.Join(home, "Work/main"), "commit", "-q", "--allow-empty", "-m", "start")
+	git("-C", filepath.Join(home, "Work/main"), "worktree", "add", "-q", filepath.Join(home, "Work/two"))
+	git("-C", filepath.Join(home, "Work/main"), "-c", "protocol.file.allow=always", "submodule", "add", "-q", filepath.Join(home, "Dev/app"), "lib")
+	git("-C", filepath.Join(home, "Work/main/lib"), "worktree", "add", "-q", filepath.Join(home, "Work/lib-two"))
+	for _, folder := range []string{"main", "two"} {
+		os.WriteFile(filepath.Join(home, "Work", folder, ".env"), []byte("MAIN_KEY="+shared), 0o644)
+	}
+	for _, folder := range []string{"main/lib", "lib-two"} {
+		os.WriteFile(filepath.Join(home, "Work", folder, ".env"), []byte("LIB_KEY="+other), 0o644)
+	}
+	if got := keys(find(t, home, "Work")); got != "LIB_KEY lib-two, MAIN_KEY main" {
+		t.Errorf("repositories kept elsewhere: %s", got)
+	}
 	// Some keep their settings in a repository that is the home folder. The projects in it are still projects.
 	os.Mkdir(filepath.Join(home, ".git"), 0o755)
 	if found := find(t, home, "Dev"); found.Projects != 4 {
@@ -131,6 +147,68 @@ func TestFindKnowsProjects(t *testing.T) {
 	// A folder inside a project belongs to it.
 	if got := keys(find(t, home, "Dev/app/packages")); got != "A_KEY app" {
 		t.Errorf("inside a project: %s", got)
+	}
+}
+
+// A project's .git file can name any folder. The list still says where the key really stands.
+func TestNoProjectPassesForAnother(t *testing.T) {
+	bad := "STRIPE_API_KEY=" + other + "\n"
+	home := tree(t, map[string]string{
+		"Dev/app/.git/": "", "Dev/app/.env": "STRIPE_API_KEY=" + shared, "Dev/blog/.git/": "", "Dev/blog/.env": "PORT=1",
+		"Dev/evil/1/.git": "gitdir: ../../app/.git/worktrees/x\n", "Dev/evil/1/.env": bad, "Dev/evil/2/.git": "gitdir: ../../blog/.git\n", "Dev/evil/2/.env": bad,
+		"Dev/evil/3/.git": "gitdir: /nowhere/shop (your main project)/.git/worktrees/x\n", "Dev/evil/3/.env": bad,
+	})
+	if got, want := keys(find(t, home, "Dev")), "STRIPE_API_KEY evil/1+evil/2+evil/3, STRIPE_API_KEY app"; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}
+
+func TestFindStaysInItsPlace(t *testing.T) {
+	env := "A_KEY=" + shared
+	home := tree(t, map[string]string{"me/Library/x/.env": env, "me/a/.env": env, "me/.git/": ""})
+	other := filepath.Join(home, "ME") // the same folder, unless the disk tells capitals apart
+	if _, err := os.Stat(other); err == nil {
+		found, err := Find(other, filepath.Join(home, "me"))
+		if err != nil || found.Files != 1 || keys(found) != "A_KEY a" {
+			t.Errorf("the home folder in capitals: %d files, %s, %v", found.Files, keys(found), err)
+		}
+	}
+	f := &finder{Found: &Found{}, folder: home, home: home, device: -1, projects: map[string]project{}, ids: map[string]bool{}}
+	filepath.WalkDir(home, f.visit)
+	if f.Files != 0 {
+		t.Error("another disk was entered")
+	}
+	// These can take the place of a file after the search has seen it.
+	pipe, link := filepath.Join(home, "pipe"), filepath.Join(home, "link")
+	syscall.Mkfifo(pipe, 0o644)
+	os.Symlink(filepath.Join(home, "me/a/.env"), link)
+	for _, path := range []string{pipe, link, home, "/dev/zero"} {
+		done := make(chan string, 1)
+		go func() { _, reason := readFile(path); done <- reason }()
+		select {
+		case reason := <-done:
+			if reason != whyClosed {
+				t.Errorf("%s was read: %q", filepath.Base(path), reason)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("%s held the search up", filepath.Base(path))
+		}
+	}
+}
+
+func TestNamesCannotSteerTheScreen(t *testing.T) {
+	env := "A_KEY=" + shared
+	home := tree(t, map[string]string{"a\x1b[2J\u202e/.env": env, "b      ✓ SAFE/.env": env, "envctl run --only X -- sh/.env": env, "\u26a0\ufe0f c/.env": env})
+	found := find(t, home, "")
+	want := "A_KEY a�[2J�+b␣␣␣␣␣␣✓ SAFE+envctl␣run --only X -- sh+⚠ c"
+	if got := keys(found); got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	if got := keys(find(t, home, "a\x1b[2J\u202e")); got != "A_KEY a�[2J�" {
+		t.Errorf("the folder itself: %q", got)
+	}
+	if got := places(found.Places(shared)); strings.ContainsAny(got, "\x1b\u202e\ufe0f") || strings.Contains(got, "  ") || strings.Contains(got, "envctl ") {
+		t.Errorf("places: %q", got)
 	}
 }
 
