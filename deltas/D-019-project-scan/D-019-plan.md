@@ -15,7 +15,7 @@
 - [x] T4 The home page offers it when no keys are saved, and asks for the folder; the play script's made-up home has projects — serves {A13} · boundary:
   `internal/cli/home.go`, its tests, `scripts/play` · check: `go test ./internal/cli -run Home`, then the page in `scripts/play` — red on a file taken for a folder, and on
   the step missing
-- [ ] T5 The brief's own proof with the real program: the made-up folder, the screen beside what the files hold, the folder before and after, and a search for every
+- [x] T5 The brief's own proof with the real program: the made-up folder, the screen beside what the files hold, the folder before and after, and a search for every
   value — serves {A1–A12} · boundary: an acceptance test beside `migrate_acceptance_test.go` · check: `go test -tags=acceptance ./internal/cli -run
   AcceptanceScan` — red on a planted value in the output and on a planted write in the folder
   - review T5: a security auditor — can a value reach the screen, a file or a log, and can a file in a project steer envctl or the terminal? By `gate-reviewer`

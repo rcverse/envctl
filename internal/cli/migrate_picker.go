@@ -365,9 +365,11 @@ func fit(text string, width int) string {
 	if width < 1 || render.Width(text) <= width {
 		return text
 	}
-	runes := []rune(text)
-	for len(runes) > 0 && render.Width(string(runes)) >= width {
-		runes = runes[:len(runes)-1]
+	used := 0
+	for i, r := range text {
+		if used += render.Width(string(r)); used >= width {
+			return text[:i] + "…"
+		}
 	}
-	return string(runes) + "…"
+	return text
 }

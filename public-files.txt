@@ -131,6 +131,7 @@ internal/cli/restore_view.go
 internal/cli/run.go
 internal/cli/run_test.go
 internal/cli/scan.go
+internal/cli/scan_acceptance_test.go
 internal/cli/scan_test.go
 internal/cli/scope.go
 internal/cli/scope_entry_test.go
