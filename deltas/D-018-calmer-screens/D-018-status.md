@@ -25,3 +25,14 @@ D-018-calmer-screens · opened 2026-12-27
 - 2026-12-27 · settled: when TERM or HUP ends `set`, the commands that waited behind it run, as they do after any command that is ended; Ctrl-C and Ctrl-\ drop them
 - 2026-12-27 · waits: commands that reach the terminal a moment after `set` has started (20 ms in a test, as on a slow connection) are read as what the user types: the menu drops them with its warning, and with
   a known scope they stand as dots and a count, and are saved only at Enter — envctl cannot tell them from a key, and waiting longer for them would send a key pasted early to the shell
+- 2026-12-27 · review: delta, commits c510fa3..df9c7bc — a fresh Opus reviewer (`gate-reviewer`) — the contract: 2 must-fix, 5 noted; the critic: 2 must-fix, 4 noted. The critic's two go into T7, with the
+  gap lines of `docs/design.md` (1.3, 1.4), the sentence on typing too soon (1.6), and the needless channel, the untested guard and the one writer of the status file (2.5, 2.6). The contract's two are the
+  escalations below. Left as they are: a mark cut right after its Escape with more than 0.3 seconds before the rest (2.3), because Escape alone is a key; and the marks that envctl switches off after a stop from
+  outside (2.4), because a shell without marks of its own would keep them for good, and zsh puts its own back at the next prompt
+- 2026-12-27 · settled: the entry window of `ask` drops a marked paste to its end at every step, as `set` does — both places share one script
+- 2026-12-27 · settled: a signal counts until the terminal is given back, so Ctrl-C just after "Saved" drops the commands that waited, and the key stays saved
+- 2026-12-27 · escalation: "Change … exit codes" is ruled out, and a cancel drops the commands that waited — in zsh a list pasted at once goes on after a cancel, because zsh holds the later lines itself
+  and `set` ends with status 1. Ending as `ask` does at Ctrl-C, by the signal (130), stops the list; tried in a throwaway copy in real zsh
+- 2026-12-27 · escalation: "None of them is taken for the key" — a command that arrives after `set` has begun to ask cannot be told from a key; this replaces the `waits` line above on the same find
+- 2026-12-27 · waits: `TestAcceptanceHealthConcurrentSnapshot` failed once more under load and passed 5 of 5 alone, so its entry in `docs/deferrals.md` is due — it is about doctor's Keychain listing, which
+  this delta does not touch
