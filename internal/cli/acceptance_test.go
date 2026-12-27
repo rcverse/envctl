@@ -39,6 +39,10 @@ import (
 var acceptanceBin string
 
 func TestMain(m *testing.M) {
+	// A test that starts this program again as its helper needs no envctl, and the helper ends without coming back here.
+	if len(os.Args) > 1 && strings.HasSuffix(os.Args[1], "Helper$") {
+		os.Exit(m.Run())
+	}
 	dir, err := os.MkdirTemp("", "envctl-acceptance-")
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "acceptance: cannot create temp dir: %v\n", err)

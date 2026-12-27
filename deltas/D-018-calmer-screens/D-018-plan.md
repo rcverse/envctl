@@ -15,7 +15,7 @@
 - [x] T4 Help, guides, README, website, pictures, skill and records say where `set` asks — serves A8 · respects Decisions 2, 3 · boundary: `internal/cli/help.go`, `docs/`, `README.md`,
   `site/`, `operator-skill/` · check: `scripts/check-site`, the documentation and wording tests, and each changed sentence read against a run — red on a page that says `set`
   opens a window in the user's own terminal
-- [ ] T5 The acceptance tests leave no folder behind — serves the proof of A1 to A8, found because it had filled the owner's disk · boundary: `TestMain` in `internal/cli/acceptance_test.go` ·
+- [x] T5 The acceptance tests leave no folder behind — serves the proof of A1 to A8, found because it had filled the owner's disk · boundary: `TestMain` in `internal/cli/acceptance_test.go` ·
   check: `scripts/run-suites`, then count `envctl-acceptance-*` in its temporary folder — red on one that stays
 
 poke: the website's "In the terminal" tab shows `set` in the same terminal — does it read right?
