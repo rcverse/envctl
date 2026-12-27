@@ -1,6 +1,8 @@
 # D-019 — find your own keys across your projects, and save each one once
 D-019-project-scan · depth: normal · 2026-12-27 · source: ledger item "One-time `.env` import, and a search for leftover copies"
 
+The owner approved this brief on 2026-12-27.
+
 The owner's words: "find across projects, and recommend repetitive ones to be imported". A `.env` file is the normal home of a project's own keys, and they stay
 there. A key that is the user's own gets pasted into project after project, where every agent that works there can read it. That one belongs in envctl.
 
@@ -36,8 +38,10 @@ there. A key that is the user's own gets pasted into project after project, wher
 1. May envctl open `.env` files in a folder you name? Today's product record says it never does. I recommend yes, to read and never to write. The new rule would be:
    "envctl reads a project's `.env` only when you ask it to, to find your own keys. It never changes the file, and never runs a project from it." If you say no,
    there is nothing to build.
+   **Ruled:** yes, to read and never to write.
 2. The command's name. I recommend `envctl scan`. `find` sounds like looking up a saved key, and `migrate` promises that the old lines go, which this command does
    not do. Another name costs nothing now, and is hard to change after a release.
+   **Ruled:** `envctl scan`.
 
 ## The working contract
 
