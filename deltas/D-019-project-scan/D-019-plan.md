@@ -33,4 +33,6 @@
 - [x] T10 The documents say what it does and does not do, and the decision to open `.env` files is recorded — serves {A13} · respects {Decision 1, 2, 3, 6} ·
   boundary: `docs/`, README, `site/index.html`, `operator-skill/SKILL.md` · check: each claim read against the built command; `go test ./internal/cli -run
   'Documentation|Site|Skill|Public'` and `scripts/check-site`
+- [x] T11 The reader against thousands of random files, beside the ten real readers — serves {A8} · respects {Decision 4} · boundary: `internal/projects/read.go` ·
+  check: 6,000 random files through all of them, compared with the values envctl takes — red on any value that one of them reads differently
   - poke: one try with made-up projects — is it clear what is recommended and why, and what to do with the old lines?

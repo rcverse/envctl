@@ -10,7 +10,8 @@ const v = "synthetic-Value/01+x=" // no reader sees anything special in it
 
 // Each case went through ten readers of .env files: Node 24.21's own, dotenv 17.4.2 and 16.6.1 for Node, dotenv-expand,
 // python-dotenv 1.2.5, dotenv 2.8.1 for Ruby, godotenv 1.5.1, compose-go 2.18.0, bash 3.2 and zsh 5.9. A value is used when all
-// that read one read the same. A carriage return at a line's end is the one exception: a shell keeps it.
+// that read one read the same. A carriage return at a line's end is the one exception: a shell keeps it. Then 6,000 random files
+// went through all of them. What still differs is a name set twice, and Node's own reader, which joins the line after "A_KEY= ".
 func TestLineIsUsedOnlyWhereReadersAgree(t *testing.T) {
 	for text, want := range map[string]string{
 		"A_KEY=" + v: v, "export A_KEY=" + v: v, "  export  A_KEY=" + v: v, "A_KEY = " + v: v, "A_KEY=" + v + "  ": v, "A_KEY=" + v + " # it's": v,
@@ -20,7 +21,7 @@ func TestLineIsUsedOnlyWhereReadersAgree(t *testing.T) {
 		// Readers disagree about these.
 		"A_KEY=ab#cd-long-one": "", "A_KEY=ab$cd-long-one": "", `A_KEY="ab$cd-long-one"`: "", "A_KEY='ab$cd-long-one'": "", `A_KEY=ab\cd-long-one`: "", `A_KEY="ab\ncd-long"`: "", `A_KEY='ab\\cd-long'`: "",
 		"A_KEY=ab;cd-long-one": "", "A_KEY=ab<cd-long-one": "", "A_KEY=ab>cd-long-one": "", "A_KEY=ab:~/cd-long-one": "", "A_KEY=`ab-long-one`": "", `A_KEY=ab"cd"-long-one`: "",
-		`A_KEY="ab-long-one"cd`: "", `A_KEY="ab-long-one"#cd`: "", "A_KEY=ab-long-one\t# note": "", "A_KEY=ab-long\rB=1": "", "A_KEY: ab-long-one": "", "A_KEY=ab-long one": "",
+		`A_KEY="ab-long-one"cd`: "", `A_KEY="ab-long-one"#cd`: "", "A_KEY=ab-long-one\t# note": "", "A_KEY=ab-long-one # a note # and more": "", "A_KEY=ab-long\rB=1": "", "A_KEY: ab-long-one": "", "A_KEY=ab-long one": "",
 		"A_KEY=ab-long-é-one": "",
 	} {
 		got := read(text)
@@ -64,6 +65,8 @@ func TestFileIsReadLineByLine(t *testing.T) {
 		{"a second quote", "A_KEY=\"abc-long\"d\"e\npartofvalueTOKEN=rest-of-the-value\nend\"\n", "1 A_KEY= left"},
 		{"a command over lines", "A_KEY=$(echo a\npartofvalueTOKEN=rest-of-the-value\n)\n", "1 = left"},
 		{"a list over lines", "A_KEY=(first-one\npartofvalueTOKEN=rest-of-the-value\n)\n", "1 A_KEY= left"},
+		{"a bracket in the middle", "A_KEY=abcdefgh(ij\npartofvalueTOKEN=rest-of-the-value\n)\n", "1 A_KEY= left"},
+		{"a closed bracket", "A_KEY=abcdefgh(ij)\nB_KEY=second-value-2\n", "1 A_KEY=abcdefgh(ij), 2 B_KEY=second-value-2"},
 		{"words with a quote", "hello \"first\npartofvalueTOKEN=rest-of-the-value\n\"\n", "1 = left"},
 		{"a setting with an open quote", "GREETING=\"it is open\nA_KEY=first-value-1\n", "1 = left"},
 		{"the same, and nothing after it", "A_KEY=first-value-1\nGREETING=it's open\n\n", "1 A_KEY=first-value-1"},

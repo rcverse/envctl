@@ -122,9 +122,9 @@ func read(text string) []entry {
 func valueOf(raw string, next []string) (value, reason string, more int) {
 	quote := raw[0]
 	if quote != '"' && quote != '\'' && quote != '`' {
-		value, _, _ = strings.Cut(raw, " #")
+		value, note, _ := strings.Cut(raw, " #")
 		value = strings.TrimRight(value, " \t")
-		if strings.ContainsAny(value, " \t\"'`\\$#;<>") || value[0] == '~' || value[0] == '(' || strings.Contains(value, ":~") {
+		if strings.Contains(note, " #") || strings.ContainsAny(value, " \t\"'`\\$#;<>") || value[0] == '~' || value[0] == '(' || strings.Contains(value, ":~") || leavesOpen(value) != 0 {
 			return "", whyReaders, 0
 		}
 		return value, "", 0
@@ -189,7 +189,7 @@ func leavesOpen(line string) byte {
 			quote = c
 		case c == '#' && (before == ' ' || before == '\t'):
 			i = len(line)
-		case c == '(' && (depth > 0 || before == '$' || before == '='):
+		case c == '(':
 			depth++
 		case c == ')' && depth > 0:
 			depth--
