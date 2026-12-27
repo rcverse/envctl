@@ -6,7 +6,7 @@
   (a placeholder, a reference, a public setting) — serves {A3, A8} · respects {Decision 1, 4, 5} · boundary: `internal/projects/` line reader and its test, the
   shared likely-key check in `internal/startup` · check: `go test ./internal/projects -run 'Line|File|NoKey'`, its expected values taken from ten real readers —
   red on a value that two readers give differently, and on a name taken from inside a longer value
-- [ ] T2 The search: which files and folders are read, which project each belongs to, keys grouped by value, and every line that holds a given value — serves
+- [x] T2 The search: which files and folders are read, which project each belongs to, keys grouped by value, and every line that holds a given value — serves
   {A1, A2, A3, A5, A6, A8, A10} · respects {Decision 1, 2} · boundary: `internal/projects/` · check: `go test ./internal/projects`, on real folders with a real Git
   worktree — red on two worktrees counted as two projects, a followed link, a pipe that blocks, and a changed file
 - [ ] T3 `envctl scan [FOLDER]`: the screen, the tick list and save step that `migrate` uses, the copies, the refusals, its help and its suggestion — serves {A4, A5,

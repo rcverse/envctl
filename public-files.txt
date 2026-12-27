@@ -155,6 +155,8 @@ internal/doctor/hook.go
 internal/doctor/hook_test.go
 internal/entry/scripts.go
 internal/exit/exit.go
+internal/projects/find.go
+internal/projects/find_test.go
 internal/projects/read.go
 internal/projects/read_test.go
 internal/rehearsal/identity/main.go

@@ -50,6 +50,7 @@ there. A key that is the user's own gets pasted into project after project, wher
    template, dist, default(s) or tpl are left out. It does not follow links, leave the file system, or enter dependency folders, hidden folders or `~/Library`.
    FOLDER itself may be any of these.
 2. A project is the nearest folder upwards that holds `.git`, else the file's own folder. All worktrees of one repository are one project.
+   A home folder that is itself in Git is not a project.
 3. Keys are grouped by exact value. A group is recommended when it looks like a key and its value stands in two or more projects. It takes its most common name,
    and names the others. Placeholders, references to another variable or to a vault, public settings (`NEXT_PUBLIC_`, `VITE_` and their like), values under
    8 characters, passwords for a database on this Mac or in a container, and values that envctl cannot keep are never offered.
