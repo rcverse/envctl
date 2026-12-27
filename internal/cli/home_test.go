@@ -43,7 +43,7 @@ func TestAttentionAndNextSteps(t *testing.T) {
 		{"a failure stands before a warning", index, []doctorFinding{fine, optional, stale, lost}, "lost stale hook", "set A_KEY | backup | doctor | " + everyday + " | --help", nil, false},
 		{"two for doctor", index, []doctorFinding{path, optional}, "path hook", "doctor | " + everyday + " | backup | --help", nil, false},
 		{"four", index, []doctorFinding{lost, path, optional, stale}, "lost path stale hook", "set A_KEY | doctor | backup | " + everyday + " | --help", nil, false},
-		{"no keys", map[string]store.Policy{}, []doctorFinding{stale}, "", "set NAME | migrate | restore FILE | --help", nil, false},
+		{"no keys", map[string]store.Policy{}, []doctorFinding{stale}, "", "set NAME | migrate | scan FOLDER | restore FILE | --help", nil, false},
 		{"no list", nil, []doctorFinding{path}, "path", "doctor | --help", nil, false},
 		{"the only key is missing", index, []doctorFinding{lost, stale}, "lost stale", "set A_KEY | set NAME | list | --help", []string{"A_KEY"}, false},
 		{"one of two is missing", map[string]store.Policy{"A_KEY": store.Export, "B_KEY": store.Export}, []doctorFinding{lost, stale}, "lost stale", "set A_KEY | " + everyday + " | --help", []string{"A_KEY"}, false},
@@ -134,7 +134,7 @@ func TestHomePages(t *testing.T) {
 			os.WriteFile(f.store.NamesPath(), []byte("envctl-index v1\n"), 0o600)
 			os.RemoveAll(f.keychain)
 			return f
-		}, []string{"No keys saved yet\n  A key is a password", "> Save your first key        envctl set NAME", "envctl migrate", "envctl restore FILE"}, []string{"⚠", "✗", "✓", "envctl backup"}},
+		}, []string{"No keys saved yet\n  A key is a password", "> Save your first key               envctl set NAME", "envctl migrate", "Find your keys in your projects   envctl scan FOLDER", "envctl restore FILE"}, []string{"⚠", "✗", "✓", "envctl backup"}},
 		{"a damaged list", func(t *testing.T) screenFixture {
 			f := healthy(t)
 			os.WriteFile(f.store.NamesPath(), []byte("envctl-index v1\nnot a name export\n"), 0o600)
@@ -267,7 +267,7 @@ func TestHomeRestoreTakesTheFileAsItIs(t *testing.T) {
 	os.WriteFile(f.store.NamesPath(), []byte("envctl-index v1\n"), 0o600)
 	os.RemoveAll(f.keychain)
 	for typed, path := range map[string]string{"my'keys.age": `'my'\''keys.age'`, `my\ keys.age`: `'my keys.age'`} {
-		screen, code := f.run("", nil, press(strings.Repeat(arrowDown, 2)+"\r"), menuStep{wait: "Backup file: ", input: f.home + "/" + typed + "\r"})
+		screen, code := f.run("", nil, press(strings.Repeat(arrowDown, 3)+"\r"), menuStep{wait: "Backup file: ", input: f.home + "/" + typed + "\r"})
 		want := "envctl restore '" + f.home + "/" + strings.TrimPrefix(path, "'") + " --identity IDENTITY"
 		if code != exitOK || !strings.Contains(screen, "opens with an age identity file") || !strings.Contains(screen, want) {
 			t.Errorf("%s: exit %d, no %q in\n%s", typed, code, want, screen)
@@ -285,7 +285,7 @@ func TestHomeRestoreTakesTheFileAsItIs(t *testing.T) {
 	f.write("--help", string(locked))
 	cmd := ptyCommand(limited(t), "/bin/zsh", "-fc", "cd "+f.home+"; $ENVCTL")
 	cmd.Env = append(f.env, "ENVCTL="+os.Args[0], "ENVCTL_TEST_MIGRATE_ARGS=")
-	screen, _ := driveMenu(t, cmd, press(strings.Repeat(arrowDown, 2)+"\r"), menuStep{wait: "Backup file: ", input: "--help\r"}, menuStep{wait: "Passphrase: ", input: "\x03"})
+	screen, _ := driveMenu(t, cmd, press(strings.Repeat(arrowDown, 3)+"\r"), menuStep{wait: "Backup file: ", input: "--help\r"}, menuStep{wait: "Passphrase: ", input: "\x03"})
 	if strings.Contains(screen, "Usage:") {
 		t.Errorf("a file named --help opened the help:\n%s", screen)
 	}
@@ -312,10 +312,31 @@ func TestHomeRestoresFromAFile(t *testing.T) {
 	os.WriteFile(f.store.NamesPath(), []byte("envctl-index v1\n"), 0o600)
 	os.RemoveAll(f.keychain)
 	os.Rename(filepath.Join(f.home, "keys.age"), filepath.Join(f.home, "my keys.age"))
-	screen, code := f.run("", nil, press(strings.Repeat(arrowDown, 2)+"\r"),
+	screen, code := f.run("", nil, press(strings.Repeat(arrowDown, 3)+"\r"),
 		menuStep{wait: "Backup file: ", input: "/no/such/file\r"}, menuStep{wait: "Backup file: ", input: f.home + "/my\\ keys.age \r"})
 	if code != exitOK || !strings.Contains(screen, "⚠ There is no file at that path.") || !strings.Contains(screen, "--identity IDENTITY") {
 		t.Errorf("exit %d\n%s", code, screen)
+	}
+}
+
+func TestHomeScansAFolder(t *testing.T) {
+	f := healthy(t)
+	os.WriteFile(f.store.NamesPath(), []byte("envctl-index v1\n"), 0o600)
+	os.RemoveAll(f.keychain)
+	f.project("a", "NEW_KEY=synthetic-new-1\n")
+	f.project("b", "NEW_KEY=synthetic-new-1\n")
+	os.Rename(filepath.Join(f.home, "Dev"), filepath.Join(f.home, "my projects"))
+	scan := press(strings.Repeat(arrowDown, 2) + "\r")
+	screen, code := f.run("", []string{"ENVCTL_TEST_MIGRATE_COLUMNS=80"}, scan, menuStep{wait: "Folder: ", input: "/no/such/folder\r"}, menuStep{wait: "Folder: ", input: f.home + "/keys.age\r"},
+		menuStep{wait: "Folder: ", input: f.home + "/my\\ projects \r"}, menuStep{wait: "only when you name it", input: "\r"}, menuStep{wait: "Save this key?", input: "y"})
+	if code != exitOK || strings.Count(screen, "⚠ There is no folder at that path.") != 2 || !strings.Contains(screen, "\n\n  Find your own keys in your projects\n") || strings.Count(screen, "✦ ENVCTL") != 1 {
+		t.Errorf("exit %d\n%s", code, screen)
+	}
+	f.wantSaved("NEW_KEY", "synthetic-new-1", store.Hidden)
+	os.WriteFile(f.store.NamesPath(), []byte("envctl-index v1\n"), 0o600)
+	os.RemoveAll(f.keychain)
+	if screen, code := f.run("", nil, scan, menuStep{wait: "Folder: ", input: "\r"}, press("q")); code != exitOK || strings.Contains(screen, "Looking for") {
+		t.Errorf("back from the folder: exit %d\n%s", code, screen)
 	}
 }
 

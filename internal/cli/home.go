@@ -40,6 +40,7 @@ func commandStep(text string, args ...string) homeStep {
 var (
 	setStep     = homeStep{text: "Save or replace a key", command: "envctl set NAME", add: (*homePage).nameToSet}
 	useStep     = homeStep{text: "Use a key in a program", command: "envctl run --only NAME -- COMMAND", add: (*homePage).showUse}
+	scanStep    = homeStep{text: "Find your keys in your projects", command: "envctl scan FOLDER", add: (*homePage).folderToScan}
 	restoreStep = homeStep{text: "Bring keys from a backup", command: "envctl restore FILE", add: (*homePage).fileToRestore}
 )
 
@@ -215,6 +216,7 @@ func nextSteps(report doctorReport, alerts []doctorFinding) []homeStep {
 		first.text = "Save your first key"
 		add(first)
 		add(commandStep("Move keys from ~/.zshrc", "migrate"))
+		add(scanStep)
 		add(restoreStep)
 	}
 	add(commandStep("See every command", "--help"))
@@ -377,32 +379,54 @@ func (h *homePage) typeName() (name, refused string) {
 	return name, refused
 }
 
-// fileToRestore asks for a backup file. A file dragged into a terminal arrives as a quoted path.
+// fileToRestore asks for a backup file.
 func (h *homePage) fileToRestore() []string {
-	page := h.state.page
-	page.Text("Drag the backup file from Finder into this window, or type its path. Enter alone goes back.")
+	h.state.page.Text("Drag the backup file from Finder into this window, or type its path. Enter alone goes back.")
+	path := h.askPath("Backup file", "There is no file at that path.", isFile)
+	switch {
+	case path == "":
+		return nil
+	case needsIdentity(path):
+		h.state.page.Message(render.Info, "This backup opens with an age identity file and not with a passphrase. Put that file's path in place of IDENTITY.",
+			"envctl restore "+entry.ShellQuote(path)+" --identity IDENTITY")
+		return []string{}
+	}
+	return []string{"restore", path}
+}
+
+func (h *homePage) folderToScan() []string {
+	h.state.page.Text("Drag the folder with your projects from Finder into this window, or type its path, such as ~/Dev. Enter alone goes back.")
+	if path := h.askPath("Folder", "There is no folder at that path.", isFolder); path != "" {
+		return []string{"scan", path}
+	}
+	return nil
+}
+
+// askPath asks until the path fits, or gives nothing when the user goes back. What is dragged into a terminal arrives as
+// a quoted path.
+func (h *homePage) askPath(label, refusal string, fits func(path string) bool) string {
 	for {
-		typed, ok := h.ask("Backup file")
+		typed, ok := h.ask(label)
 		if !ok {
-			return nil
+			return ""
 		}
 		path := typed
-		if !isFile(path) {
+		if !fits(path) {
 			path = typedPath(typed)
 		}
-		if isFile(path) {
+		if fits(path) {
 			if !filepath.IsAbs(path) {
-				path = "." + string(filepath.Separator) + path // a name such as --help is a file here
+				path = "." + string(filepath.Separator) + path // a name such as --help is a path here
 			}
-			if needsIdentity(path) {
-				page.Message(render.Info, "This backup opens with an age identity file and not with a passphrase. Put that file's path in place of IDENTITY.",
-					"envctl restore "+entry.ShellQuote(path)+" --identity IDENTITY")
-				return []string{}
-			}
-			return []string{"restore", path}
+			return path
 		}
-		page.Message(render.Warn, "There is no file at that path.")
+		h.state.page.Message(render.Warn, refusal)
 	}
+}
+
+func isFolder(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
 }
 
 func isFile(path string) bool {
