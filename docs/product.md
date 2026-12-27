@@ -31,6 +31,10 @@ until verified storage, then prints `NAME set` or `NAME rotated` in plain mode. 
 last four characters of values at least 12 characters long and clears the window on acknowledgement, cancellation or
 timeout. Successful acknowledgement prints `NAME peeked` to the caller in plain mode.
 
+While that window is open, the terminal where the user started `set`, `ask` or `peek` hides and drops what is typed there, and says so
+once. A key pasted into the wrong window is neither shown nor passed to the shell. Ctrl-C and Ctrl-Z work there as usual, and the
+terminal's settings come back at every end except a forced kill. When an agent started the command, that terminal is the agent's, and envctl leaves it alone.
+
 `envctl` alone, in the user's own terminal, shows how many keys are saved, what needs attention and what to do next. The
 findings are doctor's, so the two never disagree, and each stands with its repair first in a menu that starts the ordinary command.
 What cannot work yet is not offered. With no keys it offers the three ways to begin. It claims about the last backup only what the

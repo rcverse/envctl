@@ -13,3 +13,7 @@ D-017-first-window · opened 2026-12-27
   Ctrl-Z more complicated; troubleshooting gives the repair
 - 2026-12-27 · waits: typing still shows for about 0.03 seconds before the hiding starts and 0.1 seconds while the key is saved — hiding it there too would hold back a
   request to stop while the Keychain waits to be unlocked
+- 2026-12-27 · ruled: the two finds that waited, Ctrl-Z after a forced stop and the short moments in which typing shows — "ok, close d017 first", after a
+  recommendation to let both wait → docs/deferrals.md §Screens
+- 2026-12-27 · acceptance: approved at f4a8786 — the owner had the try-out window; they reported nothing on its three steps
+- 2026-12-27 · close: delta — ready to merge
