@@ -323,6 +323,19 @@ func TestMigrateStopsWithoutLoss(t *testing.T) {
 	})
 }
 
+// One long press must not answer both questions.
+func TestMigrateAsksTwiceOfAHeldKey(t *testing.T) {
+	t.Parallel()
+	f := newMigrateFixture(t, map[string]string{".zshrc": twoKeys})
+	steps := []menuStep{{wait: "to show 1 variable", input: "\r"}, {wait: "Copy now?", input: "y"}, after(200*time.Millisecond, "y")}
+	for range 20 {
+		steps = append(steps, after(90*time.Millisecond, "y"))
+	}
+	screen, _ := f.run("migrate", nil, append(steps, menuStep{wait: "Remove these lines?", input: "n"})...)
+	wantScreen(t, screen, "Your files are unchanged.")
+	f.wantFile(".zshrc", twoKeys)
+}
+
 func TestMigrateKeepsADifferentSavedValue(t *testing.T) {
 	t.Parallel()
 	file := "export ONE_KEY=synthetic-new\n"

@@ -116,6 +116,14 @@ func TestScanSavesNothingWithoutAYes(t *testing.T) {
 			f.wantSaved("OPENAI_API_KEY", "", "")
 		})
 	}
+	t.Run("a code with a y after it", func(t *testing.T) {
+		t.Parallel()
+		f := newScanFixture(t, scanProjects())
+		if screen, code := f.scan(nil, menuStep{wait: "only one project uses.", input: "\r"}, menuStep{wait: "Save this key?", input: "\x1b[31my"}, after(300*time.Millisecond, "n")); code != exitUsage || !strings.Contains(screen, "Nothing was saved.") {
+			t.Errorf("exit %d\n%s", code, screen)
+		}
+		f.wantSaved("OPENAI_API_KEY", "", "")
+	})
 	t.Run("none ticked", func(t *testing.T) {
 		t.Parallel()
 		f := newScanFixture(t, scanProjects())
@@ -235,6 +243,30 @@ func TestScanNamesWhatItWillSave(t *testing.T) {
 	wantScreen(t, screen, "▤ envctl keeps its own value\n  MINE")
 }
 
+// The limit is the Keychain tool's own, and it depends on the service.
+func TestScanJudgesLengthByItsService(t *testing.T) {
+	t.Parallel()
+	n := 1
+	for store.Fits("envctl-test", "B_KEY", strings.Repeat("a", n+1)) {
+		n++
+	}
+	line := "B_KEY=" + strings.Repeat("ab", 3000)[:n+1] + "\n" // it would fit the default service, whose name is shorter
+	f := newScanFixture(t, map[string]string{"Dev/a/.env": line, "Dev/b/.env": line})
+	if screen, code := f.scan(nil); code != exitOK || !strings.Contains(screen, "It is too long for your Keychain.") {
+		t.Errorf("exit %d\n%s", code, screen)
+	}
+}
+
+// Four lines leave no room for a heading, and the row that Space changes still shows.
+func TestScanListInFourLines(t *testing.T) {
+	t.Parallel()
+	f := newScanFixture(t, scanProjects())
+	screen, _ := f.scan([]string{"ENVCTL_TEST_MIGRATE_COLUMNS=30", "ENVCTL_TEST_MIGRATE_ROWS=4"}, menuStep{wait: "[x] OPENAI", input: " "}, menuStep{wait: "[ ] OPENAI", input: "q"})
+	if !strings.Contains(screen, "> [ ] OPENAI") {
+		t.Errorf("the chosen row is not there:\n%s", screen)
+	}
+}
+
 // A window too small for the whole list still shows the row that is chosen, and redraws in place.
 func TestScanListInASmallWindow(t *testing.T) {
 	t.Parallel()
@@ -274,6 +306,17 @@ func TestScanFailuresNameTheKey(t *testing.T) {
 			t.Errorf("exit %d", code)
 		}
 	})
+	for label, now := range map[string]string{"grown": "A_KEY=synthetic-a-1.and-more\n", "commented out": "# A_KEY=synthetic-a-1\nA_KEY=synthetic-new-1\n"} {
+		t.Run("a value that is "+label, func(t *testing.T) {
+			t.Parallel()
+			f := newScanFixture(t, map[string]string{"Dev/a/.env": "A_KEY=synthetic-a-1\n", "Dev/b/.env": "A_KEY=synthetic-a-1\n"})
+			screen, code := f.scan(nil, menuStep{wait: "only when you name it", input: "\r"}, menuStep{wait: "Save this key?", before: func() { f.write("Dev/a/.env", now); f.write("Dev/b/.env", now) }, input: "y"})
+			f.wantSaved("A_KEY", "", "")
+			if code != exitSystem || !strings.Contains(screen, "A_KEY was not saved.") {
+				t.Errorf("exit %d\n%s", code, screen)
+			}
+		})
+	}
 	t.Run("a Keychain that cannot be listed", func(t *testing.T) {
 		t.Parallel()
 		f := newScanFixture(t, files)

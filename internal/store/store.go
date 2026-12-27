@@ -65,6 +65,9 @@ func Fits(service, name, value string) bool {
 }
 
 func (s *Store) checkFits(name, value string) error {
+	if strings.ContainsAny(name+s.Service+value, "\n\r") {
+		return exit.New(exit.Usage, "the value for %s has more than one line and cannot be stored", name)
+	}
 	if !Fits(s.Service, name, value) {
 		return exit.New(exit.Usage, "the value for %s is too long to store: the limit is about 4000 characters", name)
 	}

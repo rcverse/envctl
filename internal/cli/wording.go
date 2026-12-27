@@ -80,6 +80,7 @@ var said = map[string]string{
 	"scan is a screen for you to use in your own terminal\n  Open one and run: envctl scan FOLDER":   "This is a screen for you to use in your own terminal.\n  Open one and run: envctl scan FOLDER",
 	"the value for %s is too long to store: the limit is about 4000 characters":                      "The value for %s is too long. Your Keychain takes about 4,000 characters.",
 	"cannot list the Keychain\n  envctl doctor":                                                      "Your Keychain could not be opened.\n  envctl doctor",
+	"the value for %s has more than one line and cannot be stored":                                   "The value for %s has more than one line. A key is a single line.",
 	"migrate works on macOS only":                                                                    "This command works only on macOS.",
 	"migrate is a screen for you to use in your own terminal\n  Open one and run: envctl migrate":    "This is a screen for you to use in your own terminal.\n  Open one and run: envctl migrate",
 

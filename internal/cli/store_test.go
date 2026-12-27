@@ -194,10 +194,24 @@ func TestStoreRefusesWhatIsTooLong(t *testing.T) {
 	if err := s.Set("LONG", longest); err != nil {
 		t.Errorf("the longest value that fits: %v", err)
 	}
-	if err := s.Set("LONG", longest+"x"); err == nil {
+	if err := s.Set("LONG", longest+"x"); err == nil || !strings.Contains(err.Error(), "too long") {
 		t.Error("one character more was saved")
 	}
-	if got, _ := s.Get("LONG"); got != longest {
+	// restore and a rollback go straight to the tool.
+	lock, err := s.LockIndex(syscall.LOCK_EX)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Close()
+	for refusal, value := range map[string]string{"too long": longest + "x", "more than one line": "first\nadd-generic-password -U -a VICTIM -s envctl-test -w synthetic-attacker"} {
+		if err := s.AddLocked(lock, "LONG", value); err == nil || !strings.Contains(err.Error(), refusal) {
+			t.Errorf("a value of %d characters reached the tool: %v", len(value), err)
+		}
+	}
+	if got, _ := s.GetLocked("VICTIM"); got != "synthetic-victim" {
+		t.Error("a second command changed another key")
+	}
+	if got, _ := s.GetLocked("LONG"); got != longest {
 		t.Error("the longest value came back changed")
 	}
 }

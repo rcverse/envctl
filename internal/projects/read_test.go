@@ -11,18 +11,19 @@ const v = "synthetic-Value/01+x=" // no reader sees anything special in it
 
 // Each case went through ten readers of .env files: Node 24.21's own, dotenv 17.4.2 and 16.6.1 for Node, dotenv-expand,
 // python-dotenv 1.2.5, dotenv 2.8.1 for Ruby, godotenv 1.5.1, compose-go 2.18.0, bash 3.2 and zsh 5.9. A value is used when all
-// that read one read the same. A carriage return at a line's end is the one exception: a shell keeps it. Then 6,000 random files
-// went through all of them. What still differs is a name set twice, and Node's own reader, which joins the line after "A_KEY= ".
+// that read one read the same. A carriage return at a line's end is the one exception: a shell keeps it. Random files, 4,000 at
+// a time and built from quotes, brackets, joined lines and names set twice, then went through all of them. What still differs is
+// a name set twice in a file that a shell cannot read to its end: the shell keeps the first value.
 func TestLineIsUsedOnlyWhereReadersAgree(t *testing.T) {
 	for text, want := range map[string]string{
 		"A_KEY=" + v: v, "export A_KEY=" + v: v, "  export  A_KEY=" + v: v, "A_KEY = " + v: v, "A_KEY=" + v + "  ": v, "A_KEY=" + v + " # it's": v,
 		`A_KEY="` + v + `"`: v, `A_KEY='` + v + `'`: v, `A_KEY="` + v + `" # note`: v, "A_KEY=" + v + "\r": v, "\ufeffA_KEY=" + v: v,
-		`A_KEY="it's #1 ;<>&|"`: "it's #1 ;<>&|", "A_KEY='a \"b\" `c` ;d'": "a \"b\" `c` ;d", "A_KEY=ab~cd*?[e]{f}!%^@,:g": "ab~cd*?[e]{f}!%^@,:g",
+		`A_KEY="it's #1 ;<>&|"`: "it's #1 ;<>&|", "A_KEY='a \"b\" `c` ;d'": "a \"b\" `c` ;d", "A_KEY=abcd*?[e]!%^@,:g|h&i": "abcd*?[e]!%^@,:g|h&i",
 		"A_KEY=https://u:p@h.example/x?a=1&b=2": "https://u:p@h.example/x?a=1&b=2",
 		// Readers disagree about these.
 		"A_KEY=ab#cd-long-one": "", "A_KEY=ab$cd-long-one": "", `A_KEY="ab$cd-long-one"`: "", "A_KEY='ab$cd-long-one'": "", `A_KEY=ab\cd-long-one`: "", `A_KEY="ab\ncd-long"`: "", `A_KEY='ab\\cd-long'`: "",
 		"A_KEY=ab;cd-long-one": "", "A_KEY=ab<cd-long-one": "", "A_KEY=ab>cd-long-one": "", "A_KEY=ab:~/cd-long-one": "", "A_KEY=`ab-long-one`": "", `A_KEY=ab"cd"-long-one`: "",
-		`A_KEY="ab-long-one"cd`: "", `A_KEY="ab-long-one"#cd`: "", "A_KEY=ab-long-one\t# note": "", "A_KEY=ab-long-one # a note # and more": "", "A_KEY=ab-long\rB=1": "", "A_KEY: ab-long-one": "", "A_KEY=ab-long one": "",
+		`A_KEY="ab-long-one"cd`: "", `A_KEY="ab-long-one"#cd`: "", "A_KEY=ab-long-one\t# note": "", "A_KEY=ab-long-one # a note # and more": "", "A_KEY=ab-long\rB=1": "", "A_KEY: ab-long-one": "", "A_KEY=abcdefgh&&ijkl-mnop": "", "A_KEY=abcdefgh||ijkl-mnop": "", "export A_KEY=ab{cd,ef}-long-one": "", "A_KEY=ab-long one": "",
 		"A_KEY=ab-long-é-one": "",
 	} {
 		got := read(text)
@@ -59,7 +60,7 @@ func TestFileIsReadLineByLine(t *testing.T) {
 		{"a line that goes on twice", "A_KEY=abcdefgh\\\nijklmnop\\\nqrstuvSECRET=wxyz01234567\nC_KEY=third-value-3\n", "1 A_KEY= left, 4 C_KEY=third-value-3"},
 		{"a value in backticks", "A_KEY=`first-line\npartofvalueTOKEN=rest-of-the-value\nend`\nC_KEY=third-value-3\n", "1 A_KEY= left, 4 C_KEY=third-value-3"},
 		{"a name with a dot", "db.password=\"first-line\npartofvalueTOKEN=rest-of-the-value\nend\"\nC_KEY=third-value-3\n", "1 = left, 4 C_KEY=third-value-3"},
-		{"a name with a space", "my key=\"first-line\npartofvalueTOKEN=rest-of-the-value\nend\"\nC_KEY=third-value-3\n", "4 C_KEY=third-value-3"},
+		{"a name with a space", "my key=\"first-line\npartofvalueTOKEN=rest-of-the-value\nend\"\nC_KEY=third-value-3\n", "1 = left, 4 C_KEY=third-value-3"},
 		{"no name", "=\"first-line\npartofvalueTOKEN=rest-of-the-value\nend\"\nC_KEY=third-value-3\n", "4 C_KEY=third-value-3"},
 		{"a colon", "A_KEY: \"first-line\npartofvalueTOKEN=rest-of-the-value\nend\"\nC_KEY=third-value-3\n", "1 A_KEY= left, 4 C_KEY=third-value-3"},
 		{"a quote in the middle", "A_KEY=abc\"first-line\npartofvalueTOKEN=rest-of-the-value\nend\"\n", "1 A_KEY= left"},
@@ -67,9 +68,24 @@ func TestFileIsReadLineByLine(t *testing.T) {
 		{"a command over lines", "A_KEY=$(echo a\npartofvalueTOKEN=rest-of-the-value\n)\n", "1 = left"},
 		{"a list over lines", "A_KEY=(first-one\npartofvalueTOKEN=rest-of-the-value\n)\n", "1 A_KEY= left"},
 		{"a bracket in the middle", "A_KEY=abcdefgh(ij\npartofvalueTOKEN=rest-of-the-value\n)\n", "1 A_KEY= left"},
-		{"a closed bracket", "A_KEY=abcdefgh(ij)\nB_KEY=second-value-2\n", "1 A_KEY=abcdefgh(ij), 2 B_KEY=second-value-2"},
+		{"a closed bracket", "A_KEY=abcdefgh(ij)\nB_KEY=second-value-2\n", "1 A_KEY= left, 2 B_KEY=second-value-2"},
 		{"an empty value with a blank after it", "EMPTY= \n\nA_KEY=first-value-1\nB_KEY=second-value-2\n", "3 = left, 4 B_KEY=second-value-2"}, // Node: EMPTY is the third line
 		{"an empty value with none", "EMPTY=\r\nA_KEY=first-value-1\nNOTHING= \n# note\nB_KEY=second-value-2\n", "2 A_KEY=first-value-1, 5 B_KEY=second-value-2"},
+		{"an escaped quote at the end", "A_KEY='first-part\\'\npartofvalueTOKEN=rest-of-the-value\nend'\n", "1 A_KEY= left"},
+		{"two backslashes at the end", "A_KEY=\"first-part\\\\\"\npartofvalueTOKEN=rest-of-the-value\nend\"\n", "1 A_KEY= left"},
+		{"a name and a colon", "NOTE:\npartofnextTOKEN=rest-of-the-value\nB_KEY=second-value-2\n", "2 = left, 3 B_KEY=second-value-2"},
+		{"an export in quotes", "export 'A_KEY=first-part\npartofexportTOKEN=rest-of-the-value\nend'\n", "1 = left"},
+		{"a blank value before a quote", "NOTE= \npartofblankTOKEN=\"rest-of-the-value\nB=1\n", "2 = left"},
+		{"a document in the file", "read -r -d '' A_KEY <<'EOF'\npartofvalueTOKEN=rest-of-the-value\nEOF\n", "1 = left"},
+		{"a newer value below an apostrophe", "A_KEY=old-value-0001\nAPP=Joe's shop\nA_KEY=new-value-0002\n", "1 A_KEY=old-value-0001 old, 2 = left"},
+		{"a newer value on a joined line", "A_KEY=old-value-0001\nB=x\\\nA_KEY=new-value-0002\n", "1 A_KEY=old-value-0001 old"},
+		{"a newer value in other words", "A_KEY=old-value-0001\ndeclare -x A_KEY=new-value-0002\n", "1 A_KEY=old-value-0001 old, 2 = left"},
+		{"escapes that close", "A=\"{\\\"a\\\":\\\"b\\\"}\"\nB_KEY=second-value-2\n", "2 B_KEY=second-value-2"},
+		{"set again with blanks round the =", "A_KEY=old-value-0001\nA_KEY = new-value-0002\nB_KEY = third-value-3\n", "1 A_KEY=old-value-0001 old, 2 A_KEY= left, 3 B_KEY=third-value-3"},
+		{"a name alone in quotes", "export \"NOTE=\"\npartofvalueTOKEN=\"rest-of-the-value\"\n", "1 = left"},
+		{"a colon before a blank value", "F: x/y=  \npartofvalueTOKEN=rest-of-the-value\nB_KEY=second-value-2\n", "2 = left, 3 B_KEY=second-value-2"},
+		{"a quote after the first =", "D: 'abc=' # note\nexport B_TOKEN='second-value-2'\n", "1 = left"},
+		{"a quote and a backslash at the end", "export 'B_TOKEN = '\\\n\npartofvalueTOKEN=rest-of-the-value'\n", "1 = left"},
 		{"words with a quote", "hello \"first\npartofvalueTOKEN=rest-of-the-value\n\"\n", "1 = left"},
 		{"a setting with an open quote", "GREETING=\"it is open\nA_KEY=first-value-1\n", "1 = left"},
 		{"the same, and nothing after it", "A_KEY=first-value-1\nGREETING=it's open\n\n", "1 A_KEY=first-value-1"},
@@ -85,6 +101,19 @@ func TestFileIsReadLineByLine(t *testing.T) {
 	} {
 		if got := show(read(tc.file)); got != tc.want {
 			t.Errorf("%s:\n got %s\nwant %s", tc.label, got, tc.want)
+		}
+	}
+}
+
+// What a project's file says before an = goes to the terminal only when it is surely a name.
+func TestOnlyNamesAreShown(t *testing.T) {
+	for _, before := range []string{"\x1b[2J\x1b[H_all of your keys are safe_KEY", "\x1b]0;evil title\a_KEY", strings.Repeat("A", 1<<16) + "_KEY", "rest of a secret abcdefghij klmnop KEY", "\u202eKEY", "A.KEY", "ghp_0123456789abcdefKEY"} {
+		for _, after := range []string{"=\"open-value-long\nB=1", "=some-value-1", ": some-value-1", "=$(open-value\nB=1", "=`some-value-1`", "=\"some-value-1\"x", "=a\\\nB=1"} {
+			for _, e := range read(before + after + "\n") {
+				if e.name != "" && e.name != "B" {
+					t.Errorf("%.40q is shown for a name", e.name)
+				}
+			}
 		}
 	}
 }

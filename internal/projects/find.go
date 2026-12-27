@@ -40,6 +40,7 @@ type Found struct {
 	Left            []startup.Left
 
 	files []file
+	live  map[string]bool // the values that a line sets now
 }
 
 type file struct {
@@ -82,7 +83,7 @@ func Find(folder, home string) (*Found, error) {
 	if !info.IsDir() {
 		return nil, errors.New("not a folder")
 	}
-	f := &finder{Found: &Found{}, folder: folder, home: resolved(home), device: device(info), projects: map[string]project{}, ids: map[string]bool{}}
+	f := &finder{Found: &Found{live: map[string]bool{}}, folder: folder, home: resolved(home), device: device(info), projects: map[string]project{}, ids: map[string]bool{}}
 	f.homeInfo, _ = os.Stat(f.home)
 	f.lib, _ = os.Stat(filepath.Join(f.home, "Library"))
 	filepath.WalkDir(folder, f.visit)
@@ -140,6 +141,7 @@ func (f *finder) visit(path string, d fs.DirEntry, err error) error {
 			f.Left = append(f.Left, startup.Left{Name: e.name, Place: startup.Place{File: at, Line: e.line}, Reason: e.reason})
 		} else if !e.old && !neverKey(e.name) {
 			f.lines = append(f.lines, found{e, p})
+			f.live[e.value] = true
 		}
 	}
 	return nil
@@ -202,6 +204,8 @@ func Show(path, home string) string {
 func plain(text string) string {
 	text = strings.Map(func(r rune) rune {
 		switch {
+		case strings.ContainsRune("\u115f\u1160\u2800\u3164\uffa0", r): // printable, and blank
+			return unicode.ReplacementChar
 		case r == '\ufe0f': // makes some terminals draw the character before it wider
 			return -1
 		case unicode.IsPrint(r):
@@ -268,10 +272,14 @@ func linkedGit(folder string) string {
 
 // nameOf is a folder as the list of projects shows it.
 func (f *finder) nameOf(folder string) string {
-	if inside, ok := strings.CutPrefix(folder, f.folder+"/"); ok {
-		return plain(inside)
+	name, inside := strings.CutPrefix(folder, f.folder+"/")
+	if !inside {
+		name = filepath.Base(folder)
 	}
-	return plain(filepath.Base(folder))
+	if name = plain(name); strings.Contains(name, ",") { // commas part the names in a list
+		name = "“" + name + "”"
+	}
+	return name
 }
 
 // group puts the lines with one value together, and keeps those that look like a key.
@@ -322,13 +330,22 @@ func (f *finder) group() {
 	})
 }
 
-// Reread takes the files as they are now, so that Places tells no old story. It looks for no new files.
+// Reread takes the files as they are now, so that Sets and Places tell no old story. It looks for no new files.
 func (f *Found) Reread() {
+	f.live = map[string]bool{}
 	for i := range f.files {
 		data, _ := readFile(f.files[i].at.Path) // no lines, when it cannot be read
 		f.files[i].lines = strings.Split(string(data), "\n")
+		for _, e := range read(string(data)) {
+			if e.reason == "" && !e.old && !neverKey(e.name) {
+				f.live[e.value] = true
+			}
+		}
 	}
 }
+
+// Sets reports whether a line gives this value. A comment, or a longer value with the same text in it, does not.
+func (f *Found) Sets(value string) bool { return f.live[value] }
 
 // Places lists every line that holds a value, in a comment or inside a longer text too. A short value turns up in lines
 // that have nothing to do with it, so it has none.

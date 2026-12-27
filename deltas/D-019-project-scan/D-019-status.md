@@ -21,3 +21,6 @@ D-019-project-scan · opened 2026-12-27
   user searches the home folder — the promise is about projects
 - 2026-12-27 · settled: an open quote on the last line of a file is not listed, because it hides nothing — this narrows the line above on open quotes
 - 2026-12-27 · settled: a carriage return at the end of a line, as Windows writes it, is dropped, though a shell keeps it — nobody means it as part of a key
+- 2026-12-27 · review: T15-2 — gate-reviewer — the critic's question: 4 must-fix, 5 noted, 1 gap in the tests; all go into T16 and T17
+- 2026-12-27 · settled: `restore` refuses a value that is too long before the tool starts and lists the key as not restored, without the reason — this corrects the
+  line above. envctl itself cannot have made a backup with such a value

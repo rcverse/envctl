@@ -152,7 +152,7 @@ func (t *keyTask) scan(found *projects.Found) error {
 	// The user may have changed the files while the list stood there.
 	found.Reread()
 	chosen = slices.DeleteFunc(chosen, func(row *migrateRow) bool {
-		gone := len(found.Places(row.key.Value)) == 0
+		gone := !found.Sets(row.key.Value)
 		if gone {
 			t.failed = true
 			t.page.Message(render.Warn, row.name+" was not saved. Your files no longer hold that value.")

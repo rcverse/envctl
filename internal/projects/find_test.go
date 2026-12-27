@@ -185,7 +185,7 @@ func TestFindStaysInItsPlace(t *testing.T) {
 			t.Errorf("the home folder in capitals: %d files, %s, %v", found.Files, keys(found), err)
 		}
 	}
-	f := &finder{Found: &Found{}, folder: home, home: home, device: -1, projects: map[string]project{}, ids: map[string]bool{}}
+	f := &finder{Found: &Found{live: map[string]bool{}}, folder: home, home: home, device: -1, projects: map[string]project{}, ids: map[string]bool{}}
 	filepath.WalkDir(home, f.visit)
 	if f.Files != 0 {
 		t.Error("another disk was entered")
@@ -210,9 +210,9 @@ func TestFindStaysInItsPlace(t *testing.T) {
 
 func TestNamesCannotSteerTheScreen(t *testing.T) {
 	env := "A_KEY=" + shared
-	home := tree(t, map[string]string{"a\x1b[2J\u202e/.env": env, "b      ✓ SAFE/.env": env, "envctl run --only X -- sh/.env": env, "\u26a0\ufe0f c/.env": env})
+	home := tree(t, map[string]string{"a\x1b[2J\u202e/.env": env, "b      ✓ SAFE/.env": env, "envctl run --only X -- sh/.env": env, "\u26a0\ufe0f c/.env": env, "one, two/.env": env, "x\u2800\u3164y/.env": env})
 	found := find(t, home, "")
-	want := "A_KEY a�[2J�+b␣␣␣␣␣␣✓ SAFE+envctl␣run --only X -- sh+⚠ c"
+	want := "A_KEY a�[2J�+b␣␣␣␣␣␣✓ SAFE+envctl␣run --only X -- sh+x��y+“one, two”+⚠ c"
 	if got := keys(found); got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}

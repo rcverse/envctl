@@ -124,6 +124,9 @@ func readKeys(stdin *os.File, timeout time.Duration, quits string, show func(), 
 			case 'B':
 				key = keyDown
 			default:
+				if lineWaiting(fd) {
+					dropPaste(fd, 50*time.Millisecond) // an answer does not come with codes before it
+				}
 				continue
 			}
 		}
@@ -140,13 +143,17 @@ func readKeys(stdin *os.File, timeout time.Duration, quits string, show func(), 
 	}
 }
 
-// confirm asks a yes-or-no question where anything but y means no.
+// confirm asks a yes-or-no question where anything but a y by itself means no. A key that is still held down from the last
+// answer has to come up first.
 func (m *keyTask) confirm(question string) error {
 	yes := false
 	fd := int(os.Stdin.Fd())
-	err := readMenu(os.Stdin, migrateTimeout, func() { m.page.On(rawLines{m.stdout}).Question(question) }, func(key menuKey, char byte) bool {
+	err := readMenu(os.Stdin, migrateTimeout, func() {
+		dropPaste(fd, 150*time.Millisecond)
+		m.page.On(rawLines{m.stdout}).Question(question)
+	}, func(key menuKey, char byte) bool {
 		yes = key == keyOther && (char == 'y' || char == 'Y')
-		if lineWaiting(fd) { // more at once is a paste, not an answer
+		if waits(fd, 50*time.Millisecond) { // more at once is a paste, not an answer
 			yes = false
 			dropPaste(fd, 50*time.Millisecond)
 		}
@@ -331,6 +338,9 @@ func (p *picker) draw(m *keyTask) {
 		title += fmt.Sprintf(" (%d to %d of %d)", first+1, last+1, len(blocks))
 	}
 	lines := heading(title)
+	if len(blocks) > 0 { // the chosen row matters more than its heading
+		lines = lines[:max(0, min(len(lines), height-1-len(blocks[p.at])))]
+	}
 	for i := first; i <= last && i < len(blocks); i++ {
 		lines = append(lines, blocks[i]...)
 	}

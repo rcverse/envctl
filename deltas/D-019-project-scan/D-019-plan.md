@@ -45,4 +45,10 @@
   `internal/cli/` scan and list · check: `go test ./internal/cli -run 'Scan|Screen'` — red on an old value saved
 - [x] T15 Help, page, README, website and guides say exactly that — serves {A13} · boundary: the texts the review names · check: the document and website tests
   - review T15-2: a security auditor — do the repairs of T6 to T15 hold, and can a value or a project's file still get past them? By `gate-reviewer`
+- [x] T16 The reader takes only what is surely plain, and steps over a line only when it closes under every way to read its quotes — serves {A3, A8, A9} · respects
+  {Decision 4} · boundary: `internal/projects/read.go` · check: `go test ./internal/projects` with the reviewer's files, and random files through ten real readers —
+  red on part of a value shown, on terminal codes shown, and on a value read differently
+- [x] T17 A yes is one press, a save needs a line that sets the value now, and the tests see the limits — serves {A4, A7} · boundary: `internal/cli/`,
+  `internal/store/store.go`, `internal/projects/find.go`, `internal/render/page.go` · check: `go test ./internal/cli -run 'TestScan|TestMigrate|TestStoreRef'` — red on a
+  held key that answers twice and on an old value saved
   - poke: one try with made-up projects — is it clear what is recommended and why, and what to do with the old lines?
