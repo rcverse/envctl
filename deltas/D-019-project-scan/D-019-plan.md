@@ -30,7 +30,7 @@
 - [x] T9 A folder's name cannot pass for envctl's words or break the list, and many names do not hold up other commands — serves {A4, A9} · boundary:
   `internal/projects/find.go`, `internal/render/page.go`, `internal/cli/` list and scan · check: `go test ./internal/render ./internal/cli -run 'Width|Scan'` — red on
   a drawing taller or wider than the window
-- [ ] T10 The documents say what it does and does not do, and the decision to open `.env` files is recorded — serves {A13} · respects {Decision 1, 2, 3, 6} ·
+- [x] T10 The documents say what it does and does not do, and the decision to open `.env` files is recorded — serves {A13} · respects {Decision 1, 2, 3, 6} ·
   boundary: `docs/`, README, `site/index.html`, `operator-skill/SKILL.md` · check: each claim read against the built command; `go test ./internal/cli -run
   'Documentation|Site|Skill|Public'` and `scripts/check-site`
   - poke: one try with made-up projects — is it clear what is recommended and why, and what to do with the old lines?

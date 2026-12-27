@@ -32,8 +32,9 @@ Each decision is parked deliberately and has a due moment.
 
 ## Your keys in one place
 
-- **One-time `.env` import, and a search for leftover copies** — a way to bring in keys that already sit in project files.
-  [Product](product.md#what-it-is-not) says envctl does not open those files, so that line is settled first. Due: the next delta.
+- **Removing the old line from a `.env` file** — `scan` lists the lines and leaves them. Due: when a user asks for it after a scan.
+- **`.envrc` files, and files such as `prod.env`** — `scan` does not read them. Due: when a user reports a key that was missed there.
+- **A list of leftover copies for scripts and agents** — `scan` is a screen only, because the list is a map of readable keys. Due: when a user asks.
 
 ## Masking a program's output
 

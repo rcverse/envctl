@@ -260,7 +260,7 @@ envctl set OPENAI_API_KEY
 envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data-copy="p-cli-2" aria-label="Copy the install commands">Copy</button></div>
       <p class="alt">envctl isn’t notarised by Apple. Homebrew checks its published checksum. <a href="https://github.com/rcverse/envctl/blob/main/docs/install.md">Other ways to install, update or remove it</a></p></div>
   </div>
-  <p class="old">Already have keys in <code>~/.zshrc</code>? Run <code>envctl migrate</code> in your terminal. You choose the keys, and envctl moves them to your Keychain and removes the old lines once you agree. For a key in a <code>.env</code> file, <a href="https://github.com/rcverse/envctl/blob/main/docs/usage.md#move-a-key-out-of-env-or-zshrc">save it and delete that copy yourself</a>. Until the old copy is gone, your agent can still read it there.</p>
+  <p class="old">Already have keys in <code>~/.zshrc</code>? Run <code>envctl migrate</code> in your terminal. You choose the keys, and envctl moves them to your Keychain and removes the old lines once you agree. Pasted the same key into project after project? <code>envctl scan ~/Dev</code> finds the keys that several <code>.env</code> files share, saves each one once, and lists every line that still has a copy. It changes no file, so <a href="https://github.com/rcverse/envctl/blob/main/docs/usage.md#move-a-key-out-of-env-or-zshrc">you delete those lines yourself</a>. Until an old copy is gone, your agent can still read it there.</p>
 </section>
 </main>
 

@@ -70,6 +70,13 @@ one for the removal, where anything but `y` means no. A name appears only where 
 otherwise the line number stands alone. The result says which keys moved, which stayed and where, and gives the way
 back. A suggested command ends its line, because the renderer colours to the end of it.
 
+`scan` uses the same list and the same keys, with one question before the save. Its keys start on Command, because they never loaded by themselves.
+A recommended key is ticked, and its row says in how many projects it stands and which; the keys of one project come with A, unticked. Of several values
+under one name, at most one can be ticked, and at a tie none is. Above the list stand the saved keys that files still hold, the names under which
+envctl keeps its own value, and the lines it cannot use. A project is named by the folder that holds the file. The page ends with the command that
+uses the key and a test without the old line, a # in front of it, because envctl cannot show the value again to someone who deleted the line too soon.
+Names of folders come from other people: control characters, spaces in a row and the look of an envctl command do not pass.
+
 envctl asks a terminal with 256 colours for its background just before the first coloured text, and reads the answer from the same place as the user's
 keys. So what the user types is part of this design: keys typed ahead stay unread, keys typed meanwhile go back unseen, in order and whole or not at all, and where a
 passphrase or the home menu follows, typing is hidden from before the question until then. `internal/cli/background.go` holds the question, and the

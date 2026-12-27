@@ -323,9 +323,10 @@ node_modules, ~/Library and other disks, unless FOLDER is one of them. It does
 not look in code, .envrc, other settings files or Git history.
 
 It never offers placeholders, references to another variable or a vault, public
-settings such as NEXT_PUBLIC_ names, or values under 8 characters. A line that
-programs read in different ways is named and left alone. If envctl already holds
-another value under a name, it keeps its own and says so.
+settings such as NEXT_PUBLIC_ names, passwords for a database on your Mac, or
+values under 8 characters. A line that programs read in different ways is named
+and left alone, and so is the rest of a file after a quote that does not close.
+If envctl already holds another value under a name, it keeps its own and says so.
 
 It runs only in your own terminal. Agents, pipes, --no-interaction and --no-tui
 are refused before any file is opened.

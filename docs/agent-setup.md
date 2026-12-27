@@ -79,7 +79,7 @@ or `OPENAI_API_KEY rotated` if you replaced one. [Everyday use](usage.md#add-a-k
 | Change a scope when you ask | Running `envctl export`, or adding it to `~/.zshrc` |
 | Remove a key once you’ve approved that name | `backup`, `restore` and `load`, in every form |
 | Run a program you asked for, with the keys you named | Your backup files, identity files and passphrases |
-| Suggest `envctl migrate` for keys in your zsh startup files | Running it, in your own terminal |
+| Suggest `envctl migrate` for keys in your zsh startup files, and `envctl scan` for keys in your projects | Running them, in your own terminal |
 
 envctl does not ask you again each time a key is used. An agent that may run commands can name a key itself.
 
