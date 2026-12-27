@@ -24,7 +24,10 @@
   Decision 4 · boundary: the entry script's reading and its status file, the first window's release and pause, `ask` in `internal/cli/own_terminal.go`, their tests, the lines on gaps in
   `docs/design.md`, one sentence in `docs/usage.md` · check: real-terminal tests of a line break after a pause at each step, a signal after the outcome, and a key that repeats — red on a key
   saved by the paste's own Enter, a part at the shell, a command that runs after Ctrl-C, or a signal that waits
-  - review T3-2: a security auditor — after T6, T7 and what follows from the owner's rulings, can a key typed at `set` show, stay, or reach the shell or a file?
+- [x] T8 A cancel of `set` in place ends as Ctrl-C ends a command, and the guides say so and name the commands that come late — serves A4, A5, A8 · respects Decision 2 · boundary: `setHere` and
+  `ask` in `internal/cli/own_terminal.go`, their tests, set's help, usage, troubleshooting, design · check: a list pasted into a real interactive zsh, cancelled at each step, with a refusal as
+  the control, and `scripts/compare-plain c510fa3` — red on a later line that runs after a cancel, or a plain exit code that changed
+  - review T3-2: a security auditor — after T6, T7 and T8, can a key typed at `set` show, stay, or reach the shell or a file?
 
 poke: the website's "In the terminal" tab shows `set` in the same terminal — does it read right?
 notes: `scripts/run-suites` needs about 3 GB for a cold Go cache and its temporary files. On 2026-12-27 the disk was full, and a memory disk held both.

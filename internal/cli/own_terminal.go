@@ -23,6 +23,7 @@ type ownTerminal struct {
 	stdout  io.Writer
 	colours func() render.ColourMode
 	over    chan struct{} // taken by the watch, which then ends
+	left    bool          // the user has cancelled
 }
 
 // asksHere reports whether set can ask in the terminal it was started in. A background job cannot, because the terminal
@@ -47,6 +48,9 @@ func setHere(s *store.Store, e *Entry, args []string, stdout, stderr io.Writer, 
 	// Ctrl-C ends the Keychain's program too, and envctl cannot tell then whether the key was saved.
 	if errors.Is(err, errEntryStopped) || !own.stopped() {
 		code = exitErrRender(err, stderr, state)
+	}
+	if own.left && own.stop == nil {
+		own.stop = syscall.SIGINT // a shell drops the rest of a pasted list only when a command ends as Ctrl-C ends it
 	}
 	own.end()
 	return childExitCode(code)
@@ -170,9 +174,7 @@ func (t *ownTerminal) ask(script string, timeout, poll time.Duration) (status, w
 	said := append(strings.Split(string(outcome), "\n"), "", "", "")
 	status, words = said[0], said[1]
 	t.paste = said[2] != "" || len(outcome) == 0 // a script that did not finish could not say
-	if status == "cancelled" && !t.stopped() {   // the script calls every signal a cancel, and the end knows which one it was
-		t.forget()
-	}
+	t.left = err == nil && status == "cancelled" // a script that envctl ends calls that a cancel too
 	if err != nil {
 		return "", "", err
 	}

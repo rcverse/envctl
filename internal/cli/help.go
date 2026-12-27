@@ -232,7 +232,8 @@ With --no-tui, in a pipe, without a terminal or as a background job, it opens
 a fresh terminal window instead (Ghostty when available, otherwise
 Terminal.app). It names the credential and says whether it is new or an
 overwrite. It shows how many characters it has, and Enter saves them. A
-five-minute limit applies; Ctrl-C cancels.
+five-minute limit applies; Ctrl-C cancels. A cancel in your own terminal
+exits 130, and your shell drops the commands you pasted after this one.
 Agents use envctl ask, which always opens the window.
 
 The value is never printed: this command reports only the credential's

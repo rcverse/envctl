@@ -13,12 +13,14 @@ inside its sections, so a gap says nothing. And `set`, which people type themsel
 - `envctl set NAME` in your own terminal asks for the key right there, with the same steps as the window: who gets it, the key as dots, the number of
   characters, then save. The same happens when you choose that step on the home page.
 - Your key never shows there, and nothing of it reaches your shell, however the command ends. Your terminal's settings come back as they were.
-- Commands that you pasted together with `set` still run afterwards. None of them is taken for the key.
+- Commands that you pasted together with `set` still run afterwards, unless you cancel. None of them is taken for the key, unless they arrive after `set` has
+  begun to ask, as on a slow connection. Then nothing is saved until you press Enter.
 
 **What it will not do**
 - Change `ask` and `peek`. They keep the new window, because an agent may own the terminal they start in. If you want the window yourself, use `ask`.
 - Change what scripts and agents read. `set` with `--no-tui`, in a pipe or without a terminal opens the window and prints what it prints today.
-- Change what is saved, the five-minute limit, exit codes, or how backup passphrases are typed.
+- Change what is saved, the five-minute limit, exit codes, or how backup passphrases are typed. One exit code differs: a cancel of `set` in your own terminal gives
+  130, as Ctrl-C does for any command, so that your shell stops the rest of a pasted list.
 - Import `.env` files, or publish anything.
 
 **How you will be shown that it works**
@@ -49,9 +51,9 @@ inside its sections, so a gap says nothing. And `set`, which people type themsel
 3. The steps, words, limits and refusals in place are those of the window: Command selected first, a paste at the menu dropped with the same warning, one dot for each
    character, the count, Enter or R. A given scope or a replacement goes straight to the value. One title, and one outcome line at the end.
 4. Typing is hidden from before the first question until the receipt or refusal. What waited in the terminal before envctl started goes back to it in order after a save, and
-   is dropped at Ctrl-C. It is never read as the key or as an answer. The rest of a paste is dropped at every end.
+   is dropped at a cancel. It is never read as the key or as an answer; what arrives after the first question is read as typed. The rest of a paste is dropped at every end.
 5. The settings after `set` equal those before it on success, cancel, refusal, timeout, SIGINT, SIGTERM, SIGHUP and SIGQUIT. After a signal the caller sees that signal's
-   status. Ctrl-Z pauses with the settings given back, or does nothing; it never leaves the terminal with typing hidden.
+   status, and after a cancel in place that of SIGINT, so that zsh drops the lines it holds itself. Ctrl-Z pauses with the settings given back, or does nothing; it never leaves the terminal with typing hidden.
 6. The value reaches no argument, environment variable, file or log, and no output.
 7. `ask` and `peek` are unchanged apart from the spacing, the first window's rules included.
 8. Help, guides, README, website and pictures say where `set` asks. The skill still sends agents to `ask`.

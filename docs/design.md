@@ -108,8 +108,9 @@ changing state or loading values.
 
 While `set` asks in place, envctl alone sets the terminal: typing is hidden before the first question and until the outcome stands there, whatever
 ends the command. The script says in its status file when a paste is still open, and envctl drops it to its closing mark. Commands that waited before
-envctl started go back in order after a save or a refusal, and a cancel drops them. They are read as nothing else, because envctl waits for a pasted
-list to be whole before it asks. A terminal takes back about 1,000 characters, so a longer list stays untouched and a window asks. Ctrl-Z does
+envctl started go back in order after a save or a refusal, and a cancel drops them. A cancel also ends envctl as Ctrl-C ends a
+command, because zsh holds the later lines of a pasted list itself and drops them only then. envctl waits for a pasted list to be whole before it asks. A
+command that comes later still cannot be told from a key, so it is read as typed, and nothing is saved before Enter. A terminal takes back about 1,000 characters, so a longer list stays untouched and a window asks. Ctrl-Z does
 nothing, because the shell would show what is typed. `internal/cli/own_terminal.go` holds these rules.
 
 The terminal where `ask` or `peek` was started stays quiet while the window is open. Typing there is hidden and dropped, and the first key or

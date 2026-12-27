@@ -36,3 +36,6 @@ D-018-calmer-screens · opened 2026-12-27
 - 2026-12-27 · escalation: "None of them is taken for the key" — a command that arrives after `set` has begun to ask cannot be told from a key; this replaces the `waits` line above on the same find
 - 2026-12-27 · waits: `TestAcceptanceHealthConcurrentSnapshot` failed once more under load and passed 5 of 5 alone, so its entry in `docs/deferrals.md` is due — it is about doctor's Keychain listing, which
   this delta does not touch
+- 2026-12-27 · ruled: both escalations — "agree both" → the brief's two lines, contract A4 and A5, T8
+- 2026-12-27 · amendment: "None of them is taken for the key" → the same, unless they arrive after `set` has begun to ask, and then nothing is saved until Enter
+- 2026-12-27 · amendment: "Change … exit codes" is ruled out → the same, but a cancel of `set` in the user's own terminal gives 130, where it gave 1, and stops the rest of a pasted list

@@ -256,6 +256,7 @@ To reinstall or check the program itself, see [installation](install.md).
 | 1 | Usage or validation error, cancellation, timeout, refused replacement, unresolved restore conflict or a failed doctor check. |
 | 2 | System, Keychain, installation or unexpected file failure. |
 | 3 | Reserved for "human action required". No command returns it. |
+| 130 | You cancelled `set` in your own terminal, or pressed Ctrl-C while envctl or your program ran. |
 
 Once `envctl run` has started your program, you get the program's own exit status instead; a
 program ended by a signal returns 128 plus the signal number. Never treat a non-zero status as a

@@ -59,7 +59,8 @@ envctl asks for the key right there:
 ![Command starts selected. Pressing Enter moves on to the key, shown as dots. envctl says it has 23 characters, and Enter saves it.](images/entry.gif)
 
 Wait for the questions before you paste the key. What reaches the terminal before envctl has started counts as your next command, so it shows and runs
-afterwards. That is right for commands you pasted together with this one: they run after the key is saved, unless you cancel. Ctrl-Z does nothing
+afterwards. That is right for commands you pasted together with this one: they run after the key is saved, unless you cancel. On a slow connection a
+command can arrive after the questions have begun, and shows as dots. If envctl counts characters that you did not enter, press Ctrl-C. Ctrl-Z does nothing
 while envctl asks. After `Saved API_TOKEN.`, wait for your prompt before you type: until then envctl still drops what arrives, in case it is the end of a paste.
 
 You have five minutes for the whole entry. Ctrl-C cancels. If you cancel or run out of time, nothing is saved.

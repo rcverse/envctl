@@ -248,13 +248,13 @@ func TestAMarkedPasteIsDroppedToItsEnd(t *testing.T) {
 			})
 		}
 	}
-	for label, stop := range map[string]string{"refused": "\t", "cancelled": "\x03"} {
+	for label, tc := range map[string]struct{ stop, exit string }{"refused": {"\t", "exit 1"}, "cancelled": {"\x03", "exit 130"}} {
 		t.Run(label, func(t *testing.T) {
 			t.Parallel()
 			r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
-			screen, _ := driveMenu(t, r.cmd, then(toKeep[:1], menuStep{wait: atValue, input: begin.input + stop}, after(1600*time.Millisecond, "ky-two\r"), late("ky-three\r\x1b[201~"))...)
+			screen, _ := driveMenu(t, r.cmd, then(toKeep[:1], menuStep{wait: atValue, input: begin.input + tc.stop}, after(1600*time.Millisecond, "ky-two\r"), late("ky-three\r\x1b[201~"))...)
 			r.clean(screen)
-			if !strings.Contains(plainMarks(screen), "Nothing was saved.\nexit 1\n") {
+			if !strings.Contains(plainMarks(screen), "Nothing was saved.\n"+tc.exit+"\n") {
 				t.Errorf("screen\n%s", screen)
 			}
 		})
@@ -447,6 +447,33 @@ func TestCommandsPastedWithSetRunAfterwards(t *testing.T) {
 	}
 }
 
+// zsh takes a marked paste whole and holds its later lines itself. It drops them when Ctrl-C ends a command, and only then.
+func TestACancelStopsAPastedList(t *testing.T) {
+	typed := func(input string) menuStep { return after(300*time.Millisecond, input) }
+	value := []menuStep{{wait: atMenu, input: "\r"}}
+	for label, tc := range map[string]struct {
+		steps []menuStep
+		goes  bool
+	}{
+		"Ctrl-C at the menu":     {[]menuStep{{wait: atMenu, input: "\x03"}}, false},
+		"Escape at the menu":     {[]menuStep{{wait: atMenu, input: "\x1b"}}, false},
+		"Ctrl-D at the value":    {then(value, menuStep{wait: atValue, input: "ky-\x04"}), false},
+		"Ctrl-C at the question": {then(toKeep, menuStep{wait: atKeep, input: "\x03"}), false},
+		"refused":                {then(value, menuStep{wait: atValue, input: "ky-\t"}), true},
+	} {
+		t.Run(label, func(t *testing.T) {
+			t.Parallel()
+			r := newOwnTerminal(t, "set NEW_KEY", interactive)
+			steps := append([]menuStep{typed("\x1b[200~$ENVCTL\necho af''ter\x1b[201~"), typed("\r")}, tc.steps...)
+			screen, _ := driveMenu(t, r.cmd, then(steps, menuStep{wait: "Nothing was saved."}, after(700*time.Millisecond, "echo status $?\n"), typed("exit\n"))...)
+			screen = plainMarks(screen)
+			if strings.Contains(screen, "\nafter\n") != tc.goes || strings.Contains(screen, "\nstatus 130\n") == tc.goes {
+				t.Errorf("the rest of the list ran: want %v\n%s", tc.goes, screen)
+			}
+		})
+	}
+}
+
 // A terminal cannot take back more than about 1,000 characters. Then nothing is taken, and a window asks.
 func TestALongListOfCommandsStaysWhole(t *testing.T) {
 	r := newOwnTerminal(t, "set NEW_KEY", "print '[go]'; sleep 0.3; "+aroundWindow)
@@ -607,7 +634,7 @@ func TestAKeyRightBehindTheNameGoesNowhere(t *testing.T) {
 			r := newOwnTerminal(t, "", aroundWindow, "ENVCTL_TEST_HIDDEN=named", "ENVCTL_TEST_WINDOW=", "ENVCTL_TERMINAL=none")
 			// The terminal itself shows it here, because it has to wait there before set begins.
 			screen, _ := driveMenu(t, r.cmd, menuStep{wait: "[named]", input: key + "\r"}, menuStep{wait: atMenu}, after(400*time.Millisecond, "\x03"))
-			if strings.Contains(screen, "next line:") || strings.Contains(screen, "new window") || !strings.Contains(screen, "exit 1\n") {
+			if strings.Contains(screen, "next line:") || strings.Contains(screen, "new window") || !strings.Contains(screen, "exit 130\n") {
 				t.Errorf("what followed the name went on:\n%s", screen)
 			}
 			r.restored(screen)
