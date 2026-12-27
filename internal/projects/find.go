@@ -29,7 +29,8 @@ type Key struct {
 	Name     string   // the one that most projects use
 	Others   []string // its other names
 	Value    string
-	Projects []string // sorted, by their folders
+	Projects []string            // sorted, by their folders
+	Under    map[string][]string // the projects that use each name
 }
 
 // Found is what the .env files of one folder hold.
@@ -109,7 +110,7 @@ func (f *finder) visit(path string, d fs.DirEntry, err error) error {
 		if path == f.folder {
 			return nil
 		}
-		if strings.HasPrefix(d.Name(), ".") || slices.Contains(dependencies, d.Name()) {
+		if strings.HasPrefix(d.Name(), ".") || slices.ContainsFunc(dependencies, func(name string) bool { return strings.EqualFold(name, d.Name()) }) {
 			return fs.SkipDir
 		}
 		if _, err := os.Lstat(filepath.Join(path, "pyvenv.cfg")); err == nil {
@@ -137,7 +138,7 @@ func (f *finder) visit(path string, d fs.DirEntry, err error) error {
 	for _, e := range read(text) {
 		if e.reason != "" {
 			f.Left = append(f.Left, startup.Left{Name: e.name, Place: startup.Place{File: at, Line: e.line}, Reason: e.reason})
-		} else if !e.old {
+		} else if !e.old && !neverKey(e.name) {
 			f.lines = append(f.lines, found{e, p})
 		}
 	}
@@ -257,7 +258,9 @@ func linkedGit(folder string) string {
 	if !filepath.IsAbs(path) {
 		path = filepath.Join(folder, path)
 	}
-	if path = filepath.Clean(path); filepath.Base(filepath.Dir(path)) == "worktrees" {
+	path = filepath.Clean(path)
+	// A repository has its own objects, and a worktree uses those of its repository.
+	if _, err := os.Stat(filepath.Join(path, "objects")); err != nil && filepath.Base(filepath.Dir(path)) == "worktrees" {
 		return filepath.Dir(filepath.Dir(path))
 	}
 	return path
@@ -286,12 +289,15 @@ func (f *finder) group() {
 		if !slices.ContainsFunc(lines, func(l found) bool { return l.likely }) {
 			continue
 		}
-		k := &Key{Value: value}
+		k := &Key{Value: value, Under: map[string][]string{}}
 		projects, uses, likely := map[string]bool{}, map[string]map[string]bool{}, map[string]bool{}
 		for _, l := range lines {
 			if uses[l.name] == nil {
 				uses[l.name] = map[string]bool{}
 				k.Others = append(k.Others, l.name)
+			}
+			if !uses[l.name][l.project.id] {
+				k.Under[l.name] = append(k.Under[l.name], l.project.name)
 			}
 			if !projects[l.project.id] {
 				k.Projects = append(k.Projects, l.project.name)
@@ -314,6 +320,14 @@ func (f *finder) group() {
 	slices.SortStableFunc(f.Keys, func(a, b *Key) int {
 		return cmp.Or(len(b.Projects)-len(a.Projects), strings.Compare(a.Name, b.Name))
 	})
+}
+
+// Reread takes the files as they are now, so that Places tells no old story. It looks for no new files.
+func (f *Found) Reread() {
+	for i := range f.files {
+		data, _ := readFile(f.files[i].at.Path) // no lines, when it cannot be read
+		f.files[i].lines = strings.Split(string(data), "\n")
+	}
 }
 
 // Places lists every line that holds a value, in a comment or inside a longer text too. A short value turns up in lines

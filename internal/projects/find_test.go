@@ -75,7 +75,7 @@ func TestFindReadsTheRightFiles(t *testing.T) {
 		"Dev/a/prod.env": line("X"), "Dev/a/.envrc": line("X"), "Dev/a/.environment": line("X"), "Dev/a/.env.example": line("X"), "Dev/a/.env.local.sample": line("X"), "Dev/a/.env.template": line("X"),
 		"Dev/a/.env.dist": line("X"), "Dev/a/.env.default": line("X"), "Dev/a/.env.defaults": line("X"), "Dev/a/.env.tpl": line("X"), "Dev/a/.env.Example": line("X"),
 		// Not the user's own folders.
-		"Dev/a/node_modules/p/.env": line("X"), "Dev/a/vendor/p/.env": line("X"), "Dev/a/.hidden/.env": line("X"), "Dev/a/py/pyvenv.cfg": "", "Dev/a/py/lib/.env": line("X"),
+		"Dev/a/node_modules/p/.env": line("X"), "Dev/b/Node_Modules/p/.env": line("X"), "Dev/a/vendor/p/.env": line("X"), "Dev/a/.hidden/.env": line("X"), "Dev/a/py/pyvenv.cfg": "", "Dev/a/py/lib/.env": line("X"),
 		"Library/x/.env": line("L"), "elsewhere/.env": line("E"), "Dev/a/.env.d/": "",
 	})
 	os.Symlink(filepath.Join(home, "elsewhere"), filepath.Join(home, "Dev/a/link"))
@@ -138,6 +138,18 @@ func TestFindKnowsProjects(t *testing.T) {
 	}
 	if got := keys(find(t, home, "Work")); got != "LIB_KEY lib-two, MAIN_KEY main" {
 		t.Errorf("repositories kept elsewhere: %s", got)
+	}
+	// "worktrees" can also be the name of somebody's own folder.
+	os.MkdirAll(filepath.Join(home, "stores/worktrees"), 0o755)
+	for _, name := range []string{"one", "other"} {
+		git("init", "-q", "--separate-git-dir", filepath.Join(home, "stores/worktrees", name), filepath.Join(home, "Odd", name))
+		git("-C", filepath.Join(home, "Odd", name), "commit", "-q", "--allow-empty", "-m", "start")
+		os.WriteFile(filepath.Join(home, "Odd", name, ".env"), []byte("ODD_KEY="+shared), 0o644)
+	}
+	git("-C", filepath.Join(home, "Odd/one"), "worktree", "add", "-q", filepath.Join(home, "Odd/tree"))
+	os.WriteFile(filepath.Join(home, "Odd/tree/.env"), []byte("ODD_KEY="+shared), 0o644)
+	if got := keys(find(t, home, "Odd")); got != "ODD_KEY one+other" {
+		t.Errorf("a folder called worktrees: %s", got)
 	}
 	// Some keep their settings in a repository that is the home folder. The projects in it are still projects.
 	os.Mkdir(filepath.Join(home, ".git"), 0o755)
@@ -223,6 +235,7 @@ func TestFindGroupsByValue(t *testing.T) {
 		{"its most common name", map[string]string{"a/.env": "Z_KEY=" + shared, "b/.env": "Z_KEY=" + shared, "c/.env": "A_KEY=" + shared}, "Z_KEY a+b+c also A_KEY"},
 		{"more projects first, then by name", map[string]string{"a/.env": "B_KEY=" + shared + "\nC_KEY=" + other + "\nA_KEY=synthetic-third-3", "b/.env": "C_KEY=" + other}, "C_KEY a+b, A_KEY a, B_KEY a"},
 		{"a plain name counts and does not win", map[string]string{"a/.env": "THING=" + shared, "b/.env": "THING=" + shared, "c/.env": "A_KEY=" + shared}, "A_KEY a+b+c also THING"},
+		{"a public setting has no vote", map[string]string{"a/.env": "A_KEY=" + shared, "b/.env": "NEXT_PUBLIC_A=" + shared, "c/.env": "HTTPS_PROXY=" + shared}, "A_KEY a"},
 		{"no key", map[string]string{"a/.env": "MODE=" + shared, "b/.env": "MODE=" + shared}, ""},
 		{"a value that a later line replaces", map[string]string{"a/.env": "A_KEY=" + shared + "\nA_KEY=" + other, "b/.env": "A_KEY=" + shared}, "A_KEY a, A_KEY b"},
 		{"a line that readers disagree on", map[string]string{"a/.env": "A_KEY=" + shared, "b/.env": "A_KEY=" + shared + ";"}, "A_KEY a"},

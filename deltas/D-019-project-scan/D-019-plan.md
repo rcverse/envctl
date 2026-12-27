@@ -35,4 +35,14 @@
   'Documentation|Site|Skill|Public'` and `scripts/check-site`
 - [x] T11 The reader against thousands of random files, beside the ten real readers — serves {A8} · respects {Decision 4} · boundary: `internal/projects/read.go` ·
   check: 6,000 random files through all of them, compared with the values envctl takes — red on any value that one of them reads differently
+- [x] T12 At the question, only a y pressed by itself is a yes, in `scan` and `migrate` — serves {A4} · boundary: `internal/cli/migrate_picker.go` · check: `go test
+  ./internal/cli -run 'WithoutAYes|PastedWord'` — red on "maybe" that saves
+- [x] T13 What the search takes for a key: no line that Node joins to an empty one, no vote from a public setting, no password beside a local host, dependency
+  folders in any capitals, repositories in a folder called worktrees, and one pass over a line that goes on — serves {A1, A2, A3, A8} · boundary:
+  `internal/projects/` · check: `go test ./internal/projects`, with the reviewer's cases — red on each
+- [x] T14 The save rests on what is there: the files are read again after the yes, the question names the projects, other names that envctl holds are said, a value the
+  service cannot take is not offered, a Keychain that cannot be listed stops the scan, and the list fits a small window — serves {A3, A5, A7, A12} · boundary:
+  `internal/cli/` scan and list · check: `go test ./internal/cli -run 'Scan|Screen'` — red on an old value saved
+- [x] T15 Help, page, README, website and guides say exactly that — serves {A13} · boundary: the texts the review names · check: the document and website tests
+  - review T15-2: a security auditor — do the repairs of T6 to T15 hold, and can a value or a project's file still get past them? By `gate-reviewer`
   - poke: one try with made-up projects — is it clear what is recommended and why, and what to do with the old lines?

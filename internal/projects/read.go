@@ -49,9 +49,16 @@ func read(text string) []entry {
 	var entries []entry
 	last := map[string]int{}
 	lines := strings.Split(strings.TrimPrefix(text, "\ufeff"), "\n")
+	joined := false // Node's own reader takes the next line for the value of "NAME= ", with a blank after the =
 	for i := 0; i < len(lines); i++ {
 		line := strings.TrimSuffix(lines[i], "\r")
-		if strings.HasPrefix(strings.TrimLeft(line, " \t"), "#") {
+		bare := strings.Trim(line, " \t")
+		if bare == "" {
+			continue
+		}
+		inside := joined
+		joined = false
+		if bare[0] == '#' {
 			continue
 		}
 		e := entry{line: i + 1}
@@ -65,6 +72,7 @@ func read(text string) []entry {
 			delete(last, name)
 		}
 		value, reason, more := "", "", 0
+		joined = raw == "" && strings.HasSuffix(m[2], "=") && !strings.HasSuffix(line, "=")
 		if raw != "" && raw[0] != '#' {
 			value, reason, more = valueOf(raw, lines[i+1:])
 		}
@@ -90,6 +98,8 @@ func read(text string) []entry {
 				name = ""
 			}
 			seems = true
+		case inside:
+			name, reason = "", whyReaders
 		case len(name) > longestName:
 			name, reason, seems = "", whyLong, true
 		case !oddName.MatchString(name):
@@ -101,7 +111,7 @@ func read(text string) []entry {
 		case reason != "":
 		case m[2][0] == ':':
 			reason = whyReaders
-		case store.ValidateValue(value) != nil || !store.Fits(store.DefaultService, name, value):
+		case store.ValidateValue(value) != nil:
 			reason = whyValue
 		}
 		if e.name, e.reason, e.likely = name, reason, seems; reason == "" {
@@ -114,6 +124,27 @@ func read(text string) []entry {
 		}
 		entries = append(entries, e)
 	}
+	return besideHosts(entries)
+}
+
+// besideHosts takes a password for a setting when the same file says that its database is on this Mac or in a container.
+func besideHosts(entries []entry) []entry {
+	split := func(name string) (group, part string) {
+		at := strings.LastIndex(name, "_")
+		return strings.ToUpper(name[:max(0, at)]), strings.ToUpper(name[at+1:])
+	}
+	here := map[string]bool{}
+	for _, e := range entries {
+		if group, part := split(e.name); !e.old && e.value != "" && (part == "HOST" || part == "HOSTNAME") && localHost(strings.ToLower(e.value)) {
+			here[group] = true
+		}
+	}
+	for i, e := range entries {
+		switch group, part := split(e.name); part {
+		case "PASSWORD", "PASS", "PASSWD", "PWD":
+			entries[i].likely = e.likely && !here[group]
+		}
+	}
 	return entries
 }
 
@@ -124,7 +155,7 @@ func valueOf(raw string, next []string) (value, reason string, more int) {
 	if quote != '"' && quote != '\'' && quote != '`' {
 		value, note, _ := strings.Cut(raw, " #")
 		value = strings.TrimRight(value, " \t")
-		if strings.Contains(note, " #") || strings.ContainsAny(value, " \t\"'`\\$#;<>") || value[0] == '~' || value[0] == '(' || strings.Contains(value, ":~") || leavesOpen(value) != 0 {
+		if strings.Contains(note, " #") || strings.ContainsAny(value, " \t\"'`\\$#;<>") || value[0] == '~' || value[0] == '(' || strings.Contains(value, ":~") || leavesOpen(value) {
 			return "", whyReaders, 0
 		}
 		return value, "", 0
@@ -150,55 +181,53 @@ func valueOf(raw string, next []string) (value, reason string, more int) {
 // goesOn counts the lines that a shell joins to this one, because of a backslash at its end. It is below 0 when a quote or
 // a bracket is still open after them.
 func goesOn(line string, next []string) (more int) {
-	for {
-		open := leavesOpen(line)
-		if open != '\\' {
-			if open != 0 {
-				return -1
-			}
-			return more
-		}
-		if more == len(next) {
-			return more
-		}
-		line = strings.TrimSuffix(line, `\`) + strings.TrimSuffix(next[more], "\r")
-		more++
+	var s shell
+	for joins := s.read(line); joins && more < len(next); more++ {
+		joins = s.read(strings.TrimSuffix(next[more], "\r"))
 	}
+	if s.open() {
+		return -1
+	}
+	return more
 }
 
-// leavesOpen reads a line as a shell does, and gives the quote or bracket that it does not close, or the backslash at its
-// end.
-func leavesOpen(line string) byte {
-	var quote byte
-	depth := 0
+// shell follows the quotes and brackets of a command from line to line.
+type shell struct {
+	quote byte
+	depth int
+}
+
+func (s *shell) open() bool { return s.quote != 0 || s.depth > 0 }
+
+// read takes one more line, and reports whether a backslash at its end joins the next one to it.
+func (s *shell) read(line string) (joins bool) {
 	for i := 0; i < len(line); i++ {
-		c, before := line[i], byte(' ')
-		if i > 0 {
-			before = line[i-1]
-		}
-		switch {
-		case c == '\\' && quote != '\'':
+		switch c := line[i]; {
+		case c == '\\' && s.quote != '\'':
 			if i++; i == len(line) {
-				return '\\'
+				return true
 			}
-		case quote != 0:
-			if c == quote {
-				quote = 0
+		case s.quote != 0:
+			if c == s.quote {
+				s.quote = 0
 			}
 		case c == '"' || c == '\'' || c == '`':
-			quote = c
-		case c == '#' && (before == ' ' || before == '\t'):
-			i = len(line)
+			s.quote = c
+		case c == '#' && i > 0 && (line[i-1] == ' ' || line[i-1] == '\t'):
+			return false
 		case c == '(':
-			depth++
-		case c == ')' && depth > 0:
-			depth--
+			s.depth++
+		case c == ')' && s.depth > 0:
+			s.depth--
 		}
 	}
-	if quote == 0 && depth > 0 {
-		return '('
-	}
-	return quote
+	return false
+}
+
+func leavesOpen(value string) bool {
+	var s shell
+	s.read(value)
+	return s.open()
 }
 
 var keyStart = regexp.MustCompile(`^(?:sk|pk|rk|gsk|whsec|hf|npm|gh[pousr]|github_pat|glpat|xox[abprs]|pypi|dop_v1|AIza|eyJ)[_-]?(\w{10,})$|^(A[KS]IA[A-Z0-9]{16})$`)
@@ -232,10 +261,22 @@ var (
 // turn up in lines that have nothing to do with each other.
 const shortest = 8
 
+// localHost reports whether a host, with its port or without, is this Mac or a container beside the program.
+func localHost(host string) bool {
+	return strings.HasPrefix(host, "[::1]") || strings.HasPrefix(host, "127.") || strings.HasPrefix(host, "0.0.0.0") || strings.HasSuffix(strings.Split(host, ":")[0], ".internal") ||
+		!strings.Contains(host, ".") && !strings.HasPrefix(host, "[")
+}
+
+// neverKey reports a name whose value is public, or decides what a program loads or whom it talks to.
+func neverKey(name string) bool {
+	upper := strings.ToUpper(name)
+	return public.MatchString(upper) || steers.MatchString(upper)
+}
+
 // likely is startup's judgement for a line of ~/.zshrc, without what only a project's file holds.
 func likely(name, value string) bool {
-	upper, lower := strings.ToUpper(name), strings.ToLower(value)
-	if len(value) < shortest || public.MatchString(upper) || steers.MatchString(upper) || publicKey.MatchString(value) ||
+	lower := strings.ToLower(value)
+	if len(value) < shortest || neverKey(name) || publicKey.MatchString(value) ||
 		unfilled.MatchString(value) || everyday.MatchString(value) || reference.MatchString(value) || strings.Trim(value, value[:1]) == "" {
 		return false
 	}
@@ -245,11 +286,8 @@ func likely(name, value string) bool {
 		return false
 	}
 	// A password for a database on this Mac, or in a container beside the program, is the project's own.
-	if m := urlHost.FindStringSubmatch(lower); m != nil {
-		host := m[1]
-		if strings.HasPrefix(host, "[::1]") || strings.HasPrefix(host, "127.") || strings.HasPrefix(host, "0.0.0.0") || strings.HasSuffix(strings.Split(host, ":")[0], ".internal") || !strings.Contains(host, ".") && !strings.HasPrefix(host, "[") {
-			return false
-		}
+	if m := urlHost.FindStringSubmatch(lower); m != nil && localHost(m[1]) {
+		return false
 	}
 	return startup.LikelyKey(name, value)
 }

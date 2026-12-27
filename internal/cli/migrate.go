@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -69,6 +70,7 @@ type migrateRow struct {
 
 	// for scan, which finds a key in projects
 	projects string
+	from     string // the same, for the question, where nothing is cut short
 	also     string // its other names
 	clash    string // other values with its name
 }
@@ -170,7 +172,7 @@ func stopKind(reason error) render.MessageKind {
 	return render.Info
 }
 
-// saved reads what envctl holds for each row, from one moment.
+// saved reads what envctl holds under these names, or under every name of its list, from one moment.
 func (m *keyTask) saved(names []string) (map[string]store.Policy, map[string]string, error) {
 	lock, err := m.store.LockIndex(syscall.LOCK_SH)
 	if err != nil {
@@ -182,6 +184,9 @@ func (m *keyTask) saved(names []string) (map[string]store.Policy, map[string]str
 		return nil, nil, err
 	}
 	values := map[string]string{}
+	if names == nil {
+		names = slices.Collect(maps.Keys(index))
+	}
 	for _, name := range names {
 		value, err := m.store.GetLocked(name)
 		if err == nil {

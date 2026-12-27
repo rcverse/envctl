@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -28,8 +29,8 @@ func newScanFixture(t *testing.T, files map[string]string) *migrateFixture {
 func (f *migrateFixture) scan(env []string, steps ...menuStep) (string, int) {
 	f.t.Helper()
 	screen, code := f.run("scan "+f.home+"/Dev", append([]string{"ENVCTL_TEST_MIGRATE_COLUMNS=80"}, env...), steps...)
-	if strings.Contains(screen, "synthetic") {
-		f.t.Error("the screen shows a value")
+	if strings.Contains(screen, "synthetic") || strings.Contains(screen, "\x00") {
+		f.t.Error("the screen shows a value, or a mark that is no text")
 	}
 	return screen, code
 }
@@ -101,6 +102,16 @@ func TestScanSavesNothingWithoutAYes(t *testing.T) {
 				if screen, code := f.scan(nil, menuStep{wait: "only one project uses.", input: key}); code != exitUsage || !strings.Contains(screen, "• Cancelled. Nothing was saved.\n") {
 					t.Errorf("at the list: exit %d\n%s", code, screen)
 				}
+			}
+			f.wantSaved("OPENAI_API_KEY", "", "")
+		})
+	}
+	for name, text := range map[string]string{"a pasted word": "maybe\r", "a pasted yes": "yes please\r", "another key": "m", "an arrow": arrowDown} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			f := newScanFixture(t, scanProjects())
+			if screen, code := f.scan(nil, menuStep{wait: "only one project uses.", input: "\r"}, menuStep{wait: "Save this key?", input: text}); code != exitUsage || !strings.Contains(screen, "Nothing was saved.") {
+				t.Errorf("exit %d\n%s", code, screen)
 			}
 			f.wantSaved("OPENAI_API_KEY", "", "")
 		})
@@ -209,6 +220,33 @@ func TestScanAsksTheKeychainOnce(t *testing.T) {
 	}
 }
 
+func TestScanNamesWhatItWillSave(t *testing.T) {
+	t.Parallel()
+	long := "my " + strings.Repeat("directory", 6)
+	one, two := "A_KEY=synthetic-one-1\nMINE=synthetic-one-1\n", "A_KEY=synthetic-two-2\n"
+	f := newScanFixture(t, map[string]string{"Dev/" + long + "/a/.env": one, "Dev/" + long + "/b/.env": one, "Dev/" + long + "/c/.env": two, "Dev/" + long + "/d/.env": two})
+	f.store.SetWithPolicy("MINE", "synthetic-held", store.Hidden)
+	screen, _ := f.scan([]string{"ENVCTL_TEST_MIGRATE_COLUMNS=44"}, menuStep{wait: "only when you name it", input: arrowDown}, menuStep{wait: "only when you name it", input: " "}, menuStep{wait: "only when you name it", input: "\r"}, menuStep{wait: "Save this key?", input: "n"})
+	_, plan, _ := strings.Cut(screen, "▤ Save to your Keychain")
+	if !strings.Contains(plan, long+"/c") || !strings.Contains(plan, long+"/d") || strings.Contains(plan, long+"/a") {
+		t.Errorf("the question does not say which projects:\n%s", plan)
+	}
+	// envctl holds another value under a name that only some projects use for the key.
+	wantScreen(t, screen, "▤ envctl keeps its own value\n  MINE")
+}
+
+// A window too small for the whole list still shows the row that is chosen, and redraws in place.
+func TestScanListInASmallWindow(t *testing.T) {
+	t.Parallel()
+	f := newScanFixture(t, scanProjects())
+	screen, _ := f.scan([]string{"ENVCTL_TEST_MIGRATE_COLUMNS=44", "ENVCTL_TEST_MIGRATE_ROWS=6"}, menuStep{wait: "[x] OPENAI_API_KEY", input: " "}, menuStep{wait: "[ ] OPENAI_API_KEY", input: "q"})
+	for _, up := range regexp.MustCompile(`\x1b\[(\d+)A`).FindAllStringSubmatch(screen, -1) {
+		if up[1] > "5" || len(up[1]) > 1 {
+			t.Errorf("the list moves up %s lines in a window of 6", up[1])
+		}
+	}
+}
+
 func TestScanFailuresNameTheKey(t *testing.T) {
 	t.Parallel()
 	files := map[string]string{"Dev/a/.env": "A_KEY=synthetic-a-1\nB_KEY=synthetic-b-2\n", "Dev/b/.env": "A_KEY=synthetic-a-1\nB_KEY=synthetic-b-2\n"}
@@ -221,6 +259,26 @@ func TestScanFailuresNameTheKey(t *testing.T) {
 		f.wantSaved("B_KEY", "synthetic-b-2", store.Hidden)
 		if code != exitSystem {
 			t.Errorf("exit %d", code)
+		}
+	})
+	t.Run("files changed since the scan", func(t *testing.T) {
+		t.Parallel()
+		f := newScanFixture(t, files)
+		screen, code := f.scan(nil, menuStep{wait: "only when you name it", input: "\r"}, menuStep{wait: "Save these 2 keys?", before: func() {
+			f.write("Dev/a/.env", "A_KEY=synthetic-new-1\nPORT=1\nB_KEY=synthetic-b-2\n")
+			f.write("Dev/b/.env", "A_KEY=synthetic-new-1\n")
+		}, input: "y"})
+		wantScreen(t, screen, "⚠ A_KEY was not saved. Your files no longer hold that value.", "✓ B_KEY   saved and checked\n", "▤ Still in your projects\n  B_KEY\n    ~/Dev/a/.env, line 3\n\n")
+		f.wantSaved("A_KEY", "", "")
+		if code != exitSystem {
+			t.Errorf("exit %d", code)
+		}
+	})
+	t.Run("a Keychain that cannot be listed", func(t *testing.T) {
+		t.Parallel()
+		f := newScanFixture(t, files)
+		if screen, code := f.scan([]string{"FAKE_SECURITY_EXIT_ENUM=36"}); code != exitSystem || strings.Contains(screen, "[x]") || !strings.Contains(screen, "Your Keychain could not be opened.") {
+			t.Errorf("exit %d\n%s", code, screen)
 		}
 	})
 	t.Run("a Keychain that alters the value", func(t *testing.T) {
@@ -245,7 +303,7 @@ func TestScanLeavesWhatIsTooLong(t *testing.T) {
 	f := newScanFixture(t, map[string]string{"Dev/a/.env": attack + good, "Dev/b/.env": attack + strings.Repeat("A", 1<<20-20000) + "_KEY=synthetic-long\n" + good})
 	f.store.Set("HELD_KEY", "synthetic-held")
 	screen, code := f.scan(nil, menuStep{wait: "only when you name it", input: "\r"}, menuStep{wait: "Save this key?", input: "y"})
-	wantScreen(t, screen, "MAIL_API_KEY   ~/Dev/a/.env, line 1\n    envctl can't store this value.\n", "~/Dev/b/.env, line 2\n    Its name is too long.\n", "✓ GOOD_KEY   saved and checked")
+	wantScreen(t, screen, "MAIL_API_KEY   ~/Dev/a/.env, line 1\n    It is too long for your Keychain.\n", "~/Dev/b/.env, line 2\n    Its name is too long.\n", "✓ GOOD_KEY   saved and checked")
 	f.wantSaved("HELD_KEY", "synthetic-held", store.Export)
 	f.wantSaved("GOOD_KEY", "synthetic-good", store.Hidden)
 	if code != exitOK || strings.Contains(screen, "AAAA") {

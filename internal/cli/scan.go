@@ -54,17 +54,16 @@ func cmdScan(s *store.Store, args []string, stdout io.Writer, state renderState,
 }
 
 func (t *keyTask) scan(found *projects.Found) error {
-	index, err := t.store.ReadIndex()
+	index, values, err := t.saved(nil)
 	if err != nil {
 		return err
 	}
 	names := slices.Sorted(maps.Keys(index))
-	index, values, err := t.saved(names)
-	if err != nil {
-		return err
-	}
 	// One listing, because asking for each name of a file would hold the user up. A save looks again.
-	unlisted, _ := keychainNames(t.store, nil)
+	unlisted, err := keychainNames(t.store, nil)
+	if err != nil {
+		return exit.New(exitSystem, "cannot list the Keychain\n  envctl doctor")
+	}
 	if found.Files == 0 {
 		t.page.Message(render.Info, "No .env files there.")
 	} else {
@@ -81,7 +80,7 @@ func (t *keyTask) scan(found *projects.Found) error {
 			}
 		}
 	}
-	rows, others, kept, left := sortFound(found, index, values, holds, unlisted)
+	rows, others, kept, left := t.sortFound(found, index, values, holds, unlisted)
 
 	switch {
 	case len(rows) > 0:
@@ -133,7 +132,7 @@ func (t *keyTask) scan(found *projects.Found) error {
 		t.page.Heading("▤", "Save to your Keychain", "")
 		var plan []render.Row
 		for _, row := range chosen {
-			plan = append(plan, render.Row{Cells: []string{row.name, scopeName(row.policy)}})
+			plan = append(plan, render.Row{Cells: []string{row.name, scopeName(row.policy)}, More: []string{"From " + row.from}})
 		}
 		t.page.Rows(plan...)
 	}
@@ -150,6 +149,16 @@ func (t *keyTask) scan(found *projects.Found) error {
 		t.page.Message(stopKind(err), err.Error()+" Nothing was saved.")
 		return childExitCode(exitUsage)
 	}
+	// The user may have changed the files while the list stood there.
+	found.Reread()
+	chosen = slices.DeleteFunc(chosen, func(row *migrateRow) bool {
+		gone := len(found.Places(row.key.Value)) == 0
+		if gone {
+			t.failed = true
+			t.page.Message(render.Warn, row.name+" was not saved. Your files no longer hold that value.")
+		}
+		return gone
+	})
 	var saved []string
 	for _, row := range t.save(chosen, "saved", hold) {
 		saved, values[row.name] = append(saved, row.name), row.key.Value
@@ -164,7 +173,7 @@ func (t *keyTask) scan(found *projects.Found) error {
 
 // sortFound sorts the keys of the files into those to offer, first the recommended ones, and those that envctl keeps or
 // leaves alone.
-func sortFound(found *projects.Found, index map[string]store.Policy, values map[string]string, holds map[string]bool, unlisted []string) (rows, others []*migrateRow, kept []render.Row, left []startup.Left) {
+func (t *keyTask) sortFound(found *projects.Found, index map[string]store.Policy, values map[string]string, holds map[string]bool, unlisted []string) (rows, others []*migrateRow, kept []render.Row, left []startup.Left) {
 	left = slices.Clone(found.Left)
 	type rival struct { // one of the values under a name
 		*migrateRow
@@ -175,13 +184,23 @@ func sortFound(found *projects.Found, index map[string]store.Policy, values map[
 		if holds[key.Value] {
 			continue
 		}
-		row := &migrateRow{name: key.Name, key: &startup.Key{Name: key.Name, Value: key.Value}, policy: store.Hidden, projects: projectList(key.Projects)}
+		for _, name := range append([]string{key.Name}, key.Others...) {
+			if value, inKeychain := values[name]; inKeychain && value != key.Value {
+				kept = append(kept, render.Row{Cells: []string{name, projectList(wholeNames(key.Under[name]), 20)}, Tone: render.Info})
+			}
+		}
+		row := &migrateRow{name: key.Name, key: &startup.Key{Name: key.Name, Value: key.Value}, policy: store.Hidden,
+			projects: projectList(key.Projects, len(key.Projects)), from: projectList(wholeNames(key.Projects), 20)}
 		policy, listed := index[key.Name]
 		value, inKeychain := values[key.Name]
 		row.seen = store.Seen{Value: value, Found: inKeychain}
 		switch {
 		case inKeychain && listed:
-			kept = append(kept, render.Row{Cells: []string{key.Name, row.projects}, Tone: render.Info})
+			continue // envctl keeps its own
+		case !store.Fits(t.store.Service, key.Name, key.Value):
+			for _, place := range found.Places(key.Value) {
+				left = append(left, startup.Left{Name: key.Name, Place: place, Reason: "It is too long for your Keychain."})
+			}
 			continue
 		case !listed && slices.Contains(unlisted, key.Name):
 			left = append(left, startup.Left{Name: key.Name, Place: found.Places(key.Value)[0], Reason: "Your Keychain holds it, but envctl's list doesn't. Run: envctl doctor"})
@@ -219,11 +238,25 @@ func someOf(names []string) string {
 	return fmt.Sprintf("%s and %d more", strings.Join(names[:shown], ", "), len(names)-shown)
 }
 
-func projectList(names []string) string {
+// projectList counts projects and names them, up to a number of names.
+func projectList(names []string, most int) string {
 	if len(names) == 1 {
 		return names[0]
 	}
-	return fmt.Sprintf("%d projects: %s", len(names), strings.Join(names, ", "))
+	list := fmt.Sprintf("%d projects: %s", len(names), strings.Join(names[:min(len(names), most)], ", "))
+	if len(names) > most {
+		list += fmt.Sprintf(" and %d more", len(names)-most)
+	}
+	return list
+}
+
+// wholeNames keeps each name in one piece on a page.
+func wholeNames(names []string) []string {
+	out := make([]string, len(names))
+	for i, name := range names {
+		out[i] = render.Whole(name)
+	}
+	return out
 }
 
 // copies lists every line that still holds each of these keys.
@@ -259,6 +292,6 @@ func (t *keyTask) afterwards(names []string, found *projects.Found) {
 			}
 		}
 	}
-	t.page.Text("To test it without the old line, put a # in front of that line and start the program again. If it works, delete the line. If not, it reads only its .env file, so take the # away.")
+	t.page.Text("To test it without the old line, put a # in front of that line and start the program again. If it works, delete the line. If not, take the # away: the program may read only its .env file.")
 	t.page.Message(render.Warn, "Until the line is gone, any program or agent that can read the file can read the key.")
 }

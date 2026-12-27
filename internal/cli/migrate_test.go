@@ -280,11 +280,11 @@ func TestMigrateSaysWhatDidNotHappen(t *testing.T) {
 
 func TestMigrateStopsWithoutLoss(t *testing.T) {
 	t.Parallel()
-	for _, stop := range []struct{ name, key string }{{"no", "n"}, {"enter", "\r"}, {"q", "q"}, {"control-c", "\x03"}, {"escape", "\x1b"}} {
+	for _, stop := range []struct{ name, key string }{{"no", "n"}, {"enter", "\r"}, {"PastedWord", "maybe\r"}, {"q", "q"}, {"control-c", "\x03"}, {"escape", "\x1b"}} {
 		t.Run(stop.name, func(t *testing.T) {
 			t.Parallel()
 			f := newMigrateFixture(t, map[string]string{".zshrc": twoKeys})
-			if stop.name != "no" && stop.name != "enter" {
+			if stop.name != "no" && stop.name != "enter" && stop.name != "PastedWord" {
 				screen, code := f.run("migrate", nil, menuStep{wait: "to show 1 variable", input: stop.key})
 				wantScreen(t, screen, "• Cancelled. Nothing was copied and no file was changed.")
 				if code != exitUsage {

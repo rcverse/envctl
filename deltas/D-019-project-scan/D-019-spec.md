@@ -54,19 +54,20 @@ there. A key that is the user's own gets pasted into project after project, wher
    The screen names a project by the folder that holds the file, whatever its `.git` says.
 3. Keys are grouped by exact value. A group is recommended when it looks like a key and its value stands in two or more projects. It takes its most common name,
    and names the others. Placeholders, references to another variable or to a vault, public settings (`NEXT_PUBLIC_`, `VITE_` and their like), values under
-   8 characters, passwords for a database on this Mac or in a container, names that decide what a program loads or whom it talks to, and values that envctl cannot keep, such as
+   8 characters, passwords for a database on this Mac or in a container (in the value, or by a `_HOST` line beside it), names that decide what a program loads or whom it talks to, and values that envctl cannot keep, such as
    those over about 4,000 characters, are never offered.
 4. The list is `migrate`'s: arrows, Space, S, Enter, Q, and A for keys that one project uses, which start unticked. New keys start on Command. One yes-or-no question
-   comes before any save, and anything but `y` saves nothing.
+   comes before any save. It says which projects each key comes from, and anything but a `y` pressed by itself saves nothing.
 5. Two groups with one name: the one in more projects is ticked, at a tie neither, and both can never be chosen. A name that envctl holds with another value is
    listed as that and cannot be chosen.
 6. A key that envctl holds is never offered again. Every place with its exact value is listed as file and line, if the value has at least 8 characters.
-7. Saves are verified as elsewhere. A failure names the key, and the others go on. A key or index that changed since the scan is refused.
+7. Saves are verified as elsewhere. A failure names the key, and the others go on. A key or index that changed since the scan is refused, and so is a
+   value that no file holds any more.
 8. A line whose meaning differs between `.env` readers, a file over 1 MiB, one that is not text and one that cannot be read are each named with the reason, and the
    scan goes on. A line is named only if it looks like a key, or if it hides the rest of its file behind an open quote or bracket. No such
    line offers a key, and nothing that a program may take for part of a longer value is shown as a name.
 9. No value, or part of one, reaches the screen, a file, a log, an argument or an error. Control characters in a path are not passed to the terminal.
-10. No file under FOLDER changes, nor its times apart from the time of reading.
+10. No file under FOLDER changes, nor its times apart from the time of reading. envctl's own folder is no part of this, should it lie there.
 11. A pipe, `--no-tui`, `--no-interaction` or a terminal that cannot draw is refused with `migrate`'s exit code, before any file is opened. Ctrl-C ends the
     search at once, and nothing is saved.
 12. Nothing found, no recommended keys, and a folder that does not exist each get a plain sentence and a next step.

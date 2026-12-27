@@ -251,9 +251,10 @@ It reads the files named `.env` or `.env.something` there. It shows names, proje
 
 1. **Choose.** A key with the same value in two or more projects is probably your own, so it is ticked. Look at which projects those are. Press A to see the
    keys that only one project uses. New keys start on [Command](#choose-shell-or-command); press S to change that.
-2. **Save.** Press Enter and answer `y`. envctl saves each key once and checks the saved copy. Then it lists every file and line that still has it.
+2. **Save.** Press Enter, check which projects each key comes from, and answer `y`. envctl reads the files once more and saves each key once and checks the saved copy. Then it lists every file and line that still has it.
 3. **Test.** Start your program with `envctl run --only NAME -- COMMAND`. Put a `#` in front of the old line and start it again. If it works, the program uses
-   the saved key. If not, it reads only its `.env` file: take the `#` away, or look for a setting that makes it read environment variables.
+   the saved key. If not, take the `#` away. The program may read only its `.env` file, or expect another name: look for a setting that makes it read environment
+   variables.
 4. **Delete the old line** yourself, in your own editor. Do not ask an agent to do it, because it would read the key.
 
 Run `envctl scan` again at any time: it lists the copies that are left of every key envctl holds. A key of fewer than 8 characters is left out, because it
@@ -262,8 +263,8 @@ would turn up in lines that have nothing to do with it.
 Some lines and files are left alone:
 
 - Samples such as `.env.example`, links, hidden folders, folders such as `node_modules`, `~/Library` and other disks, unless you name one of them.
-- Placeholders, references to another variable or a vault, public settings such as `NEXT_PUBLIC_` names, passwords for a database on your Mac, and values under
-  8 characters.
+- Placeholders, references to another variable or a vault, public settings such as `NEXT_PUBLIC_` names, passwords for a database on your Mac or in a
+  container, names that decide what a program loads, such as `BASH_ENV`, and values under 8 characters.
 - A line that programs read in different ways, such as one with a `$` in its value. envctl names it, and you can save that key with `envctl set NAME`.
 - A name under which envctl already holds another value. envctl keeps its own.
 

@@ -192,6 +192,10 @@ round a value that has one in it, and run `envctl scan` again.
 **`2 different values have this name`**: your projects use one name for different keys. envctl can save one under that name. Save the other under a name of its own
 with `envctl set`, and give it to its program with [`run --only API_KEY=SHOP_API_KEY`](usage.md#give-a-key-to-one-program).
 
+**`NAME was not saved. Your files no longer hold that value.`**: the files changed while the list stood there. Run `envctl scan` again.
+
+**`It is too long for your Keychain.`**: macOS's Keychain tool takes about 4,000 characters. Keep a longer secret in a file.
+
 **A folder cannot be read:** macOS may be asking whether your terminal may open it, as for Documents or Downloads. Allow it, or scan a folder inside it.
 
 ## Doctor findings

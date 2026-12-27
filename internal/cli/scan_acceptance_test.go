@@ -107,6 +107,7 @@ const scanPage = `✦ ENVCTL / SCAN
 
 ▤ Save to your Keychain
   OPENAI_API_KEY   ◇ Command
+    From 4 projects: blog, notes, shop, tools/part
   ? Save this key? Your projects stay as they are. [y/N] y
   ✓ OPENAI_API_KEY   saved and checked
 

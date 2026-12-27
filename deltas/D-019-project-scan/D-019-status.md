@@ -15,3 +15,9 @@ D-019-project-scan · opened 2026-12-27
 - 2026-12-27 · settled: a line with an open quote or bracket ends the search in that file, and is always listed — some programs take what follows for part of
   the value
 - 2026-12-27 · settled: names such as `BASH_ENV` and `HTTPS_PROXY` are never offered as keys — a stranger's project could use them to change what a program runs
+- 2026-12-27 · review: delta — Codex gpt-6.2-sol, stopped by its provider after it had written its whole reply — contract: 8 must-fix, 3 noted; critic: 3 must-fix, 3 noted.
+  All go into T12 to T15, apart from what the next lines settle
+- 2026-12-27 · settled: envctl's own folder is the one thing a save may change when it lies inside the folder that was searched, as `~/.config/envctl` does when the
+  user searches the home folder — the promise is about projects
+- 2026-12-27 · settled: an open quote on the last line of a file is not listed, because it hides nothing — this narrows the line above on open quotes
+- 2026-12-27 · settled: a carriage return at the end of a line, as Windows writes it, is dropped, though a shell keeps it — nobody means it as part of a key

@@ -14,8 +14,10 @@ conformance/source-inventory.tsv
 deltas/D-019-project-scan/D-019-plan.md
 deltas/D-019-project-scan/D-019-spec.md
 deltas/D-019-project-scan/D-019-status.md
+deltas/D-019-project-scan/reviews/T15-2-review-request.md
 deltas/D-019-project-scan/reviews/T5-review-reply.md
 deltas/D-019-project-scan/reviews/T5-review-request.md
+deltas/D-019-project-scan/reviews/delta-review-reply.md
 deltas/D-019-project-scan/reviews/delta-review-request.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md

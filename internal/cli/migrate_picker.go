@@ -143,9 +143,14 @@ func readKeys(stdin *os.File, timeout time.Duration, quits string, show func(), 
 // confirm asks a yes-or-no question where anything but y means no.
 func (m *keyTask) confirm(question string) error {
 	yes := false
+	fd := int(os.Stdin.Fd())
 	err := readMenu(os.Stdin, migrateTimeout, func() { m.page.On(rawLines{m.stdout}).Question(question) }, func(key menuKey, char byte) bool {
-		yes = char == 'y' || char == 'Y'
-		return yes || key == keyEnter || char == 'n' || char == 'N'
+		yes = key == keyOther && (char == 'y' || char == 'Y')
+		if lineWaiting(fd) { // more at once is a paste, not an answer
+			yes = false
+			dropPaste(fd, 50*time.Millisecond)
+		}
+		return true
 	})
 	if err == nil && !yes {
 		err = errMenuStopped
@@ -332,6 +337,7 @@ func (p *picker) draw(m *keyTask) {
 	for _, line := range foot {
 		lines = append(lines, m.page.Toned(render.Info, fit(line, width-1)))
 	}
+	lines = lines[:min(len(lines), max(1, height-1))]
 	p.height = len(lines)
 	out.WriteString(strings.Join(lines, "\r\n") + "\r\n")
 	io.WriteString(m.stdout, out.String())

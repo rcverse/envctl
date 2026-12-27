@@ -328,11 +328,12 @@ values under 8 characters. A line that programs read in different ways is named
 and left alone, and so is the rest of a file after a quote that does not close.
 If envctl already holds another value under a name, it keeps its own and says so.
 
-It runs only in your own terminal. Agents, pipes, --no-interaction and --no-tui
-are refused before any file is opened.
+It is a screen for you, so leave it out of what an agent runs. Pipes,
+--no-interaction and --no-tui are refused before any file is opened.
 
 Exit codes:
-  0   finished, including when there was nothing to save
+  0   finished, including when there was nothing to save, or no key was ticked
+      for you and you left
   1   usage, cancellation or timeout; nothing was saved
   2   a key could not be saved; the result names it
 

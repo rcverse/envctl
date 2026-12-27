@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 )
 
 const v = "synthetic-Value/01+x=" // no reader sees anything special in it
@@ -67,6 +68,8 @@ func TestFileIsReadLineByLine(t *testing.T) {
 		{"a list over lines", "A_KEY=(first-one\npartofvalueTOKEN=rest-of-the-value\n)\n", "1 A_KEY= left"},
 		{"a bracket in the middle", "A_KEY=abcdefgh(ij\npartofvalueTOKEN=rest-of-the-value\n)\n", "1 A_KEY= left"},
 		{"a closed bracket", "A_KEY=abcdefgh(ij)\nB_KEY=second-value-2\n", "1 A_KEY=abcdefgh(ij), 2 B_KEY=second-value-2"},
+		{"an empty value with a blank after it", "EMPTY= \n\nA_KEY=first-value-1\nB_KEY=second-value-2\n", "3 = left, 4 B_KEY=second-value-2"}, // Node: EMPTY is the third line
+		{"an empty value with none", "EMPTY=\r\nA_KEY=first-value-1\nNOTHING= \n# note\nB_KEY=second-value-2\n", "2 A_KEY=first-value-1, 5 B_KEY=second-value-2"},
 		{"words with a quote", "hello \"first\npartofvalueTOKEN=rest-of-the-value\n\"\n", "1 = left"},
 		{"a setting with an open quote", "GREETING=\"it is open\nA_KEY=first-value-1\n", "1 = left"},
 		{"the same, and nothing after it", "A_KEY=first-value-1\nGREETING=it's open\n\n", "1 A_KEY=first-value-1"},
@@ -76,7 +79,6 @@ func TestFileIsReadLineByLine(t *testing.T) {
 		{"more keys where a name goes", "gsk_0123456789abcdefKEY=some-value-1\nwhsec_0123abcdTOKEN=some-value-2\nAKIA0123456789ABCDEF=some-value-3\n", "1 = left, 2 = left, 3 = left"},
 		{"a pasted private key", "MIIEsecretKEY==\nabcTOKEN=\n", ""},
 		{"a key where a name goes", "ghp_0123456789abcdef=some-value-1\n", "1 = left"},
-		{"a value too long for the Keychain", "A_KEY=" + strings.Repeat("ab", 2100) + "\nB_KEY=second-value-2\n", "1 A_KEY= left, 2 B_KEY=second-value-2"},
 		{"a name of a million letters", strings.Repeat("A", 1<<20) + "_KEY=first-value-1\nB_KEY=second-value-2\n", "1 = left, 2 B_KEY=second-value-2"},
 		{"an unsure setting is no news", "GREETING=\"hello $USER\"\nHTML=<b>;x\n", ""},
 		{"Windows line ends", "A_KEY=first-value-1\r\nB_KEY=\"second-value-2\"\r\n", "1 A_KEY=first-value-1, 2 B_KEY=second-value-2"},
@@ -84,6 +86,29 @@ func TestFileIsReadLineByLine(t *testing.T) {
 		if got := show(read(tc.file)); got != tc.want {
 			t.Errorf("%s:\n got %s\nwant %s", tc.label, got, tc.want)
 		}
+	}
+}
+
+// A password belongs to the project when the database stands beside it.
+func TestPasswordForALocalHost(t *testing.T) {
+	for file, want := range map[string]bool{
+		"DB_HOST=localhost\nDB_PASSWORD=some-pass-1": false, "DB_PASSWORD=some-pass-1\nDB_HOST=db": false, "POSTGRES_HOST=127.0.0.1\nPOSTGRES_PWD=some-pass-1": false,
+		"DB_HOST=db.acme.dev\nDB_PASSWORD=some-pass-1": true, "REDIS_HOST=localhost\nDB_PASSWORD=some-pass-1": true, "DB_HOST=localhost\nDB_API_KEY=some-pass-1": true, "DB_HOST=old\nDB_HOST=db.acme.dev\nDB_PASS=some-pass-1": true,
+	} {
+		for _, e := range read(file) {
+			if e.value == "some-pass-1" && e.likely != want {
+				t.Errorf("%q: a key: %v", file, e.likely)
+			}
+		}
+	}
+}
+
+// A project's file must not hold the search up.
+func TestLongContinuationIsQuick(t *testing.T) {
+	began := time.Now()
+	read("A_KEY=" + strings.Repeat("a\\\n", maxFile/3))
+	if took := time.Since(began); took > 2*time.Second {
+		t.Errorf("it took %v", took)
 	}
 }
 
