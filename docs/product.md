@@ -31,7 +31,8 @@ until verified storage, then prints `NAME set` or `NAME rotated` in plain mode. 
 last four characters of values at least 12 characters long and clears the window on acknowledgement, cancellation or
 timeout. Successful acknowledgement prints `NAME peeked` to the caller in plain mode.
 
-`set` hides typing before its first question and gives the terminal back at every end, with the commands that were pasted together with it. On the
+`set` hides typing before its first question and gives the terminal back at every end. Commands that were pasted together with it then run, unless the user cancels: a
+cancel ends `set` as Ctrl-C ends any command, with exit code 130. On the
 plain surface, without a terminal of its own, as a background job or in front of a very long list of commands, it opens the window.
 
 While a window is open, the terminal where the user started `ask` or `peek` hides and drops what is typed there, and says so

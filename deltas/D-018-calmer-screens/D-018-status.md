@@ -45,3 +45,6 @@ D-018-calmer-screens · opened 2026-12-27
   would answer with a long report; Ctrl-C stops both
 - 2026-12-27 · settled: after a signal, envctl goes on dropping a paste for up to 10 seconds, or 2 seconds where the terminal marks no pastes, counted from the signal; after a cancel or a refusal, for as long as the
   paste goes on. This completes the line above on a pause of more than 2 seconds
+- 2026-12-27 · ruled: the lost end of a long list behind `ask` and `peek`, and `TestAcceptanceHealthConcurrentSnapshot` — both wait, as recommended → `docs/deferrals.md`. The owner reported nothing from the try-out
+- 2026-12-27 · acceptance: approved at e2db5d3
+- 2026-12-27 · close: delta — ready to merge

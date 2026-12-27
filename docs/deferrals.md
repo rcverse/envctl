@@ -33,7 +33,7 @@ Each decision is parked deliberately and has a due moment.
 ## Your keys in one place
 
 - **One-time `.env` import, and a search for leftover copies** — a way to bring in keys that already sit in project files.
-  [Product](product.md#what-it-is-not) says envctl does not open those files, so that line is settled first. Due: the first delta after D-018.
+  [Product](product.md#what-it-is-not) says envctl does not open those files, so that line is settled first. Due: the next delta.
 
 ## Masking a program's output
 
@@ -71,10 +71,13 @@ Each decision is parked deliberately and has a due moment.
 - **Typing just before and after the first window hides it** — a key pasted there shows for about 0.03 seconds before the hiding starts and 0.1
   seconds while the key is saved. Hiding it then too would hold back a request to stop while the Keychain waits to be unlocked. Due: the next
   change to when the first window is held.
+- **A long list of commands behind `ask` or `peek`** — when more than about 1,000 characters of commands wait behind them, the shell gets only the first
+  part back: a test with 60 lines lost lines 24 to 60. `set` leaves such a list untouched. Due: the next change to how the window is launched or the first
+  window is held.
 - **Ctrl-Z after a forced kill in zsh** — `kill -9` during `set`, `ask` or `peek` leaves Ctrl-Z off in that terminal, and
   [troubleshooting](troubleshooting.md) gives the repair. Due: when a user reports it.
-- **A concurrent doctor test** — `TestAcceptanceHealthConcurrentSnapshot` failed once under load, when the macOS Keychain
-  listing missed an item saved a moment before. Due: when it fails again, or the next change to doctor's Keychain listing.
+- **A concurrent doctor test** — `TestAcceptanceHealthConcurrentSnapshot` has failed twice under load. The first time, the macOS
+  Keychain listing missed an item saved a moment before. Alone it passes. Due: a quick fix right after D-018.
 
 ## Review follow-ups
 
