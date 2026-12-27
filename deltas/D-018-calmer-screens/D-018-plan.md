@@ -20,6 +20,11 @@
 - [x] T6 No part of a marked paste reaches the shell or answers a question, wherever its mark or an Enter falls — serves A4, A5 · respects Decision 4 · boundary: the entry script's
   reading, the first window's reading and release, `ask` in `internal/cli/own_terminal.go`, their tests · check: real-terminal tests of a mark cut in two at each step, a paste right behind each
   Enter with a signal, the limit, Ctrl-C and a slow Keychain, and commands that waited behind a TERM — red on a part at the shell, a key saved by the paste's own Enter, or a lost command
+- [x] T7 A pause of up to 2 seconds in a marked paste is no answer, what follows a save stays off the shell, and signals count until the terminal is given back — serves A4, A5 · respects
+  Decision 4 · boundary: the entry script's reading and its status file, the first window's release and pause, `ask` in `internal/cli/own_terminal.go`, their tests, the lines on gaps in
+  `docs/design.md`, one sentence in `docs/usage.md` · check: real-terminal tests of a line break after a pause at each step, a signal after the outcome, and a key that repeats — red on a key
+  saved by the paste's own Enter, a part at the shell, a command that runs after Ctrl-C, or a signal that waits
+  - review T3-2: a security auditor — after T6, T7 and what follows from the owner's rulings, can a key typed at `set` show, stay, or reach the shell or a file?
 
 poke: the website's "In the terminal" tab shows `set` in the same terminal — does it read right?
 notes: `scripts/run-suites` needs about 3 GB for a cold Go cache and its temporary files. On 2026-12-27 the disk was full, and a memory disk held both.

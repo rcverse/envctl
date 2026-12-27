@@ -226,11 +226,12 @@ escape_sequence() {
     (( #key < 64 || #key > 126 )) || return 0
   done
 }
-# skip_rest drops what else arrives at once, and a marked paste to its end.
+# skip_rest drops what else arrives at once, and a marked paste to its end. A pause of 2 seconds ends the wait, here as in
+# envctl, for a terminal that never sends the closing mark.
 skip_rest() {
   local key
   typed_early=
-  [[ ! -t 0 ]] || while take ${${marked:+1}:-0.05}; do :; done
+  [[ ! -t 0 ]] || while take ${${marked:+2}:-0.05}; do :; done
 }
 # read_masked shows one dot for each character. A long value goes on under its own first dot. The line
 # break that a paste often ends with does not end the entry, and no value has one inside it.
@@ -292,14 +293,21 @@ read_masked() {
   done
   return 1
 }
+# tell writes the status file: the status and, for the user's own terminal, the outcome's words and whether a paste is
+# still open. A shell reads that terminal next, so envctl drops the rest.
+tell() {
+  local -a lines=("$1")
+  if [[ -n $here ]]; then
+    [[ $heard_last != *$'\e['(|2|20|200) ]] || marked=1 # the mark that begins a paste can come in two parts
+    lines+=("$2" "${marked:+pasting}")
+  fi
+  { print -rl -- "${lines[@]}" > "$entry_dir/status"; } 2>/dev/null
+}
 end_entry() {
   trap '' INT TERM HUP USR1
   [[ -z $typing ]] || print
   closing "$2" "$3" "$4"
-  # A shell reads the user's own terminal next, so envctl has to know that a paste has not come to its end.
-  # The mark that begins one can come in two parts.
-  [[ $heard_last != *$'\e['(|2|20|200) ]] || marked=1
-  { print -rl -- "$1" ${here:+"$4"} ${here:+${marked:+pasting}} > "$entry_dir/status"; } 2>/dev/null
+  tell "$1" "$4"
   exit 0
 }
 fail_entry() { end_entry "$1" '✗' "$fail_colour" "$2"; }
@@ -473,7 +481,7 @@ if ! zsocket "$entry_dir/value.sock" 2>/dev/null; then
   fail_entry failed 'This window could not reach envctl. Nothing was saved.'
 fi
 print -rn -- "$entered" >&$REPLY
-{ print -r -- "$scope" > "$entry_dir/status"; } 2>/dev/null
+tell "$scope"
 if [[ -z $entered ]]; then
   closing '✗' "$fail_colour" 'You typed nothing, so nothing was saved.'
   exit 0

@@ -137,11 +137,16 @@ func newOwnTerminal(t *testing.T, args, script string, env ...string) ownTermina
 }
 
 func (r ownTerminalRun) pid() int {
-	raw, _ := os.ReadFile(filepath.Join(r.folder, "me"))
-	pid, err := strconv.Atoi(string(raw))
-	if err != nil {
+	pid := r.pidNow()
+	if pid == 0 {
 		r.t.Error("envctl did not start")
 	}
+	return pid
+}
+
+func (r ownTerminalRun) pidNow() int {
+	raw, _ := os.ReadFile(filepath.Join(r.folder, "me"))
+	pid, _ := strconv.Atoi(string(raw))
 	return pid
 }
 
@@ -306,6 +311,96 @@ func TestAMarkedPasteRightBehindEnter(t *testing.T) {
 			r.wantSaved("NEW_KEY", pastedKey, store.Hidden)
 		})
 	}
+}
+
+// A pause of up to two seconds is a slow connection's, so the paste's own line break is no answer. After a longer one it
+// can be the user's, and the rest still goes nowhere.
+func TestALineBreakAfterAPauseInAPaste(t *testing.T) {
+	late := func(input string) menuStep { return after(600*time.Millisecond, input) }
+	rest := []menuStep{late("ky-two\r"), late("ky-three\r"), late("ky-four\r\x1b[201~")}
+	const begin = "\x1b[200~ky-one"
+	for label, before := range map[string][]menuStep{
+		"the menu":         {{wait: atMenu, input: begin}},
+		"behind the value": {toKeep[0], {wait: atValue, input: pastedKey + "\r" + begin}},
+		"the question":     then(toKeep, menuStep{wait: atKeep, input: begin}),
+	} {
+		t.Run(label, func(t *testing.T) {
+			t.Parallel()
+			r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
+			screen, _ := driveMenu(t, r.cmd, append(then(before, after(1300*time.Millisecond, "\r")), append(rest, late("\x03"))...)...)
+			r.clean(screen)
+			if label == "the menu" && strings.Contains(screen, atValue) {
+				t.Errorf("the paste answered the menu:\n%s", screen)
+			}
+			r.wantSaved("NEW_KEY", "", "")
+		})
+	}
+	t.Run("the question, after a longer pause", func(t *testing.T) {
+		t.Parallel()
+		r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
+		screen, _ := driveMenu(t, r.cmd, append(then(toKeep, menuStep{wait: atKeep, input: begin}, after(2400*time.Millisecond, "\r")), rest...)...)
+		r.clean(screen)
+		r.wantSaved("NEW_KEY", pastedKey, store.Hidden)
+	})
+	t.Run("the questions die", func(t *testing.T) {
+		t.Parallel()
+		r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
+		screen, _ := driveMenu(t, r.cmd, append(then(toKeep, menuStep{wait: atKeep, input: begin}, menuStep{before: func() {
+			time.Sleep(100 * time.Millisecond)
+			if err := exec.Command("/usr/bin/pkill", "-KILL", "-P", strconv.Itoa(r.pid())).Run(); err != nil {
+				t.Error(err)
+			}
+		}}), rest...)...)
+		r.clean(screen)
+	})
+}
+
+// The terminal is given back a moment after the outcome. Signals count until then.
+func TestASignalWhileTheTerminalIsGivenBack(t *testing.T) {
+	for label, tc := range map[string]struct {
+		sent syscall.Signal
+		exit string
+		come bool
+	}{"Ctrl-C": {syscall.SIGINT, "exit 130", false}, "TERM": {syscall.SIGTERM, "exit 143", true}} {
+		t.Run(label, func(t *testing.T) {
+			t.Parallel()
+			r := newOwnTerminal(t, "set NEW_KEY --scope command", "print '[go]'; sleep 0.3; "+aroundWindow)
+			steps := []menuStep{{wait: "[go]", input: "echo one\n"}, {wait: atValue, input: pastedKey + "\r"}, {wait: atKeep, input: "\r"}, r.sends("Saved", tc.sent)}
+			screen, _ := driveMenu(t, r.cmd, steps...)
+			if !strings.Contains(screen, tc.exit) || strings.Contains(screen, "next line: echo") != tc.come {
+				t.Errorf("want %s:\n%s", tc.exit, screen)
+			}
+		})
+	}
+	t.Run("while a key repeats", func(t *testing.T) {
+		t.Parallel()
+		r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
+		var sent time.Time
+		steps := then(toKeep, menuStep{wait: atKeep, input: "\r"}, menuStep{wait: "Saved", input: "x"})
+		for n := range 60 {
+			if n == 10 {
+				steps = append(steps, r.sends("", syscall.SIGTERM), menuStep{before: func() { sent = time.Now() }})
+			}
+			steps = append(steps, after(100*time.Millisecond, "x"))
+		}
+		var took time.Duration
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			for range 1000 {
+				time.Sleep(10 * time.Millisecond)
+				if pid := r.pidNow(); pid > 0 && syscall.Kill(pid, 0) != nil {
+					took = time.Since(sent)
+					return
+				}
+			}
+		}()
+		driveMenu(t, r.cmd, steps...)
+		<-done
+		if took <= 0 || took > 3*time.Second {
+			t.Errorf("envctl ended %v after the signal", took)
+		}
+	})
 }
 
 // Lines pasted together with set reach the terminal before it runs. They are commands, and never the key.

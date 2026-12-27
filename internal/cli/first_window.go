@@ -163,9 +163,12 @@ func (w *firstWindow) release() {
 			break // the terminal is gone
 		}
 		clear(came)
-		if quiet = 300 * time.Millisecond; w.stop != nil && time.Since(began) > longest {
+		if quiet = 300 * time.Millisecond; w.stopped() && time.Since(began) > longest {
 			break // a key that repeats must not keep envctl from ending
 		}
+	}
+	if w.stopped() && (w.stop == syscall.SIGINT || w.stop == syscall.SIGQUIT) {
+		w.forget()
 	}
 	discardTerminalInput(w.fd)
 	for _, key := range w.ahead {
@@ -177,16 +180,14 @@ func (w *firstWindow) release() {
 
 // tend is one turn of the wait. It reports whether a signal asks envctl to end.
 func (w *firstWindow) tend() (ending bool) {
-	select {
-	case w.stop = <-w.stops:
+	if w.stopped() {
 		return true
-	default:
 	}
 	w.take()
 	if w.drop() {
 		w.pause()
 	}
-	return false
+	return w.stop != nil
 }
 
 // forget drops what waited before, as the terminal itself does at Ctrl-C, Ctrl-\ and Ctrl-Z.
@@ -199,7 +200,9 @@ func (w *firstWindow) forget() {
 // pause gives the terminal back, then stops every program of this job, as Ctrl-Z does.
 func (w *firstWindow) pause() {
 	w.forget()
-	w.release()
+	if w.release(); w.stop != nil {
+		return
+	}
 	goesOn := make(chan os.Signal, 1)
 	signal.Notify(goesOn, syscall.SIGCONT)
 	defer signal.Stop(goesOn)
@@ -221,20 +224,21 @@ func (w *firstWindow) end() {
 
 // giveBack puts the terminal right, and reports whether a signal ends envctl.
 func (w *firstWindow) giveBack() (ending bool) {
-	if w.stop == syscall.SIGINT || w.stop == syscall.SIGQUIT {
-		w.forget()
-	}
 	w.release()
 	signal.Stop(w.broken)
 	signal.Stop(w.stops)
+	return w.stopped()
+}
+
+// stopped reports whether a signal has asked envctl to end.
+func (w *firstWindow) stopped() bool {
 	if w.stop == nil {
 		select {
 		case w.stop = <-w.stops:
 		default:
-			return false
 		}
 	}
-	return true
+	return w.stop != nil
 }
 
 // inForeground reports whether this program, and not another job of the shell, has the terminal.

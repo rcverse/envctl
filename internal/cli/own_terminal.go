@@ -52,16 +52,6 @@ func setHere(s *store.Store, e *Entry, args []string, stdout, stderr io.Writer, 
 	return childExitCode(code)
 }
 
-func (t *ownTerminal) stopped() bool {
-	if t.stop == nil {
-		select {
-		case t.stop = <-t.stops:
-		default:
-		}
-	}
-	return t.stop != nil
-}
-
 // hold hides typing and takes what waits, such as the next command of several pasted together. It reports false when
 // more waits than the terminal could take back. All of that stays where it is, and a new window has to ask. The home page
 // has read this terminal, so what waits behind it is no command. It came too early for the first question, which says so.
@@ -134,9 +124,6 @@ func (t *ownTerminal) end() {
 
 // ask runs the entry window's script in this terminal. It returns the script's status and, for a refusal, its words.
 func (t *ownTerminal) ask(script string, timeout, poll time.Duration) (status, words string, err error) {
-	resumed := make(chan os.Signal, 1)
-	signal.Notify(resumed, syscall.SIGCONT)
-	defer signal.Stop(resumed)
 	cmd := exec.Command("/bin/zsh", "-f", script)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, t.stdout, t.stdout
 	if err := cmd.Start(); err != nil {
@@ -158,9 +145,7 @@ func (t *ownTerminal) ask(script string, timeout, poll time.Duration) (status, w
 			err, running = errEntryStopped, false
 		case <-late:
 			err, running = errEntryTimeout, false
-		case <-resumed: // the shell has turned typing on again, after a stop from outside
-			t.hide()
-		case <-turn.C:
+		case <-turn.C: // after a stop from outside, the shell has turned typing on again
 			t.hide()
 		}
 	}

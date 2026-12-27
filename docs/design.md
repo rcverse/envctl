@@ -20,15 +20,16 @@ entry and identification, and the plain printed output consumed by agents and pi
 title, the blank lines, the columns and the wrapping, so a new command follows these rules by using it.
 
 - **Blank lines.** One stands above a heading, above a task chosen on the home page, and before a program's own output, and nowhere else. So a gap always
-  means that a new section starts, and a question, its answer and its result stand together. A command cannot ask for a gap. The one exception is the gap
-  under `migrate`'s list, above the lines that explain Shell and Command: without it they look like more keys.
+  means that a new section starts, and a question, its answer and its result stand together. The page sets the gaps, and a command asks for one only before
+  output that is not the page's. The one exception is the gap under `migrate`'s list, above the lines that explain Shell and Command: without it they
+  look like more keys. Help pages have a layout of their own.
 
 - **Title.** A small ✦ and bold light-ember `ENVCTL`, then muted `/ COMMAND`, with the bold task title under it.
   It appears once, first. A warning, an error, a cancel or a limit after it joins the page. An error before any
   page opens gets `✦ ENVCTL / ERROR` and no task title.
 - **Grid.** Emblems stand at column 0; headings' text, names and marks at column 2; the text after a mark, and
   details, at column 4. A question starts where its answer starts.
-- **Space.** One blank line between parts, none inside a part. An unfinished line ends before anything follows.
+- **Lines.** An unfinished line ends before anything follows.
 - **Headings** stand over a list or a menu, each with a blank line above it. A single question or outcome has none. A menu's keys go beside its
   heading, or below when they do not fit.
 - **Columns.** A list with more than one fact per item is set in columns three spaces apart. A last fact that
