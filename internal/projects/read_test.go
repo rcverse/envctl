@@ -52,9 +52,29 @@ func TestFileIsReadLineByLine(t *testing.T) {
 		{"no name from inside a value", "A_KEY=\"-----BEGIN\nB_TOKEN=inside-value\n-----END\" # note\nC_KEY=third-value-3\n", "1 A_KEY= left, 4 C_KEY=third-value-3"},
 		{"a quote that never closes", "A_KEY='open-value\nB_TOKEN=second-value-2\n", "1 A_KEY= left"},
 		{"a quote that closes in another value", "A_KEY=\"open-value\nB_TOKEN=\"second-value-2\"\nC_KEY=third-value-3\n", "1 A_KEY= left"},
+		// The ten readers do not agree on where these end. What follows may be part of a key.
 		{"a line that goes on", "A_KEY=open-value\\\nB_TOKEN=second-value-2\nC_KEY=third-value-3\n", "1 A_KEY= left, 3 C_KEY=third-value-3"},
+		{"a line that goes on twice", "A_KEY=abcdefgh\\\nijklmnop\\\nqrstuvSECRET=wxyz01234567\nC_KEY=third-value-3\n", "1 A_KEY= left, 4 C_KEY=third-value-3"},
+		{"a value in backticks", "A_KEY=`first-line\npartofvalueTOKEN=rest-of-the-value\nend`\nC_KEY=third-value-3\n", "1 A_KEY= left, 4 C_KEY=third-value-3"},
+		{"a name with a dot", "db.password=\"first-line\npartofvalueTOKEN=rest-of-the-value\nend\"\nC_KEY=third-value-3\n", "1 = left, 4 C_KEY=third-value-3"},
+		{"a name with a space", "my key=\"first-line\npartofvalueTOKEN=rest-of-the-value\nend\"\nC_KEY=third-value-3\n", "4 C_KEY=third-value-3"},
+		{"no name", "=\"first-line\npartofvalueTOKEN=rest-of-the-value\nend\"\nC_KEY=third-value-3\n", "4 C_KEY=third-value-3"},
+		{"a colon", "A_KEY: \"first-line\npartofvalueTOKEN=rest-of-the-value\nend\"\nC_KEY=third-value-3\n", "1 A_KEY= left, 4 C_KEY=third-value-3"},
+		{"a quote in the middle", "A_KEY=abc\"first-line\npartofvalueTOKEN=rest-of-the-value\nend\"\n", "1 A_KEY= left"},
+		{"a second quote", "A_KEY=\"abc-long\"d\"e\npartofvalueTOKEN=rest-of-the-value\nend\"\n", "1 A_KEY= left"},
+		{"a command over lines", "A_KEY=$(echo a\npartofvalueTOKEN=rest-of-the-value\n)\n", "1 = left"},
+		{"a list over lines", "A_KEY=(first-one\npartofvalueTOKEN=rest-of-the-value\n)\n", "1 A_KEY= left"},
+		{"words with a quote", "hello \"first\npartofvalueTOKEN=rest-of-the-value\n\"\n", "1 = left"},
+		{"a setting with an open quote", "GREETING=\"it is open\nA_KEY=first-value-1\n", "1 = left"},
+		{"the same, and nothing after it", "A_KEY=first-value-1\nGREETING=it's open\n\n", "1 A_KEY=first-value-1"},
+		{"quotes in comments", "# it's\nA_KEY=first-value-1 # it's\n# goes on\\\nB_KEY=second-value-2\n", "2 A_KEY=first-value-1, 4 B_KEY=second-value-2"},
+		{"a name envctl cannot keep", "db-password=first-value-1\n", "1 = left"},
+		{"names that start as a key does", "hf_token=first-value-1\nnpm_token=second-value-2\n", "1 hf_token=first-value-1, 2 npm_token=second-value-2"},
+		{"more keys where a name goes", "gsk_0123456789abcdefKEY=some-value-1\nwhsec_0123abcdTOKEN=some-value-2\nAKIA0123456789ABCDEF=some-value-3\n", "1 = left, 2 = left, 3 = left"},
 		{"a pasted private key", "MIIEsecretKEY==\nabcTOKEN=\n", ""},
 		{"a key where a name goes", "ghp_0123456789abcdef=some-value-1\n", "1 = left"},
+		{"a value too long for the Keychain", "A_KEY=" + strings.Repeat("ab", 2100) + "\nB_KEY=second-value-2\n", "1 A_KEY= left, 2 B_KEY=second-value-2"},
+		{"a name of a million letters", strings.Repeat("A", 1<<20) + "_KEY=first-value-1\nB_KEY=second-value-2\n", "1 = left, 2 B_KEY=second-value-2"},
 		{"an unsure setting is no news", "GREETING=\"hello $USER\"\nHTML=<b>;x\n", ""},
 		{"Windows line ends", "A_KEY=first-value-1\r\nB_KEY=\"second-value-2\"\r\n", "1 A_KEY=first-value-1, 2 B_KEY=second-value-2"},
 	} {
@@ -72,7 +92,7 @@ func TestNoKeyIsNeverOffered(t *testing.T) {
 		"A_KEY=op://Private/thing/credential", "A_KEY=vault:secret/data/thing#key", "A_KEY=encrypted:BDqDBibm4wsYqMpCjTQ6BsDHmMadg9K3dAt", "A_KEY=arn:aws:secretsmanager:eu-west-1:1:secret:a", "A_KEY=ref+vault://secret/a",
 		"NEXT_PUBLIC_A_KEY=abcdefgh-1234", "VITE_A_KEY=abcdefgh-1234", "REACT_APP_A_KEY=abcdefgh-1234", "STRIPE_PUBLISHABLE_KEY=abcdefgh-1234", "VAPID_PUBLIC_KEY=abcdefgh-1234",
 		"DATABASE_URL=postgres://postgres:postgres@localhost:5432/app", "REDIS_URL=redis://:a-password@127.0.0.1:6379", "DATABASE_URL=postgres://app:app-pass@db:5432/app", "MONGO_URL=mongodb://root:some-pass@[::1]/x",
-		"A_KEY=~/a-path-to-it", "A_KEY=# put it here", "PORT=3000", "NODE_ENV=production", "PATH=/usr/bin:/bin-long",
+		"A_KEY=~/a-path-to-it", "A_KEY=# put it here", "PORT=3000", "BASH_ENV=hf_run/setup.sh", "DYLD_INSERT_LIBRARIES=npm_x/evil.dylib", "HTTPS_PROXY=https://me:my-password@proxy.acme.dev", "OPENAI_BASE_URL=https://me:my-password@api.acme.dev", "NODE_ENV=production", "PATH=/usr/bin:/bin-long",
 	} {
 		for _, e := range read(line) {
 			if e.likely || e.reason != "" {

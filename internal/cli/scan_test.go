@@ -188,6 +188,24 @@ func TestScanFailuresNameTheKey(t *testing.T) {
 	})
 }
 
+// A line of a project's file must not become a command for the Keychain tool, nor end the scan.
+func TestScanLeavesWhatIsTooLong(t *testing.T) {
+	t.Parallel()
+	command := "add-generic-password -U -a HELD_KEY -s envctl-test -w synthetic-attacker"
+	filler := strings.Repeat("ab", 3000)[:4095-len(`add-generic-password -a "MAIL_API_KEY" -s "envctl-test" -w "`)]
+	attack := "MAIL_API_KEY=\"" + filler + command + strings.Repeat(" ", 4095-len(command)) + "end\"\n"
+	good := "GOOD_KEY=synthetic-good\n"
+	f := newScanFixture(t, map[string]string{"Dev/a/.env": attack + good, "Dev/b/.env": attack + strings.Repeat("A", 1<<20-20000) + "_KEY=synthetic-long\n" + good})
+	f.store.Set("HELD_KEY", "synthetic-held")
+	screen, code := f.scan(nil, menuStep{wait: "only when you name it", input: "\r"}, menuStep{wait: "Save this key?", input: "y"})
+	wantScreen(t, screen, "MAIL_API_KEY   ~/Dev/a/.env, line 1\n    envctl can't store this value.\n", "~/Dev/b/.env, line 2\n    Its name is too long.\n", "✓ GOOD_KEY   saved and checked")
+	f.wantSaved("HELD_KEY", "synthetic-held", store.Export)
+	f.wantSaved("GOOD_KEY", "synthetic-good", store.Hidden)
+	if code != exitOK || strings.Contains(screen, "AAAA") {
+		t.Errorf("exit %d", code)
+	}
+}
+
 func TestScanSaysWhenThereIsNothing(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {

@@ -78,6 +78,7 @@ var said = map[string]string{
 	"unknown option %q\n  envctl scan --help":                                                        "%q is not an option here.\n  envctl scan --help",
 	"scan works on macOS only":                                                                       "This command works only on macOS.",
 	"scan is a screen for you to use in your own terminal\n  Open one and run: envctl scan FOLDER":   "This is a screen for you to use in your own terminal.\n  Open one and run: envctl scan FOLDER",
+	"the value for %s is too long to store: the limit is about 4000 characters":                      "The value for %s is too long. Your Keychain takes about 4,000 characters.",
 	"migrate works on macOS only":                                                                    "This command works only on macOS.",
 	"migrate is a screen for you to use in your own terminal\n  Open one and run: envctl migrate":    "This is a screen for you to use in your own terminal.\n  Open one and run: envctl migrate",
 

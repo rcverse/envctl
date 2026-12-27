@@ -34,6 +34,11 @@ func main() {
 		input, err := io.ReadAll(os.Stdin)
 		check(err)
 		args = nil
+		// The real tool takes 4095 characters as one command, and the rest of a longer line as the next.
+		if line := strings.TrimSuffix(string(input), "\n"); len(line) > 4095 {
+			fmt.Fprintln(os.Stderr, "this line would run as several commands")
+			os.Exit(1)
+		}
 		for _, match := range word.FindAllStringSubmatch(string(input), -1) {
 			args = append(args, escaped.ReplaceAllString(match[1], "$1")+match[2])
 		}

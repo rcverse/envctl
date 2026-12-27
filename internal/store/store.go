@@ -50,10 +50,32 @@ func kcTok(s string) string {
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`, "`", "\\`").Replace(s) + `"`
 }
 
+// longestCommand is what security -i takes as one command. It runs the rest of a longer line as the next command, so
+// such a line must never reach it.
+const longestCommand = 4095
+
+// addCommand is the command that saves a value. -U makes it add-or-replace: one item, the latest value wins.
+func addCommand(service, name, value string) string {
+	return fmt.Sprintf("add-generic-password -a %s -s %s -w %s -U", kcTok(name), kcTok(service), kcTok(value))
+}
+
+// Fits reports whether the Keychain tool can take a value under this name.
+func Fits(service, name, value string) bool {
+	return len(addCommand(service, name, value)) <= longestCommand
+}
+
+func (s *Store) checkFits(name, value string) error {
+	if !Fits(s.Service, name, value) {
+		return exit.New(exit.Usage, "the value for %s is too long to store: the limit is about 4000 characters", name)
+	}
+	return nil
+}
+
 func (s *Store) AddLocked(lock *os.File, name, value string) error {
-	// -U makes set add-or-replace: one item, the latest value wins.
-	stream := fmt.Sprintf("add-generic-password -a %s -s %s -w %s -U\n",
-		kcTok(name), kcTok(s.Service), kcTok(value))
+	if err := s.checkFits(name, value); err != nil {
+		return err
+	}
+	stream := addCommand(s.Service, name, value) + "\n"
 	cmd := exec.Command(s.SecurityBin, "-i")
 	// Keep the transaction locked if envctl dies while security is writing.
 	cmd.ExtraFiles = []*os.File{lock}
@@ -358,6 +380,9 @@ func (s *Store) saveSeen(name, value string, initialPolicy, expected Policy, see
 	}
 	if err := ValidateValue(value); err != nil {
 		return false, exit.New(exit.Usage, "%v", err).Say("The value for %s is empty, or has a character envctl cannot keep.", name)
+	}
+	if err := s.checkFits(name, value); err != nil {
+		return false, err
 	}
 	lock, err := s.LockIndex(syscall.LOCK_EX)
 	if err != nil {
