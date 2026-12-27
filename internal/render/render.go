@@ -98,7 +98,7 @@ func (r ink) meta(text string) string   { return r.paint(r.p().meta, text) }
 var commandExample = regexp.MustCompile(
 	`eval "\$\(envctl [^\n]*\)"` +
 		`|envctl scope [A-Za-z_][A-Za-z_0-9]* (?:shell|command)\b` +
-		`|envctl (?:(?:set|ask|peek|list|scope|hide|unhide|remove|skill|migrate|export|run|backup|load|restore|doctor|manifest|help)\b|--|\[--)[^\n?]*`)
+		`|envctl (?:(?:set|ask|peek|list|scope|hide|unhide|remove|skill|migrate|scan|export|run|backup|load|restore|doctor|manifest|help)\b|--|\[--)[^\n?]*`)
 
 func Counted(n int, singular, plural string) string {
 	if n == 1 {

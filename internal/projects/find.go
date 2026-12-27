@@ -78,10 +78,7 @@ func Find(folder, home string) (*Found, error) {
 	if !info.IsDir() {
 		return nil, errors.New("not a folder")
 	}
-	if real, err := filepath.EvalSymlinks(home); err == nil {
-		home = real
-	}
-	f := &finder{Found: &Found{}, folder: folder, home: home, device: device(info), projects: map[string]project{}, names: map[string]string{}}
+	f := &finder{Found: &Found{}, folder: folder, home: resolved(home), device: device(info), projects: map[string]project{}, names: map[string]string{}}
 	filepath.WalkDir(folder, f.visit)
 	f.Projects = len(f.names)
 	f.group()
@@ -178,10 +175,20 @@ func readFile(path string) (data []byte, reason string) {
 	return data, ""
 }
 
-// show is a path for the screen. A folder's name can hold characters that would steer the terminal.
-func (f *finder) show(path string) string {
-	if rest, inside := strings.CutPrefix(path, f.home+"/"); inside {
-		path = "~/" + rest
+func resolved(path string) string {
+	if real, err := filepath.EvalSymlinks(path); err == nil {
+		return real
+	}
+	return path
+}
+
+func (f *finder) show(path string) string { return Show(path, f.home) }
+
+// Show is a path for the screen, with ~ for the home folder. A folder's name can hold characters that would steer the
+// terminal, so those do not pass.
+func Show(path, home string) string {
+	if rest, inside := strings.CutPrefix(path+"/", home+"/"); inside {
+		path = strings.TrimSuffix("~/"+rest, "/")
 	}
 	return plain(path)
 }

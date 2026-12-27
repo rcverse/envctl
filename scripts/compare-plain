@@ -55,14 +55,14 @@ def run(binary, case):
 C = []
 def c(name, state, args, **o): C.append((name, state, args, o))
 def cases():
-    for cmd in "set ask peek list scope hide unhide remove migrate skill export run backup load restore doctor manifest".split(): c("help " + cmd, {}, [cmd, "--help"]); c("bad option " + cmd, FOUR, [cmd, "--nope"]); c("no args " + cmd, FOUR, [cmd]) if cmd not in ("set", "ask", "peek") else None
+    for cmd in "set ask peek list scope hide unhide remove migrate scan skill export run backup load restore doctor manifest".split(): c("help " + cmd, {}, [cmd, "--help"]); c("bad option " + cmd, FOUR, [cmd, "--nope"]); c("no args " + cmd, FOUR, [cmd]) if cmd not in ("set", "ask", "peek") else None
     for a in ([], ["--help"], ["--version"], ["help"], ["lsit"], ["list", "--json"], ["list", "--json", "--no"], ["list", "--json", "--help"]): c("root " + " ".join(a), FOUR, a); c("always " + " ".join(a), FOUR, a, env=ALWAYS) if "--json" in a and "--no" not in a or a == ["--version"] else None
     c("json error, structured", FOUR, ["list", "--json", "--no"], env={"ENVCTL_TUI": "never"}); c("list empty", {}, ["list"]); c("json empty", {}, ["list", "--json"])
     for st, n in ((FOUR, "four"), (GHOST, "ghost"), ({}, "none")):
         for a in (["export"], ["export", "--only", "STRIPE_API_KEY,NO_SUCH"], ["run", "--", "/bin/echo", "hi"], ["run", "--only", "STRIPE_API_KEY", "--", "/usr/bin/env"], ["manifest"], ["doctor"], ["manifest", "--output", "~/m"]):
             c(f"{n} {' '.join(a)}", st, a, files=["m"] if "--output" in a else [])
     c("export structured", FOUR, ["export"], env=ALWAYS); c("manifest structured", FOUR, ["manifest"], env=ALWAYS); c("load structured", {}, ["load", "~/keys.age", "--identity", "ROOT/id"], env=ALWAYS)
-    for a in (["scope", "GITHUB_TOKEN", "command"], ["scope", "NOPE", "shell"], ["hide", "GITHUB_TOKEN"], ["unhide", "STRIPE_API_KEY"], ["hide", "NOPE"], ["remove", "GITHUB_TOKEN", "--yes"], ["remove", "NOPE", "--yes"], ["remove", "GITHUB_TOKEN"], ["--no-interaction", "remove", "GITHUB_TOKEN"], ["--no-interaction", "set", "A_KEY"], ["set", "GITHUB_TOKEN", "--scope", "shell"], ["peek", "NOPE"], ["migrate"], ["run", "--", "./nope"]):
+    for a in (["scope", "GITHUB_TOKEN", "command"], ["scope", "NOPE", "shell"], ["hide", "GITHUB_TOKEN"], ["unhide", "STRIPE_API_KEY"], ["hide", "NOPE"], ["remove", "GITHUB_TOKEN", "--yes"], ["remove", "NOPE", "--yes"], ["remove", "GITHUB_TOKEN"], ["--no-interaction", "remove", "GITHUB_TOKEN"], ["--no-interaction", "set", "A_KEY"], ["set", "GITHUB_TOKEN", "--scope", "shell"], ["peek", "NOPE"], ["migrate"], ["scan"], ["run", "--", "./nope"]):
         c(" ".join(a), FOUR, a, files=[".config/envctl/names"]); c("stale " + " ".join(a), FOUR, a, stamp=True)
     c("remove yes piped", FOUR, ["remove", "GITHUB_TOKEN"], stdin="y\n"); c("remove no piped", FOUR, ["remove", "GITHUB_TOKEN"], stdin="n\n"); c("remove fails", FOUR, ["remove", "GITHUB_TOKEN", "--yes"], env={"PLAY_FAIL": "delete"}); c("doctor locked", FOUR, ["doctor"], env={"PLAY_FAIL": "dump"})
     ent = lambda *k: "".join(x + "\n" for x in k)
@@ -86,7 +86,7 @@ def cases():
     N = ["--no-tui"]
     for a in (["set", "A_KEY"], ["ask", "A_KEY"], ["peek", "STRIPE_API_KEY"]): c("tty no window " + a[0], FOUR, N + a, pty=[], env={"ENVCTL_TERMINAL": "none", "ENVCTL_TEST_LAUNCHER": ""}); c("tty timeout " + a[0], FOUR, N + a, pty=[], env={"ENVCTL_TEST_ENTRY_SILENT": "1", "ENVCTL_TEST_ENTRY_TIMEOUT": "300ms"})
     c("tty remove yes", FOUR, N + ["remove", "GITHUB_TOKEN"], pty=[("[y/N] ", "y\r")]); c("tty remove no", FOUR, N + ["remove", "GITHUB_TOKEN"], pty=[("[y/N] ", "\r")]); c("tty remove timeout", FOUR, N + ["remove", "GITHUB_TOKEN"], pty=[], env={"ENVCTL_TEST_ENTRY_TIMEOUT": "300ms"})
-    c("tty skill", {}, N + ["skill"], pty=[("[y/N] ", "y\r")]); c("tty list ci", FOUR, ["list"], pty=[], env={"CI": "1"}); c("tty error dumb", FOUR, ["lsit"], pty=[], env={"TERM": "dumb"}); c("tty migrate", {}, N + ["migrate"], pty=[])
+    c("tty skill", {}, N + ["skill"], pty=[("[y/N] ", "y\r")]); c("tty list ci", FOUR, ["list"], pty=[], env={"CI": "1"}); c("tty error dumb", FOUR, ["lsit"], pty=[], env={"TERM": "dumb"}); c("tty migrate", {}, N + ["migrate"], pty=[]); c("tty scan", {}, N + ["scan"], pty=[])
     c("tty backup", FOUR, N + ["backup"], pty=[("Passphrase: ", PW), ("Confirm passphrase: ", PW)]); c("tty backup mismatch", FOUR, N + ["backup"], pty=[("Passphrase: ", PW), ("Confirm passphrase: ", "x\r")]); c("tty backup cancel", FOUR, N + ["backup"], pty=[("Passphrase: ", "\x03")]); c("tty backup timeout", FOUR, N + ["backup"], pty=[]); c("tty backup empty", FOUR, N + ["backup"], pty=[("Passphrase: ", "\r")])
     c("tty load", {}, N + ["load", "~/pw.age"], pty=[("Passphrase: ", PW)]); c("tty load wrong", {}, N + ["load", "~/pw.age"], pty=[("Passphrase: ", "no\r")])
     c("tty restore", {}, N + ["restore", "~/pw.age"], pty=[("Passphrase: ", PW), ("[y/N] ", "y\r")]); c("tty restore no", {}, N + ["restore", "~/pw.age"], pty=[("Passphrase: ", PW), ("[y/N] ", "n\r")])

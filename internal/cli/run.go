@@ -166,6 +166,8 @@ func runErr(s *store.Store, e *Entry, args []string, stdout, stderr io.Writer, s
 		return mutationFreshnessResult(s, stderr, state, cmdRemove(s, args[1:], stdout, state, noInteraction, e.timeout))
 	case "migrate":
 		return cmdMigrate(s, args[1:], stdout, state, noInteraction)
+	case "scan":
+		return cmdScan(s, args[1:], stdout, state, noInteraction)
 	case "export":
 		return cmdExportRender(s, args[1:], stdout, stderr, state)
 	case "run":

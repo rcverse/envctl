@@ -141,7 +141,7 @@ func readKeys(stdin *os.File, timeout time.Duration, quits string, show func(), 
 }
 
 // confirm asks a yes-or-no question where anything but y means no.
-func (m *migration) confirm(question string) error {
+func (m *keyTask) confirm(question string) error {
 	yes := false
 	err := readMenu(os.Stdin, migrateTimeout, func() { m.page.On(rawLines{m.stdout}).Question(question) }, func(key menuKey, char byte) bool {
 		yes = char == 'y' || char == 'Y'
@@ -173,6 +173,9 @@ type picker struct {
 	rows   []*migrateRow
 	others []*migrateRow // shown on request
 	scopes bool          // moving, so scope and value can be chosen
+	single bool          // of the rows with one name, at most one can be ticked
+
+	more, only func(n int) string // what the others are: beside rows, and with no rows
 
 	at, height int
 }
@@ -187,7 +190,7 @@ func (p *picker) chosen() []*migrateRow {
 	return out
 }
 
-func (p *picker) run(m *migration) error {
+func (p *picker) run(m *keyTask) error {
 	return readMenu(os.Stdin, migrateTimeout, func() { m.page.On(rawLines{m.stdout}).Menu(); p.draw(m) }, func(key menuKey, char byte) bool {
 		var row *migrateRow
 		if len(p.rows) > 0 {
@@ -202,6 +205,11 @@ func (p *picker) run(m *migration) error {
 			p.at = (p.at + 1) % len(p.rows)
 		case char == ' ' && row != nil:
 			row.ticked = !row.ticked
+			for _, twin := range p.rows {
+				if p.single && row.ticked && twin != row && twin.name == row.name {
+					twin.ticked = false
+				}
+			}
 		case (char == 's' || char == 'S') && p.scopes && row != nil && row.ticked && row.state == migrateNew:
 			if row.policy == store.Hidden {
 				row.policy = store.Export
@@ -229,12 +237,12 @@ func (r *migrateRow) hint() string {
 	case r.key != nil && r.key.Elsewhere:
 		return "Some programs read this file but not ~/.zshrc. They would lose the key."
 	}
-	return ""
+	return r.clash
 }
 
 // draw replaces the previous drawing. No line is wider than the window and rows scroll within it, because
 // moving the cursor up only works for lines that are still on the screen.
-func (p *picker) draw(m *migration) {
+func (p *picker) draw(m *keyTask) {
 	width, height := windowSize(m.stdout)
 	nameWidth := 0
 	for _, row := range p.rows {
@@ -256,9 +264,9 @@ func (p *picker) draw(m *migration) {
 	title := p.title
 	if len(p.rows) == 0 {
 		title, keys = "Look further", "A Show   Q Quit"
-		foot = []string{"  " + render.Counted(len(p.others), "variable is probably not a key.", "variables are probably not keys.")}
+		foot = []string{"  " + p.only(len(p.others))}
 	} else if len(p.others) > 0 {
-		more := "Press A to show " + render.Counted(len(p.others), "variable that is probably not a key.", "variables that are probably not keys.")
+		more := "Press A to show " + p.more(len(p.others))
 		for _, line := range render.Wrap(more, width-3) {
 			foot = append(foot, "  "+line)
 		}
@@ -296,9 +304,14 @@ func (p *picker) draw(m *migration) {
 		for _, line := range under {
 			block = append(block, paint(line))
 		}
-		if hint := row.hint(); hint != "" {
-			for _, line := range render.Wrap(hint, width-5) {
-				block = append(block, "    "+m.page.Toned(render.Warn, line))
+		for _, note := range []struct {
+			text string
+			tone render.MessageKind
+		}{{row.also, render.Info}, {row.hint(), render.Warn}} {
+			for _, line := range render.Wrap(note.text, width-5) {
+				if line != "" {
+					block = append(block, "    "+m.page.Toned(note.tone, line))
+				}
 			}
 		}
 		blocks = append(blocks, block)

@@ -1,0 +1,243 @@
+package cli
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/rcverse/envctl/internal/store"
+)
+
+// newScanFixture has a home folder with these project files. Every value in them has "synthetic" in it.
+func newScanFixture(t *testing.T, files map[string]string) *migrateFixture {
+	t.Helper()
+	f := newMigrateFixture(t, nil)
+	for name, content := range files {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(f.home, name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		f.write(name, content)
+	}
+	return f
+}
+
+func (f *migrateFixture) scan(env []string, steps ...menuStep) (string, int) {
+	f.t.Helper()
+	screen, code := f.run("scan "+f.home+"/Dev", append([]string{"ENVCTL_TEST_MIGRATE_COLUMNS=80"}, env...), steps...)
+	if strings.Contains(screen, "synthetic") {
+		f.t.Error("the screen shows a value")
+	}
+	return screen, code
+}
+
+// Four projects share one key, each has its own API_KEY, and one alone has SOLO_TOKEN.
+func scanProjects() map[string]string {
+	files := map[string]string{"Dev/shop/.env.example": "SAMPLE_KEY=synthetic-sample\n"}
+	for _, name := range []string{"app", "blog", "shop", "tools"} {
+		files["Dev/"+name+"/.env"] = "PORT=3000\nOPENAI_API_KEY=synthetic-openai\nAPI_KEY=synthetic-of-" + name + "\n"
+	}
+	files["Dev/tools/.env"] = "OPENAI_KEY=synthetic-openai\nSOLO_TOKEN=synthetic-solo\n# OPENAI_KEY=synthetic-openai\n"
+	return files
+}
+
+const chooseSave = "◇ Choose what to save"
+
+func TestScanSavesARecommendedKeyOnce(t *testing.T) {
+	t.Parallel()
+	f := newScanFixture(t, scanProjects())
+	screen, code := f.scan(nil, menuStep{wait: "Enter Next", input: ""}, menuStep{wait: "only one project uses.", input: "\r"},
+		menuStep{wait: "Save this key?", before: func() { f.wantSaved("OPENAI_API_KEY", "", "") }, input: "y"})
+	if code != exitOK {
+		t.Errorf("exit %d", code)
+	}
+	wantScreen(t, screen, "• Looking for .env files in ~/Dev. To stop, press Ctrl-C.\n", "• 4 files read in 4 projects. envctl does not change them.\n", "• 1 key has the same value in several projects, so it is probably your own.\n",
+		"  > [x] OPENAI_API_KEY   ◇ Command   4 projects: app, blog, shop, tools\n    Also called OPENAI_KEY.\n", "Press A to show 4 keys that only one project uses.",
+		"  OPENAI_API_KEY   ◇ Command\n", "  ✓ OPENAI_API_KEY   saved and checked\n",
+		"\n\n▤ Still in your projects\n  OPENAI_API_KEY\n    ~/Dev/app/.env, line 2\n    ~/Dev/blog/.env, line 2\n    ~/Dev/shop/.env, line 2\n    ~/Dev/tools/.env, line 1\n    ~/Dev/tools/.env, line 3\n",
+		"\n\n→ Next\n", "    envctl run --only OPENAI_API_KEY -- COMMAND\n", "    envctl run --only OPENAI_KEY=OPENAI_API_KEY -- COMMAND\n", "If it works, delete the line.")
+	if strings.Contains(screen, "SAMPLE_KEY") || strings.Contains(screen, "PORT") {
+		t.Error("a sample or a setting is offered")
+	}
+	f.wantSaved("OPENAI_API_KEY", "synthetic-openai", store.Hidden)
+	f.wantSaved("API_KEY", "", "")
+	f.wantSaved("SOLO_TOKEN", "", "")
+
+	// The next run offers it no more, and still says where it is.
+	screen, code = f.scan(nil, menuStep{wait: "4 keys, each in only one project.", input: "q"})
+	wantScreen(t, screen, "▤ Saved, and still in your projects\n  OPENAI_API_KEY\n    ~/Dev/app/.env, line 2\n", "~/Dev/tools/.env, line 3\n", "No other key has the same value in two projects.", "envctl run --only OPENAI_API_KEY -- COMMAND")
+	if code != exitOK || strings.Contains(screen, "Cancelled") || strings.Contains(screen, "[ ]") {
+		t.Errorf("a second run: exit %d\n%s", code, screen)
+	}
+}
+
+func TestScanOffersOneProjectsKeysOnRequest(t *testing.T) {
+	t.Parallel()
+	f := newScanFixture(t, map[string]string{"Dev/.env": "SOLO_TOKEN=synthetic-solo\nB_KEY=synthetic-b\n"})
+	screen, code := f.scan(nil, menuStep{wait: "2 keys, each in only one project.", input: "a"}, menuStep{wait: "[ ] SOLO_TOKEN", input: arrowDown + " s\r"}, menuStep{wait: "Save this key?", input: "y"})
+	wantScreen(t, screen, "• No key has the same value in two projects.", "> [ ] B_KEY", "SOLO_TOKEN   ◆ Shell\n")
+	f.wantSaved("SOLO_TOKEN", "synthetic-solo", store.Export)
+	f.wantSaved("B_KEY", "", "")
+	if code != exitOK {
+		t.Errorf("exit %d", code)
+	}
+}
+
+func TestScanSavesNothingWithoutAYes(t *testing.T) {
+	t.Parallel()
+	for name, key := range map[string]string{"no": "n", "enter": "\r", "q": "q", "control-c": "\x03", "escape": "\x1b"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			f := newScanFixture(t, scanProjects())
+			screen, code := f.scan(nil, menuStep{wait: "only one project uses.", input: "\r"}, menuStep{wait: "Save this key?", input: key})
+			wantScreen(t, screen, "• Cancelled. Nothing was saved.\n")
+			if code != exitUsage || strings.Contains(screen, "→ Next") {
+				t.Errorf("at the question: exit %d\n%s", code, screen)
+			}
+			if name != "no" && name != "enter" {
+				if screen, code := f.scan(nil, menuStep{wait: "only one project uses.", input: key}); code != exitUsage || !strings.Contains(screen, "• Cancelled. Nothing was saved.\n") {
+					t.Errorf("at the list: exit %d\n%s", code, screen)
+				}
+			}
+			f.wantSaved("OPENAI_API_KEY", "", "")
+		})
+	}
+	t.Run("none ticked", func(t *testing.T) {
+		t.Parallel()
+		f := newScanFixture(t, scanProjects())
+		if screen, code := f.scan(nil, menuStep{wait: "only one project uses.", input: " \r"}); code != exitUsage || !strings.Contains(screen, "• You ticked no keys. Nothing was saved.\n") {
+			t.Errorf("exit %d\n%s", code, screen)
+		}
+	})
+	t.Run("time", func(t *testing.T) {
+		t.Parallel()
+		f := newScanFixture(t, scanProjects())
+		if screen, code := f.scan([]string{"ENVCTL_TEST_MIGRATE_TIMEOUT=200ms"}); code != exitUsage || !strings.Contains(screen, "✗ Time ran out. Nothing was saved.\n") {
+			t.Errorf("exit %d\n%s", code, screen)
+		}
+	})
+}
+
+// Two values under one name: the one in more projects is ticked, at a tie neither, and never both.
+func TestScanChoosesOneValueForAName(t *testing.T) {
+	t.Parallel()
+	const one, two = "A_KEY=synthetic-one-1\n", "A_KEY=synthetic-two-2\n"
+	files := map[string]string{"Dev/a/.env": one, "Dev/b/.env": one, "Dev/c/.env": two, "Dev/d/.env": two}
+	f := newScanFixture(t, files)
+	screen, code := f.scan(nil, menuStep{wait: "2 projects: c, d", input: " "}, menuStep{wait: "2 projects: c, d", input: arrowDown}, menuStep{wait: "2 projects: c, d", input: " "}, menuStep{wait: "2 projects: c, d", input: "\r"}, menuStep{wait: "Save this key?", input: "y"})
+	first, _, _ := strings.Cut(screen, "\x1b[")
+	if strings.Count(first, "[ ] A_KEY") != 2 || strings.Count(first, "2 different values have this name. You can save one.") != 1 {
+		t.Errorf("a tie:\n%s", first)
+	}
+	if code != exitOK {
+		t.Errorf("exit %d", code)
+	}
+	f.wantSaved("A_KEY", "synthetic-two-2", store.Hidden)
+
+	files["Dev/e/.env"], files["Dev/f/.env"] = two, "A_KEY=synthetic-of-f\n"
+	f = newScanFixture(t, files)
+	screen, _ = f.scan(nil, menuStep{wait: "only one project uses.", input: "q"})
+	wantScreen(t, screen, "> [x] A_KEY   ◇ Command   3 projects: c, d, e\n", "[ ] A_KEY               2 projects: a, b\n", "3 different values have this name.")
+}
+
+func TestScanKeepsWhatEnvctlHolds(t *testing.T) {
+	t.Parallel()
+	f := newScanFixture(t, map[string]string{
+		"Dev/a/.env": "HELD_KEY=synthetic-new-1\nRENAMED_KEY=synthetic-held\nLOST_KEY=synthetic-lost-1\nORPHAN_KEY=synthetic-orphan\n",
+		"Dev/b/.env": "HELD_KEY=synthetic-new-1\nRENAMED_KEY=synthetic-held\nURL=https://u:synthetic-held@h/x\nLOST_KEY=synthetic-lost-1\nORPHAN_KEY=synthetic-orphan\nTINY_KEY=tiny\n",
+	})
+	f.store.SetWithPolicy("HELD_KEY", "synthetic-old-1", store.Export)
+	f.store.SetWithPolicy("ANY_KEY", "synthetic-held", store.Hidden)
+	f.store.SetWithPolicy("TINY_KEY", "tiny", store.Hidden)
+	f.store.SetWithPolicy("LOST_KEY", "synthetic-gone", store.Export)
+	os.Remove(filepath.Join(f.keychain, "LOST_KEY"))
+	os.WriteFile(filepath.Join(f.keychain, "ORPHAN_KEY"), []byte("synthetic-else\n"), 0o600)
+	screen, code := f.scan(nil, menuStep{wait: "Enter Next", input: ""}, menuStep{wait: "only when you name it", input: "\r"}, menuStep{wait: "Save this key?", input: "y"})
+	wantScreen(t, screen, "▤ Saved, and still in your projects\n  ANY_KEY\n    ~/Dev/a/.env, line 2\n    ~/Dev/b/.env, line 2\n    ~/Dev/b/.env, line 3\n",
+		"▤ envctl keeps its own value\n  HELD_KEY   2 projects: a, b\n", "Your Keychain holds it, but envctl's list doesn't. Run: envctl doctor", "[x] LOST_KEY   ◆ Shell")
+	if strings.Contains(screen, "[ ]") || strings.Contains(screen, "TINY_KEY") || strings.Contains(screen, "RENAMED_KEY") || code != exitOK {
+		t.Errorf("exit %d\n%s", code, screen)
+	}
+	f.wantSaved("HELD_KEY", "synthetic-old-1", store.Export)
+	f.wantSaved("LOST_KEY", "synthetic-lost-1", store.Export)
+}
+
+func TestScanFailuresNameTheKey(t *testing.T) {
+	t.Parallel()
+	files := map[string]string{"Dev/a/.env": "A_KEY=synthetic-a-1\nB_KEY=synthetic-b-2\n", "Dev/b/.env": "A_KEY=synthetic-a-1\nB_KEY=synthetic-b-2\n"}
+	t.Run("changed since the scan", func(t *testing.T) {
+		t.Parallel()
+		f := newScanFixture(t, files)
+		screen, code := f.scan(nil, menuStep{wait: "only when you name it", input: "\r"}, menuStep{wait: "Save these 2 keys?", before: func() { f.store.Set("A_KEY", "synthetic-new") }, input: "y"})
+		wantScreen(t, screen, "✗ A_KEY   not saved\n", "✓ B_KEY   saved and checked\n", "▤ Still in your projects\n  B_KEY\n")
+		f.wantSaved("A_KEY", "synthetic-new", store.Export)
+		f.wantSaved("B_KEY", "synthetic-b-2", store.Hidden)
+		if code != exitSystem {
+			t.Errorf("exit %d", code)
+		}
+	})
+	t.Run("a Keychain that alters the value", func(t *testing.T) {
+		t.Parallel()
+		f := newScanFixture(t, files)
+		screen, code := f.scan([]string{"FAKE_SECURITY_MANGLE_ADD=1"}, menuStep{wait: "only when you name it", input: "\r"}, menuStep{wait: "Save these 2 keys?", input: "y"})
+		wantScreen(t, screen, "✗ A_KEY   not saved\n    A_KEY could not be saved. Your Keychain is as it was.\n", "✗ B_KEY   not saved\n")
+		f.wantSaved("A_KEY", "", "")
+		if code != exitSystem || strings.Contains(screen, "→ Next") {
+			t.Errorf("exit %d\n%s", code, screen)
+		}
+	})
+}
+
+func TestScanSaysWhenThereIsNothing(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		label string
+		files map[string]string
+		want  []string
+	}{
+		{"no files", map[string]string{"Dev/a/readme": ""}, []string{"• No .env files there.", "envctl scan FOLDER\n"}},
+		{"no keys", map[string]string{"Dev/a/.env": "PORT=3000\n"}, []string{"• 1 file read in 1 project.", "• No keys to save there.", "envctl scan FOLDER\n"}},
+		{"only unsure ones", map[string]string{"Dev/a/.env": "A_KEY=`synthetic-a`\n"}, []string{"▤ Left for you (1)\n  A_KEY   ~/Dev/a/.env, line 1\n    Programs read this line in different ways"}},
+	} {
+		f := newScanFixture(t, tc.files)
+		screen, code := f.scan(nil)
+		wantScreen(t, screen, tc.want...)
+		if code != exitOK || strings.Contains(screen, "◇") {
+			t.Errorf("%s: exit %d\n%s", tc.label, code, screen)
+		}
+	}
+	f := newScanFixture(t, map[string]string{"file": ""})
+	for args, want := range map[string]string{"scan " + f.home + "/nowhere": "There is no folder at ~/nowhere.", "scan " + f.home + "/file": "There is no folder at ~/file.", "scan --all": `"--all" is not an option here.`, "scan a b": "Name one folder."} {
+		screen, code := f.run(args, nil)
+		wantScreen(t, screen, want, "envctl scan")
+		if code != exitUsage {
+			t.Errorf("%s: exit %d", args, code)
+		}
+	}
+}
+
+// The refusal comes before envctl so much as looks for the folder.
+func TestScanRefusesAnyoneButAPerson(t *testing.T) {
+	supported := migrateSupported
+	defer func() { migrateSupported = supported }()
+	migrateSupported = true
+	f := newScanFixture(t, nil)
+	const refusal = "is a screen for you to use in your own terminal"
+	for _, args := range []string{"--no-tui scan", "--no-interaction scan", "--no-interaction --tui scan"} {
+		if screen, code := f.run(args+" "+f.home+"/nowhere", nil); code != exitUsage || !strings.Contains(screen, refusal) {
+			t.Errorf("%s: exit %d\n%s", args, code, screen)
+		}
+	}
+	if screen, code := f.run("--tui scan "+f.home+"/nowhere", []string{"TERM=dumb"}); code != exitUsage || !strings.Contains(screen, refusal) {
+		t.Errorf("a terminal that cannot draw: exit %d\n%s", code, screen)
+	}
+	for _, args := range [][]string{{"scan", f.home + "/nowhere"}, {"--tui", "scan", f.home + "/nowhere"}} {
+		if code, stdout, stderr := runStoreCapture(f.store, args...); code != exitUsage || stdout != "" || !strings.Contains(stderr, refusal) {
+			t.Errorf("%v in a pipe: exit %d, stdout %q, stderr %q", args, code, stdout, stderr)
+		}
+	}
+	migrateSupported = false
+	if code, _, stderr := runStoreCapture(f.store, "scan"); code != exitUsage || !strings.Contains(stderr, "scan works on macOS only") {
+		t.Errorf("exit %d, stderr %q", code, stderr)
+	}
+}

@@ -9,7 +9,7 @@
 - [x] T2 The search: which files and folders are read, which project each belongs to, keys grouped by value, and every line that holds a given value — serves
   {A1, A2, A3, A5, A6, A8, A10} · respects {Decision 1, 2} · boundary: `internal/projects/` · check: `go test ./internal/projects`, on real folders with a real Git
   worktree — red on two worktrees counted as two projects, a followed link, a pipe that blocks, and a changed file
-- [ ] T3 `envctl scan [FOLDER]`: the screen, the tick list and save step that `migrate` uses, the copies, the refusals, its help and its suggestion — serves {A4, A5,
+- [x] T3 `envctl scan [FOLDER]`: the screen, the tick list and save step that `migrate` uses, the copies, the refusals, its help and its suggestion — serves {A4, A5,
   A6, A7, A9, A11, A12, A13} · respects {Decision 2, 3, 5, 6} · boundary: `internal/cli/`, `internal/render/render.go` command words · check: `go test ./internal/cli
   -run 'Scan|Migrate|Screen|Help|Command'` — red on both of two groups with one name chosen, a held key offered, a save before `y`, a file opened before a refusal
 - [ ] T4 The home page offers it when no keys are saved, and asks for the folder; the play script's made-up home has projects — serves {A13} · boundary:

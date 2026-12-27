@@ -22,6 +22,7 @@ Your keys:
   hide, unhide   Older names for changing who gets a key.
   remove NAME    Remove a key.
   migrate        Move keys out of your zsh startup files.
+  scan FOLDER    Find your own keys in your projects' .env files.
 
 Use them:
   run            Start a program with your keys.
@@ -74,6 +75,8 @@ Commands:
   migrate [--undo]
                  Move keys from your zsh startup files into envctl, in your own
                  terminal; you choose the keys and their scopes.
+  scan [FOLDER]  Find your own keys in the .env files of your projects and save
+                 the ones you choose, in your own terminal; it changes no file.
   skill          Print, preview or install the bundled operator skill.
   export         Print eval-safe shell exports for export-visible credentials.
   run            Run a command with selected credentials in its environment.
@@ -117,6 +120,7 @@ Examples:
   envctl unhide --help
   envctl remove --help
   envctl migrate --help
+  envctl scan --help
   envctl run --help
   envctl backup --help
   envctl load --help
@@ -293,6 +297,47 @@ Exit codes:
 Examples:
   envctl migrate
   envctl migrate --undo
+`
+
+const scanHelp = `envctl scan — find your own keys in your projects and save each one once.
+
+Usage:
+  envctl scan [FOLDER]
+
+Looks through the .env files under FOLDER, or under the folder you are in. It
+shows names, projects, files and line numbers, never a value.
+
+A key with the same value in two or more projects is probably your own, so it is
+listed first and ticked. Press A to see the keys that only one project uses.
+Choose Shell or Command for each; Command is selected. After one yes, envctl
+saves each key to your Keychain once and checks the saved copy.
+
+For every key envctl holds, it lists each file and line that still has a copy.
+It never changes, moves or deletes anything in your projects, so the copies stay
+readable until you delete those lines yourself. A program that reads only its
+.env file needs its line.
+
+It reads regular files named .env or .env.something, up to 1 MiB. It leaves out
+samples such as .env.example, links, hidden folders, dependency folders such as
+node_modules, ~/Library and other disks, unless FOLDER is one of them. It does
+not look in code, .envrc, other settings files or Git history.
+
+It never offers placeholders, references to another variable or a vault, public
+settings such as NEXT_PUBLIC_ names, or values under 8 characters. A line that
+programs read in different ways is named and left alone. If envctl already holds
+another value under a name, it keeps its own and says so.
+
+It runs only in your own terminal. Agents, pipes, --no-interaction and --no-tui
+are refused before any file is opened.
+
+Exit codes:
+  0   finished, including when there was nothing to save
+  1   usage, cancellation or timeout; nothing was saved
+  2   a key could not be saved; the result names it
+
+Examples:
+  envctl scan ~/Dev
+  envctl scan
 `
 
 const skillHelp = `envctl skill — print, preview or install the bundled operator skill.
@@ -582,6 +627,8 @@ func commandHelp(command string) (string, bool) {
 		return skillHelp, true
 	case "migrate":
 		return migrateHelp, true
+	case "scan":
+		return scanHelp, true
 	default:
 		return "", false
 	}
