@@ -7,3 +7,6 @@ D-019-project-scan · opened 2026-12-27
 - 2026-12-27 · settled: a line that programs read differently is named only if it looks like a key — any other would bury the ones that matter
 - 2026-12-27 · settled: a home folder kept in Git does not count as one big project — otherwise nobody who keeps their settings that way would get a
   recommendation
+- 2026-12-27 · review: T5 — gate-reviewer — the critic's question: 5 must-fix, 7 noted; tests: 1 gap. All but finding 6 go into T6 to T9
+- 2026-12-27 · waits: a download without Git whose folders each hold a `.env` file counts as several projects, so its key can be ticked (finding 6) — the brief's
+  own rule for what a project is; the list names the folders

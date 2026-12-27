@@ -19,7 +19,19 @@
   value — serves {A1–A12} · boundary: an acceptance test beside `migrate_acceptance_test.go` · check: `go test -tags=acceptance ./internal/cli -run
   AcceptanceScan` — red on a planted value in the output and on a planted write in the folder
   - review T5: a security auditor — can a value reach the screen, a file or a log, and can a file in a project steer envctl or the terminal? By `gate-reviewer`
-- [ ] T6 The documents say what it does and does not do, and the decision to open `.env` files is recorded — serves {A13} · respects {Decision 1, 2, 3, 6} ·
+- [ ] T6 No value or name is too long for the Keychain tool, which takes 4,095 characters as one command and runs the rest as the next: envctl refuses it before
+  the tool starts — serves {A3, A7, A8} · boundary: `internal/store/`, `internal/projects/read.go`, the stand-in Keychains, `internal/cli/` wording · check: `go
+  test ./internal/store ./internal/cli -run 'TooLong|Scan'`, with a stand-in that splits as the real tool does — red on another key's value replaced
+- [ ] T7 What several lines hold together is never read as lines of their own, and a file that cannot be read on says so — serves {A8, A9} · respects {Decision 4} ·
+  boundary: `internal/projects/read.go` · check: `go test ./internal/projects`, with the reviewer's files — red on part of a value shown as a name
+- [ ] T8 A project is shown by the folder that holds the file, whatever its `.git` says; one repository is one project in each of Git's forms; `~/Library` in any
+  capitals; names that load code are no keys — serves {A1, A2, A3} · boundary: `internal/projects/` · check: `go test ./internal/projects`, with the reviewer's
+  folders and a pipe, a link and another disk — red on the user's own project named for somebody else's key
+- [ ] T9 A folder's name cannot pass for envctl's words or break the list, and many names do not hold up other commands — serves {A4, A9} · boundary:
+  `internal/projects/find.go`, `internal/render/page.go`, `internal/cli/` list and scan · check: `go test ./internal/render ./internal/cli -run 'Width|Scan'` — red on
+  a drawing taller or wider than the window
+  - review T9-2: a security auditor — do the repairs of T6 to T9 close findings 1 to 12, and did they open anything? By `gate-reviewer`
+- [ ] T10 The documents say what it does and does not do, and the decision to open `.env` files is recorded — serves {A13} · respects {Decision 1, 2, 3, 6} ·
   boundary: `docs/`, README, `site/index.html`, `operator-skill/SKILL.md` · check: each claim read against the built command; `go test ./internal/cli -run
   'Documentation|Site|Skill|Public'` and `scripts/check-site`
   - poke: one try with made-up projects — is it clear what is recommended and why, and what to do with the old lines?
