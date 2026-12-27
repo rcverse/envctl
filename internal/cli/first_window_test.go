@@ -133,14 +133,14 @@ func (r firstWindowRun) restored(screen string) {
 func TestTheFirstWindowHidesAndDropsWhatIsTyped(t *testing.T) {
 	long := strings.Repeat(pastedKey+"\r", 60)
 	for label, tc := range map[string]struct{ args, answer, typed, says string }{
-		"set":            {"set NEW_KEY", saveAnswer, pastedKey + "\r", "Saved"},
-		"ask":            {"ask NEW_KEY", saveAnswer, pastedKey, "Saved"},
-		"peek":           {"peek ONE_KEY", "\n", pastedKey + "\r", "You looked at ONE_KEY"},
-		"set, plain":     {"--no-tui set NEW_KEY", saveAnswer, pastedKey + "\r", "NEW_KEY set"},
-		"ask, plain":     {"--no-tui ask NEW_KEY", saveAnswer, pastedKey + "\r", "NEW_KEY set"},
-		"peek, plain":    {"--no-tui peek ONE_KEY", "\n", pastedKey + "\r", "ONE_KEY peeked"},
-		"a long paste":   {"set NEW_KEY", saveAnswer, long, "Saved"},
-		"arrows, Ctrl-D": {"set NEW_KEY", saveAnswer, arrowDown + "\x04" + arrowDown + "\x1b", "Saved"},
+		"ask, a line break": {"ask NEW_KEY", saveAnswer, pastedKey + "\r", "Saved"},
+		"ask":               {"ask NEW_KEY", saveAnswer, pastedKey, "Saved"},
+		"peek":              {"peek ONE_KEY", "\n", pastedKey + "\r", "You looked at ONE_KEY"},
+		"set, plain":        {"--no-tui set NEW_KEY", saveAnswer, pastedKey + "\r", "NEW_KEY set"},
+		"ask, plain":        {"--no-tui ask NEW_KEY", saveAnswer, pastedKey + "\r", "NEW_KEY set"},
+		"peek, plain":       {"--no-tui peek ONE_KEY", "\n", pastedKey + "\r", "ONE_KEY peeked"},
+		"a long paste":      {"ask NEW_KEY", saveAnswer, long, "Saved"},
+		"arrows, Ctrl-D":    {"ask NEW_KEY", saveAnswer, arrowDown + "\x04" + arrowDown + "\x1b", "Saved"},
 	} {
 		t.Run(label, func(t *testing.T) {
 			t.Parallel()
@@ -168,7 +168,7 @@ func TestTheEndOfAPasteDoesNotReachTheShell(t *testing.T) {
 	}{"steady": {10 * time.Millisecond, 80}, "with pauses": {120 * time.Millisecond, 9}} {
 		t.Run(label, func(t *testing.T) {
 			t.Parallel()
-			r := newFirstWindow(t, "set NEW_KEY", aroundWindow)
+			r := newFirstWindow(t, "ask NEW_KEY", aroundWindow)
 			steps := []menuStep{r.opened("ky-"), r.answer(saveAnswer)}
 			for range tc.pieces {
 				steps = append(steps, after(tc.pause, "ky-"))
@@ -201,7 +201,7 @@ func TestTheFirstWindowComesBackHoweverTheCommandEnds(t *testing.T) {
 	} {
 		t.Run(label, func(t *testing.T) {
 			t.Parallel()
-			r := newFirstWindow(t, "set NEW_KEY", aroundWindow, tc.env)
+			r := newFirstWindow(t, "ask NEW_KEY", aroundWindow, tc.env)
 			screen, _ := driveMenu(t, r.cmd, tc.steps(r)...)
 			r.clean(screen)
 			if !strings.Contains(screen, tc.exit+"\n") {
@@ -215,13 +215,13 @@ func TestTheFirstWindowComesBackHoweverTheCommandEnds(t *testing.T) {
 		r := newFirstWindow(t, "peek ONE_KEY", aroundWindow, "ENVCTL_TEST_MIGRATE_COLUMNS=44")
 		screen, _ := driveMenu(t, r.cmd, r.opened(pastedKey), after(200*time.Millisecond, pastedKey), r.answer("\n"))
 		r.clean(screen)
-		if strings.Count(screen, "\n  • A new window is open. Look at the key\n    there.\n  ⚠ What you type here goes nowhere. Use the\n    new window.\n\n  ✓") != 1 {
+		if strings.Count(screen, "\n  • A new window is open. Look at the key\n    there.\n  ⚠ What you type here goes nowhere. Use the\n    new window.\n  ✓") != 1 {
 			t.Errorf("the page is wrong:\n%s", screen)
 		}
 	})
 	t.Run("no window", func(t *testing.T) {
 		t.Parallel()
-		r := newFirstWindow(t, "set NEW_KEY", aroundWindow)
+		r := newFirstWindow(t, "ask NEW_KEY", aroundWindow)
 		os.WriteFile(filepath.Join(r.folder, "refuse"), nil, 0o600)
 		screen, _ := driveMenu(t, r.cmd)
 		r.clean(screen)
@@ -233,7 +233,7 @@ func TestTheFirstWindowComesBackHoweverTheCommandEnds(t *testing.T) {
 
 // Lines pasted together reach the terminal before the first of them runs.
 func TestCommandsThatWaitedStayForTheShell(t *testing.T) {
-	r := newFirstWindow(t, "set NEW_KEY", "print '[go]'; sleep 0.3; "+aroundWindow)
+	r := newFirstWindow(t, "ask NEW_KEY", "print '[go]'; sleep 0.3; "+aroundWindow)
 	screen, _ := driveMenu(t, r.cmd, menuStep{wait: "[go]", input: "envctl set B\nenvctl set C\npart"}, r.opened(pastedKey+"\r"), r.answer(saveAnswer), menuStep{wait: "[ready]", input: "\n"})
 	// The terminal itself may show them again between the lines that the shell prints.
 	if !regexp.MustCompile(`(?s)next line: envctl\\ set\\ B\n.*next line: envctl\\ set\\ C\n.*next line: part\n`).MatchString(screen) || strings.Contains(screen, "synthetic") {
@@ -242,21 +242,13 @@ func TestCommandsThatWaitedStayForTheShell(t *testing.T) {
 	r.restored(screen)
 }
 
-func TestTheHomePageHoldsTheFirstWindowToo(t *testing.T) {
-	r := newFirstWindow(t, "", aroundWindow, "ENVCTL_TEST_MIGRATE_COLUMNS=80")
-	r.save("LOST_KEY")
-	screen, _ := driveMenu(t, r.cmd, press(strings.Repeat(arrowDown, 2)+"\r"), menuStep{wait: "Name: ", input: "NEW_KEY\r"}, r.opened(pastedKey+"\r"), r.answer(saveAnswer))
-	r.clean(screen)
-	r.wantSaved("NEW_KEY", "synthetic-new-value", store.Hidden)
-}
-
 const interactive = "unset EDITOR; PS1='%% ' exec /bin/zsh -fi"
 
 func TestPausingGivesTheFirstWindowBack(t *testing.T) {
 	typed := func(input string) menuStep { return after(300*time.Millisecond, input) }
 	t.Run("fg", func(t *testing.T) {
 		t.Parallel()
-		r := newFirstWindow(t, "set NEW_KEY", interactive)
+		r := newFirstWindow(t, "ask NEW_KEY", interactive)
 		screen, _ := driveMenu(t, r.cmd, typed("$ENVCTL\n"), r.opened("ky-one"), typed("\x1a"), menuStep{wait: "suspended"}, typed("stty -a | grep -oE ' -?echo '; echo hel''lo\n"), menuStep{wait: "hello"},
 			typed("fg\n"), menuStep{wait: "continued"}, typed(pastedKey+"\r"), r.answer(saveAnswer), menuStep{wait: "Saved"}, typed("exit\n"))
 		if strings.Contains(screen, "synthetic") || strings.Contains(screen, "ky-") || strings.Contains(screen, "not found") || !strings.Contains(screen, " echo ") {
@@ -268,7 +260,7 @@ func TestPausingGivesTheFirstWindowBack(t *testing.T) {
 		t.Parallel()
 		// A busy Mac can wake envctl after the paste, so one hidden paste of four is enough. A late turn of the wait hides none.
 		for range 4 {
-			r := newFirstWindow(t, "set NEW_KEY", interactive)
+			r := newFirstWindow(t, "ask NEW_KEY", interactive)
 			screen, _ := driveMenu(t, r.cmd, typed("$ENVCTL\n"), r.opened(""), typed("\x1a"), menuStep{wait: "suspended"}, typed("fg\n"), menuStep{wait: "continued"}, after(8*time.Millisecond, pastedKey), typed("\x03"), typed("exit\n"))
 			if !strings.Contains(screen, "synthetic") {
 				return
@@ -334,7 +326,7 @@ func TestTheColourQuestionAndTheFirstWindow(t *testing.T) {
 	} {
 		t.Run(label, func(t *testing.T) {
 			t.Parallel()
-			r := newFirstWindow(t, "set NEW_KEY", "unset NO_COLOR; TERM=xterm-256color; "+aroundWindow)
+			r := newFirstWindow(t, "ask NEW_KEY", "unset NO_COLOR; TERM=xterm-256color; "+aroundWindow)
 			late := []menuStep{{wait: backgroundQuestion, input: tc.answer}, {wait: windowOpen}}
 			for _, piece := range strings.Split(tc.late, "|") {
 				late = append(late, after(100*time.Millisecond, piece))
@@ -359,7 +351,7 @@ func TestStoppingForgetsWhatWaited(t *testing.T) {
 	} {
 		t.Run(label, func(t *testing.T) {
 			t.Parallel()
-			r := newFirstWindow(t, "set NEW_KEY", "print '[go]'; sleep 0.3; "+tc.script)
+			r := newFirstWindow(t, "ask NEW_KEY", "print '[go]'; sleep 0.3; "+tc.script)
 			steps := []menuStep{{wait: "[go]", input: "echo second\n"}, r.opened(""), after(100*time.Millisecond, tc.key)}
 			if tc.script == interactive {
 				steps = []menuStep{after(400*time.Millisecond, "sleep 0.3; $ENVCTL\n"), after(100*time.Millisecond, "echo second\n"), r.opened(""), after(100*time.Millisecond, tc.key), {wait: tc.says}, after(300*time.Millisecond, "exit\nexit\n")}
@@ -375,7 +367,7 @@ func TestStoppingForgetsWhatWaited(t *testing.T) {
 func TestKeysWorkWhileTheWindowOpens(t *testing.T) {
 	t.Run("Ctrl-Z", func(t *testing.T) {
 		t.Parallel()
-		r := newFirstWindow(t, "set NEW_KEY", interactive, "ENVCTL_TEST_WINDOW_OPENS_IN=2s", "ENVCTL_TEST_WINDOW_LIMIT=4s")
+		r := newFirstWindow(t, "ask NEW_KEY", interactive, "ENVCTL_TEST_WINDOW_OPENS_IN=2s", "ENVCTL_TEST_WINDOW_LIMIT=4s")
 		began := time.Now()
 		driveMenu(t, r.cmd, after(300*time.Millisecond, "$ENVCTL\n"), r.opened("\x1a"), menuStep{wait: "suspended", before: func() {
 			if took := time.Since(began); took > 1800*time.Millisecond {
@@ -385,7 +377,7 @@ func TestKeysWorkWhileTheWindowOpens(t *testing.T) {
 	})
 	t.Run("Ctrl-C after a long paste", func(t *testing.T) {
 		t.Parallel()
-		r := newFirstWindow(t, "set NEW_KEY", aroundWindow, "ENVCTL_TEST_WINDOW_OPENS_IN=6s")
+		r := newFirstWindow(t, "ask NEW_KEY", aroundWindow, "ENVCTL_TEST_WINDOW_OPENS_IN=6s")
 		began := time.Now()
 		screen, _ := driveMenu(t, r.cmd, r.opened(strings.Repeat(pastedKey+"\r", 60)), after(100*time.Millisecond, "\x03"))
 		r.clean(screen)
@@ -398,7 +390,7 @@ func TestKeysWorkWhileTheWindowOpens(t *testing.T) {
 func TestASignalEndsTheWaitWhateverElseGoesOn(t *testing.T) {
 	t.Run("a key repeats", func(t *testing.T) {
 		t.Parallel()
-		r := newFirstWindow(t, "set NEW_KEY", aroundWindow, "ENVCTL_TEST_WINDOW_LIMIT=30s")
+		r := newFirstWindow(t, "ask NEW_KEY", aroundWindow, "ENVCTL_TEST_WINDOW_LIMIT=30s")
 		steps := []menuStep{r.opened("k"), r.signal(syscall.SIGTERM)}
 		for range 100 {
 			steps = append(steps, after(35*time.Millisecond, "k"))
@@ -416,7 +408,7 @@ func TestASignalEndsTheWaitWhateverElseGoesOn(t *testing.T) {
 	})
 	t.Run("the value never comes", func(t *testing.T) {
 		t.Parallel()
-		r := newFirstWindow(t, "set NEW_KEY", aroundWindow, "ENVCTL_TEST_WINDOW_LIMIT=9s")
+		r := newFirstWindow(t, "ask NEW_KEY", aroundWindow, "ENVCTL_TEST_WINDOW_LIMIT=9s")
 		began := time.Now()
 		screen, _ := driveMenu(t, r.cmd, r.opened(""), menuStep{before: func() {
 			folder, _ := filepath.Glob(filepath.Join(r.folder, "tmp", "envctl-entry-*"))
@@ -429,7 +421,7 @@ func TestASignalEndsTheWaitWhateverElseGoesOn(t *testing.T) {
 	})
 	t.Run("ignored from the start", func(t *testing.T) {
 		t.Parallel()
-		r := newFirstWindow(t, "set NEW_KEY", strings.Replace(aroundWindow, "trap : INT QUIT", "trap '' INT", 1))
+		r := newFirstWindow(t, "ask NEW_KEY", strings.Replace(aroundWindow, "trap : INT QUIT", "trap '' INT", 1))
 		screen, _ := driveMenu(t, r.cmd, r.opened(""), after(100*time.Millisecond, "\x03"), r.answer(saveAnswer))
 		if !strings.Contains(screen, "exit 0") {
 			t.Errorf("Ctrl-C ended a command that ignores it:\n%s", screen)
@@ -437,7 +429,7 @@ func TestASignalEndsTheWaitWhateverElseGoesOn(t *testing.T) {
 	})
 	t.Run("a closed pipe", func(t *testing.T) {
 		t.Parallel()
-		r := newFirstWindow(t, "--tui set NEW_KEY", aroundWindow, "ENVCTL_RUN=$ENVCTL | head -1")
+		r := newFirstWindow(t, "--tui ask NEW_KEY", aroundWindow, "ENVCTL_RUN=$ENVCTL | head -1")
 		screen, _ := driveMenu(t, r.cmd, r.opened(""), after(200*time.Millisecond, pastedKey), r.answer(saveAnswer))
 		r.clean(screen)
 		r.wantSaved("NEW_KEY", "synthetic-new-value", store.Hidden)
@@ -446,7 +438,7 @@ func TestASignalEndsTheWaitWhateverElseGoesOn(t *testing.T) {
 
 // Another program can stop envctl without a key. The shell then shows typing again, and fg must hide it.
 func TestAStopFromOutsideAndFg(t *testing.T) {
-	r := newFirstWindow(t, "set NEW_KEY", interactive)
+	r := newFirstWindow(t, "ask NEW_KEY", interactive)
 	screen, _ := driveMenu(t, r.cmd, after(300*time.Millisecond, "$ENVCTL\n"), r.opened(""), r.signal(syscall.SIGSTOP), menuStep{wait: "suspended"}, after(300*time.Millisecond, "fg\n"), menuStep{wait: "continued"},
 		after(300*time.Millisecond, pastedKey+"\r"), r.answer(saveAnswer), menuStep{wait: "Saved"}, after(300*time.Millisecond, "exit\n"))
 	if strings.Contains(screen, "synthetic") {

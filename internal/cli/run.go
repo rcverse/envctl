@@ -51,6 +51,7 @@ func runCommand(s *store.Store, e *Entry, args []string, stdout, stderr io.Write
 		if args = home(s, stdout, state, noInteraction); args == nil {
 			return exitOK
 		}
+		state.atHome = true
 	}
 	return exitErrRender(runErr(s, e, args, stdout, stderr, state, noInteraction), stderr, state)
 }
@@ -94,7 +95,6 @@ func exitErrRender(err error, stderr io.Writer, state renderState) int {
 		kind, text, details := attended(err)
 		page := state.errorPage(stderr)
 		page.Title("error", "")
-		page.Part()
 		page.Message(kind, text, details...)
 	} else {
 		fmt.Fprintln(stderr, message)
@@ -137,11 +137,18 @@ func runErr(s *store.Store, e *Entry, args []string, stdout, stderr io.Writer, s
 	if noInteraction {
 		switch args[0] {
 		case "set", "ask", "peek":
-			return exit.New(exitUsage, "%s requires interaction in a fresh terminal window", args[0])
+			refusal := exit.New(exitUsage, "%s requires interaction in a fresh terminal window", args[0])
+			if args[0] == "set" {
+				refusal.Say("You type the key yourself, so set cannot run with --no-interaction.")
+			}
+			return refusal
 		}
 	}
 	switch args[0] {
 	case "set":
+		if _, _, err := entryArgs("set", args[1:]); err == nil && asksHere(stdout, state) {
+			return setHere(s, e, args[1:], stdout, stderr, state)
+		}
 		return mutationFreshnessResult(s, stderr, state, cmdSetRender(s, e, args[1:], stdout, state))
 	case "ask":
 		return mutationFreshnessResult(s, stderr, state, cmdAskRender(s, e, args[1:], stdout, state))

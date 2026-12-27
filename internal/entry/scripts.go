@@ -53,7 +53,19 @@ choose_colours() {
     fail_colour=$'\033[31m'
   fi
 }
-[[ -n ${NO_COLOR:-} || ${TERM:-dumb} == dumb ]] || choose_colours
+[[ -n ${NO_COLOR:-} || ${TERM:-dumb} == dumb || ${here:-} == none ]] || choose_colours ${here:-}
+marked= # the terminal has said that a paste began, and not yet that it ended
+heard_last=
+# take [SECONDS] reads one key from the terminal. Every key comes through here, so that a paste is never forgotten in
+# its middle.
+take() {
+  IFS= read -rs ${1:+-t$1} -k 1 -u 0 key || return 1
+  heard_last=${heard_last[-5,-1]}$key
+  case $heard_last in
+    ($'\e[200~') marked=1 ;;
+    ($'\e[201~') marked= ;;
+  esac
+}
 # ask_background asks a terminal with 256 colours for its background and chooses the colours again. The caller
 # has turned echo off. The terminal's answer ends with what kind of terminal it is. What else was heard is in
 # typed_early.
@@ -63,10 +75,16 @@ ask_background() {
   local -x LC_ALL=C
   local -F began light=0
   typeset -F SECONDS
+  if [[ -n ${here:-} ]]; then
+    # envctl has asked. What was typed since then came before the first question, as it does while a window asks.
+    while take 0.01; do typed_early+=$key; done
+    typed_early=${typed_early//$'\032'/}
+    return 0
+  fi
   [[ -n $heading_colour && $TERM == *256color* && -t 0 && -t 1 ]] || return 0
   print -rn -- $'\033]11;?\033\\\033[c'
   began=$SECONDS
-  while (( SECONDS - began < 1 )) && IFS= read -rs -t 1 -k 1 -u 0 key; do
+  while (( SECONDS - began < 1 )) && take 1; do
     heard+=$key
     [[ ! $heard =~ $'\033\\[\\?[0-9;]*c$' ]] || break
   done
@@ -128,17 +146,25 @@ heading() {
 titled=
 title_page() {
   titled=1
+  [[ -z ${here:-} ]] || return 0
   print -r -- "${heading_colour}✦ ENVCTL${reset} ${meta}/ $page_name${reset}"
   say '  ' 2 "$bold" "$page_title"
 }
 # closing MARK COLOUR TEXT: the last line of a page.
 closing() {
+  [[ -z ${here:-} ]] || return 0
   [[ -n $titled ]] || title_page
-  print
   say "  $2$1${reset} " 4 '' "$3"
   say '    ' 4 "$meta" 'You can close this window.'
 }
 `
+
+// OwnTerminalScript is Script for the terminal that the user started envctl in. envctl writes the title before it and
+// the outcome after it, whose words come back in the status file. Background is dark, light, unknown, or none for no
+// colours.
+func OwnTerminalScript(dir, name string, overwrite bool, timeout time.Duration, scope, background string) string {
+	return strings.Replace(Script(dir, name, overwrite, timeout, scope), "\nhere=\n", "\nhere="+ShellQuote(background)+"\n", 1)
+}
 
 // Script renders the prompt script run inside the fresh window. The
 // prompt names the credential and identifies new versus overwrite (A2).
@@ -153,6 +179,7 @@ func Script(dir, name string, overwrite bool, timeout time.Duration, scope strin
 		"entry_dir=" + ShellQuote(dir) + "\n" +
 		"key_name=" + ShellQuote(name) + "\n" +
 		"key_kind=" + ShellQuote(kind) + "\n" +
+		"here=\n" +
 		"page_name=ENTRY\npage_title=" + ShellQuote(title) + "\n" +
 		"scope=" + ShellQuote(scope) + "\n" +
 		fmt.Sprintf("limit=%d\n", max(1, (timeout+10*time.Millisecond-1)/(10*time.Millisecond))) +
@@ -160,6 +187,10 @@ func Script(dir, name string, overwrite bool, timeout time.Duration, scope strin
 }
 
 const entryBody = `typing=
+pasting= # between the marks that the terminal puts round a paste
+# pauses says that a key is Ctrl-Z alone. In the user's own terminal it does nothing, because the shell would show what
+# is typed. In the middle of a paste it is a part of the value, and refused there.
+pauses() { [[ -n $here && $key == $'\032' && -z $pasting ]] && ! zselect -t 0 -r 0; }
 # next_key [SECONDS] takes a key that came before the window was ready, and then what the terminal sends.
 next_key() {
   if [[ -n $typed_early ]]; then
@@ -167,7 +198,7 @@ next_key() {
     typed_early=${typed_early[2,-1]}
     return 0
   fi
-  IFS= read -rs ${1:+-t$1} -k 1 -u 0 key
+  take $1
 }
 # escape_sequence reads what follows an Escape: an arrow, the mark that a terminal puts round a paste, or an
 # answer from the terminal. After Escape alone it is empty.
@@ -195,24 +226,24 @@ escape_sequence() {
     (( #key < 64 || #key > 126 )) || return 0
   done
 }
-# skip_paste drops a marked paste, and skip_rest what else arrives at once, as in a paste without marks.
-skip_paste() {
-  local key last=
-  while IFS= read -rs -t 1 -k 1 -u 0 key; do
-    last=${last[-5,-1]}$key
-    [[ $last != $'\e[201~' ]] || return 0
-  done
+# skip_rest drops what else arrives at once, and a marked paste to its end. A pause of 2 seconds ends the wait, here as in
+# envctl, for a terminal that never sends the closing mark.
+skip_rest() {
+  local key
+  typed_early=
+  [[ ! -t 0 ]] || while take ${${marked:+2}:-0.05}; do :; done
 }
-skip_rest() { typed_early=; [[ ! -t 0 ]] || while IFS= read -rs -t 0.05 -k 1 -u 0 _; do :; done; }
 # read_masked shows one dot for each character. A long value goes on under its own first dot. The line
 # break that a paste often ends with does not end the entry, and no value has one inside it.
 read_masked() {
   entered=
   typing=1
-  local key pasting= broken=
+  pasting=
+  local key broken=
   local -i byte row=$(( columns - 13 ))
   local -x LC_ALL=C
   while next_key; do
+    ! pauses || continue
     case $key in
       ($'\n'|$'\r')
         if [[ -n $pasting ]]; then
@@ -262,11 +293,21 @@ read_masked() {
   done
   return 1
 }
+# tell writes the status file: the status and, for the user's own terminal, the outcome's words and whether a paste is
+# still open. A shell reads that terminal next, so envctl drops the rest.
+tell() {
+  local -a lines=("$1")
+  if [[ -n $here ]]; then
+    [[ $heard_last != *$'\e['(|2|20|200) ]] || marked=1 # the mark that begins a paste can come in two parts
+    lines+=("$2" "${marked:+pasting}")
+  fi
+  { print -rl -- "${lines[@]}" > "$entry_dir/status"; } 2>/dev/null
+}
 end_entry() {
   trap '' INT TERM HUP USR1
   [[ -z $typing ]] || print
   closing "$2" "$3" "$4"
-  { print -r -- "$1" > "$entry_dir/status"; } 2>/dev/null
+  tell "$1" "$4"
   exit 0
 }
 fail_entry() { end_entry "$1" '✗' "$fail_colour" "$2"; }
@@ -282,6 +323,8 @@ cleanup_entry() {
     wait "$watchdog" 2>/dev/null
   fi
   if [[ -n $entry_tty ]]; then
+    # envctl drops the rest, ends the marks and sets the terminal, which can be the shell's by now.
+    [[ -z $here ]] || return 0
     [[ -z $marks_pastes ]] || print -rn -- $'\033[?2004l'
     # The rest of a paste must not stay behind for whatever reads this terminal next.
     while IFS= read -rs -t 0.05 -k 1 -u 0 _; do :; done 2>/dev/null
@@ -342,8 +385,6 @@ if [[ -z $scope ]]; then
     scope_row shell   '            ' "$who_shell_more"
     scope_row command '◇ Command   ' "$who_command"
     if [[ -n $early ]]; then
-      print
-      (( menu_height += 1 ))
       say "  ${warn_colour}⚠${reset} " 4 '' 'First choose with the arrow keys and Enter. Then paste your key.'
     fi
   }
@@ -356,11 +397,12 @@ if [[ -z $scope ]]; then
   draw_scope
   if [[ -t 0 ]]; then
     while true; do
-      IFS= read -rs -k 1 -u 0 key || cancel_entry
+      take || cancel_entry
+      ! pauses || continue
       case $key in
         ($'\n'|$'\r')
           # More at once means a paste that begins with a line break.
-          IFS= read -rs -t 0.05 -k 1 -u 0 _ || break
+          take 0.05 || break
           skip_rest
           early=1
           redraw_scope
@@ -372,7 +414,7 @@ if [[ -z $scope ]]; then
             # The arrows stop at the ends, so that "down, then Enter" is always Command.
             ('[A'|OA) scope=shell; redraw_scope ;;
             ('[B'|OB) scope=command; redraw_scope ;;
-            ('[200~') skip_paste; early=1; redraw_scope ;;
+            ('[200~') skip_rest; early=1; redraw_scope ;;
             ('['*|O*|']') ;;
             (*) cancel_entry ;;
           esac
@@ -399,21 +441,22 @@ fi
 keep_value() {
   local key
   while true; do
-    IFS= read -rs -k 1 -u 0 key || cancel_entry
+    take || cancel_entry
+    ! pauses || continue
     case $key in
       ($'\n'|$'\r') return 0 ;;
       ($'\003'|$'\004') cancel_entry ;;
       ($'\e')
         escape_sequence
         case $sequence in
-          ('[200~') skip_paste ;;
+          ('[200~') skip_rest ;;
           ('['*|O*|']') ;;
           (*) cancel_entry ;;
         esac
         ;;
       (r|R)
         [[ -t 0 ]] || return 1
-        IFS= read -rs -t 0.05 -k 1 -u 0 _ || return 1
+        take 0.05 || return 1
         skip_rest
         ;;
       (*) skip_rest ;;
@@ -429,7 +472,6 @@ while true; do
   [[ $counted != '1 characters' ]] || counted='1 character'
   [[ -n $entered ]] || break
   skip_rest
-  print
   say "  ${accent}?${reset} " 4 '' "$counted. Save this key?"
   say '    ' 4 "$meta" 'Enter saves. R starts again. Ctrl-C cancels.'
   ! keep_value || break
@@ -439,7 +481,7 @@ if ! zsocket "$entry_dir/value.sock" 2>/dev/null; then
   fail_entry failed 'This window could not reach envctl. Nothing was saved.'
 fi
 print -rn -- "$entered" >&$REPLY
-{ print -r -- "$scope" > "$entry_dir/status"; } 2>/dev/null
+tell "$scope"
 if [[ -z $entered ]]; then
   closing '✗' "$fail_colour" 'You typed nothing, so nothing was saved.'
   exit 0
@@ -499,14 +541,13 @@ title_page
 print
 heading '◇' 'Key'
 print -r -- "  $key_name"
-print
 if [[ $show_fragment == true ]]; then
+  print
   heading '◈' 'Its first and last four characters'
   print -r -- "  ${accent}$fragment${reset}"
 else
   say "  ${fail_colour}✗${reset} " 4 '' "$key_name is too short to show any of it safely."
 fi
-print
 say "  ${meta}•${reset} " 4 '' 'Press Enter to finish. Ctrl-C cancels.'
 IFS= read -r _ || cancel
 if [[ $show_fragment == true ]]; then

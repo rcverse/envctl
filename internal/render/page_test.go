@@ -57,9 +57,7 @@ func TestPageKeepsOneTitleOneGridAndSingleBlankLines(t *testing.T) {
 	madeUpRun(p)
 	wantPage(t, out, `✦ ENVCTL / RESTORE
   Restore a backup
-
   ✎ Passphrase: 
-
   • 4 keys in this backup. 1 is new here, 1 is the same, 2 are different.
     Keychain service: envctl
 
@@ -69,9 +67,7 @@ func TestPageKeepsOneTitleOneGridAndSingleBlankLines(t *testing.T) {
 
 ? Which do you want?   Enter/k This Mac's (default)   o The backup's   q Cancel
   DEPLOY_TOKEN   the backup's
-
   ? Restore these keys? [y/N] y
-
   ✓ Restored. 1 key added, 1 replaced.
   ⚠ Your last backup no longer matches your keys.
     To make a new one: envctl backup
@@ -83,9 +79,7 @@ func TestPageInANarrowWindow(t *testing.T) {
 	madeUpRun(p)
 	wantPage(t, out, `✦ ENVCTL / RESTORE
   Restore a backup
-
   ✎ Passphrase: 
-
   • 4 keys in this backup. 1 is new here, 1
     is the same, 2 are different.
     Keychain service: envctl
@@ -100,9 +94,7 @@ func TestPageInANarrowWindow(t *testing.T) {
   Enter/k This Mac's (default)
   o The backup's   q Cancel
   DEPLOY_TOKEN   the backup's
-
   ? Restore these keys? [y/N] y
-
   ✓ Restored. 1 key added, 1 replaced.
   ⚠ Your last backup no longer matches your
     keys.
@@ -118,9 +110,7 @@ func TestPageEndsAnUnfinishedLineFirst(t *testing.T) {
 	p.Message(Fail, "Time ran out. Nothing was removed.")
 	wantPage(t, out, `✦ ENVCTL / REMOVE
   Remove a key
-
   ? Remove API_TOKEN? [y/N] 
-
   ✗ Time ran out. Nothing was removed.
 `)
 }
@@ -134,10 +124,8 @@ func TestPageKeepsPromptsTogether(t *testing.T) {
 	p.Message(Fail, "The two did not match.")
 	wantPage(t, out, `✦ ENVCTL / BACKUP
   Make an encrypted backup
-
   ✎ Passphrase: 
   ✎ Type it again: 
-
   ✗ The two did not match.
 `)
 }
@@ -147,7 +135,6 @@ func TestPageOpensWithAnError(t *testing.T) {
 	p.Title("error", "")
 	p.Message(Fail, `"lsit" is not an envctl command.`, "envctl --help")
 	wantPage(t, out, `✦ ENVCTL / ERROR
-
   ✗ "lsit" is not an envctl command.
     envctl --help
 `)
@@ -161,32 +148,40 @@ func TestPageIsSharedByBothStreams(t *testing.T) {
 	e.Title("error", "")
 	e.Message(Fail, "Nothing was saved.")
 	wantPage(t, &stdout, "✦ ENVCTL / SET\n  Save a key\n")
-	wantPage(t, &stderr, "\n  ✗ Nothing was saved.\n")
+	wantPage(t, &stderr, "  ✗ Nothing was saved.\n")
 }
 
-func TestPagePartsAndGaps(t *testing.T) {
+func TestPageGivesOnlyASectionAGap(t *testing.T) {
 	out, p := pageAt(80)
 	p.Gap()
-	p.Title("run", "Some keys were left out")
-	p.Message(Warn, "Skipped A.")
-	p.Message(Warn, "Skipped B.")
-	p.Part()
-	p.Part()
-	p.Message(Info, "Another part.")
+	p.Title("", "3 keys saved on this Mac")
+	p.Message(Warn, "One.")
+	p.Heading("→", "Next", "")
+	p.Text("Save a key")
+	p.Onward()
+	p.Text("Give the key a name.")
+	p.Field("Name")
+	pressEnter(p)
+	p.Title("set", "Save a key")
+	p.Message(OK, "Saved A.")
+	p.Title("set", "Save a key")
 	p.Gap()
 	p.Gap()
-	p.Part()
-	p.Message(Info, "After the gap.")
-	p.Part()
-	wantPage(t, out, `✦ ENVCTL / RUN
-  Some keys were left out
+	p.Message(Info, "After a program's own output.")
+	wantPage(t, out, `✦ ENVCTL
+  3 keys saved on this Mac
+  ⚠ One.
 
-  ⚠ Skipped A.
-  ⚠ Skipped B.
+→ Next
+  Save a key
 
-  • Another part.
+  Give the key a name.
+  ✎ Name: 
 
-  • After the gap.
+  Save a key
+  ✓ Saved A.
+
+  • After a program's own output.
 `)
 }
 
@@ -340,8 +335,8 @@ func TestPageColours(t *testing.T) {
 	p.Rows(Row{Cells: []string{"A", "will be replaced"}, Tone: Warn})
 	p.Message(Info, "Run: envctl backup")
 	want := "\x1b[1;38;5;223m✦ ENVCTL\x1b[0m \x1b[38;5;250m/ REMOVE\x1b[0m\n" +
-		"  \x1b[1mRemove a key\x1b[0m\n\n" +
-		"  \x1b[38;5;153m?\x1b[0m \x1b[1mRemove it? [y/N]\x1b[0m y\n\n" +
+		"  \x1b[1mRemove a key\x1b[0m\n" +
+		"  \x1b[38;5;153m?\x1b[0m \x1b[1mRemove it? [y/N]\x1b[0m y\n" +
 		"  A   \x1b[38;5;179mwill be replaced\x1b[0m\n" +
 		"  \x1b[38;5;250m•\x1b[0m Run: \x1b[1;38;5;223menvctl backup\x1b[0m\n"
 	if out.String() != want {

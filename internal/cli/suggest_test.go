@@ -40,7 +40,7 @@ func TestAMistypedCommandIsNamedAndNotRun(t *testing.T) {
 	}
 	t.Setenv("ENVCTL_TUI", "always")
 	t.Setenv("NO_COLOR", "1")
-	if _, _, stderr := runStoreCapture(s, "lst"); stderr != "✦ ENVCTL / ERROR\n\n  ✗ \"lst\" is not an envctl command.\n    Did you mean envctl list?\n    envctl --help\n" {
+	if _, _, stderr := runStoreCapture(s, "lst"); stderr != "✦ ENVCTL / ERROR\n  ✗ \"lst\" is not an envctl command.\n    Did you mean envctl list?\n    envctl --help\n" {
 		t.Errorf("the screen says %q", stderr)
 	}
 }
@@ -83,7 +83,7 @@ func TestCommandNamesMatchTheCommands(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, body, _ := strings.Cut(string(source), "	switch args[0] {\n	case \"set\":\n		return mutation")
+	_, body, _ := strings.Cut(string(source), "	switch args[0] {\n	case \"set\":\n")
 	var found []string
 	for _, line := range regexp.MustCompile(`(?m)^\tcase (.*):$`).FindAllStringSubmatch("\tcase \"set\":\n"+body, -1) {
 		for _, name := range strings.Split(line[1], ", ") {

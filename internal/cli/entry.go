@@ -16,8 +16,8 @@ import (
 	"github.com/rcverse/envctl/internal/store"
 )
 
-// errEntryStopped says that a signal ends envctl. No caller sees it, because envctl is gone first.
-var errEntryStopped = exit.New(exitUsage, "entry interrupted")
+// errEntryStopped says that a signal ends envctl. Only a page in the user's own terminal has the time to show it.
+var errEntryStopped = exit.New(exitUsage, "entry interrupted").Say("Something stopped envctl. Nothing was saved.")
 
 // errEntryTimeout marks the five-minute limit: the waiting caller must not
 // hang forever.
@@ -33,8 +33,10 @@ type Entry struct {
 	launcher Launcher
 	timeout  time.Duration
 	poll     time.Duration
-	opened   func() // called once the window is there, before the wait for it
-	typed    func() // called when the user first types in the terminal they started from
+	opened   func()       // called once the window is there, before the wait for it
+	typed    func()       // called when the user first types in the terminal they started from
+	own      *ownTerminal // the terminal that asks in place of a new window
+	unheld   bool         // too much waits in the first window for envctl to touch it
 }
 
 // open launches the window and says so. A launch that fails says nothing here.
@@ -82,11 +84,36 @@ func (e *Entry) Prompt(name string, overwrite bool, policy store.Policy) (string
 	if err := store.ValidateName(name); err != nil {
 		return "", "", exit.New(exitUsage, "%v", err)
 	}
-	first := holdFirstWindow()
-	defer first.end() // last, because a signal ends envctl there
+	var first *firstWindow
+	switch {
+	case e.own != nil:
+		first = e.own.firstWindow
+		e.own.unwatch()
+		defer e.own.watch(true)
+		e.opened()
+	case e.unheld:
+		first = listenForStops()
+		defer first.end()
+	default:
+		first = holdFirstWindow()
+		defer first.end() // last, because a signal ends envctl there
+	}
+	// refused gives an error the words that fit where the user is. No words means that the plain error's own fit.
+	refused := func(err *exit.Error, here string, args ...any) error {
+		if e.own != nil && here != "" {
+			err.Say(here, args...)
+		}
+		return err
+	}
+	unready := func() error {
+		return refused(exit.New(exitSystem, "cannot prepare entry for %s", name), "envctl could not get ready to ask for %s. Nothing was saved.", name)
+	}
+	unfinished := func() error {
+		return refused(exit.New(exitUsage, "entry for %s did not complete", name), "envctl could not finish asking for %s. Nothing was saved.", name)
+	}
 	dir, err := os.MkdirTemp("", "envctl-entry-")
 	if err != nil {
-		return "", "", exit.New(exitSystem, "cannot prepare entry for %s", name)
+		return "", "", unready()
 	}
 	defer os.RemoveAll(dir)
 	scope := ""
@@ -94,8 +121,12 @@ func (e *Entry) Prompt(name string, overwrite bool, policy store.Policy) (string
 		scope = policy.Scope()
 	}
 	script := filepath.Join(dir, "entry.command")
-	if err := os.WriteFile(script, []byte(entry.Script(dir, name, overwrite, e.timeout, scope)), 0o700); err != nil {
-		return "", "", exit.New(exitSystem, "cannot prepare entry for %s", name)
+	text := entry.Script(dir, name, overwrite, e.timeout, scope)
+	if e.own != nil {
+		text = entry.OwnTerminalScript(dir, name, overwrite, e.timeout, scope, e.own.background())
+	}
+	if err := os.WriteFile(script, []byte(text), 0o700); err != nil {
+		return "", "", unready()
 	}
 	// The value returns over an in-memory unix socket connection; the
 	// socket path is only a rendezvous point and holds nothing. The
@@ -103,7 +134,7 @@ func (e *Entry) Prompt(name string, overwrite bool, policy store.Policy) (string
 	// however entry resolves; listener.Close unblocks it on every exit.
 	listener, err := net.Listen("unix", filepath.Join(dir, "value.sock"))
 	if err != nil {
-		return "", "", exit.New(exitSystem, "cannot prepare entry for %s", name)
+		return "", "", unready()
 	}
 	defer listener.Close()
 	deadline := time.Now().Add(e.timeout)
@@ -118,25 +149,32 @@ func (e *Entry) Prompt(name string, overwrite bool, policy store.Policy) (string
 		data, err := io.ReadAll(conn)
 		valueCh <- valueResult{value: string(data), err: err}
 	}()
-	if err := e.open(script, first); err != nil {
-		return "", "", exit.New(exitUsage, "cannot open a terminal window to enter %s: %v", name, err)
+	var status, words string
+	if e.own != nil {
+		if status, words, err = e.own.ask(script, e.timeout, e.poll); err != nil && !errors.Is(err, errEntryStopped) && !errors.Is(err, errEntryTimeout) {
+			return "", "", unfinished()
+		}
+	} else {
+		if err := e.open(script, first); err != nil {
+			return "", "", exit.New(exitUsage, "cannot open a terminal window to enter %s: %v", name, err)
+		}
+		status, err = e.wait(dir, deadline, first)
 	}
-	status, err := e.wait(dir, deadline, first)
 	if status == "timeout" || errors.Is(err, errEntryTimeout) {
-		return "", "", exit.New(exitUsage, "timed out waiting for entry of %s; nothing was stored", name)
+		return "", "", refused(exit.New(exitUsage, "timed out waiting for entry of %s; nothing was stored", name), words)
 	}
 	if err != nil {
 		return "", "", err
 	}
 	if status == "cancelled" {
-		return "", "", exit.New(exitUsage, "entry cancelled for %s; nothing was stored", name)
+		return "", "", refused(exit.New(exitUsage, "entry cancelled for %s; nothing was stored", name), words)
 	}
 	if status == "invalid" {
-		return "", "", exit.New(exitUsage, "invalid value for %s: use printable ASCII; nothing was stored", name)
+		return "", "", refused(exit.New(exitUsage, "invalid value for %s: use printable ASCII; nothing was stored", name), words)
 	}
 	selected := parseScope(status)
 	if selected == "" || (policy != "" && selected != policy) {
-		return "", "", exit.New(exitUsage, "entry for %s did not complete", name)
+		return "", "", unfinished()
 	}
 	res, err := waitEntryValue(valueCh, deadline, first)
 	if errors.Is(err, errEntryStopped) {
@@ -146,7 +184,7 @@ func (e *Entry) Prompt(name string, overwrite bool, policy store.Policy) (string
 		return "", "", exit.New(exitUsage, "timed out waiting for entry of %s; nothing was stored", name)
 	}
 	if res.err != nil {
-		return "", "", exit.New(exitUsage, "entry for %s did not complete", name)
+		return "", "", unfinished()
 	}
 	if err := store.ValidateValue(res.value); err != nil {
 		if res.value == "" {

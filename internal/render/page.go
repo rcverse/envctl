@@ -10,7 +10,7 @@ import (
 )
 
 // Page is one run of envctl on the user's terminal. Commands hand it parts in the order the user reads
-// them; the page owns the title, the blank lines, the columns and the wrapping. Emblems stand at column
+// them; the page alone owns the title, the blank lines, the columns and the wrapping. Emblems stand at column
 // 0, names and marks at column 2, and the text after a mark and its details at column 4.
 //
 // The pages that On returns share one state, because stdout and stderr reach the same terminal.
@@ -23,10 +23,10 @@ type sheet struct {
 	ink
 	width  func() int
 	titled bool
-	onward bool // a command chosen on this page may still name its task
-	open   bool // the last line has no end yet, such as a question that waits for its answer
-	part   bool // the caller asked for a blank line before whatever comes next
-	last   lineKind
+	onward bool  // a command chosen on this page may still name its task
+	chosen bool  // the next line begins that task
+	open   bool  // the last line has no end yet, such as a question that waits for its answer
+	below  bool  // something other than a blank line stands above
 	err    error // the first write that failed
 }
 
@@ -38,18 +38,6 @@ func (p Page) write(text string) {
 		p.err = err
 	}
 }
-
-type lineKind int
-
-const (
-	nothingYet lineKind = iota
-	blankLine
-	titleLine
-	headingLine
-	bodyLine
-	questionLine
-	fieldLine
-)
 
 // NewPage starts a page. mode is asked once, before the first text that can have a colour. width reports the
 // terminal's columns, or 0 when nobody knows.
@@ -75,37 +63,31 @@ func (p Page) columns() int {
 
 func (p Page) line(text string) { p.write(text + "\n") }
 
-// start ends an unfinished line and puts the blank line, if any, before a line of the given kind.
-func (p Page) start(next lineKind) {
+// start ends an unfinished line. A line that opens a section gets a blank line above it, and no other line does, so
+// that a blank line always means a new section.
+func (p Page) start(section bool) {
 	if p.open {
 		p.open = false
 		p.write("\n")
 	}
-	apart := true
-	switch next {
-	case bodyLine:
-		apart = p.part || p.last != bodyLine && p.last != headingLine
-	case fieldLine:
-		apart = p.part || p.last != fieldLine && p.last != headingLine
-	}
-	if apart && p.last != nothingYet && p.last != blankLine {
+	if (section || p.chosen) && p.below {
 		p.write("\n")
 	}
-	p.part, p.last = false, next
+	p.chosen, p.below = false, true
 }
 
 // Title opens the page. Later titles in the same run add nothing. An error page has no task to name.
 func (p Page) Title(command, task string) {
 	if p.titled {
 		if p.onward && task != "" {
-			p.start(titleLine)
+			p.start(true)
 			p.task(task)
 		}
 		p.onward = false
 		return
 	}
 	p.titled = true
-	p.start(titleLine)
+	p.start(true)
 	name := p.bold(p.p().heading, "✦ ENVCTL")
 	if command != "" {
 		name += " " + p.meta("/ "+strings.ToUpper(command))
@@ -122,26 +104,24 @@ func (p Page) task(task string) {
 	}
 }
 
-// Onward lets the command that the user chose on this page name its task under what is there.
-func (p Page) Onward() { p.part, p.onward = true, true }
-
-// Part makes the next line begin a new part.
-func (p Page) Part() { p.part = true }
+// Onward begins the task that the user chose on this page. The command that does it may still name it.
+func (p Page) Onward() { p.chosen, p.onward = true, true }
 
 // Gap puts the blank line down at once, before output that is not the page's.
 func (p Page) Gap() {
 	if p.open {
-		p.start(blankLine)
-	}
-	if p.last != nothingYet && p.last != blankLine {
+		p.open = false
 		p.write("\n")
 	}
-	p.part, p.last = false, blankLine
+	if p.below {
+		p.write("\n")
+	}
+	p.chosen, p.below = false, false
 }
 
 // Heading stands over a list or a menu. Its keys go beside it, or below it when they do not fit.
 func (p Page) Heading(emblem, text, keys string) {
-	p.start(headingLine)
+	p.start(true)
 	for _, line := range p.HeadingLines(emblem, text, keys, p.columns()) {
 		p.line(line)
 	}
@@ -165,8 +145,7 @@ func (p Page) HeadingLines(emblem, text, keys string, width int) []string {
 
 // Menu starts a menu that its caller draws and redraws, line by line, with these colours.
 func (p Page) Menu() {
-	p.start(headingLine)
-	p.last = bodyLine
+	p.start(true)
 }
 
 func (p Page) Current(text string) string { return p.bold(p.p().accent, text) }
@@ -181,7 +160,7 @@ func (p Page) Toned(tone MessageKind, text string) string {
 
 // Message is one marked sentence. Each detail goes on a line of its own under it.
 func (p Page) Message(kind MessageKind, text string, details ...string) {
-	p.start(bodyLine)
+	p.start(false)
 	icon, role := p.mark(kind)
 	p.flow("  "+p.paint(role, icon)+" ", 4, text, p.plain)
 	for _, detail := range details {
@@ -194,7 +173,7 @@ func (p Page) Detail(text string) { p.body(4, text) }
 func (p Page) Text(text string)   { p.body(2, text) }
 
 func (p Page) body(at int, text string) {
-	p.start(bodyLine)
+	p.start(false)
 	p.flow(strings.Repeat(" ", at), at, text, p.plain)
 }
 
@@ -237,7 +216,7 @@ func (p Page) Rows(rows ...Row) {
 // Row prints one row. What does not fit beside the name goes under it.
 func (c Columns) Row(row Row) {
 	p := c.page
-	p.start(bodyLine)
+	p.start(false)
 	lead, at := "  ", 2
 	if row.Kind != Bare {
 		icon, role := p.mark(row.Kind)
@@ -279,7 +258,7 @@ func (p Page) Facts(pairs ...string) {
 		longest = max(longest, Width(pairs[i])+1)
 	}
 	for i := 0; i < len(pairs); i += 2 {
-		p.start(bodyLine)
+		p.start(false)
 		label, value := pairs[i]+":", pairs[i+1]
 		if 4+longest+3+Width(value) <= p.columns() {
 			p.line("    " + p.meta(pad(label, longest)) + "   " + value)
@@ -292,7 +271,7 @@ func (p Page) Facts(pairs ...string) {
 
 // Question leaves its line open for a yes or a no.
 func (p Page) Question(text string) error {
-	p.start(questionLine)
+	p.start(false)
 	lines := p.wrap(4, text+held+"[y/N]"+strings.Repeat(held, 4)) // room for the answer
 	lines[len(lines)-1] = strings.TrimRight(lines[len(lines)-1], held)
 	return p.prompt("  "+p.accent("?")+" ", lines, p.strong)
@@ -300,13 +279,13 @@ func (p Page) Question(text string) error {
 
 // Field leaves its line open for something the user types.
 func (p Page) Field(label string) error {
-	p.start(fieldLine)
+	p.start(false)
 	return p.prompt("  "+p.accent("✎")+" ", []string{label + ":"}, p.plain)
 }
 
 // Choice leaves its line open, in the names' column, for the answer to a menu's question.
 func (p Page) Choice(name string, width int) error {
-	p.start(bodyLine)
+	p.start(false)
 	return p.prompt("  ", []string{pad(name, width) + "  "}, p.plain)
 }
 
@@ -338,7 +317,6 @@ func (p Page) Answer(text string) {
 func (p Page) Help(text string) {
 	title, body, _ := strings.Cut(strings.TrimSuffix(text, "\n"), "\n")
 	p.Title("help", title)
-	p.part, p.last = false, bodyLine
 	for _, line := range p.paragraphs(strings.Split(body, "\n")) {
 		if line == "" {
 			p.line("")

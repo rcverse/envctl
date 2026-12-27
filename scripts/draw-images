@@ -101,7 +101,8 @@ def clips(folder: Path) -> None:
     page = (SITE / "index.html").read_text()
     clip(folder, "command", page, "", 1200, 562, 0.2, 20.7, 3)
     entry = page.replace("STRIPE_API_KEY", "OPENAI_API_KEY")
-    only = ".note { display: none !important; } .fly { visibility: hidden; } .theirs.desk { position: absolute !important; inset: 0; opacity: 0; } .opening.split { display: block; background: #2d2c2f; } .yours.desk { padding: 20px 24px 26px !important; } .slot { display: none; } .motion .opening .in { height: 484px; }"
+    # The guide shows set, which asks in the user's own terminal.
+    only = ".for-agent { display: none !important; } .bar.for-cli { display: flex !important; } p.for-cli { display: block !important; } .note { display: none !important; } .fly { visibility: hidden; } .theirs.desk { position: absolute !important; inset: 0; opacity: 0; } .opening.split { display: block; background: #2d2c2f; } .yours.desk { padding: 20px 24px 26px !important; } .slot { display: none; } .motion .opening .in { height: 484px; }"
     clip(folder, "entry", entry, only, 720, 546, 5.4, 12.6, 3)
 
 

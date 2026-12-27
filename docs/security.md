@@ -65,13 +65,22 @@ See [backing up and moving your keys](recovery.md) for the steps.
 
 ## How a typed key travels
 
-`set` and `ask` open a new Ghostty or Terminal.app window where you paste or type the value, shown as
+`set` asks in the terminal you run it in, and `ask` opens a new Ghostty or Terminal.app window. In both you paste or type the value, shown as
 bullets, and see its length before you save it. It returns to envctl over a private, **memory-only** connection (a Unix socket), never a
 regular file.
 
-While the new window is open, the terminal where you ran `set`, `ask` or `peek` hides and drops what is typed there, so a
+**Run `set` in a terminal that is yours.** envctl cannot tell your terminal from one that an agent controls. If an agent starts `set` in a terminal of
+its own and you type the key there, the key passes through the agent's hands. The envctl skill tells agents to use `ask`, whose window is always
+yours. If an agent shows you the questions of `set`, press Ctrl-C and ask it to run `ask`.
+
+While `set` asks, typing is hidden, and the rest of a paste is dropped however the command ends. The exception is a paste that stops for more than two
+seconds in its middle, or that goes on for long after something has stopped envctl. **Wait for the questions before you paste.** A key
+that reaches the terminal before envctl has started shows there, and your shell gets it as a command. Replace such a key.
+
+While the window of `ask` or `peek` is open, the terminal where you ran it hides and drops what is typed there, so a
 key pasted into the wrong window reaches neither the screen nor your shell. That covers your own terminal only. When an
 agent runs `ask`, a key pasted into the agent's chat goes to the agent, and envctl cannot stop it. Replace such a key.
+When more than about 1,000 characters of commands wait behind `set`, envctl leaves them alone and opens the window, and then your terminal hides nothing.
 
 `peek` shows only the first four and last four characters, in a new terminal window, and only for
 values at least 12 characters long. Shorter values are refused without showing any part. The
@@ -115,7 +124,7 @@ what you would see. The envctl skill tells agents to run `envctl run` without on
 
 A sandbox round your agent, such as Claude Code’s, does not hide saved keys either: a command in it that may run `envctl run` gets the key it names.
 
-**Run programs you trust.** The entry window keeps the value out of the agent’s confirmation message.
+**Run programs you trust.** The window of `ask` keeps the value out of the agent’s confirmation message.
 The program gets the value and can transmit it. Command scope requires a name
 each time, without prompting you for permission again. An unrestricted agent can run other
 commands on your Mac. envctl provides no sandbox.

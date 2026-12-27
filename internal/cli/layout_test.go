@@ -13,10 +13,15 @@ import (
 var (
 	terminalCodes = regexp.MustCompile("\x1b\\[[0-9;?]*[A-Za-z]")
 	pageHeading   = regexp.MustCompile(`^[◇◆▤⇩✎◈→?] \S`)
+	taskName      = regexp.MustCompile(`^  [A-Z0-9][^.:?]*$`)
 	markedLine    = regexp.MustCompile(`^  [✓⚠✗•] \S`)
 	pageCommand   = regexp.MustCompile(`eval "\$\(envctl .*\)"|envctl [a-z-]+.*$`)
 	oldWords      = regexp.MustCompile(`(?i)\bcredentials?\b|\barchives?\b|names index|command failed|shell[- ]export|\bhidden from\b`)
 )
+
+// scopesExplained starts the one gap that opens no section. Without it, the lines that explain a scope under migrate's
+// list look like more keys.
+const scopesExplained = "  ◆ Shell     loads in every new terminal"
 
 // layoutFaults holds one page of a screen against the rules every page follows. Help keeps its own
 // layout after its title, so it has its own test.
@@ -29,6 +34,7 @@ func layoutFaults(screen string, width int) []string {
 	lines := strings.Split(strings.TrimSuffix(screen, "\n"), "\n")
 	seen := map[string]bool{}
 	titles := 0
+	chosen := false // the section above is a menu on the home page, with the row that the user chose
 	for i, line := range lines {
 		previous := ""
 		if i > 0 {
@@ -37,11 +43,15 @@ func layoutFaults(screen string, width int) []string {
 		if strings.TrimSpace(line) == "" {
 			if i == 0 || i == len(lines)-1 || strings.TrimSpace(previous) == "" {
 				fault(i, "a blank line that parts nothing")
+			} else if next := lines[i+1]; !pageHeading.MatchString(next) && !strings.HasPrefix(next, scopesExplained) && !(lines[0] == "✦ ENVCTL" && (chosen || taskName.MatchString(next))) {
+				fault(i, "a blank line that starts no section")
 			}
+			chosen = false
 			continue
 		}
 		indent := len(line) - len(strings.TrimLeft(line, " "))
 		text := strings.TrimSpace(line)
+		chosen = chosen || strings.HasPrefix(line, "  > ")
 		switch {
 		case strings.Contains(line, "✦ ENVCTL"):
 			titles++
@@ -60,12 +70,6 @@ func layoutFaults(screen string, width int) []string {
 		}
 		if strings.Contains(line, "[y/N]") && !strings.HasPrefix(line, "  ? ") && !strings.HasPrefix(line, "    ") {
 			fault(i, "a question without its mark")
-		}
-		if strings.HasPrefix(line, "  ? ") && strings.TrimSpace(previous) != "" {
-			fault(i, "a question with no blank line above it")
-		}
-		if strings.Contains(previous, "[y/N]") {
-			fault(i, "no blank line after a question")
 		}
 		if render.Width(line) > width && strings.Contains(strings.TrimSpace(pageCommand.ReplaceAllString(text, "")), " ") {
 			fault(i, "%d columns wide", render.Width(line))
@@ -110,31 +114,40 @@ func wantLayout(t *testing.T, label, screen string, width int) {
 
 // The check itself must see each fault that 0.6.0 had.
 func TestLayoutCheckSeesFaults(t *testing.T) {
-	const good = "✦ ENVCTL / REMOVE\n  Remove a key\n\n  ? Remove A? [y/N] y\n\n  ✓ Removed A.\n"
+	const good = "✦ ENVCTL / REMOVE\n  Remove a key\n  ? Remove A? [y/N] y\n  ✓ Removed A.\n"
 	if faults := layoutFaults(good, 80); faults != nil {
 		t.Fatalf("a good page has faults: %v", faults)
 	}
 	long := strings.Repeat("word ", 20)
 	for want, page := range map[string]string{
-		"title":              good + "\n✦ ENVCTL / ERROR\n",
-		"parts nothing":      strings.Replace(good, "\n\n", "\n\n\n", 1),
-		"over nothing":       good + "\n▤ Resolved plan\n",
-		"column 0":           good + "Remove A?\n",
-		"without its mark":   strings.Replace(good, "  ? ", "  ", 1),
-		"no blank line":      good + "▤ Plan\n  A\n",
-		"columns wide":       good + "  " + long + "\n",
-		"it says":            good + "    Create an archive.\n",
-		"said twice":         good + "    The stored value differs here.\n    The stored value differs here.\n",
-		"after a question":   strings.Replace(good, "] y\n\n", "] y\n", 1),
-		"no capital":         good + "  ✓ removed A.\n",
-		"no end":             good + "  ✓ Removed A\n",
-		"two full stops":     good + "  ✓ Removed B..\n",
-		"continued line":     good + "\n    A_NAME\n",
-		"question with no b": good + "  ? Sure? [y/N] \n",
+		"title":            good + "\n✦ ENVCTL / ERROR\n",
+		"parts nothing":    good + "\n\n▤ Plan\n  A\n",
+		"line 3: a blank":  strings.Replace(good, "  ? ", "\n  ? ", 1),
+		"line 4: a blank":  strings.Replace(good, "  ✓ ", "\n  ✓ ", 1),
+		"line 5: a blank":  good + "\n  ✓ Removed B.\n",
+		"line 6: a blank":  good + "  ✓ Removed B.\n\n  A task's name\n",
+		"over nothing":     good + "\n▤ Resolved plan\n",
+		"column 0":         good + "Remove A?\n",
+		"without its mark": strings.Replace(good, "  ? ", "  ", 1),
+		"no blank line":    good + "▤ Plan\n  A\n",
+		"columns wide":     good + "  " + long + "\n",
+		"it says":          good + "    Create an archive.\n",
+		"said twice":       good + "    The stored value differs here.\n    The stored value differs here.\n",
+		"no capital":       good + "  ✓ removed A.\n",
+		"no end":           good + "  ✓ Removed A\n",
+		"two full stops":   good + "  ✓ Removed B..\n",
+		"continued line":   good + "\n    A_NAME\n",
 	} {
 		if !strings.Contains(strings.Join(layoutFaults(page, 80), "\n"), want) {
 			t.Errorf("no fault says %q for\n%s", want, page)
 		}
+	}
+	const home = "✦ ENVCTL\n  1 key saved on this Mac\n\n→ Next\n  > Save a key\n\n  Give the key a name.\n  ✎ Name: A\n\n  Save a key\n\n◇ Key\n  A\n"
+	if faults := layoutFaults(home, 80); faults != nil {
+		t.Errorf("a task chosen on the home page starts a section: %v", faults)
+	}
+	if faults := layoutFaults(strings.Replace(home, "  ✎", "\n  ✎", 1), 80); len(faults) != 1 {
+		t.Errorf("a gap inside that task is one fault, not %v", faults)
 	}
 	if faults := layoutFaults(good+"    envctl run --only A_LONG_NAME_THAT_GOES_ON_AND_ON_AND_ON_AND_ON_AND_ON_AND_ON -- COMMAND\n", 40); faults != nil {
 		t.Errorf("a whole command is no fault: %v", faults)

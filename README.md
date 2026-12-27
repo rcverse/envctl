@@ -30,7 +30,7 @@ envctl --no-tui ask STRIPE_API_KEY
 envctl run --only STRIPE_API_KEY -- npm run test:checkout
 ```
 
-`--no-tui` gives the agent a plain text reply. The key stays in your Keychain, so next time only the second command is needed. No agent? Run `envctl set STRIPE_API_KEY` yourself and the same window opens.
+`--no-tui` gives the agent a plain text reply. The key stays in your Keychain, so next time only the second command is needed. No agent? Run `envctl set STRIPE_API_KEY` yourself, and it asks the same questions right in your terminal.
 
 ## Install
 

@@ -169,7 +169,7 @@ func TestRenderedErrors(t *testing.T) {
 	if code != exitUsage || stdout != "" {
 		t.Fatalf("rendered argument error: exit %d, stdout %q", code, stdout)
 	}
-	for _, want := range []string{"✦ ENVCTL / ERROR\n\n  ✗ \"--bogus\" is not an option here.\n    envctl list --help\n"} {
+	for _, want := range []string{"✦ ENVCTL / ERROR\n  ✗ \"--bogus\" is not an option here.\n    envctl list --help\n"} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("rendered argument error missing %q: %q", want, stderr)
 		}
@@ -200,7 +200,7 @@ func TestAttendedListHelpAndJSONBoundary(t *testing.T) {
 		t.Errorf("JSON help: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	code, stdout, stderr = runStoreCapture(s, "--tui", "list", "--json", "--bogus")
-	want := "✦ ENVCTL / ERROR\n\n  ✗ \"--bogus\" is not an option here.\n    envctl list --help\n"
+	want := "✦ ENVCTL / ERROR\n  ✗ \"--bogus\" is not an option here.\n    envctl list --help\n"
 	if code != exitUsage || stdout != "" || stderr != want {
 		t.Errorf("JSON usage failure: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}

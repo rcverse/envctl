@@ -109,7 +109,8 @@ type screenRun struct {
 var screens = []screenRun{
 	{label: "home, left", args: "", steps: []menuStep{{wait: "envctl --help\r\n", input: "q"}}},
 	{label: "home, doctor", args: "", steps: []menuStep{{wait: "envctl --help\r\n", input: arrowDown + "\r"}}, repeats: true},
-	{label: "home, a name", args: "", steps: []menuStep{{wait: "envctl --help\r\n", input: strings.Repeat(arrowDown, 2) + "\r"}, {wait: "Name: ", input: "not-a-name\r"}, {wait: "Name: ", input: "NEW_KEY\r"}}},
+	{label: "home, a name", args: "", steps: []menuStep{{wait: "envctl --help\r\n", input: strings.Repeat(arrowDown, 2) + "\r"}, {wait: "Name: ", input: "not-a-name\r"}, {wait: "Name: ", input: "NEW_KEY\r"}, {wait: atMenu, input: "\r"}, {wait: atValue, input: "ky-synthetic\r"}, {wait: "Enter saves.", input: "\r"}},
+		setup: func(f screenFixture) { os.Remove(filepath.Join(f.store.Dir, "backup-stamp")) }}, // its warning would come twice
 	{label: "home, use a key", args: "", steps: []menuStep{{wait: "envctl --help\r\n", input: strings.Repeat(arrowDown, 3) + "\r"}, {wait: "  TWO_KEY\r\n", input: arrowDown + "\r"}}},
 	{label: "home, a backup, cancelled", args: "", steps: []menuStep{{wait: "envctl --help\r\n", input: arrowDown + "\r"}, {wait: "Passphrase: ", input: "\x03"}}, setup: func(f screenFixture) { f.save("LOST_KEY") }},
 	{label: "home, no menu", args: "--no-interaction"},
@@ -153,9 +154,11 @@ var screens = []screenRun{
 		setup: func(f screenFixture) { os.Chmod(filepath.Join(f.home, "my own settings"), 0o500) },
 		whole: "~/my own settings/private and secret keys for work and home.zsh"},
 	{label: "migrate, nothing to undo", args: "migrate --undo"},
+	{label: "set", args: "set NEW_KEY", steps: []menuStep{{wait: atMenu, input: "a paste"}, {wait: "First choose", input: "\r"}, {wait: atValue, input: strings.Repeat("ky-synthetic", 6) + "\r"}, {wait: "Enter saves.", input: "\r"}}},
+	{label: "set, replaced", args: "set ONE_KEY", steps: []menuStep{{wait: atValue, input: "ky-synthetic\r"}, {wait: "Enter saves.", input: "\r"}}},
+	{label: "set, cancelled", args: "set NEW_KEY", steps: []menuStep{{wait: atMenu, input: "\r"}, {wait: atValue, input: "ky-\x03"}}},
 	// These open no window here, because the terminal they ask for does not exist. The page a window
 	// opens on has its own tests.
-	{label: "set, no window", args: "set NEW_KEY"},
 	{label: "ask, no window", args: "ask NEW_KEY"},
 	{label: "peek, no window", args: "peek ONE_KEY"},
 }

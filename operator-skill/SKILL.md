@@ -42,7 +42,8 @@ your session. The separate entry window keeps its interactive controls.
 
 A recommendation is never permission to bypass the menu. For replacement, preserve
 the saved scope. Handle any requested scope change separately. If the user prefers to
-start entry themselves, give them `envctl set API_TOKEN` for their own terminal.
+start entry themselves, give them `envctl set API_TOKEN` for their own terminal, where it asks for the key in place.
+Never run `set` yourself: in a terminal you control, the key would pass through your hands. `ask` always opens a window of the user’s own.
 
 ### Help the user choose a scope
 

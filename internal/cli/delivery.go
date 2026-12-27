@@ -104,7 +104,6 @@ func writeDeliveryWarnings(stderr io.Writer, state renderState, command, title s
 		for _, warning := range warnings {
 			page.Message(render.Warn, "Skipped "+warning.name+". "+warning.explanation)
 		}
-		page.Gap() // the program's own output comes next
 		return
 	}
 	for _, warning := range warnings {
@@ -122,6 +121,9 @@ func cmdExportRender(s *store.Store, args []string, stdout, stderr io.Writer, st
 		return err
 	}
 	writeDeliveryWarnings(stderr, state, "export", "Load your Shell keys", warnings)
+	if state.enabled && len(values) > 0 {
+		state.errorPage(stderr).Gap() // the lines for the shell come next
+	}
 	for _, credential := range values {
 		fmt.Fprintf(stdout, "export %s=%s\n", credential.name, entry.ShellQuote(credential.value))
 	}
@@ -213,6 +215,9 @@ func cmdRun(s *store.Store, args []string, stdout, stderr io.Writer, state rende
 		return err
 	}
 	writeDeliveryWarnings(stderr, state, "run", "Run a program with your keys", warnings)
+	if _, err := exec.LookPath(args[separator+1]); err == nil && state.enabled {
+		state.errorPage(stderr).Gap() // the program's own output comes next
+	}
 	command := exec.Command(args[separator+1], args[separator+2:]...)
 	command.Env = os.Environ()
 	for _, credential := range values {

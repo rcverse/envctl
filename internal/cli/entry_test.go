@@ -182,8 +182,8 @@ func TestEntryRenderedPresentation(t *testing.T) {
 			dots := strings.Repeat("•", 19)
 			want := "✦ ENVCTL / ENTRY\n  " + tc.heading + "\n\n◇ Key\n  MY_TOKEN   " + tc.kind + "\n\n" +
 				"▤ Who gets it\n  ◆ Shell   Every new terminal, and envctl run.\n            Needs envctl's loading line in ~/.zshrc.\n\n" +
-				"✎ Paste or type it   One dot per character   Backspace Erase   Ctrl-C Cancel\n  Value     " + dots + "\n\n" +
-				"  ? 19 characters. Save this key?\n    Enter saves. R starts again. Ctrl-C cancels.\n\n" +
+				"✎ Paste or type it   One dot per character   Backspace Erase   Ctrl-C Cancel\n  Value     " + dots + "\n" +
+				"  ? 19 characters. Save this key?\n    Enter saves. R starts again. Ctrl-C cancels.\n" +
 				"  ✓ Got it: 19 characters.\n    You can close this window.\n"
 			if transcript != want {
 				t.Errorf("window =\n%s\nwant\n%s", transcript, want)
@@ -271,7 +271,7 @@ func TestEntryCancelledAfterAValue(t *testing.T) {
 		t.Errorf("error = %q", ce.Message)
 	}
 	transcript := readEntryFailureTranscript(t, log, "Nothing was saved")
-	if !strings.Contains(transcript, "\n\n  • Cancelled. Nothing was saved.\n    You can close this window.\n") || strings.Contains(transcript, marker) {
+	if !strings.Contains(transcript, "\n  • Cancelled. Nothing was saved.\n    You can close this window.\n") || strings.Contains(transcript, marker) {
 		t.Errorf("window\n%s", transcript)
 	}
 }
@@ -298,7 +298,7 @@ func TestEntryRenderedCancellation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read cancellation transcript: %v", err)
 	}
-	for _, want := range []string{"\n  Value     \n\n  • Cancelled. Nothing was saved.\n    You can close this window.\n"} {
+	for _, want := range []string{"\n  Value     \n  • Cancelled. Nothing was saved.\n    You can close this window.\n"} {
 		if !strings.Contains(string(data), want) {
 			t.Errorf("cancellation window missing %q: %q", want, data)
 		}
@@ -360,7 +360,7 @@ func TestAttendedEntryWindowReturnFailure(t *testing.T) {
 	cmd := exec.Command("/bin/zsh", script)
 	cmd.Stdin = strings.NewReader("synthetic-input\n\n")
 	window, err := cmd.CombinedOutput()
-	if err != nil || !bytes.Contains(window, []byte("\n\n  ✗ This window could not reach envctl. Nothing was saved.\n")) || bytes.Contains(window, []byte("synthetic-input")) {
+	if err != nil || !bytes.Contains(window, []byte("\n  ✗ This window could not reach envctl. Nothing was saved.\n")) || bytes.Contains(window, []byte("synthetic-input")) {
 		t.Errorf("entry return failure: %v, output %q", err, window)
 	}
 	if status, err := os.ReadFile(filepath.Join(dir, "status")); err != nil || string(status) != "failed\n" {
@@ -790,7 +790,7 @@ func TestEntryOfNothingSaysSo(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	s, _ := newFakeStore(t)
 	log := filepath.Join(t.TempDir(), "window.log")
-	const words = "\n\n  ✗ You typed nothing, so nothing was saved.\n"
+	const words = "\n  ✗ You typed nothing, so nothing was saved.\n"
 	code, stdout, stderr := runSetCapture(s, testEntry(&syntheticLauncher{stdin: "\n\n", outLog: log}), "set", "A_KEY", "--scope", "shell")
 	if window := readEntryTranscript(t, log); code != exitUsage || !strings.Contains(window, words) || stderr != strings.TrimPrefix(words, "\n") {
 		t.Errorf("exit %d, stdout %q, stderr %q, window\n%s", code, stdout, stderr, window)

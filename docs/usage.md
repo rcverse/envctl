@@ -46,23 +46,22 @@ In your own terminal, run:
 envctl set API_TOKEN
 ```
 
-envctl opens a separate terminal window for typing the key, called the entry window. It uses
-Ghostty if available and otherwise Terminal.app. In it:
+envctl asks for the key right there:
 
 1. Under **Who gets it**, **Command** starts selected. Press ↑ to move the `>` to
    **Shell** if you want that, then press Enter. If you paste the key here by mistake, envctl drops
    it and asks you to choose first.
 2. Paste or type the key at **Value** and press Enter. You see one dot per character. Backspace
    erases. A line break at the end of a paste does no harm.
-3. The window says how many characters it has, so you can tell whether a paste was cut short. Press
-   Enter to save, or R to start again.
-4. When the window says `Got it`, you can close it. The terminal you started from says when the key is saved.
+3. envctl says how many characters it has, so you can tell whether a paste was cut short. Press
+   Enter to save, or R to start again. `Saved API_TOKEN.` means that the key is in your Keychain.
 
-![Command starts selected. Pressing Enter moves on to the key, shown as dots. The window says it has 23 characters, and Enter saves it.](images/entry.gif)
+![Command starts selected. Pressing Enter moves on to the key, shown as dots. envctl says it has 23 characters, and Enter saves it.](images/entry.gif)
 
-While the entry window is open, the terminal you started from hides and drops what you type or paste there, and says so
-once. Ctrl-C there stops envctl. Commands you pasted together with this one still run afterwards,
-unless you press Ctrl-C or Ctrl-Z.
+Wait for the questions before you paste the key. What reaches the terminal before envctl has started counts as your next command, so it shows and runs
+afterwards. That is right for commands you pasted together with this one: they run after the key is saved, unless you cancel. On a slow connection a
+command can arrive after the questions have begun, and shows as dots. If envctl counts characters that you did not enter, press Ctrl-C. Ctrl-Z does nothing
+while envctl asks. After `Saved API_TOKEN.`, wait for your prompt before you type: until then envctl still drops what arrives, in case it is the end of a paste.
 
 You have five minutes for the whole entry. Ctrl-C cancels. If you cancel or run out of time, nothing is saved.
 To check which key you saved, use [`envctl peek`](#check-which-key-you-saved).
@@ -74,8 +73,14 @@ envctl set API_TOKEN --scope command
 envctl set API_TOKEN --scope shell
 ```
 
-A coding agent runs `envctl ask API_TOKEN` and waits while you type in the same window. It can
-recommend a scope for the task. In plain output, `API_TOKEN set` (or `API_TOKEN rotated` for an
+A coding agent runs `envctl ask API_TOKEN`, which asks the same questions in a separate terminal window, the entry window, and waits. It uses Ghostty
+if available and otherwise Terminal.app. The agent never sees that window. Run `ask` yourself if you want the window. While it is open, the terminal
+you started from hides and drops what you type or paste there, and says so once. Ctrl-C there stops envctl.
+
+`set` opens that window too when it cannot ask in place: with `--no-tui`, in a pipe, as a background job, or with more than about 1,000 characters of
+commands pasted behind it.
+
+The agent can recommend a scope for the task. In plain output, `API_TOKEN set` (or `API_TOKEN rotated` for an
 existing key) with exit status 0 confirms that envctl checked the saved value.
 
 ## Choose Shell or Command
@@ -305,7 +310,7 @@ Run `set` again, without a scope:
 envctl set API_TOKEN
 ```
 
-The window says that it replaces the saved value, and keeps the key's scope. Passing `--scope`
+envctl says that it replaces the saved value, and keeps the key's scope. Passing `--scope`
 or `--hide` for a saved key is an error. A cancelled or failed entry leaves the old value in place.
 `API_TOKEN rotated` with exit status 0 confirms the replacement (agents get it from
 `envctl ask API_TOKEN`); seeing the name in `list` cannot. Programs already running and terminals
@@ -346,8 +351,8 @@ already listed, use another unused name throughout.
 envctl set ENVCTL_DEMO
 ```
 
-In the entry window, **Command** is already selected, so press Enter. Type a made-up word at **Value** and
-press Enter, then press Enter once more to save it. Back in your original terminal, run:
+**Command** is already selected, so press Enter. Type a made-up word at **Value** and
+press Enter, then press Enter once more to save it. Then run:
 
 ```sh
 envctl list

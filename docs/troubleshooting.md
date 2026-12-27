@@ -15,7 +15,7 @@ each finding and its remedy before you act. These commands show key names, never
 can still reveal what you use, so check the output before you share it.
 
 **Jump to:** [My program can't find the key](#my-program-cant-find-the-key) ·
-[Entry window](#entry-window-problems) · [Migrate](#migrate-problems) · [Doctor findings](#doctor-findings) ·
+[Typing a key](#problems-while-you-type-a-key) · [Migrate](#migrate-problems) · [Doctor findings](#doctor-findings) ·
 [Backup, restore and load](#backup-restore-and-load-problems) ·
 [Installation and skill](#installation-and-skill-problems) · [Exit codes](#exit-codes)
 
@@ -65,17 +65,24 @@ trust the file or result you have. Fix the cause and run the program again.
 **A program says that its output is not seekable:** it needs to move about in the file it writes, and envctl stands between them. Run it with `--raw-output`,
 and mind who can read the file.
 
-## Entry window problems
+## Problems while you type a key
 
-The entry window is the separate terminal where you type a key. The command waits for it, so you
+`set` asks in your own terminal. `ask` and `peek` open a separate one, the entry window, and wait for it, so you
 do not need your own polling.
 
 **`No window opened for NAME`** (`cannot open a terminal window to enter NAME`), or no fresh terminal appears: check that Ghostty
 or Terminal.app works. `ENVCTL_TERMINAL` must be `auto`, `ghostty` or `terminal`.
 
-**`This opens a window for you, so it cannot run with --no-interaction.`** (`set requires interaction in
-a fresh terminal window`; also `ask` and `peek`): remove
+**`This opens a window for you, so it cannot run with --no-interaction.`**, or for `set` **`You type the key yourself, so set cannot run with
+--no-interaction.`** (`set requires interaction in a fresh terminal window`; also `ask` and `peek`): remove
 `--no-interaction`.
+
+**`set` opens a window and does not ask in your terminal:** plain output is on (`--no-tui`, `ENVCTL_TUI=never`, `CI` or `TERM=dumb`), its output goes to a file or
+another program, it runs in the background, or a long list of commands was pasted behind it.
+
+**`Something stopped envctl. Nothing was saved.`**: another program ended envctl while it asked. Run `envctl set NAME` again.
+
+**envctl says that it could not finish asking for a key:** the questions ended early, and nothing was saved. Try again.
 
 **`First choose with the arrow keys and Enter. Then paste your key.`**: you pasted or typed at the scope menu. envctl
 dropped it and showed none of it. Choose, press Enter, and paste again.
@@ -84,7 +91,7 @@ dropped it and showed none of it. Choose, press Enter, and paste again.
 envctl. envctl dropped it and showed none of it. Paste it in the new window.
 
 **Ctrl-Z does nothing after envctl was force-stopped:** `kill -9` gives envctl no time to put the terminal's settings back.
-Open a new window, or run `stty susp '^Z' dsusp '^Y'` in this one.
+Open a new window, or run `stty susp '^Z' dsusp '^Y'` in this one. If typing stays hidden after a forced stop of `set`, type `stty sane` and press Enter.
 
 **The number of characters is not what you expect:** the paste was cut short, or it brought something extra. Press R to
 start again.
@@ -107,7 +114,7 @@ the value, run `envctl set NAME` with no `--scope` or `--hide`. To change only t
 
 **`NAME was removed or changed scope while you typed.`** (`NAME was removed or its scope changed during
 entry; try again`): something else changed the key
-while the window was open. Check `envctl list` first.
+while you typed. Check `envctl list` first.
 
 **`NAME is too short to show any of it safely.`** (`NAME is too short to peek safely`): values shorter than 12 characters show no fragment, and
 envctl has no way to display a full value. A `peek` that was cancelled, timed out, failed to open
@@ -249,6 +256,7 @@ To reinstall or check the program itself, see [installation](install.md).
 | 1 | Usage or validation error, cancellation, timeout, refused replacement, unresolved restore conflict or a failed doctor check. |
 | 2 | System, Keychain, installation or unexpected file failure. |
 | 3 | Reserved for "human action required". No command returns it. |
+| 130 | You cancelled `set` in your own terminal, or pressed Ctrl-C while envctl or your program ran. |
 
 Once `envctl run` has started your program, you get the program's own exit status instead; a
 program ended by a signal returns 128 plus the signal number. Never treat a non-zero status as a

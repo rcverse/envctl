@@ -96,7 +96,7 @@ func TestLoadSelectionWarningsAndShellQuoting(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	var screen, exports strings.Builder
 	code = runStore(nil, []string{"--tui", "load", "--identity", identityPath, "--only", "UNKNOWN,ALPHA", archivePath}, io.MultiWriter(&screen, &exports), &screen)
-	want := "✦ ENVCTL / LOAD\n  Load a backup\n\n  ⚠ Skipped UNKNOWN. This backup has no ◆ Shell key with that name.\n\nexport ALPHA='synthetic-alpha'\n"
+	want := "✦ ENVCTL / LOAD\n  Load a backup\n  ⚠ Skipped UNKNOWN. This backup has no ◆ Shell key with that name.\n\nexport ALPHA='synthetic-alpha'\n"
 	if code != exitOK || screen.String() != want || exports.String() != "export ALPHA='synthetic-alpha'\n" {
 		t.Errorf("attended load: exit %d, screen\n%s\nwant\n%s", code, screen.String(), want)
 	}

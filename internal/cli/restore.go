@@ -367,7 +367,6 @@ func cmdRestoreRender(s *store.Store, args []string, stdout, stderr io.Writer, s
 			page.Title("restore", restoreTitle(options))
 			writeRestoreBackup(page, plan)
 			if options.dryRun {
-				page.Part()
 				page.Message(render.Info, dryRunDone)
 			}
 		} else {
@@ -386,7 +385,6 @@ func cmdRestoreRender(s *store.Store, args []string, stdout, stderr io.Writer, s
 	}
 	if options.dryRun {
 		if state.enabled {
-			state.page.Part()
 			state.page.Message(render.Info, dryRunDone)
 		}
 		return nil

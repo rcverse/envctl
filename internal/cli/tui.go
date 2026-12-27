@@ -5,6 +5,7 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/rcverse/envctl/internal/exit"
 	"github.com/rcverse/envctl/internal/render"
@@ -34,20 +35,22 @@ const (
 type renderState struct {
 	enabled bool
 	colour  render.ColourMode
-	page    render.Page // this run's one page, when enabled
+	page    render.Page              // this run's one page, when enabled
+	shown   func() render.ColourMode // the colours the page has, once the terminal has said what its background is
+	atHome  bool                     // the home page chose this command
 
 	bareErrors bool // errors go to a file while the page is on a terminal
 }
 
 // onPage gives the state its page. Text wraps at the width of the terminal that shows it.
 func (s renderState) onPage(stdout io.Writer, others ...io.Writer) renderState {
-	colours := func() render.ColourMode {
+	s.shown = sync.OnceValue(func() render.ColourMode {
 		if terminal, ok := stdout.(*os.File); ok && s.colour == render.Colour256 && terminalFile(terminal) {
 			return terminalColours(terminal)
 		}
 		return s.colour
-	}
-	s.page = render.NewPage(stdout, colours, func() int {
+	})
+	s.page = render.NewPage(stdout, s.shown, func() int {
 		for _, w := range append([]io.Writer{stdout}, others...) {
 			if file, ok := w.(*os.File); ok {
 				if width, _, err := term.GetSize(int(file.Fd())); err == nil {

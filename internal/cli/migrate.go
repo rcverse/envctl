@@ -139,7 +139,6 @@ func (m *migration) stopped(reason error) error {
 	if m.undoing {
 		left = " No file was changed."
 	}
-	m.page.Part()
 	m.page.Message(stopKind(reason), reason.Error()+left)
 	return childExitCode(exitUsage)
 }
@@ -245,16 +244,15 @@ func (m *migration) move() error {
 	} else {
 		m.page.Message(render.Info, render.Counted(len(rows), "key", "keys")+" found. Your files stay as they are until you confirm twice.")
 	}
+	if len(rows)+len(others) > 0 && time.Since(opened) > 10*time.Minute {
+		// A file envctl can't see may have changed too.
+		m.page.Message(render.Info, "This terminal has been open for a while.",
+			"If you changed a key in any file since then, press Q and run this in a new terminal window.")
+	}
 	m.checkMoved(index, values)
 	m.leftForYou(left)
 	if len(rows)+len(others) == 0 {
 		return nil
-	}
-	if time.Since(opened) > 10*time.Minute {
-		// A file envctl can't see may have changed too.
-		m.page.Part()
-		m.page.Message(render.Info, "This terminal has been open for a while.",
-			"If you changed a key in any file since then, press Q and run this in a new terminal window.")
 	}
 	p := &picker{title: "Choose what to move", rows: rows, others: others, scopes: true}
 	err = p.run(m)
@@ -456,7 +454,6 @@ func (m *migration) copyThenRemove(chosen []*migrateRow) error {
 		}
 	}
 	m.page.Rows(rows...)
-	m.page.Part()
 	m.page.Message(render.Info, "A note takes each line's place, so undo knows where the key goes.")
 	if changes[0].AddHook {
 		m.page.Message(render.Info, "This line goes at the end of "+render.Whole(changes[0].File.Shown)+", so new terminals load your Shell keys:", startup.Hook)
@@ -578,7 +575,6 @@ func (m *migration) keptLines(reason error, going []*migrateRow) error {
 }
 
 func (m *migration) result(removed []*migrateRow, stays []startup.Kept) error {
-	m.page.Part()
 	if len(removed) > 0 {
 		m.page.Message(render.OK, render.Counted(len(removed), "key", "keys")+" moved. The old lines are gone.")
 	}
@@ -614,7 +610,6 @@ func (m *migration) result(removed []*migrateRow, stays []startup.Kept) error {
 
 // inPlainText is the last word on keys that a file held, whether or not their lines are gone.
 func (m *migration) inPlainText() error {
-	m.page.Part()
 	m.page.Message(render.Warn, "These keys were in plain text. Copies may remain in backups or Git history.",
 		"To be safe, replace each one at the service that issued it.")
 	if m.copied {
@@ -691,7 +686,6 @@ func (m *migration) undo() error {
 		lines = append(lines, render.Row{Cells: []string{row.name, row.shown()}, Tone: render.Info})
 	}
 	m.page.Rows(lines...)
-	m.page.Part()
 	m.page.Message(render.Warn, "This writes the keys as plain text. Any program or agent that can read the file can read them.")
 	hold := holdSignals()
 	defer hold.release()

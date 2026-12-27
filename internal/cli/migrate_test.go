@@ -271,7 +271,7 @@ func TestMigrateSaysWhatDidNotHappen(t *testing.T) {
 		{{wait: "[ ] ONE_KEY", input: " \r"}, {wait: "Write these keys back?", input: "n"}},
 	} {
 		screen, code = f.run("migrate --undo", nil, steps...)
-		wantScreen(t, screen, "\n\n  • Cancelled. No file was changed.\n")
+		wantScreen(t, screen, "\n  • Cancelled. No file was changed.\n")
 		if code != exitUsage || strings.Contains(screen, "copied") || strings.Count(screen, "ENVCTL") != 1 {
 			t.Errorf("a stopped undo: exit %d\n%s", code, screen)
 		}

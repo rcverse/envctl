@@ -177,7 +177,6 @@ func writeSkillPreview(stdout io.Writer, targets []skill.Target, state renderSta
 	}
 	state.page.Title("skill", "Preview the envctl skill, version "+envctlVersion)
 	writeSkillPlaces(state.page, targets)
-	state.page.Part()
 	state.page.Message(render.Info, dryRunDone)
 	if slices.ContainsFunc(targets, func(target skill.Target) bool { return target.State == "would_replace" }) {
 		state.page.Detail("To allow a replacement: envctl skill" + options.agentFlag() + " --force")
@@ -223,11 +222,9 @@ func writeSkillOutcomesRender(stdout io.Writer, targets []skill.Target, state re
 	if !slices.ContainsFunc(targets, func(target skill.Target) bool { return target.State == "installed" }) {
 		page.Title("skill", "Install the envctl skill, version "+envctlVersion)
 		writeSkillPlaces(page, targets)
-		page.Part()
 		page.Message(render.OK, "Nothing to do. The skill is already installed.")
 		return page.Err()
 	}
-	page.Part()
 	page.Message(render.OK, "Skill installed. "+skillCounts(targets)+".")
 	return page.Err()
 }
@@ -256,7 +253,6 @@ func writePartialSkillOutcome(targets []skill.Target, state renderState) {
 	if !slices.ContainsFunc(targets, func(target skill.Target) bool { return target.State == "installed" }) {
 		return
 	}
-	state.page.Part()
 	state.page.Message(render.Warn, "Stopped part way. "+skillCounts(targets)+".")
 }
 

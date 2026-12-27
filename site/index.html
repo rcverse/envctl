@@ -44,7 +44,7 @@
     </div>
     <div class="controls" hidden><button type="button" class="play" aria-label="Pause"></button><button type="button" class="replay" aria-label="Replay"></button></div>
   </div>
-  <p class="hand yours note"><span data-until="open">a window will open here</span><span data-at="open" class="for-agent">you type the key here. your agent just sees “set”</span><span data-at="open" class="for-cli">you get the same window without an agent</span></p>
+  <p class="hand yours note"><span data-until="open"><span class="for-agent">a window will open here</span><span class="for-cli">envctl will ask here</span></span><span data-at="open" class="for-agent">you type the key here. your agent just sees “set”</span><span data-at="open" class="for-cli">you type the key in your own terminal</span></p>
 
   <div class="theirs desk">
     <div class="win scene" id="s-agent" role="tabpanel" aria-labelledby="t-agent" tabindex="0" data-dur="20.7" data-open="3.8">
@@ -65,7 +65,7 @@
       <div class="bar"><b>Terminal</b><span>~/checkout</span></div>
       <div class="in shell">
         <p class="cmd"><span class="gt">%</span> envctl set <span class="tag" id="set-name">STRIPE_API_KEY</span></p>
-        <div class="out" data-at="open" data-envctl="set"><p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ SET</span></p><p class="l">  <b>Save a key</b></p><p class="l gap"></p><p class="l">  <i>✎</i> A new window is open. Type the value there.</p><div data-at="+10.4" data-room><p class="l gap"></p><p class="l">  <span class="ok">✓</span> Saved <span class="tag" id="heard-stored">STRIPE_API_KEY</span>.</p></div></div>
+        <div class="out" data-at="open" data-envctl="set"><p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ SET</span></p><p class="l">  <b>Save a key</b></p><div data-at="+10.4" data-room><p class="l">  <span class="ok">✓</span> Saved <span class="tag" id="heard-stored">STRIPE_API_KEY</span>.</p></div></div>
         <p class="cmd" data-at="+11.8"><span class="gt">%</span> <span data-type="+11.8 +13.4">envctl run --only STRIPE_API_KEY -- npm run test:checkout</span></p>
         <div class="reply" data-at="+13.6"><p class="wait" data-until="+15">Running…</p><p class="ok" data-at="+15">✓ Checkout passed</p></div>
         <p class="cmd" data-at="+15.8"><span class="gt">%</span> <span data-type="+15.8 +16.4">envctl list</span></p>
@@ -76,10 +76,12 @@
 
   <div class="yours desk">
     <div class="slot" aria-hidden="true"></div>
-    <div class="win entry" data-at="open" role="group" aria-label="The window envctl opens for you">
-      <div class="bar"><b>A new window on your Mac</b><span>Ghostty or Terminal</span></div>
-      <div class="in" data-envctl="entry">
-        <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ ENTRY</span></p>
+    <div class="win entry" data-at="open" role="group" aria-label="Where you type the key">
+      <div class="bar for-agent"><b>A new window on your Mac</b><span>Ghostty or Terminal</span></div>
+      <div class="bar for-cli"><b>The same terminal</b><span>envctl asks right there</span></div>
+      <div class="in" data-envctl="entry set">
+        <p class="l for-agent"><b class="ember">✦ ENVCTL</b> <span class="dim">/ ENTRY</span></p>
+        <p class="l for-cli"><b class="ember">✦ ENVCTL</b> <span class="dim">/ SET</span></p>
         <p class="l">  <b>Save a key</b></p>
         <p class="l gap"></p>
         <p class="l"><i>◇</i> <b>Key</b></p>
@@ -99,14 +101,13 @@
           <p class="l">  Value     <span class="blue" data-at="+4.4">•••••••••••••••••••••••</span></p>
         </div>
         <div data-at="+5.4">
-          <p class="l gap"></p>
           <p class="l">  <i>?</i> 23 characters. Save this key?</p>
           <p class="l dim">    Enter saves. R starts again. Ctrl-C cancels.</p>
         </div>
         <div data-at="+8.2">
-          <p class="l gap"></p>
-          <p class="l">  <span class="ok" id="entry-done">✓</span> Got it: 23 characters.</p>
-          <p class="l dim">    You can close this window.</p>
+          <p class="l for-agent">  <span class="ok" id="entry-done">✓</span> Got it: 23 characters.</p>
+          <p class="l dim for-agent">    You can close this window.</p>
+          <p class="l for-cli">  <span class="ok">✓</span> Saved STRIPE_API_KEY.</p>
         </div>
       </div>
     </div>
@@ -218,18 +219,18 @@ for success before running my requested command with
   <div class="yours desk here"><div class="win">
     <div class="bar"><b>This Mac</b><span>envctl backup</span></div>
     <div class="in" data-envctl="backup">
-      <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ BACKUP</span></p><p class="l">  <b>Make an encrypted backup</b></p><p class="l gap"></p>
+      <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ BACKUP</span></p><p class="l">  <b>Make an encrypted backup</b></p>
       <p class="l">  <i>✎</i> Passphrase:</p><p class="l" data-at="1.6">  <i>✎</i> Type it again:</p>
-      <div data-at="3.2"><p class="l gap"></p><p class="l" id="saved-file">  <span class="ok">✓</span> Saved an encrypted backup of all 4 keys.</p></div>
+      <div data-at="3.2"><p class="l" id="saved-file">  <span class="ok">✓</span> Saved an encrypted backup of all 4 keys.</p></div>
     </div></div>
     <p class="rest" id="file"><span class="parcel" id="sent-file" data-at="4"><b>my-keys.age</b><span class="cover"></span><span class="cover"></span><span class="cover"></span></span><span class="hand" data-at="4">you run both commands yourself, not your agent</span></p></div>
   <div class="yours desk"><div class="win">
     <div class="bar"><b>Your new Mac</b><span>envctl restore</span></div>
     <div class="in" data-envctl="restore">
       <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ RESTORE</span></p><p class="l">  <b id="restore-title">Restore a backup</b></p>
-      <span class="landing" id="landing"></span><div data-at="6"><p class="l gap"></p><p class="l">  • 4 keys in this backup. All 4 are new here.</p><p class="l gap"></p><p class="l"><i>▤</i> <b>What will happen</b></p><p class="l">  DEPLOY_TOKEN     ◆ Shell     <span class="ok">will be added</span></p><p class="l">  GITHUB_TOKEN     ◆ Shell     <span class="ok">will be added</span></p><p class="l">  OPENAI_API_KEY   ◆ Shell     <span class="ok">will be added</span></p><p class="l">  STRIPE_API_KEY   ◇ Command   <span class="ok">will be added</span></p></div>
-      <div data-at="8"><p class="l gap"></p><p class="l">  <i>?</i> <b>Restore these keys? [y/N]</b> <span data-at="9.6">y</span></p></div>
-      <div data-at="10.4"><p class="l gap"></p><p class="l">  <span class="ok">✓</span> Restored. 4 keys added.</p></div>
+      <span class="landing" id="landing"></span><div data-at="6"><p class="l">  • 4 keys in this backup. All 4 are new here.</p><p class="l gap"></p><p class="l"><i>▤</i> <b>What will happen</b></p><p class="l">  DEPLOY_TOKEN     ◆ Shell     <span class="ok">will be added</span></p><p class="l">  GITHUB_TOKEN     ◆ Shell     <span class="ok">will be added</span></p><p class="l">  OPENAI_API_KEY   ◆ Shell     <span class="ok">will be added</span></p><p class="l">  STRIPE_API_KEY   ◇ Command   <span class="ok">will be added</span></p></div>
+      <div data-at="8"><p class="l">  <i>?</i> <b>Restore these keys? [y/N]</b> <span data-at="9.6">y</span></p></div>
+      <div data-at="10.4"><p class="l">  <span class="ok">✓</span> Restored. 4 keys added.</p></div>
     </div></div></div>
   <i class="seam" aria-hidden="true"></i>
   <span class="parcel fly" aria-hidden="true" data-fly="#sent-file|#landing" data-span="4.4 5.8" data-fade=".7"><b>my-keys.age</b><span class="cover"></span><span class="cover"></span><span class="cover"></span></span>
@@ -253,7 +254,7 @@ for success before running my requested command with
   <div class="ways">
     <div class="way"><h3>With your coding agent</h3><p>Paste this into an agent that runs on your Mac.</p>
       <div class="copy"><pre id="p-agent-2">Read https://github.com/rcverse/envctl/blob/main/docs/for-agents.md and help me install envctl on this Mac. Show me what you’ll change before you install anything.</pre><button type="button" data-copy="p-agent-2" aria-label="Copy the message for your coding agent">Copy</button></div></div>
-    <div class="way"><h3>In the terminal</h3><p>You need a Mac with <a href="https://brew.sh">Homebrew</a>. <code>envctl set</code> opens a window where you type the key.</p>
+    <div class="way"><h3>In the terminal</h3><p>You need a Mac with <a href="https://brew.sh">Homebrew</a>. <code>envctl set</code> asks for the key right in your terminal.</p>
       <div class="copy"><pre id="p-cli-2">brew install rcverse/tap/envctl
 envctl set OPENAI_API_KEY
 envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data-copy="p-cli-2" aria-label="Copy the install commands">Copy</button></div>

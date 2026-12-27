@@ -228,9 +228,9 @@ func TestPeekDisplaysFragmentAndClearsOnAcknowledgement(t *testing.T) {
 		t.Fatalf("Peek: %v", err)
 	}
 	transcript := readEntryTranscript(t, log)
-	want := "✦ ENVCTL / PEEK\n  Check a saved key\n\n◇ Key\n  MY_TOKEN\n\n◈ Its first and last four characters\n  abcd…ijkl\n\n" +
+	want := "✦ ENVCTL / PEEK\n  Check a saved key\n\n◇ Key\n  MY_TOKEN\n\n◈ Its first and last four characters\n  abcd…ijkl\n" +
 		"  • Press Enter to finish. Ctrl-C cancels.\n" + "\x1b[2J\x1b[3J\x1b[H" +
-		"✦ ENVCTL / PEEK\n  Check a saved key\n\n  ✓ Done. The key is no longer shown.\n    You can close this window.\n"
+		"✦ ENVCTL / PEEK\n  Check a saved key\n  ✓ Done. The key is no longer shown.\n    You can close this window.\n"
 	if transcript != want {
 		t.Errorf("window =\n%s\nwant\n%s", transcript, want)
 	}
@@ -285,8 +285,9 @@ func TestPeekWindowEndings(t *testing.T) {
 				if len(pages) != 2 {
 					t.Fatalf("%d pages, want one before the window clears and one after: %q", len(pages), pages)
 				}
+				wantLayout(t, ending.label+", before", pages[0], width)
 				wantLayout(t, ending.label, pages[1], width)
-				if want := "✦ ENVCTL / PEEK\n  Check a saved key\n\n" + ending.want + "    You can close this window.\n"; width == 80 && pages[1] != want {
+				if want := "✦ ENVCTL / PEEK\n  Check a saved key\n" + ending.want + "    You can close this window.\n"; width == 80 && pages[1] != want {
 					t.Errorf("closing page =\n%s\nwant\n%s", pages[1], want)
 				}
 				if strings.Contains(pages[1], "abcd") || strings.Contains(pages[0], "abcd…ijkl") != ending.safe {
