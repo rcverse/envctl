@@ -215,7 +215,7 @@ func TestTheFirstWindowComesBackHoweverTheCommandEnds(t *testing.T) {
 		r := newFirstWindow(t, "peek ONE_KEY", aroundWindow, "ENVCTL_TEST_MIGRATE_COLUMNS=44")
 		screen, _ := driveMenu(t, r.cmd, r.opened(pastedKey), after(200*time.Millisecond, pastedKey), r.answer("\n"))
 		r.clean(screen)
-		if strings.Count(screen, "\n  • A new window is open. Look at the key\n    there.\n  ⚠ What you type here goes nowhere. Use the\n    new window.\n\n  ✓") != 1 {
+		if strings.Count(screen, "\n  • A new window is open. Look at the key\n    there.\n  ⚠ What you type here goes nowhere. Use the\n    new window.\n  ✓") != 1 {
 			t.Errorf("the page is wrong:\n%s", screen)
 		}
 	})

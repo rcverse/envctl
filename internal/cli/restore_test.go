@@ -282,7 +282,6 @@ func TestAttendedRestorePlan(t *testing.T) {
 	}
 	want := `✦ ENVCTL / RESTORE
   Preview a restore
-
   • 5 keys in this backup. 1 is new here, 1 is the same, 1 is different, 1 is
     missing from your Keychain, 1 is missing from envctl's list.
     Keychain service: envctl-test
@@ -293,9 +292,7 @@ func TestAttendedRestorePlan(t *testing.T) {
   MATCH      ◆ Shell     the same as here
   UNLISTED   ◇ Command   the same value, but not in envctl's list
   EXISTING   ◇ Command   the same value, but ◆ Shell here
-
   • This was a dry run. Nothing was changed.
-
   ✗ Say which to keep for these: EXISTING.
     --keep NAME keeps this Mac's.
     --overwrite NAME uses the backup's.
@@ -312,7 +309,6 @@ func TestAttendedRestorePlan(t *testing.T) {
   EXISTING   ◇ Command   will change from ◆ Shell
   MATCH      ◆ Shell     stays as it is
   UNLISTED   ◇ Command   keeps its value, and will join envctl's list
-
   • This was a dry run. Nothing was changed.
 `
 	if code != exitOK || stderr != "" || !strings.HasSuffix(stdout, want) || strings.Contains(stdout, "In the backup") {
@@ -357,7 +353,7 @@ func TestAttendedRestorePartialAndCoverageResults(t *testing.T) {
 	})
 	t.Setenv("FAKE_SECURITY_EXIT_ADD", "1")
 	code, stdout, stderr := runStoreCapture(s, "--tui", "restore", "--yes", "--identity", identity, archive)
-	if code != exitSystem || !strings.HasSuffix(stdout, "\n\n  ✗ Not every key was restored. 1 key put in envctl's list, 1 not restored.\n  ✗ MISSING   was not restored\n") ||
+	if code != exitSystem || !strings.HasSuffix(stdout, "\n  ✗ Not every key was restored. 1 key put in envctl's list, 1 not restored.\n  ✗ MISSING   was not restored\n") ||
 		!strings.Contains(stderr, "may already have changed") {
 		t.Errorf("partial result: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
@@ -366,8 +362,8 @@ func TestAttendedRestorePartialAndCoverageResults(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, stdout, stderr = runStoreCapture(s, "--tui", "restore", "--yes", "--identity", identity, archive)
-	if code != exitSystem || !strings.HasSuffix(stdout, "\n\n  ✓ Restored. 1 key added, 1 left as it was.\n") ||
-		stderr != "\n  ✗ Your keys are restored, but envctl could not note that this backup matches\n    them.\n" {
+	if code != exitSystem || !strings.HasSuffix(stdout, "\n  ✓ Restored. 1 key added, 1 left as it was.\n") ||
+		stderr != "  ✗ Your keys are restored, but envctl could not note that this backup matches\n    them.\n" {
 		t.Errorf("coverage failure: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }

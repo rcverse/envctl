@@ -164,7 +164,6 @@ func writeReceipt(stdout io.Writer, state renderState, command, title, name, act
 		return
 	}
 	state.page.Title(command, title)
-	state.page.Part()
 	state.page.Message(render.OK, summary, details...)
 }
 

@@ -210,7 +210,6 @@ func writeAttendedRestoreResult(page render.Page, plan *restorePlan, report rest
 	case left == len(plan.items):
 		outcome = "Nothing had to change. "
 	}
-	page.Part()
 	page.Message(kind, outcome+strings.Join(counts, ", ")+".")
 	var rows []render.Row
 	for _, name := range report.names[restoreFailed] {

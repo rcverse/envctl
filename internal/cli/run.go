@@ -94,7 +94,6 @@ func exitErrRender(err error, stderr io.Writer, state renderState) int {
 		kind, text, details := attended(err)
 		page := state.errorPage(stderr)
 		page.Title("error", "")
-		page.Part()
 		page.Message(kind, text, details...)
 	} else {
 		fmt.Fprintln(stderr, message)

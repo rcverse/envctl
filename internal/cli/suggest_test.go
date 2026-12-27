@@ -40,7 +40,7 @@ func TestAMistypedCommandIsNamedAndNotRun(t *testing.T) {
 	}
 	t.Setenv("ENVCTL_TUI", "always")
 	t.Setenv("NO_COLOR", "1")
-	if _, _, stderr := runStoreCapture(s, "lst"); stderr != "✦ ENVCTL / ERROR\n\n  ✗ \"lst\" is not an envctl command.\n    Did you mean envctl list?\n    envctl --help\n" {
+	if _, _, stderr := runStoreCapture(s, "lst"); stderr != "✦ ENVCTL / ERROR\n  ✗ \"lst\" is not an envctl command.\n    Did you mean envctl list?\n    envctl --help\n" {
 		t.Errorf("the screen says %q", stderr)
 	}
 }

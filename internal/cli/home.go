@@ -86,12 +86,11 @@ func home(s *store.Store, stdout io.Writer, state renderState, noInteraction boo
 			return nil
 		}
 		step := steps[at]
-		page.Part()
+		page.Onward()
 		if step.add == nil {
 			if step.command == "envctl backup" {
 				page.Text("Choose a passphrase for the backup, and keep it somewhere safe. Nobody can open the backup without it.")
 			}
-			page.Onward()
 			return step.args
 		}
 		args := step.add(h)
@@ -102,7 +101,6 @@ func home(s *store.Store, stdout io.Writer, state renderState, noInteraction boo
 			if len(args) == 0 {
 				return nil
 			}
-			page.Onward()
 			return args
 		}
 	}
@@ -115,12 +113,10 @@ func (h *homePage) summary(page render.Page, report doctorReport, alerts []docto
 		page.Title("", "Your keys on this Mac")
 	case len(report.index) == 0:
 		page.Title("", "No keys saved yet")
-		page.Part()
 		page.Text("A key is a password that one program uses to talk to another. envctl keeps yours in your Mac's Keychain.")
 	default:
 		page.Title("", render.Counted(len(report.index), "key", "keys")+" saved on this Mac")
 	}
-	page.Part()
 	for i, alert := range alerts {
 		if i == shownAlerts {
 			page.Message(render.Info, render.Counted(len(alerts)-i, "more thing needs", "more things need")+" attention. To see everything: envctl doctor")
@@ -330,7 +326,6 @@ func (h *homePage) nameToSet() []string {
 		if refused == "" {
 			return []string{"set", name}
 		}
-		page.Part()
 		page.Message(render.Warn, refused)
 	}
 }
@@ -400,14 +395,12 @@ func (h *homePage) fileToRestore() []string {
 				path = "." + string(filepath.Separator) + path // a name such as --help is a file here
 			}
 			if needsIdentity(path) {
-				page.Part()
 				page.Message(render.Info, "This backup opens with an age identity file and not with a passphrase. Put that file's path in place of IDENTITY.",
 					"envctl restore "+entry.ShellQuote(path)+" --identity IDENTITY")
 				return []string{}
 			}
 			return []string{"restore", path}
 		}
-		page.Part()
 		page.Message(render.Warn, "There is no file at that path.")
 	}
 }
@@ -441,7 +434,6 @@ func (h *homePage) showUse() []string {
 		return nil
 	}
 	page := h.state.page
-	page.Part()
 	page.Message(render.Info, "This starts a program with "+h.names[at]+". Put the program's own command in place of COMMAND.",
 		"envctl run --only "+h.names[at]+" -- COMMAND")
 	return []string{}

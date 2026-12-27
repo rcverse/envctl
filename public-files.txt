@@ -11,6 +11,7 @@ README.md
 SECURITY.md
 conformance/matrix.tsv
 conformance/source-inventory.tsv
+deltas/D-018-calmer-screens/D-018-plan.md
 deltas/D-018-calmer-screens/D-018-spec.md
 deltas/D-018-calmer-screens/D-018-status.md
 docs/agent-setup.md

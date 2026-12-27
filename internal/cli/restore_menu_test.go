@@ -102,7 +102,6 @@ func TestRestoreMenuDefaultsKeepAndConfirms(t *testing.T) {
 	)
 	want := `✦ ENVCTL / RESTORE
   Restore a backup
-
   • 2 keys in this backup. Both are different.
     Keychain service: envctl-test
 
@@ -119,7 +118,6 @@ func TestRestoreMenuDefaultsKeepAndConfirms(t *testing.T) {
   ALPHA   ◇ Command   stays as it is
   BETA    ◇ Command
     keeps its value, not the backup's, and will join envctl's list
-
   ? Restore these keys? [y/N] y
 menu-action ALPHA keep
 menu-action BETA keep

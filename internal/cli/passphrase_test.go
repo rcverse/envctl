@@ -130,7 +130,7 @@ func TestPassphraseMaskedDoubleEntry(t *testing.T) {
 			t.Errorf("terminal output missing %q", want)
 		}
 	}
-	if page := "\r\n\r\n  ✎ Passphrase: \r\n  ✎ Type it again: \r\n"; !bytes.Contains(output, []byte(page)) {
+	if page := "\r\n  ✎ Passphrase: \r\n  ✎ Type it again: \r\n"; !bytes.Contains(output, []byte(page)) {
 		t.Errorf("the two prompts are not lined up and each ended: %q", output)
 	}
 	if bytes.Contains(output, []byte(passphrase)) {

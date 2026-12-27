@@ -600,6 +600,6 @@ setting differs from the archive. Credentials outside the archive stay in place.
 	}
 	page := state.page.On(w)
 	page.Help(text)
-	page.Part()
+	page.Gap() // help has a layout of its own, and this line is no part of it
 	page.Message(render.Info, "Need plain output? Add --no-tui.")
 }

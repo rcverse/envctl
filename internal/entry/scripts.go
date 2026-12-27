@@ -134,7 +134,6 @@ title_page() {
 # closing MARK COLOUR TEXT: the last line of a page.
 closing() {
   [[ -n $titled ]] || title_page
-  print
   say "  $2$1${reset} " 4 '' "$3"
   say '    ' 4 "$meta" 'You can close this window.'
 }
@@ -342,8 +341,6 @@ if [[ -z $scope ]]; then
     scope_row shell   '            ' "$who_shell_more"
     scope_row command '◇ Command   ' "$who_command"
     if [[ -n $early ]]; then
-      print
-      (( menu_height += 1 ))
       say "  ${warn_colour}⚠${reset} " 4 '' 'First choose with the arrow keys and Enter. Then paste your key.'
     fi
   }
@@ -429,7 +426,6 @@ while true; do
   [[ $counted != '1 characters' ]] || counted='1 character'
   [[ -n $entered ]] || break
   skip_rest
-  print
   say "  ${accent}?${reset} " 4 '' "$counted. Save this key?"
   say '    ' 4 "$meta" 'Enter saves. R starts again. Ctrl-C cancels.'
   ! keep_value || break
@@ -499,14 +495,13 @@ title_page
 print
 heading '◇' 'Key'
 print -r -- "  $key_name"
-print
 if [[ $show_fragment == true ]]; then
+  print
   heading '◈' 'Its first and last four characters'
   print -r -- "  ${accent}$fragment${reset}"
 else
   say "  ${fail_colour}✗${reset} " 4 '' "$key_name is too short to show any of it safely."
 fi
-print
 say "  ${meta}•${reset} " 4 '' 'Press Enter to finish. Ctrl-C cancels.'
 IFS= read -r _ || cancel
 if [[ $show_fragment == true ]]; then

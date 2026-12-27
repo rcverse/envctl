@@ -291,7 +291,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitUsage || r.stdout != "" {
 			t.Fatalf("rendered list error: exit %d, stdout %q", r.code, r.stdout)
 		}
-		assertContains(t, r.stderr, "✦ ENVCTL / ERROR\n\n  ✗ \"--bogus\" is not an option here.\n    envctl list --help\n")
+		assertContains(t, r.stderr, "✦ ENVCTL / ERROR\n  ✗ \"--bogus\" is not an option here.\n    envctl list --help\n")
 	})
 
 	t.Run("receipts list and export", func(t *testing.T) {
@@ -308,7 +308,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered set: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / SET\n  Save a key\n\n  ✎ A new window is open. Type the value there.\n\n  ✓ Saved CALLER_CRED.\n")
+		assertContains(t, r.stdout, "✦ ENVCTL / SET\n  Save a key\n  ✎ A new window is open. Type the value there.\n  ✓ Saved CALLER_CRED.\n")
 		if strings.Contains(r.stdout, first) || strings.Contains(r.stderr, first) {
 			t.Error("rendered set exposed the synthetic value")
 		}
@@ -526,7 +526,7 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 			t.Fatalf("cancelled after a value: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 		}
 		window := readTranscript(t, transcript)
-		if !strings.Contains(window, "\n\n  • Cancelled. Nothing was saved.\n") || strings.Contains(window, "synthetic-acc-first") {
+		if !strings.Contains(window, "\n  • Cancelled. Nothing was saved.\n") || strings.Contains(window, "synthetic-acc-first") {
 			t.Error("the window lacks its closing line or exposes an entered value")
 		}
 
@@ -535,7 +535,7 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 		if r.code != exitUsage || r.stdout != "" || !strings.Contains(r.stderr, "cancelled") {
 			t.Fatalf("cancellation: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 		}
-		if window := readTranscript(t, transcript); !strings.Contains(window, "\n\n  • Cancelled. Nothing was saved.\n") {
+		if window := readTranscript(t, transcript); !strings.Contains(window, "\n  • Cancelled. Nothing was saved.\n") {
 			t.Error("cancellation window missing its failure closing")
 		}
 

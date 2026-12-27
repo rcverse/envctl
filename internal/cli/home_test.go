@@ -128,18 +128,18 @@ func TestHomePages(t *testing.T) {
 		fixture  func(*testing.T) screenFixture
 		has, not []string
 	}{
-		{"all well", healthy, []string{"✦ ENVCTL\n  3 keys saved on this Mac\n\n  ✓ Nothing needs your attention.\n    The last backup on record is from 23 December 2025, with every key in it.\n    envctl cannot see whether you still have the file.\n\n→ Next   ↑↓"}, []string{"⚠", "✗", "envctl doctor"}},
+		{"all well", healthy, []string{"✦ ENVCTL\n  3 keys saved on this Mac\n  ✓ Nothing needs your attention.\n    The last backup on record is from 23 December 2025, with every key in it.\n    envctl cannot see whether you still have the file.\n\n→ Next   ↑↓"}, []string{"⚠", "✗", "envctl doctor"}},
 		{"nothing saved", func(t *testing.T) screenFixture {
 			f := healthy(t)
 			os.WriteFile(f.store.NamesPath(), []byte("envctl-index v1\n"), 0o600)
 			os.RemoveAll(f.keychain)
 			return f
-		}, []string{"No keys saved yet\n\n  A key is a password", "> Save your first key        envctl set NAME", "envctl migrate", "envctl restore FILE"}, []string{"⚠", "✗", "✓", "envctl backup"}},
+		}, []string{"No keys saved yet\n  A key is a password", "> Save your first key        envctl set NAME", "envctl migrate", "envctl restore FILE"}, []string{"⚠", "✗", "✓", "envctl backup"}},
 		{"a damaged list", func(t *testing.T) screenFixture {
 			f := healthy(t)
 			os.WriteFile(f.store.NamesPath(), []byte("envctl-index v1\nnot a name export\n"), 0o600)
 			return f
-		}, []string{"  Your keys on this Mac\n\n  ✗ The file with envctl's list is damaged.", "Your backup cannot be checked until", "envctl doctor"}, []string{"✓", "No keys saved", "envctl set"}},
+		}, []string{"  Your keys on this Mac\n  ✗ The file with envctl's list is damaged.", "Your backup cannot be checked until", "envctl doctor"}, []string{"✓", "No keys saved", "envctl set"}},
 		{"a Keychain that does not open", func(t *testing.T) screenFixture {
 			f := healthy(t)
 			os.WriteFile(f.store.SecurityBin, []byte("#!/bin/sh\nexit 51\n"), 0o755)
@@ -186,7 +186,7 @@ func TestHomeRunsTheChosenStep(t *testing.T) {
 	}{
 		{"list", []menuStep{press(down(2))}, exitOK, []string{"\n  3 saved keys\n", "◆ Shell\n  LOST_KEY\n  ONE_KEY\n"}},
 		{"up from the first row", []menuStep{press(arrowUp + "\r")}, exitOK, []string{"envctl COMMAND [flags]"}},
-		{"backup", []menuStep{press(down(3)), {wait: "Passphrase: ", input: "made up\r"}, {wait: "again: ", input: "made up\r"}}, exitOK, []string{"Nobody can\n  open the backup without it.\n\n  Make an encrypted backup\n\n  ✎ Passphrase:", "✓ Saved an encrypted backup of all 3 keys."}},
+		{"backup", []menuStep{press(down(3)), {wait: "Passphrase: ", input: "made up\r"}, {wait: "again: ", input: "made up\r"}}, exitOK, []string{"Nobody can\n  open the backup without it.\n\n  Make an encrypted backup\n  ✎ Passphrase:", "✓ Saved an encrypted backup of all 3 keys."}},
 		{"backup, two passphrases", []menuStep{press(down(3)), {wait: "Passphrase: ", input: "made up\r"}, {wait: "again: ", input: "other\r"}}, exitUsage, []string{"✗ "}},
 		{"a program", []menuStep{press(down(1)), {wait: "  TWO_KEY\r\n", input: down(1)}}, exitOK, []string{"• This starts a program with ONE_KEY.", "\n    envctl run --only ONE_KEY -- COMMAND\n"}},
 		{"back from the keys", []menuStep{press(down(1)), {wait: "  TWO_KEY\r\n", input: "q"}, press("q")}, exitOK, nil},

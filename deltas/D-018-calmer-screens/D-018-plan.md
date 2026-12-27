@@ -1,0 +1,17 @@
+# D-018 — tasks
+
+## Tasks
+- [x] T1 A blank line stands only above a new section, on every page and in both windows — serves A1, A7 · respects Decision 1 · boundary: the page, every command's
+  calls for a gap, the menu and migrate's order of lines, the window scripts' blank lines, the layout checks and the tests that hold old spacing, `scripts/check-site`'s
+  pictures of a page · check: `go test ./internal/render ./internal/cli` with the layout check holding every screen at 80 and 44 columns, and
+  `scripts/compare-plain c510fa3` — red on a blank line under a title, before a question, or between a question and its result
+- [ ] T2 `set` asks in the user's own terminal, from the shell and from the home page, with the window's steps, words and refusals — serves A2, A3, A6 · respects
+  Decisions 2, 3, 4 · boundary: the entry flow and its script, `set`, the home page's step, their tests · check: real-terminal tests of each step and each refusal beside
+  the window's, and `scripts/compare-plain c510fa3` — red on a second title, a second outcome line, words that differ from the window's, or a window that opens
+- [ ] T3 The terminal is hidden before the first question and given back whole at every end — serves A4, A5, A6, A7 · respects Decision 4 · boundary: the first window's
+  rules, the entry flow, their tests · check: real-terminal tests for save, cancel, refusal, time, INT, TERM, HUP, QUIT, Ctrl-Z, a stop from outside, pasted commands, a paste
+  that goes on, and a Keychain that waits — red on a key that shows, a key or a part of a paste at the shell, a lost or changed command, settings that changed, or a wrong status
+  - review T3: a security auditor — can a key typed at `set` show, stay, or reach the shell or a file?
+- [ ] T4 Help, guides, README, website, pictures, skill and records say where `set` asks — serves A8 · respects Decisions 2, 3 · boundary: `internal/cli/help.go`, `docs/`, `README.md`,
+  `site/`, `operator-skill/` · check: `scripts/check-site`, the documentation and wording tests, and each changed sentence read against a run — red on a page that says `set`
+  opens a window in the user's own terminal
