@@ -211,9 +211,12 @@ func enterAndStore(s *store.Store, e *Entry, command, name string, policy store.
 	if err := s.CheckWritable(); err != nil {
 		return false, err
 	}
-	if state.enabled {
+	title := func() { state.page.Title(command, saveTitle(overwrite)) }
+	if e.own != nil {
+		e.opened = title
+	} else if state.enabled {
 		e = e.announcing(state.page, func() {
-			state.page.Title(command, saveTitle(overwrite))
+			title()
 			state.page.Message(render.Typing, "A new window is open. Type the value there.")
 		})
 	}

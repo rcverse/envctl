@@ -30,13 +30,18 @@ type firstWindow struct {
 // part of an answer about the background, which can come late and in pieces
 var partOfAnswer = regexp.MustCompile(`\x1b(?:[\]PX^_]|\[?$|\[\?[0-9;]*$)`)
 
-func holdFirstWindow() *firstWindow {
+func listenForStops() *firstWindow {
 	w := &firstWindow{fd: -1, stops: make(chan os.Signal, 4), broken: make(chan os.Signal, 1)}
 	for _, sent := range []os.Signal{syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT} {
 		if !signal.Ignored(sent) {
 			signal.Notify(w.stops, sent)
 		}
 	}
+	return w
+}
+
+func holdFirstWindow() *firstWindow {
+	w := listenForStops()
 	if terminalFile(os.Stdin) {
 		w.fd = int(os.Stdin.Fd())
 		signal.Notify(w.broken, syscall.SIGPIPE)
@@ -45,29 +50,33 @@ func holdFirstWindow() *firstWindow {
 	return w
 }
 
-// take hides typing. The system stops a background job that changes the terminal, so that one waits for fg. After a
-// stop that envctl did not see, the shell has turned typing on again, and take hides it anew.
+// take hides typing, and at first takes what waited.
 func (w *firstWindow) take() {
+	if first := !w.held; w.hide() && first {
+		w.ahead = w.read(nil)
+	}
+}
+
+// hide turns typing off, and reports whether it had to. The system stops a background job that changes the terminal, so that one waits for fg. After a
+// stop that envctl did not see, the shell has turned typing on again, and hide turns it off anew.
+func (w *firstWindow) hide() bool {
 	if w.fd < 0 || !inForeground(w.fd) {
-		return
+		return false
 	}
 	settings, err := unix.IoctlGetTermios(w.fd, ioctlGetTermios)
 	if err != nil || w.held && settings.Lflag&unix.ECHO == 0 {
-		return
+		return false
 	}
-	again := w.held
 	w.before = *settings
 	settings.Lflag &^= unix.ICANON | unix.ECHO
 	settings.Cc[unix.VMIN], settings.Cc[unix.VTIME] = 1, 0
 	// Ctrl-Z comes as a key, so that the terminal is given back before anything stops. Go cannot do that from a signal.
 	settings.Cc[unix.VSUSP], settings.Cc[delayedSuspend] = disabledKey, disabledKey
 	if unix.IoctlSetTermios(w.fd, ioctlSetTermios, settings) != nil {
-		return
+		return false
 	}
 	w.held = true
-	if !again {
-		w.ahead = w.read(nil)
-	}
+	return true
 }
 
 // read adds what has come to some.

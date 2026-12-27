@@ -314,10 +314,10 @@ func (h *homePage) menu(emblem, title, leave string, rows []menuRow, at int) (in
 	return at, err == nil
 }
 
-// nameToSet asks for the name of the key to save. The key itself is typed in its own window.
+// nameToSet asks for the name of the key to save. The key itself is typed after it, where set asks for it.
 func (h *homePage) nameToSet() []string {
 	page := h.state.page
-	page.Text("Give the key a name, such as OPENAI_API_KEY. The key itself goes into a window that opens next. Enter alone goes back.")
+	page.Text("Give the key a name, such as OPENAI_API_KEY. You type the key itself next. Enter alone goes back.")
 	for {
 		name, refused := h.typeName()
 		if refused == "" && name == "" {

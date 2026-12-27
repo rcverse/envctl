@@ -13,6 +13,7 @@ import (
 const (
 	ioctlGetTermios = unix.TIOCGETA
 	ioctlSetTermios = unix.TIOCSETA
+	ioctlWaiting    = 0x4004667f // FIONREAD, how many characters wait
 )
 
 // disabledKey turns off a key of the terminal, such as the one that suspends.

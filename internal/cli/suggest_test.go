@@ -83,7 +83,7 @@ func TestCommandNamesMatchTheCommands(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, body, _ := strings.Cut(string(source), "	switch args[0] {\n	case \"set\":\n		return mutation")
+	_, body, _ := strings.Cut(string(source), "	switch args[0] {\n	case \"set\":\n")
 	var found []string
 	for _, line := range regexp.MustCompile(`(?m)^\tcase (.*):$`).FindAllStringSubmatch("\tcase \"set\":\n"+body, -1) {
 		for _, name := range strings.Split(line[1], ", ") {

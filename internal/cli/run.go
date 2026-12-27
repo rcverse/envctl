@@ -51,6 +51,7 @@ func runCommand(s *store.Store, e *Entry, args []string, stdout, stderr io.Write
 		if args = home(s, stdout, state, noInteraction); args == nil {
 			return exitOK
 		}
+		state.atHome = true
 	}
 	return exitErrRender(runErr(s, e, args, stdout, stderr, state, noInteraction), stderr, state)
 }
@@ -141,6 +142,9 @@ func runErr(s *store.Store, e *Entry, args []string, stdout, stderr io.Writer, s
 	}
 	switch args[0] {
 	case "set":
+		if _, _, err := entryArgs("set", args[1:]); err == nil && asksHere(stdout, state) {
+			return setHere(s, e, args[1:], stdout, stderr, state)
+		}
 		return mutationFreshnessResult(s, stderr, state, cmdSetRender(s, e, args[1:], stdout, state))
 	case "ask":
 		return mutationFreshnessResult(s, stderr, state, cmdAskRender(s, e, args[1:], stdout, state))

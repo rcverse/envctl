@@ -5,7 +5,7 @@
   calls for a gap, the menu and migrate's order of lines, the window scripts' blank lines, the layout checks and the tests that hold old spacing, `scripts/check-site`'s
   pictures of a page · check: `go test ./internal/render ./internal/cli` with the layout check holding every screen at 80 and 44 columns, and
   `scripts/compare-plain c510fa3` — red on a blank line under a title, before a question, or between a question and its result
-- [ ] T2 `set` asks in the user's own terminal, from the shell and from the home page, with the window's steps, words and refusals — serves A2, A3, A6 · respects
+- [x] T2 `set` asks in the user's own terminal, from the shell and from the home page, with the window's steps, words and refusals — serves A2, A3, A6 · respects
   Decisions 2, 3, 4 · boundary: the entry flow and its script, `set`, the home page's step, their tests · check: real-terminal tests of each step and each refusal beside
   the window's, and `scripts/compare-plain c510fa3` — red on a second title, a second outcome line, words that differ from the window's, or a window that opens
 - [ ] T3 The terminal is hidden before the first question and given back whole at every end — serves A4, A5, A6, A7 · respects Decision 4 · boundary: the first window's
