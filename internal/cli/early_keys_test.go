@@ -65,6 +65,14 @@ func init() {
 		s := store.New(store.Config{Dir: os.Getenv("ENVCTL_DIR"), Service: "envctl-test"})
 		s.SecurityBin = os.Getenv("ENVCTL_TEST_MIGRATE_SECURITY")
 		home(s, os.Stdout, state, false)
+	} else if kind == "named" { // the home page has read the name NEW_KEY, and more waits already
+		s := store.New(store.Config{Dir: os.Getenv("ENVCTL_DIR"), Service: "envctl-test"})
+		s.SecurityBin = os.Getenv("ENVCTL_TEST_MIGRATE_SECURITY")
+		state = resolveCallerRender(renderAlways, os.Stdout, os.Stderr)
+		state.atHome = true
+		fmt.Print("[named]")
+		time.Sleep(500 * time.Millisecond)
+		os.Exit(exitErrRender(runErr(s, NewEntry(), []string{"set", "NEW_KEY"}, os.Stdout, os.Stderr, state, false), os.Stderr, state))
 	} else {
 		promptArchivePassphrase(kind, "A title", false, os.Stdin, os.Stdout, state, 10*time.Second)
 	}

@@ -11,3 +11,11 @@ D-018-calmer-screens · opened 2026-12-27
   envctl cannot know then whether the key was saved
 - 2026-12-27 · waits: `ask` and `peek` lose the rest of a list of commands when more than about 1,000 characters wait behind them (lines 24 to 60 of 60 in a test) — the brief leaves those
   two commands as they are
+- 2026-12-27 · review: T3, commits e18b9a5..75b8cfa — Codex gpt-6.2-sol began, and its provider stopped it with no answer; a lead in its log was reproduced and repaired in 75b8cfa. Then a fresh
+  Opus reviewer (`gate-reviewer`) — the security question: 3 must-fix, 7 noted. All 3 repaired, each with a test that failed before; of the noted, 6, 7, 8 and 10 repaired, 9 corrected
+  below, 4 and 5 go into the documents with T4
+- 2026-12-27 · settled: Escape cancels at the menu and at the last question; at the value it is a character that a key cannot have, as in the window, so the entry is refused and the commands that
+  waited run — this corrects the line above about Escape
+- 2026-12-27 · settled: the rest of a marked paste is dropped to its closing mark, and a pause of more than 2 seconds, or 10 seconds after a signal, ends the wait — a terminal that never sends the mark must not
+  keep envctl
+- 2026-12-27 · settled: what is typed while the Keychain is asked is hidden and dropped — nothing reads it otherwise, and a full terminal holds Ctrl-C back

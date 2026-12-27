@@ -22,6 +22,7 @@ type firstWindow struct {
 	ahead  []byte // what waited before, such as the next command of several pasted together
 	heard  []byte // what may still turn out to be the terminal's own answer
 	last   time.Time
+	paste  bool // the terminal has said that a paste began, and not yet that it ended
 	typed  bool
 	stops  chan os.Signal
 	broken chan os.Signal // a closed pipe must not end envctl while the terminal is held
@@ -30,6 +31,9 @@ type firstWindow struct {
 
 // part of an answer about the background, which can come late and in pieces
 var partOfAnswer = regexp.MustCompile(`\x1b(?:[\]PX^_]|\[?$|\[\?[0-9;]*$)`)
+
+// what a terminal puts round a paste, after the Escape
+var pasteBegins, pasteEnds = []byte("[200~"), []byte("[201~")
 
 func listenForStops() *firstWindow {
 	w := &firstWindow{fd: -1, stops: make(chan os.Signal, 4), broken: make(chan os.Signal, 1)}
@@ -132,9 +136,28 @@ func (w *firstWindow) release() {
 	if time.Since(w.last) < time.Second {
 		quiet = 300 * time.Millisecond
 	}
-	for waits(w.fd, quiet) {
-		w.drop()
-		if quiet = 300 * time.Millisecond; w.stop != nil && time.Since(began) > 2*time.Second {
+	var end []byte
+	for {
+		limit, longest := quiet, 2*time.Second
+		if w.paste {
+			limit, longest = 2*time.Second, 10*time.Second
+		}
+		if !waits(w.fd, limit) {
+			break
+		}
+		came := w.read(nil)
+		if len(came) == 0 {
+			break // the terminal is gone
+		}
+		end = append(end, came...)
+		clear(came)
+		if began, ended := bytes.LastIndex(end, pasteBegins), bytes.LastIndex(end, pasteEnds); began != ended {
+			w.paste = began > ended
+		}
+		rest := copy(end, end[max(0, len(end)-len(pasteEnds)+1):]) // a mark can come in two parts
+		clear(end[rest:])
+		end = end[:rest]
+		if quiet = 300 * time.Millisecond; w.stop != nil && time.Since(began) > longest {
 			break // a key that repeats must not keep envctl from ending
 		}
 	}

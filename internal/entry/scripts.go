@@ -175,9 +175,10 @@ func Script(dir, name string, overwrite bool, timeout time.Duration, scope strin
 }
 
 const entryBody = `typing=
+pasting= # between the marks that the terminal puts round a paste
 # pauses says that a key is Ctrl-Z alone. In the user's own terminal it does nothing, because the shell would show what
 # is typed. In the middle of a paste it is a part of the value, and refused there.
-pauses() { [[ -n $here && $key == $'\032' && -z ${pasting:-} ]] && ! zselect -t 0 -r 0; }
+pauses() { [[ -n $here && $key == $'\032' && -z $pasting ]] && ! zselect -t 0 -r 0; }
 # next_key [SECONDS] takes a key that came before the window was ready, and then what the terminal sends.
 next_key() {
   if [[ -n $typed_early ]]; then
@@ -216,10 +217,12 @@ escape_sequence() {
 # skip_paste drops a marked paste, and skip_rest what else arrives at once, as in a paste without marks.
 skip_paste() {
   local key last=
+  pasting=1
   while IFS= read -rs -t 1 -k 1 -u 0 key; do
     last=${last[-5,-1]}$key
-    [[ $last != $'\e[201~' ]] || return 0
+    [[ $last != $'\e[201~' ]] || break
   done
+  pasting=
 }
 skip_rest() { typed_early=; [[ ! -t 0 ]] || while IFS= read -rs -t 0.05 -k 1 -u 0 _; do :; done; }
 # read_masked shows one dot for each character. A long value goes on under its own first dot. The line
@@ -227,7 +230,8 @@ skip_rest() { typed_early=; [[ ! -t 0 ]] || while IFS= read -rs -t 0.05 -k 1 -u 
 read_masked() {
   entered=
   typing=1
-  local key pasting= broken=
+  pasting=
+  local key broken=
   local -i byte row=$(( columns - 13 ))
   local -x LC_ALL=C
   while next_key; do
@@ -284,10 +288,9 @@ read_masked() {
 end_entry() {
   trap '' INT TERM HUP USR1
   [[ -z $typing ]] || print
-  # A shell reads this terminal next, and a paste that stops the entry halfway can be slow to end.
-  [[ -z $here || -z ${pasting:-} ]] || skip_paste
   closing "$2" "$3" "$4"
-  { print -rl -- "$1" ${here:+"$4"} > "$entry_dir/status"; } 2>/dev/null
+  # A shell reads the user's own terminal next, so envctl has to know that a paste has not come to its end.
+  { print -rl -- "$1" ${here:+"$4"} ${here:+${pasting:+pasting}} > "$entry_dir/status"; } 2>/dev/null
   exit 0
 }
 fail_entry() { end_entry "$1" '✗' "$fail_colour" "$2"; }

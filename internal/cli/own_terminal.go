@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"io"
 	"os"
 	"os/exec"
@@ -34,33 +35,47 @@ func asksHere(stdout io.Writer, state renderState) bool {
 func setHere(s *store.Store, e *Entry, args []string, stdout, stderr io.Writer, state renderState) error {
 	entry := *e
 	own := &ownTerminal{firstWindow: listenForStops(), stdout: stdout, colours: state.shown, over: make(chan struct{})}
-	if entry.unheld = !own.hold(); entry.unheld {
+	if entry.unheld = !own.hold(state.atHome); entry.unheld {
 		signal.Stop(own.stops)
 		return mutationFreshnessResult(s, stderr, state, cmdSetRender(s, &entry, args, stdout, state))
 	}
-	if state.atHome {
-		own.ahead = nil // the home page has read this terminal, so what waits is no command for the shell
-	}
 	entry.own = own
-	own.watch()
+	own.watch(false)
 	err := mutationFreshnessResult(s, stderr, state, cmdSetRender(s, &entry, args, stdout, state))
-	code := exitErrRender(err, stderr, state)
 	own.unwatch()
+	code := exitOK
+	// Ctrl-C ends the Keychain's program too, and envctl cannot tell then whether the key was saved.
+	if errors.Is(err, errEntryStopped) || !own.stopped() {
+		code = exitErrRender(err, stderr, state)
+	}
 	own.end()
 	return childExitCode(code)
 }
 
+func (t *ownTerminal) stopped() bool {
+	if t.stop == nil {
+		select {
+		case t.stop = <-t.stops:
+		default:
+		}
+	}
+	return t.stop != nil
+}
+
 // hold hides typing and takes what waits, such as the next command of several pasted together. It reports false when
-// more waits than the terminal could take back. All of that stays where it is, and a new window has to ask.
-func (t *ownTerminal) hold() bool {
+// more waits than the terminal could take back. All of that stays where it is, and a new window has to ask. The home page
+// has read this terminal, so what waits behind it is no command. It came too early for the first question, which says so.
+func (t *ownTerminal) hold(atHome bool) bool {
 	t.fd = int(os.Stdin.Fd())
 	// The system stops this whole job when the script sets a terminal that is the shell's again. envctl has to outlast that.
 	signal.Notify(t.broken, syscall.SIGPIPE, syscall.SIGTTOU)
 	if !t.hide() {
 		return false
 	}
-	waiting := func() int { n, _ := unix.IoctlGetInt(t.fd, ioctlWaiting); return n }
-	for n := waiting(); n > 0; { // a paste can still be on its way, and its next line must not become the key
+	if atHome {
+		return true
+	}
+	for n := t.waiting(); n > 0; { // a paste can still be on its way, and its next line must not become the key
 		time.Sleep(50 * time.Millisecond)
 		if n >= putBackLimit {
 			unix.IoctlSetTermios(t.fd, ioctlSetTermios, &t.before)
@@ -68,7 +83,7 @@ func (t *ownTerminal) hold() bool {
 			signal.Stop(t.broken)
 			return false
 		}
-		more := waiting()
+		more := t.waiting()
 		if more == n {
 			break
 		}
@@ -78,13 +93,31 @@ func (t *ownTerminal) hold() bool {
 	return true
 }
 
-// watch ends envctl at a signal while nothing else looks for one, such as while the Keychain waits to be unlocked.
-func (t *ownTerminal) watch() {
+// waiting is how many characters nobody has read yet.
+func (t *ownTerminal) waiting() int {
+	n, _ := unix.IoctlGetInt(t.fd, ioctlWaiting)
+	return n
+}
+
+// watch does what ask does for the terminal while the Keychain is asked, which can wait to be unlocked: a signal ends
+// envctl, and typing stays hidden after a stop from outside. What is typed after the questions is dropped as it comes,
+// and before them once it fills the terminal, which would hold Ctrl-C back.
+func (t *ownTerminal) watch(asked bool) {
 	go func() {
-		select {
-		case t.stop = <-t.stops:
-			t.end()
-		case t.over <- struct{}{}:
+		turn := time.NewTicker(25 * time.Millisecond)
+		defer turn.Stop()
+		for {
+			select {
+			case t.stop = <-t.stops:
+				t.end()
+			case t.over <- struct{}{}:
+				return
+			case <-turn.C:
+				t.hide()
+				if asked = asked || t.waiting() >= putBackLimit; asked {
+					t.drop()
+				}
+			}
 		}
 	}()
 }
@@ -144,14 +177,16 @@ func (t *ownTerminal) ask(script string, timeout, poll time.Duration) (status, w
 	if inForeground(t.fd) { // the script needs Ctrl-C as a key, and what follows needs it as a signal
 		unix.IoctlSetTermios(t.fd, ioctlSetTermios, &t.hidden)
 	}
-	t.last = time.Now() // so that the rest of a slow paste is waited for
-	if err != nil {
-		return "", "", err
-	}
+	t.last = time.Now()                                                      // so that the rest of a slow paste is waited for
 	outcome, _ := os.ReadFile(filepath.Join(filepath.Dir(script), "status")) // without one, the script did not finish
-	status, words, _ = strings.Cut(strings.TrimSpace(string(outcome)), "\n")
+	said := append(strings.Split(string(outcome), "\n"), "", "", "")
+	status, words = said[0], said[1]
+	t.paste = said[2] != "" || len(outcome) == 0 // a script that did not finish could not say
 	if status == "cancelled" {
 		t.forget()
+	}
+	if err != nil {
+		return "", "", err
 	}
 	return status, words, nil
 }

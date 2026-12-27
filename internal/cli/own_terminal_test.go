@@ -214,19 +214,52 @@ func TestTheEndOfAPasteAtSetDoesNotReachTheShell(t *testing.T) {
 	}
 }
 
-// The terminal marks where a paste ends, so a refusal in its middle waits for that mark and not for a pause.
+// The terminal marks where a paste ends. Whatever ends set in the middle of one, the rest is dropped to that mark, and a
+// pause is not taken for the end.
 func TestAMarkedPasteIsDroppedToItsEnd(t *testing.T) {
+	late := func(input string) menuStep { return after(600*time.Millisecond, input) }
+	rest := []menuStep{late("ky-two\r"), late("ky-three"), late("ky-four"), late("ky-five\r\x1b[201~")}
+	begin := menuStep{input: "\x1b[200~ky-one"}
+	for place, before := range map[string][]menuStep{atMenu: nil, atValue: toKeep[:1], atKeep: toKeep} {
+		for end, tc := range map[string]struct {
+			limit string
+			steps func(ownTerminalRun) []menuStep
+		}{
+			"a signal": {"", func(r ownTerminalRun) []menuStep {
+				return append([]menuStep{{wait: place, input: begin.input}, r.sends("", syscall.SIGTERM)}, rest...)
+			}},
+			"time": {"ENVCTL_TEST_WINDOW_LIMIT=1500ms", func(ownTerminalRun) []menuStep {
+				return append([]menuStep{{wait: place}, after(700*time.Millisecond, begin.input)}, rest...)
+			}},
+		} {
+			t.Run(strings.TrimSpace(place)+", "+end, func(t *testing.T) {
+				t.Parallel()
+				r := newOwnTerminal(t, "set NEW_KEY", aroundWindow, tc.limit)
+				screen, _ := driveMenu(t, r.cmd, then(before, tc.steps(r)...)...)
+				r.clean(screen)
+				if strings.Contains(screen, "exit 0") {
+					t.Errorf("set went on:\n%s", screen)
+				}
+			})
+		}
+	}
 	for label, stop := range map[string]string{"refused": "\t", "cancelled": "\x03"} {
 		t.Run(label, func(t *testing.T) {
 			t.Parallel()
 			r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
-			screen, _ := driveMenu(t, r.cmd, menuStep{wait: atMenu, input: "\r"}, menuStep{wait: atValue, input: "\x1b[200~ky-one" + stop}, after(600*time.Millisecond, "ky-two\r"), after(600*time.Millisecond, "ky-three\r\x1b[201~"))
+			screen, _ := driveMenu(t, r.cmd, then(toKeep[:1], menuStep{wait: atValue, input: begin.input + stop}, after(1600*time.Millisecond, "ky-two\r"), late("ky-three\r\x1b[201~"))...)
 			r.clean(screen)
 			if !strings.Contains(screen, "Nothing was saved.\nexit 1\n") {
 				t.Errorf("screen\n%s", screen)
 			}
 		})
 	}
+	t.Run("its opening mark in two parts", func(t *testing.T) {
+		t.Parallel()
+		r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
+		screen, _ := driveMenu(t, r.cmd, menuStep{wait: atMenu, input: "\x1b"}, after(200*time.Millisecond, "[200~ky-one"), late("ky-two\r"), late("ky-three\r\x1b[201~"))
+		r.clean(screen)
+	})
 }
 
 // Lines pasted together with set reach the terminal before it runs. They are commands, and never the key.
@@ -315,6 +348,21 @@ func TestAStopFromOutsideWhileSetAsks(t *testing.T) {
 		}
 		r.wantSaved("NEW_KEY", pastedKey, store.Hidden)
 	})
+	for label, tc := range map[string]struct {
+		request string
+		steps   []menuStep
+	}{"before the first question": {"find-generic", nil}, "while it saves": {"-i", then(toKeep, menuStep{wait: atKeep, input: "\r"})}} {
+		t.Run("fg, "+label, func(t *testing.T) {
+			t.Parallel()
+			r := newOwnTerminal(t, "set NEW_KEY", interactive)
+			r.slowKeychain(tc.request)
+			steps := then([]menuStep{typed("$ENVCTL\n")}, tc.steps...)
+			screen, _ := driveMenu(t, r.cmd, then(steps, menuStep{before: r.keychainWaits}, r.sends("", syscall.SIGSTOP), menuStep{wait: "suspended"}, typed("fg\n"), menuStep{wait: "continued"}, typed("ky-second"), typed("\x03"), typed("exit\n"))...)
+			if strings.Contains(screen, "ky-second") {
+				t.Errorf("what is typed after fg shows:\n%q", screen)
+			}
+		})
+	}
 	t.Run("ended while stopped", func(t *testing.T) {
 		t.Parallel()
 		r := newOwnTerminal(t, "set NEW_KEY", interactive)
@@ -337,6 +385,20 @@ func TestTheOwnTerminalWhileTheKeychainWaits(t *testing.T) {
 			r.slowKeychain(tc.request)
 			began := time.Now()
 			screen, _ := driveMenu(t, r.cmd, append(tc.steps, menuStep{before: r.keychainWaits, input: pastedKey}, after(100*time.Millisecond, "\x1a"), after(100*time.Millisecond, "\x03"))...)
+			r.clean(screen)
+			if took := time.Since(began); took > 6*time.Second || !strings.Contains(screen, "exit 130\n") {
+				t.Errorf("after %v:\n%s", took, screen)
+			}
+			if strings.Contains(screen, "✗") || strings.Contains(screen, "Saved") {
+				t.Errorf("envctl cannot know whether the key was saved:\n%s", screen)
+			}
+		})
+		t.Run(label+", behind a long paste", func(t *testing.T) {
+			t.Parallel()
+			r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
+			r.slowKeychain(tc.request)
+			began := time.Now()
+			screen, _ := driveMenu(t, r.cmd, then(tc.steps, menuStep{before: r.keychainWaits, input: strings.Repeat(pastedKey, 120)}, after(200*time.Millisecond, "\x03"))...)
 			r.clean(screen)
 			if took := time.Since(began); took > 6*time.Second || !strings.Contains(screen, "exit 130\n") {
 				t.Errorf("after %v:\n%s", took, screen)
@@ -374,6 +436,36 @@ func TestQuestionsThatDieHalfway(t *testing.T) {
 		t.Errorf("screen\n%q", screen)
 	}
 	r.wantSaved("NEW_KEY", "", "")
+}
+
+// A script that cannot keep the limit does not keep the terminal.
+func TestTheLimitHoldsForAStoppedScript(t *testing.T) {
+	r := newOwnTerminal(t, "set NEW_KEY", aroundWindow, "ENVCTL_TEST_WINDOW_LIMIT=1s")
+	screen, _ := driveMenu(t, r.cmd, menuStep{wait: atMenu, before: func() {
+		if err := exec.Command("/usr/bin/pkill", "-STOP", "-P", strconv.Itoa(r.pid())).Run(); err != nil {
+			t.Error(err)
+		}
+	}})
+	r.clean(screen)
+	if !strings.Contains(screen, "✗ Time ran out. Nothing was saved.\nexit 1\n") {
+		t.Errorf("screen\n%s", screen)
+	}
+}
+
+// What comes right behind the name on the home page is no command for the shell, however long it is.
+func TestAKeyRightBehindTheNameGoesNowhere(t *testing.T) {
+	for label, key := range map[string]string{"short": pastedKey, "long": strings.Repeat(pastedKey, 45)} {
+		t.Run(label, func(t *testing.T) {
+			t.Parallel()
+			r := newOwnTerminal(t, "", aroundWindow, "ENVCTL_TEST_HIDDEN=named", "ENVCTL_TEST_WINDOW=", "ENVCTL_TERMINAL=none")
+			// The terminal itself shows it here, because it has to wait there before set begins.
+			screen, _ := driveMenu(t, r.cmd, menuStep{wait: "[named]", input: key + "\r"}, menuStep{wait: atMenu}, after(400*time.Millisecond, "\x03"))
+			if strings.Contains(screen, "next line:") || strings.Contains(screen, "new window") || !strings.Contains(screen, "exit 1\n") {
+				t.Errorf("what followed the name went on:\n%s", screen)
+			}
+			r.restored(screen)
+		})
+	}
 }
 
 func TestSetInTheBackgroundOpensAWindow(t *testing.T) {

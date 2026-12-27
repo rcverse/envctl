@@ -89,7 +89,7 @@ func (e *Entry) Prompt(name string, overwrite bool, policy store.Policy) (string
 	case e.own != nil:
 		first = e.own.firstWindow
 		e.own.unwatch()
-		defer e.own.watch()
+		defer e.own.watch(true)
 		e.opened()
 	case e.unheld:
 		first = listenForStops()
