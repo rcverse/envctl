@@ -15,7 +15,7 @@ Usage:
   envctl COMMAND [flags]
 
 Your keys:
-  set NAME       Save a key or replace its value, in a new window.
+  set NAME       Save a key or replace its value.
   list           Show the names of your keys.
   peek NAME      Show the first and last four characters, in a new window.
   scope NAME     Change who gets a key: shell or command.
@@ -56,8 +56,8 @@ Usage:
 
 Commands:
   set NAME [--scope shell|command | --hide]
-                 Enter and store one credential's value in a fresh
-                 terminal window; the value is never printed.
+                 Enter and store one credential's value, in your own terminal
+                 or else in a fresh terminal window; the value is never printed.
   ask NAME [--scope shell|command | --hide]
                  Request new entry or rotation in a fresh terminal window;
                  print only NAME set or NAME rotated after verified storage.
@@ -227,16 +227,18 @@ const setHelp = `envctl set — enter and store one credential's value.
 Usage:
   envctl set NAME [--scope shell|command | --hide]
 
-Opens a fresh terminal window (Ghostty when available, otherwise
-Terminal.app) and waits for one masked entry, typed or pasted. The window
-names the credential and says whether it is new or an overwrite. It shows
-how many characters it has, and Enter saves them. A five-minute limit
-applies; Ctrl-C cancels.
+Asks for one masked entry, typed or pasted, in the terminal you run it in.
+With --no-tui, in a pipe, without a terminal or as a background job, it opens
+a fresh terminal window instead (Ghostty when available, otherwise
+Terminal.app). It names the credential and says whether it is new or an
+overwrite. It shows how many characters it has, and Enter saves them. A
+five-minute limit applies; Ctrl-C cancels.
+Agents use envctl ask, which always opens the window.
 
 The value is never printed: this command reports only the credential's
 name. Re-setting a name replaces its value without duplicating the
 Keychain item or the index entry.
-Choose Shell or Command in the window for a new key, or pass --scope.
+Choose Shell or Command for a new key, or pass --scope.
 Command starts selected.
 Shell includes the key in export and default run. Automatic loading
 requires the shell hook. Command requires explicit run --only selection.

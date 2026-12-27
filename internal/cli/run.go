@@ -137,7 +137,11 @@ func runErr(s *store.Store, e *Entry, args []string, stdout, stderr io.Writer, s
 	if noInteraction {
 		switch args[0] {
 		case "set", "ask", "peek":
-			return exit.New(exitUsage, "%s requires interaction in a fresh terminal window", args[0])
+			refusal := exit.New(exitUsage, "%s requires interaction in a fresh terminal window", args[0])
+			if args[0] == "set" {
+				refusal.Say("You type the key yourself, so set cannot run with --no-interaction.")
+			}
+			return refusal
 		}
 	}
 	switch args[0] {

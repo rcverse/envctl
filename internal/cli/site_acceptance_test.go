@@ -6,6 +6,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -78,11 +79,8 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 
 	printed := map[string]string{}
 	const value = "made-up-stripe-value-01"
-	transcript := filepath.Join(t.TempDir(), "window")
-	printed["set"] = drive(syntheticEnv(env, transcript), transcript, [][2]string{
-		{"envctl run --only.", "\r"}, {"  Value     ", value + "\r"}, {"Enter saves.", "\r"},
-	}, "set", names[0])
-	printed["entry"] = withoutColour(readTranscript(t, transcript))
+	entered := [][2]string{{"envctl run --only.", "\r"}, {"  Value     ", value + "\r"}, {"Enter saves.", "\r"}}
+	printed["set"] = drive(env, "", entered, "set", names[0])
 	printed["list"] = drive(env, "", nil, "list")
 	for _, name := range names[1:] {
 		if r := runSetSynthetic(t, env, name, "made-up-value\n\n", filepath.Join(t.TempDir(), "window")); r.code != exitOK {
@@ -97,35 +95,50 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 	third := newThrowawayService(t)
 	third.track(names[0])
 	asked, _ := acceptanceEnv(t, third)
-	transcript = filepath.Join(t.TempDir(), "window")
-	receipt := drive(syntheticEnv(asked, transcript), transcript, [][2]string{
-		{"envctl run --only.", "\r"}, {"  Value     ", value + "\r"}, {"Enter saves.", "\r"},
-	}, "--no-tui", "ask", names[0])
+	transcript := filepath.Join(t.TempDir(), "window")
+	receipt := drive(syntheticEnv(asked, transcript), transcript, entered, "--no-tui", "ask", names[0])
+	printed["entry"] = withoutColour(readTranscript(t, transcript))
 	if heard := siteText(siteBlock(t, page, `id="heard-set">`, "<")); !strings.Contains(receipt, heard+"\r\n") || heard != names[0]+" set" {
 		t.Errorf("the site's agent hears %q, and envctl prints %q", heard, receipt)
 	}
 
 	for window, output := range printed {
-		real := map[string]bool{}
-		for _, line := range strings.FieldsFunc(terminalCodes.ReplaceAllString(output, ""), func(r rune) bool { return r == '\n' || r == '\r' }) {
-			real[strings.TrimRight(line, " ")] = true
+		real, apart := map[string]bool{}, map[string]bool{} // each line, and whether a blank one stands between two
+		above, gap := "", false
+		for _, line := range strings.Split(strings.ReplaceAll(terminalCodes.ReplaceAllString(output, ""), "\r", ""), "\n") {
+			if line = strings.TrimRight(line, " "); line == "" {
+				gap = true
+				continue
+			}
+			real[line], apart[above+"\n"+line] = true, gap
+			above, gap = line, false
 		}
 		shown := 0
 		for _, block := range strings.Split(page, `data-envctl="`)[1:] {
 			name, rest, _ := strings.Cut(block, `"`)
-			if name != window {
+			if !slices.Contains(strings.Fields(name), window) {
 				continue
 			}
+			above, gap := "", false
 			rest, _, _ = strings.Cut(rest, `class="win`)
 			for _, match := range siteLinePattern.FindAllStringSubmatch(rest, -1) {
 				line := strings.TrimRight(siteText(match[1]), " ")
 				if line == "" {
+					gap = true
+					continue
+				}
+				if strings.Contains(match[0], "for-cli") && window != "set" || strings.Contains(match[0], "for-agent") && window != "entry" {
 					continue
 				}
 				shown++
 				if !real[line] {
 					t.Errorf("the site's %s window shows %q, which envctl does not print", window, line)
 				}
+				// The site leaves lines out, so only two that envctl prints one after the other can be compared.
+				if parted, next := apart[above+"\n"+line]; next && parted != gap {
+					t.Errorf("the site's %s window has a gap above %q: %v, and envctl's page: %v", window, line, gap, parted)
+				}
+				above, gap = line, false
 			}
 		}
 		if shown == 0 {

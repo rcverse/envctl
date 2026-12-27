@@ -66,12 +66,12 @@ Each decision is parked deliberately and has a due moment.
   what `remove` does.
 - **Early keys in the entry window** — a key typed in the first few milliseconds, before the window turns echo off, can
   show on it. Due: the next change to how the window is launched.
-- **Ctrl-C right after `set`, `ask` or `peek` starts** — a window that opens after envctl has ended finds no script to run. It can save nothing, but
+- **Ctrl-C right after `ask` or `peek` starts** — a window that opens after envctl has ended finds no script to run. It can save nothing, but
   what it shows has not been seen on a real desktop. Due: the next change to how the window is launched.
 - **Typing just before and after the first window hides it** — a key pasted there shows for about 0.03 seconds before the hiding starts and 0.1
   seconds while the key is saved. Hiding it then too would hold back a request to stop while the Keychain waits to be unlocked. Due: the next
   change to when the first window is held.
-- **Ctrl-Z after a forced kill in zsh** — `kill -9` during `set`, `ask` or `peek` leaves Ctrl-Z off in that window, and
+- **Ctrl-Z after a forced kill in zsh** — `kill -9` during `set`, `ask` or `peek` leaves Ctrl-Z off in that terminal, and
   [troubleshooting](troubleshooting.md) gives the repair. Due: when a user reports it.
 - **A concurrent doctor test** — `TestAcceptanceHealthConcurrentSnapshot` failed once under load, when the macOS Keychain
   listing missed an item saved a moment before. Due: when it fails again, or the next change to doctor's Keychain listing.

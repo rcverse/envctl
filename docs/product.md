@@ -22,16 +22,19 @@ values directly to a vault or agent.
 ## Current implementation
 
 The Go binary provides credential entry, identification, policy changes, removal and selective delivery on macOS.
-`set NAME` and `ask NAME` collect masked entry in a fresh Ghostty window, with Terminal.app as fallback. For a first
-entry, the user chooses Shell or Command in the window, where Command is selected: a key reaches only the programs
+`set NAME` collects masked entry in the terminal the user runs it in, and `ask NAME` in a fresh Ghostty window, with Terminal.app as fallback. Both ask the
+same questions. For a first entry, the user chooses Shell or Command, where Command is selected: a key reaches only the programs
 the user names it for unless they choose otherwise. An explicit `--scope` chooses the setting before entry. Rotation
 preserves it. The user pastes or types the value once, sees how many characters arrived, and saves with Enter or
-starts again. Text pasted before the scope is chosen is dropped, and the window says what to do first. `ask` blocks
+starts again. Text pasted before the scope is chosen is dropped, and the page says what to do first. `ask` blocks
 until verified storage, then prints `NAME set` or `NAME rotated` in plain mode. `peek NAME` shows only the first and
 last four characters of values at least 12 characters long and clears the window on acknowledgement, cancellation or
 timeout. Successful acknowledgement prints `NAME peeked` to the caller in plain mode.
 
-While that window is open, the terminal where the user started `set`, `ask` or `peek` hides and drops what is typed there, and says so
+`set` hides typing before its first question and gives the terminal back at every end, with the commands that were pasted together with it. On the
+plain surface, without a terminal of its own, as a background job or in front of a very long list of commands, it opens the window.
+
+While a window is open, the terminal where the user started `ask` or `peek` hides and drops what is typed there, and says so
 once. A key pasted into the wrong window is neither shown nor passed to the shell. Ctrl-C and Ctrl-Z work there as usual, and the
 terminal's settings come back at every end except a forced kill. When an agent started the command, that terminal is the agent's, and envctl leaves it alone.
 
@@ -107,7 +110,7 @@ See the [release runbook](release.md) for the gates and [cutover record](cutover
 owner’s installation.
 
 On a terminal, one run is one page with one title, whatever happens after it. Lists are columns, and a plan
-says in words what will happen to each thing. Restore shows how the backup compares with this Mac, asks about
+says in words what will happen to each thing. A blank line always means that a new section starts. Restore shows how the backup compares with this Mac, asks about
 each key that differs, then shows what will happen to every key before the final question. After a yes, a
 screen adds only what is new and names what failed. The caller's terminal says when a window has opened.
 [Design](design.md#design-grammar) holds the page's rules, and a test holds every command's screens to them. Rendering auto-detects real input and output

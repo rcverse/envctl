@@ -5,7 +5,7 @@
 #     scripts/play --window   opens a Ghostty window to play in
 #     scripts/play            prints the path of a shell to run, for example in tmux
 #
-# In the shell without a window, `envctl set` and `envctl peek` open nothing on the desktop. While one waits, run the
+# In the shell without a window, `envctl ask` and `envctl peek` open nothing on the desktop. While one waits, run the
 # script it left in the folder that is printed, with zsh in a second terminal: that script is the window.
 cd ${0:A:h}/.. || exit 1
 root=$(mktemp -d /tmp/envctl-play.XXXXXX) || exit 1

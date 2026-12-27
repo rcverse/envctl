@@ -19,13 +19,17 @@ entry and identification, and the plain printed output consumed by agents and pi
 **One run is one page.** Commands hand the page parts, in the order the user reads them. The page owns the
 title, the blank lines, the columns and the wrapping, so a new command follows these rules by using it.
 
+- **Blank lines.** One stands above a heading, above a task chosen on the home page, and before a program's own output, and nowhere else. So a gap always
+  means that a new section starts, and a question, its answer and its result stand together. A command cannot ask for a gap. The one exception is the gap
+  under `migrate`'s list, above the lines that explain Shell and Command: without it they look like more keys.
+
 - **Title.** A small ✦ and bold light-ember `ENVCTL`, then muted `/ COMMAND`, with the bold task title under it.
   It appears once, first. A warning, an error, a cancel or a limit after it joins the page. An error before any
   page opens gets `✦ ENVCTL / ERROR` and no task title.
 - **Grid.** Emblems stand at column 0; headings' text, names and marks at column 2; the text after a mark, and
   details, at column 4. A question starts where its answer starts.
 - **Space.** One blank line between parts, none inside a part. An unfinished line ends before anything follows.
-- **Headings** stand over a list or a menu. A single question or outcome has none. A menu's keys go beside its
+- **Headings** stand over a list or a menu, each with a blank line above it. A single question or outcome has none. A menu's keys go beside its
   heading, or below when they do not fit.
 - **Columns.** A list with more than one fact per item is set in columns three spaces apart. A last fact that
   does not fit goes under its row at column 4.
@@ -77,32 +81,37 @@ command to these rules, at 80 and 44 columns, and fails for a command that has n
 The attended list leads with the count and groups names under Shell and Command, omitting empty groups. Doctor
 separates scope counts from startup-hook detection and groups findings by Keychain and envctl's list, installation
 and shell setup, and backup. Delivery warnings give the name and reason on stderr so shell assignments and child
-output retain their own streams, and end with a blank line before the program's own output. The note that names
+output retain their own streams, and end with a blank line when the program's own output follows. The note that names
 masked keys comes last, after the program's output. Removal names the credential and both stores in the caller's
 confirmation prompt. Success gets a separate receipt after reconciliation. `--no-interaction` suppresses prompts,
 and supported operations can proceed with explicit `--yes`.
 
 ## The user's own terminal
 
-The freshly spawned terminal window is the trust signal. It is visibly the user's own terminal, frontmost and
-running only the entry or identification prompt. Entry is masked, and the prompt names its subject. First entry
-begins at a vertical menu, Who gets it, with Command selected below Shell. The `>` marker and highlight move
-together across the selected row, and the arrows stop at the ends, so "down, then Enter" always means Command.
-Whatever is typed or pasted there is dropped, and the window says to choose first. The value is entered once. The
-window then gives its number of characters and asks before it saves: Enter saves and R starts again. An explicit
-scope or rotation goes directly to the value prompt with the scope displayed. The entry window resolves
-independently after five minutes and rejects unsupported input without echoing it. Both windows start without the
-user's `~/.zshenv`, so nothing in it can stop them or trace what is typed, and a value wider than the window goes on
-under its own first dot. `set`, `ask` and `peek` prefer Ghostty and fall back to Terminal.app;
-`ENVCTL_TERMINAL=ghostty` or `terminal` selects either explicitly without storing a preference. Entry values and
-identification fragments travel through a private, memory-only Unix socket, never a regular file. The attended
-receipt says whether envctl stored or rotated the credential. On the plain surface, `set` and first-time `ask` print
-`NAME set`, and an `ask` rotation prints `NAME rotated`. Envctl owns masked age passphrase entry in the calling real
-terminal: backup confirms it twice, restore and load ask once, and each has a five-minute limit. Passphrases go
-directly to in-process age; cancellation, mismatch and timeout produce operation-specific receipts without creating
-an archive, changing state or loading values.
+A key is typed in one of two places. `set` asks in the terminal that the user runs it in, because they started it themselves and a second window only
+gives the key a wrong place to go. `ask` and `peek` open a new window, because the terminal they start in can belong to an agent. The freshly spawned
+window is the trust signal there: visibly the user's own terminal, frontmost and running only the entry or identification prompt. One script asks in
+both places, so their steps, words, limits and refusals are the same. In place, envctl's page gives the title and the one line that ends it. Entry is
+masked, and the prompt names its subject. First entry begins at a vertical menu, Who gets it, with Command selected below Shell. The `>` marker and
+highlight move together across the selected row, and the arrows stop at the ends, so "down, then Enter" always means Command. Whatever is typed or
+pasted there is dropped, and the page says to choose first. The value is entered once. The page then gives its number of characters and asks before it
+saves: Enter saves and R starts again. An explicit scope or rotation goes directly to the value prompt with the scope displayed. The entry window
+resolves independently after five minutes and rejects unsupported input without echoing it. Both windows start without the user's `~/.zshenv`, so
+nothing in it can stop them or trace what is typed, and a value wider than the window goes on under its own first dot. `ask`, `peek` and a plain `set`
+prefer Ghostty and fall back to Terminal.app; `ENVCTL_TERMINAL=ghostty` or `terminal` selects either explicitly without storing a preference. Entry
+values and identification fragments travel through a private, memory-only Unix socket, never a regular file. The attended receipt says whether envctl
+stored or rotated the credential. On the plain surface, `set` and first-time `ask` print `NAME set`, and an `ask` rotation prints `NAME rotated`.
+Envctl owns masked age passphrase entry in the calling real terminal: backup confirms it twice, restore and load ask once, and each has a five-minute
+limit. Passphrases go directly to in-process age; cancellation, mismatch and timeout produce operation-specific receipts without creating an archive,
+changing state or loading values.
 
-The terminal where `set`, `ask` or `peek` was started stays quiet while the window is open. Typing there is hidden and dropped, and the first key or
+While `set` asks in place, envctl alone sets the terminal: typing is hidden before the first question and until the outcome stands there, whatever
+ends the command. The script says in its status file when a paste is still open, and envctl drops it to its closing mark. Commands that waited before
+envctl started go back in order after a save or a refusal, and a cancel drops them. They are read as nothing else, because envctl waits for a pasted
+list to be whole before it asks. A terminal takes back about 1,000 characters, so a longer list stays untouched and a window asks. Ctrl-Z does
+nothing, because the shell would show what is typed. `internal/cli/own_terminal.go` holds these rules.
+
+The terminal where `ask` or `peek` was started stays quiet while the window is open. Typing there is hidden and dropped, and the first key or
 paste adds one line, once: "⚠ What you type here goes nowhere. Use the new window." An answer that the terminal itself sends adds none.
 Commands that were already waiting there run afterwards, unless the user presses Ctrl-C, Ctrl-\ or Ctrl-Z, which drop them as a terminal
 does. envctl takes only its own stdin for this, because another terminal could belong to the program that runs it. `internal/cli/first_window.go`

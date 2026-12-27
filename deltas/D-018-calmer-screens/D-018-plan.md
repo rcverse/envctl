@@ -12,6 +12,11 @@
   rules, the entry flow, their tests · check: real-terminal tests for save, cancel, refusal, time, INT, TERM, HUP, QUIT, Ctrl-Z, a stop from outside, pasted commands, a paste
   that goes on, and a Keychain that waits — red on a key that shows, a key or a part of a paste at the shell, a lost or changed command, settings that changed, or a wrong status
   - review T3: a security auditor — can a key typed at `set` show, stay, or reach the shell or a file?
-- [ ] T4 Help, guides, README, website, pictures, skill and records say where `set` asks — serves A8 · respects Decisions 2, 3 · boundary: `internal/cli/help.go`, `docs/`, `README.md`,
+- [x] T4 Help, guides, README, website, pictures, skill and records say where `set` asks — serves A8 · respects Decisions 2, 3 · boundary: `internal/cli/help.go`, `docs/`, `README.md`,
   `site/`, `operator-skill/` · check: `scripts/check-site`, the documentation and wording tests, and each changed sentence read against a run — red on a page that says `set`
   opens a window in the user's own terminal
+- [ ] T5 The acceptance tests leave no folder behind — serves the proof of A1 to A8, found because it had filled the owner's disk · boundary: `TestMain` in `internal/cli/acceptance_test.go` ·
+  check: `scripts/run-suites`, then count `envctl-acceptance-*` in its temporary folder — red on one that stays
+
+poke: the website's "In the terminal" tab shows `set` in the same terminal — does it read right?
+notes: `scripts/run-suites` needs about 3 GB for a cold Go cache and its temporary files. On 2026-12-27 the disk was full, and a memory disk held both.
