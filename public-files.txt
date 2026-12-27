@@ -16,6 +16,7 @@ deltas/D-018-calmer-screens/D-018-spec.md
 deltas/D-018-calmer-screens/D-018-status.md
 deltas/D-018-calmer-screens/reviews/T3-review-reply.md
 deltas/D-018-calmer-screens/reviews/T3-review-request.md
+deltas/D-018-calmer-screens/reviews/delta-review-request.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md
 docs/archive/D-008-cutover-fixes.md

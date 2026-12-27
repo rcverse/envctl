@@ -19,3 +19,9 @@ D-018-calmer-screens · opened 2026-12-27
 - 2026-12-27 · settled: the rest of a marked paste is dropped to its closing mark, and a pause of more than 2 seconds, or 10 seconds after a signal, ends the wait — a terminal that never sends the mark must not
   keep envctl
 - 2026-12-27 · settled: what is typed while the Keychain is asked is hidden and dropped — nothing reads it otherwise, and a full terminal holds Ctrl-C back
+- 2026-12-27 · review: delta, commits c510fa3..5ae3749 — a fresh Opus reviewer (`gate-reviewer`), stopped after nine minutes by the usage limit, with no reply. Its probes had confirmed the T3 repairs and shown
+  four faults: three ways for the rest of a slow marked paste to reach the shell, and commands lost behind a TERM. T6 repairs them; the review starts again on the repaired work
+- 2026-12-27 · ruled: start the repairs, and move the 2,148 old test folders to the Trash — "yes" → T6; the folders are in the Trash as one item
+- 2026-12-27 · settled: when TERM or HUP ends `set`, the commands that waited behind it run, as they do after any command that is ended; Ctrl-C and Ctrl-\ drop them
+- 2026-12-27 · waits: commands that reach the terminal a moment after `set` has started (20 ms in a test, as on a slow connection) are read as what the user types: the menu drops them with its warning, and with
+  a known scope they stand as dots and a count, and are saved only at Enter — envctl cannot tell them from a key, and waiting longer for them would send a key pasted early to the shell
