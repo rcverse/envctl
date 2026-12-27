@@ -49,8 +49,8 @@ func setHere(s *store.Store, e *Entry, args []string, stdout, stderr io.Writer, 
 	if errors.Is(err, errEntryStopped) || !own.stopped() {
 		code = exitErrRender(err, stderr, state)
 	}
-	if own.left && own.stop == nil {
-		own.stop = syscall.SIGINT // a shell drops the rest of a pasted list only when a command ends as Ctrl-C ends it
+	if own.left {
+		code = 128 + int(syscall.SIGINT) // for a caller that ignores Ctrl-C, where the signal does nothing
 	}
 	own.end()
 	return childExitCode(code)
@@ -120,6 +120,13 @@ func (t *ownTerminal) unwatch() { <-t.over }
 
 // end is the first window's, apart from Ctrl-\. Go answers that signal with a long report about the program.
 func (t *ownTerminal) end() {
+	if t.left {
+		t.forget()
+	}
+	t.release() // first, because a signal can come while it drops the last of a paste, and a cancel sets that no limit
+	if !t.stopped() && t.left {
+		t.stop = syscall.SIGINT // a shell drops the rest of a pasted list only when a command ends as Ctrl-C ends it
+	}
 	if t.stop == syscall.SIGQUIT && t.giveBack() {
 		os.Exit(128 + int(syscall.SIGQUIT))
 	}
@@ -174,6 +181,7 @@ func (t *ownTerminal) ask(script string, timeout, poll time.Duration) (status, w
 	said := append(strings.Split(string(outcome), "\n"), "", "", "")
 	status, words = said[0], said[1]
 	t.paste = said[2] != "" || len(outcome) == 0 // a script that did not finish could not say
+	t.tail = nil
 	t.left = err == nil && status == "cancelled" // a script that envctl ends calls that a cancel too
 	if err != nil {
 		return "", "", err

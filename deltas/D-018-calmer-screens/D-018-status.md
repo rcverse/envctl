@@ -39,3 +39,9 @@ D-018-calmer-screens · opened 2026-12-27
 - 2026-12-27 · ruled: both escalations — "agree both" → the brief's two lines, contract A4 and A5, T8
 - 2026-12-27 · amendment: "None of them is taken for the key" → the same, unless they arrive after `set` has begun to ask, and then nothing is saved until Enter
 - 2026-12-27 · amendment: "Change … exit codes" is ruled out → the same, but a cancel of `set` in the user's own terminal gives 130, where it gave 1, and stops the rest of a pasted list
+- 2026-12-27 · review: T3-2, commits 4f1a75f..f05bb31 — a fresh Opus reviewer (`gate-reviewer`) — the security question: 2 must-fix, 5 noted. No way was found for a key to show, stay or reach a file. Both must-fix, and
+  the noted 3, 4 and 7, are repaired in T9, each with a test that failed before. Left as limits: a stop from outside in the moment the terminal is given back, with a slow paste on its way (5), and the next line
+- 2026-12-27 · settled: Ctrl-\ at `set` drops the commands that wait in the terminal, but zsh goes on with a list that it holds itself, because envctl ends with the signal's status and not by the signal, which Go
+  would answer with a long report; Ctrl-C stops both
+- 2026-12-27 · settled: after a signal, envctl goes on dropping a paste for up to 10 seconds, or 2 seconds where the terminal marks no pastes, counted from the signal; after a cancel or a refusal, for as long as the
+  paste goes on. This completes the line above on a pause of more than 2 seconds

@@ -296,13 +296,16 @@ func TestAMarkedPasteRightBehindEnter(t *testing.T) {
 		})
 	}
 	for label, begin := range map[string][]menuStep{
-		"":               {{wait: atKeep, input: "\r\x1b[200~ky-one"}},
-		", its mark cut": {{wait: atKeep, input: "\r"}, after(200*time.Millisecond, "\x1b[20"), after(200*time.Millisecond, "0~ky-one")},
+		"":                          {{wait: atKeep, input: "\r\x1b[200~ky-one"}},
+		", its mark cut":            {{wait: atKeep, input: "\r"}, after(200*time.Millisecond, "\x1b[20"), after(200*time.Millisecond, "0~ky-one")},
+		", its mark cut for longer": {{wait: atKeep, input: "\r\x1b[200"}, after(600*time.Millisecond, "~ky-one")},
 	} {
 		t.Run("the last one, while the Keychain waits"+label, func(t *testing.T) {
 			t.Parallel()
 			r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
-			r.slowKeychain("-i", "1.5")
+			if label != ", its mark cut for longer" { // that one goes on after the save
+				r.slowKeychain("-i", "1.5")
+			}
 			screen, _ := driveMenu(t, r.cmd, append(then(toKeep, begin...), rest...)...)
 			r.clean(screen)
 			if strings.LastIndex(screen, marksOff) < strings.Index(screen, "Saved NEW_KEY") {
@@ -310,6 +313,44 @@ func TestAMarkedPasteRightBehindEnter(t *testing.T) {
 			}
 			r.wantSaved("NEW_KEY", pastedKey, store.Hidden)
 		})
+	}
+}
+
+// A paste without marks is dropped for as long as it goes on. After a signal there are two more seconds for it, from the
+// signal on.
+func TestALongPasteIsDroppedToItsEnd(t *testing.T) {
+	parts := func(n int) (steps []menuStep) {
+		for range n {
+			steps = append(steps, after(100*time.Millisecond, "ky-more\r"))
+		}
+		return steps
+	}
+	for label, tc := range map[string]struct {
+		stop, exit string
+		sent       syscall.Signal
+	}{"cancelled": {"\x03", "exit 130", 0}, "refused": {"\t", "exit 1\n", 0}, "refused, then a signal": {"\t", "exit 143", syscall.SIGTERM}} {
+		t.Run(label, func(t *testing.T) {
+			t.Parallel()
+			r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
+			steps := append(then(toKeep[:1], menuStep{wait: atValue, input: "ky-one" + tc.stop}), parts(28)...)
+			if tc.sent != 0 {
+				steps = append(steps, r.sends("", tc.sent))
+			}
+			screen, _ := driveMenu(t, r.cmd, append(steps, parts(8)...)...)
+			r.clean(screen)
+			if !strings.Contains(screen, tc.exit) {
+				t.Errorf("want %s:\n%s", tc.exit, screen)
+			}
+		})
+	}
+}
+
+func TestACancelWhereCtrlCIsIgnored(t *testing.T) {
+	r := newOwnTerminal(t, "set NEW_KEY", "trap '' INT; "+strings.TrimPrefix(aroundWindow, "trap : INT QUIT; "))
+	screen, _ := driveMenu(t, r.cmd, menuStep{wait: atMenu, input: "\x03"})
+	r.clean(screen)
+	if !strings.Contains(screen, "exit 130\n") {
+		t.Errorf("screen\n%s", screen)
 	}
 }
 
@@ -361,13 +402,13 @@ func TestASignalWhileTheTerminalIsGivenBack(t *testing.T) {
 		sent syscall.Signal
 		exit string
 		come bool
-	}{"Ctrl-C": {syscall.SIGINT, "exit 130", false}, "TERM": {syscall.SIGTERM, "exit 143", true}} {
+	}{"Ctrl-C": {syscall.SIGINT, "exit 130", false}, "TERM": {syscall.SIGTERM, "exit 143", true}, `Ctrl-\`: {syscall.SIGQUIT, "exit 131", false}} {
 		t.Run(label, func(t *testing.T) {
 			t.Parallel()
 			r := newOwnTerminal(t, "set NEW_KEY --scope command", "print '[go]'; sleep 0.3; "+aroundWindow)
 			steps := []menuStep{{wait: "[go]", input: "echo one\n"}, {wait: atValue, input: pastedKey + "\r"}, {wait: atKeep, input: "\r"}, r.sends("Saved", tc.sent)}
 			screen, _ := driveMenu(t, r.cmd, steps...)
-			if !strings.Contains(screen, tc.exit) || strings.Contains(screen, "next line: echo") != tc.come {
+			if !strings.Contains(screen, tc.exit) || strings.Contains(screen, "goroutine") || strings.Contains(screen, "next line: echo") != tc.come {
 				t.Errorf("want %s:\n%s", tc.exit, screen)
 			}
 		})

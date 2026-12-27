@@ -38,6 +38,9 @@ var partOfAnswer = regexp.MustCompile(`\x1b(?:[\]PX^_]|\[?$|\[\?[0-9;]*$)`)
 // what a terminal puts round a paste, after the Escape
 var pasteBegins, pasteEnds = []byte("[200~"), []byte("[201~")
 
+// such a mark, as far as it has come
+var partOfMark = regexp.MustCompile(`\x1b\[(?:2|20|200)?$`)
+
 func listenForStops() *firstWindow {
 	w := &firstWindow{fd: -1, stops: make(chan os.Signal, 4), broken: make(chan os.Signal, 1)}
 	for _, sent := range []os.Signal{syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT} {
@@ -103,7 +106,7 @@ func (w *firstWindow) read(some []byte) []byte {
 		if began, ended := bytes.LastIndex(w.tail, pasteBegins), bytes.LastIndex(w.tail, pasteEnds); began != ended {
 			w.paste = began > ended
 		}
-		rest := copy(w.tail, w.tail[max(0, len(w.tail)-len(pasteEnds)+1):])
+		rest := copy(w.tail, w.tail[max(0, len(w.tail)-len(pasteEnds)):])
 		clear(w.tail[rest:])
 		w.tail = w.tail[:rest]
 	}
@@ -146,13 +149,13 @@ func (w *firstWindow) release() {
 		return
 	}
 	// A paste on a slow connection pauses, and its end must not go on alone.
-	quiet, began := 50*time.Millisecond, time.Now()
+	quiet, asked := 50*time.Millisecond, time.Time{} // asked is when a signal was first seen here
 	if time.Since(w.last) < time.Second {
 		quiet = 300 * time.Millisecond
 	}
 	for {
 		limit, longest := quiet, 2*time.Second
-		if w.paste {
+		if w.paste || partOfMark.Match(w.tail) {
 			limit, longest = 2*time.Second, 10*time.Second
 		}
 		if !waits(w.fd, limit) {
@@ -163,7 +166,11 @@ func (w *firstWindow) release() {
 			break // the terminal is gone
 		}
 		clear(came)
-		if quiet = 300 * time.Millisecond; w.stopped() && time.Since(began) > longest {
+		quiet = 300 * time.Millisecond
+		if w.stopped() && asked.IsZero() {
+			asked = time.Now()
+		}
+		if w.stop != nil && time.Since(asked) > longest {
 			break // a key that repeats must not keep envctl from ending
 		}
 	}

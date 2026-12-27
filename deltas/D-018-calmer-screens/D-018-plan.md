@@ -28,6 +28,10 @@
   `ask` in `internal/cli/own_terminal.go`, their tests, set's help, usage, troubleshooting, design · check: a list pasted into a real interactive zsh, cancelled at each step, with a refusal as
   the control, and `scripts/compare-plain c510fa3` — red on a later line that runs after a cancel, or a plain exit code that changed
   - review T3-2: a security auditor — after T6, T7 and T8, can a key typed at `set` show, stay, or reach the shell or a file?
+- [x] T9 What the last security review found: a cancel sets no limit to the drop, a signal's limit counts from the signal, Ctrl-\ counts while the terminal is given back, and a mark cut behind the last
+  Enter is known — serves A4, A5 · boundary: `end` and `ask` in `internal/cli/own_terminal.go`, `release` in `internal/cli/first_window.go`, their tests, one sentence in `docs/security.md` · check:
+  real-terminal tests of a paste that goes on after a cancel, a refusal and a signal, of Ctrl-\ after the outcome, of a caller that ignores Ctrl-C, and of the cut mark — red on a part at the shell, Go's
+  report, or a wrong status
 
 poke: the website's "In the terminal" tab shows `set` in the same terminal — does it read right?
 notes: `scripts/run-suites` needs about 3 GB for a cold Go cache and its temporary files. On 2026-12-27 the disk was full, and a memory disk held both.

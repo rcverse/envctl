@@ -73,7 +73,8 @@ regular file.
 its own and you type the key there, the key passes through the agent's hands. The envctl skill tells agents to use `ask`, whose window is always
 yours. If an agent shows you the questions of `set`, press Ctrl-C and ask it to run `ask`.
 
-While `set` asks, typing is hidden, and the rest of a paste is dropped however the command ends. **Wait for the questions before you paste.** A key
+While `set` asks, typing is hidden, and the rest of a paste is dropped however the command ends. The exception is a paste that stops for more than two
+seconds in its middle, or that goes on for long after something has stopped envctl. **Wait for the questions before you paste.** A key
 that reaches the terminal before envctl has started shows there, and your shell gets it as a command. Replace such a key.
 
 While the window of `ask` or `peek` is open, the terminal where you ran it hides and drops what is typed there, so a
