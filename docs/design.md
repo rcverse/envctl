@@ -102,6 +102,12 @@ terminal: backup confirms it twice, restore and load ask once, and each has a fi
 directly to in-process age; cancellation, mismatch and timeout produce operation-specific receipts without creating
 an archive, changing state or loading values.
 
+The terminal where `set`, `ask` or `peek` was started stays quiet while the window is open. Typing there is hidden and dropped, and the first key or
+paste adds one line, once: "⚠ What you type here goes nowhere. Use the new window." An answer that the terminal itself sends adds none.
+Commands that were already waiting there run afterwards, unless the user presses Ctrl-C, Ctrl-\ or Ctrl-Z, which drop them as a terminal
+does. envctl takes only its own stdin for this, because another terminal could belong to the program that runs it. `internal/cli/first_window.go`
+holds the rules.
+
 `peek NAME` displays exactly the first and last four characters of values at least 12 characters
 long, separated by a fixed ellipsis. Shorter values show only a plain refusal. Enter finishes,
 Ctrl-C cancels, and a five-minute limit applies; each resolution clears the display and scrollback.

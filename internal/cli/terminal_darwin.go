@@ -18,6 +18,9 @@ const (
 // disabledKey turns off a key of the terminal, such as the one that suspends.
 const disabledKey = 0xff
 
+// delayedSuspend is a second key that suspends, Ctrl-Y, at the moment a program reads it.
+const delayedSuspend = unix.VDSUSP
+
 // programPipe joins a program's output to its reader. It is a socket pair, because Node drops what a pipe cannot
 // take at once when a program calls process.exit(), and a pipe takes 64 KB. macOS allows a socket 8 MB.
 func programPipe() (r, w *os.File, err error) {

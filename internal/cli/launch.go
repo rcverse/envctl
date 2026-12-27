@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"syscall"
 	"time"
 )
 
@@ -73,6 +74,8 @@ func (l *macLauncher) Launch(script string) error {
 // failure is names-only.
 func (l *macLauncher) open(terminal string, args ...string) error {
 	cmd := exec.Command(l.openBin, args...)
+	// Ctrl-C is for envctl. If it ended this program too, envctl would take that for a terminal it does not have.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Stdout = io.Discard
 	cmd.Stderr = io.Discard
 	if err := cmd.Run(); err != nil {

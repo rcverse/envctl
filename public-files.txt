@@ -11,8 +11,6 @@ README.md
 SECURITY.md
 conformance/matrix.tsv
 conformance/source-inventory.tsv
-deltas/D-017-first-window/D-017-spec.md
-deltas/D-017-first-window/D-017-status.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md
 docs/archive/D-008-cutover-fixes.md
@@ -24,6 +22,7 @@ docs/archive/D-013-migrate.md
 docs/archive/D-014-screens.md
 docs/archive/D-015-safe-defaults.md
 docs/archive/D-016-home-screen.md
+docs/archive/D-017-first-window.md
 docs/context.md
 docs/cutover.md
 docs/decisions/2026-11-07-memory-only-entry-transport.md
@@ -83,6 +82,8 @@ internal/cli/documentation_test.go
 internal/cli/early_keys_test.go
 internal/cli/entry.go
 internal/cli/entry_test.go
+internal/cli/first_window.go
+internal/cli/first_window_test.go
 internal/cli/folder_darwin_test.go
 internal/cli/freshness.go
 internal/cli/freshness_test.go
@@ -147,6 +148,7 @@ internal/doctor/hook.go
 internal/doctor/hook_test.go
 internal/entry/scripts.go
 internal/exit/exit.go
+internal/rehearsal/identity/main.go
 internal/rehearsal/keychain/main.go
 internal/rehearsal/main.go
 internal/render/page.go
@@ -172,10 +174,12 @@ operator-skill/SKILL.md
 operator-skill/embed.go
 public-files.txt
 scripts/check-site
+scripts/compare-plain
 scripts/draw-images
 scripts/homebrew-formula
 scripts/linux-headless-rehearsal
 scripts/package-smoke
+scripts/plant-faults
 scripts/play
 scripts/release-candidate
 scripts/release-guard

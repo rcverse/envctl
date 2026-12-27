@@ -1,5 +1,6 @@
 // Command keychain stands in for /usr/bin/security with made-up keys, so scripts/play never reaches the real
-// Keychain. The keys are in the JSON file named by PLAY_KEYCHAIN.
+// Keychain. The keys are in the JSON file named by PLAY_KEYCHAIN. PLAY_FAIL names an action that fails, such as add or
+// add:NAME.
 package main
 
 import (
@@ -49,6 +50,9 @@ func main() {
 	name, service := option("-a"), option("-s")
 	_, held := services[service][name]
 	verb, _, _ := strings.Cut(args[0], "-")
+	if fails := os.Getenv("PLAY_FAIL"); fails == verb || fails == verb+":"+name {
+		os.Exit(36)
+	}
 	if !held && (verb == "find" || verb == "delete") {
 		os.Exit(44)
 	}

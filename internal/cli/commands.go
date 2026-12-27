@@ -213,7 +213,7 @@ func enterAndStore(s *store.Store, e *Entry, command, name string, policy store.
 		return false, err
 	}
 	if state.enabled {
-		e = e.announcing(func() {
+		e = e.announcing(state.page, func() {
 			state.page.Title(command, saveTitle(overwrite))
 			state.page.Message(render.Typing, "A new window is open. Type the value there.")
 		})
@@ -256,7 +256,7 @@ func cmdPeekRender(s *store.Store, e *Entry, args []string, stdout io.Writer, st
 		return err
 	}
 	if state.enabled {
-		e = e.announcing(func() {
+		e = e.announcing(state.page, func() {
 			state.page.Title("peek", "Check a saved key")
 			state.page.Message(render.Info, "A new window is open. Look at the key there.")
 		})

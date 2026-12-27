@@ -34,7 +34,7 @@ var (
 func terminalColours(terminal *os.File) render.ColourMode {
 	fd := int(terminal.Fd())
 	// The system stops a background job that changes the terminal's settings.
-	if group, err := unix.IoctlGetInt(fd, unix.TIOCGPGRP); err != nil || group != unix.Getpgrp() {
+	if !inForeground(fd) {
 		return render.Basic
 	}
 	// Without reading, as after > /dev/tty, the answer would stay for whatever reads the terminal next.

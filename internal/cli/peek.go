@@ -25,6 +25,8 @@ func (e *Entry) Peek(name, value string) error {
 		return exit.New(exitUsage, "%v", err)
 	}
 	fragment, safe := peekFragment(value)
+	first := holdFirstWindow()
+	defer first.end() // last, because a signal ends envctl there
 	dir, err := os.MkdirTemp("", "envctl-peek-")
 	if err != nil {
 		return exit.New(exitSystem, "cannot prepare peek for %s", name)
@@ -48,10 +50,10 @@ func (e *Entry) Peek(name, value string) error {
 		}
 		delivered <- err
 	}()
-	if err := e.open(script); err != nil {
+	if err := e.open(script, first); err != nil {
 		return exit.New(exitUsage, "cannot open a terminal window to peek %s: %v", name, err)
 	}
-	status, err := e.wait(dir, time.Now().Add(e.timeout))
+	status, err := e.wait(dir, time.Now().Add(e.timeout), first)
 	if errors.Is(err, errEntryTimeout) {
 		return exit.New(exitUsage, "timed out waiting for peek of %s", name)
 	}

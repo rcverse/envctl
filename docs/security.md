@@ -69,6 +69,10 @@ See [backing up and moving your keys](recovery.md) for the steps.
 bullets, and see its length before you save it. It returns to envctl over a private, **memory-only** connection (a Unix socket), never a
 regular file.
 
+While the new window is open, the terminal where you ran `set`, `ask` or `peek` hides and drops what is typed there, so a
+key pasted into the wrong window reaches neither the screen nor your shell. That covers your own terminal only. When an
+agent runs `ask`, a key pasted into the agent's chat goes to the agent, and envctl cannot stop it. Replace such a key.
+
 `peek` shows only the first four and last four characters, in a new terminal window, and only for
 values at least 12 characters long. Shorter values are refused without showing any part. The
 fragment uses the same memory-only connection, and the command that called `peek` receives only a

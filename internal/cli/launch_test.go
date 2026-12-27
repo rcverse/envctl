@@ -5,7 +5,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -35,6 +37,22 @@ func newFakeOpen(t *testing.T) (bin, log string) {
 	}
 	t.Setenv("FAKE_OPEN_LOG", log)
 	return bin, log
+}
+
+// Ctrl-C in the first window goes to every program there. It must not look like a terminal that is missing.
+func TestCtrlCDoesNotReachOpen(t *testing.T) {
+	folder := t.TempDir()
+	bin, group := filepath.Join(folder, "open"), filepath.Join(folder, "group")
+	if err := os.WriteFile(bin, []byte("#!/bin/sh\nps -o pgid= -p $$ > '"+group+"'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := (&macLauncher{openBin: bin}).Launch("script"); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(group)
+	if got, err := strconv.Atoi(strings.TrimSpace(string(raw))); err != nil || got == syscall.Getpgrp() {
+		t.Errorf("open runs in envctl's own group: %q", raw)
+	}
 }
 
 func openLogLines(t *testing.T, log string) []string {

@@ -60,6 +60,10 @@ Ghostty if available and otherwise Terminal.app. In it:
 
 ![Command starts selected. Pressing Enter moves on to the key, shown as dots. The window says it has 23 characters, and Enter saves it.](images/entry.gif)
 
+While the entry window is open, the terminal you started from hides and drops what you type or paste there, and says so
+once. Ctrl-C there stops envctl. Commands you pasted together with this one still run afterwards,
+unless you press Ctrl-C or Ctrl-Z.
+
 You have five minutes for the whole entry. Ctrl-C cancels. If you cancel or run out of time, nothing is saved.
 To check which key you saved, use [`envctl peek`](#check-which-key-you-saved).
 
