@@ -2,9 +2,13 @@
 
 ## Problem and users
 
-Personal secrets leak into plaintext dotfiles, command lines and process listings. Coding agents
-increasingly operate in the credential loop, so envctl gives them a management workflow without
-giving them secret values.
+Some keys belong to a person and not to a project. They get pasted into project after project and into
+`~/.zshrc`, so replacing one means finding every copy, and a new Mac means collecting them all again. envctl is
+**one place for the keys that are yours, across projects, tools and Macs**. A project's own keys can stay in its
+`.env` file, which is their normal place.
+
+Coding agents run much of this work, so they manage keys by name, and envctl's own workflow does not show them values. That
+prevents accidental copies. It does not control who uses a key, and it is not the main reason to use envctl.
 
 The primary user is an individual who works with coding agents daily. Because the agent runs most
 commands, envctl is for ordinary users as well as terminal experts, so its screens explain themselves in
@@ -16,8 +20,9 @@ the user's own terminal is a first-class primitive. The product differentiates t
 entry, management, delivery and recovery workflow with clear defaults; it does not claim that this
 feature combination is unique.
 
-The riskiest assumption is that developers will adopt human-in-the-loop entry instead of handing
-values directly to a vault or agent.
+The riskiest assumption is that enough people have keys of their own, spread over projects and tools, to want one
+place for them. The next is that they will type a key themselves instead of handing it to a vault or an agent.
+Neither has been tested with people outside the project.
 
 ## Current implementation
 
@@ -169,6 +174,8 @@ The wider workflow below is product direction; features not named as current rem
   environment variable accepts a secret value. No value-brokering MCP server.
 - Not a signed macOS app, now or later. A Touch ID lock that macOS itself enforces needs an app-like bundle, and envctl is
   a command-line tool. Signing the binary for downloads is a separate matter, in the [deferrals](deferrals.md).
+- Not a guard that asks before a key is used, with Touch ID or without. `security` would still give the key out, people learn to
+  approve such questions without reading them, and the question would look like a lock.
 - Not a sandbox. An agent launched from an exported shell inherits exported values; `run --only`
   selects which saved keys to add, and Command keys stay out of startup export.
 - Not a manager of project environments. envctl holds the user's personal keys, and a project's `.env` file belongs to the

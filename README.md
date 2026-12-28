@@ -7,7 +7,7 @@
 
 **One place for your API keys on your Mac. Your coding agent uses them by name.**
 
-Save, find, replace, back up and move your keys, and choose who gets each one. They live in your Mac’s Keychain, so they don’t have to sit in chats, `~/.zshrc` or your projects’ `.env` files.
+Save, find, replace, back up and move your keys, and choose who gets each one. Save a key of your own once, in your Mac’s Keychain, and use it in every project. A project’s own keys can stay in its `.env` file.
 
 [Install](#install) · [How it works](#how-it-works) · [What you can do](#what-you-can-do) · [Who gets each key](#choose-who-gets-each-key) · [What it can’t do](#what-it-cant-do) · [Guides](#guides)
 

@@ -49,9 +49,9 @@ Each decision is parked deliberately and has a due moment.
 
 ## Security
 
-- **What a command-line tool can promise to stop** — a delta of its own, the next one. It asks what envctl can honestly promise, what it should say about the rest, and whether an optional
-  question before a key is used is worth having, as a guard against accidents and not as a lock. envctl [stays a command-line tool](decisions/2026-12-28-stays-a-command-line-tool.md). The
-  research is `.harness/staging/D-020/research-report.md`. Due: next, before any other feature.
+- **Shell keys in an agent's terminal** — a command that lists the environment there shows every Shell key whole, because masking covers only `envctl run`.
+  Claude Code sets `CLAUDECODE` in the terminals it starts, so the loading line could leave the keys out there. The agent's tools would then need them by name, and
+  an agent started from a terminal that has the keys already keeps them. Due: the next change to `export` or the loading line, or when a user reports a key shown this way.
 
 ## Moving keys from startup files
 

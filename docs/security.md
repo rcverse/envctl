@@ -1,6 +1,6 @@
 # What envctl protects, and what it doesn't
 
-envctl helps to prevent accidents: a key in a chat, in a plain file, on a command line, or in the output that your agent
+envctl is first of all one place for your own keys. It also helps to prevent accidents: a key in a chat, in a plain file, on a command line, or in the output that your agent
 reads. It is **not a sandbox**, and it is not a lock.
 
 **An agent that may run any command on your Mac can get any saved key.** It can do that through envctl, with
