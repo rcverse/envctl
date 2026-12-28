@@ -19,8 +19,8 @@ managing keys. Both need one reader in view.
 - Your agent talks to you the same way: the skill tells it to say what the key is for, what the window will ask and which key to press.
 - One headline on the README and the website, with managing keys first: collect them, use them, keep them in order, take them to another Mac. The two share the example, the facts and
   the limits as well. Each has a job of its own, so their sections, their depth and their words can differ.
-- A README for people who may never open the website. It says clearly what envctl is for, and gives the technical side: installing it, setting up an agent in three steps, the commands
-  themselves, who gets a key, and the limits. It keeps its moving picture, drawn again with the voice memos, so that its readers see envctl work.
+- A README for people who may never open the website. It says clearly what envctl is for, and gives the technical side: installing it, with or without your agent, how it works with an agent and in
+  your own terminal, the commands themselves, who gets a key, and the limits. It keeps its moving picture, drawn again with the voice memos, so that its readers see envctl work.
 - A website that shows what envctl is, why someone would want it and how it feels to use. It is light on technical detail and links to the README and the guides for the rest. Its opening
   scene shows the new example. It keeps its look: colours, type, and paper for the agent's side with ink for yours.
 - One example everywhere in place of the checkout test: an agent transcribes voice memos with `OPENAI_API_KEY`, and another project uses the same saved key later.
@@ -71,8 +71,8 @@ managing keys. Both need one reader in view.
 5. Help pages keep every option, exit code and limit they state today.
 6. The plain surface and JSON are byte for byte as before, apart from help and the printed skill.
 7. The skill keeps each of its rules on values, approval and refusal. What it has the agent say to the user follows items 1 to 4.
-8. The README answers, in this order: what it is, what you can do, how to install, set up and use it with an agent, how to use it by hand, who gets a key, what it cannot do, where to
-   read more. A reader who never opens the website learns there what envctl is for, and sees it work in the moving picture. The approved preview is its starting point.
+8. The README answers, in this order: what it is, how to install it (Homebrew first, or by asking your agent, which offers the skill for a separate yes), how it works with an agent and
+   in your own terminal, what you can do, who gets a key, what it cannot do, where to read more. A reader who never opens the website learns there what envctl is for, and sees it work in the moving picture. The approved preview is its starting point.
 9. `docs/README.md` lists the guides by when a reader needs them. A first-key page takes a newcomer from nothing to one program that runs with a key. Moving keys out of files, and scripts
    and settings, leave the everyday page for pages of their own.
 10. Released addresses keep working, `usage.md#move-a-key-out-of-env-or-zshrc` and `troubleshooting.md#doctor-findings` among them.

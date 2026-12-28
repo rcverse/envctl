@@ -30,8 +30,10 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 			"macOS",
 			"Linux",
 			`eval "$(envctl export)"`,
-			"envctl skill --dry-run",
-			"envctl skill --yes",
+			"docs/images/entry.gif",
+			"brew install rcverse/tap/envctl\nenvctl skill\n",
+			"asks before it adds anything",
+			"asks for your yes before each of the two",
 			"docs/install.md",
 			"docs/agent-setup.md",
 			"docs/usage.md",
@@ -442,5 +444,18 @@ func TestReleaseSkill(t *testing.T) {
 		if _, err := os.Stat(document); err != nil {
 			t.Errorf("release skill names %s, which does not exist", document)
 		}
+	}
+}
+
+// The README answers a reader's questions in the order that they come up, and installing is the first.
+func TestPublicReadmeOrder(t *testing.T) {
+	readme, at := readPublicDocument(t, "README.md"), 0
+	for _, want := range []string{publicHeadline, "\n## Install\n", publicInstall, "**Or ask your agent.**", "\n## How it works\n", "\n### With your coding agent\n", "\n### In your terminal\n",
+		"\n## What you can do\n", "\n## Choose who gets each key\n", "\n## What it can’t do\n", "\n## Guides\n"} {
+		next := strings.Index(readme[at:], want)
+		if next < 0 {
+			t.Fatalf("README has no %q after what stands before it", want)
+		}
+		at += next
 	}
 }

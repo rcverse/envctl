@@ -9,22 +9,20 @@
 
 Save, find, replace, back up and move your keys, and choose who gets each one. They live in your Mac’s Keychain, so they don’t have to sit in chats, `~/.zshrc` or your projects’ `.env` files.
 
-[What you can do](#what-you-can-do) · [Use it with your agent](#use-it-with-your-coding-agent) · [Use it yourself](#use-it-yourself) · [Who gets each key](#choose-who-gets-each-key) · [What it can’t do](#what-it-cant-do) · [Guides](#guides)
+[Install](#install) · [How it works](#how-it-works) · [What you can do](#what-you-can-do) · [Who gets each key](#choose-who-gets-each-key) · [What it can’t do](#what-it-cant-do) · [Guides](#guides)
 
-## What you can do
+## Install
 
-| | |
-|---|---|
-| **Collect the keys you already have** | `envctl migrate` moves them out of `~/.zshrc`. `envctl scan ~/Dev` finds the ones you pasted into several projects. |
-| **Use a key without pasting it into a chat** | Your agent asks for `OPENAI_API_KEY`. You paste it in a window of your own, and envctl starts the program with it. |
-| **Keep them in order** | See every key by name, replace or remove one, change who gets it, and let `envctl doctor` tell you what needs attention. |
-| **Take them with you** | `envctl backup` makes one encrypted file, in the `age` format, and `envctl restore` brings your keys back on another Mac. |
+With [Homebrew](https://brew.sh), in your terminal:
 
-## Use it with your coding agent
+```sh
+brew install rcverse/tap/envctl
+envctl skill
+```
 
-It works with agents that run commands on your Mac, such as Claude Code and Codex.
+The second command adds the skill, a page of instructions that teaches your coding agent to use envctl. It shows where the skill goes and asks before it adds anything. If you don’t use an agent, leave it out.
 
-**1. Install it.** Paste this to your agent:
+**Or ask your agent.** Paste this to an agent that runs commands on your Mac, such as Claude Code or Codex:
 
 ```text
 Read https://github.com/rcverse/envctl/blob/main/docs/for-agents.md
@@ -32,14 +30,15 @@ and help me install envctl on this Mac.
 Show me what you’ll change before you install anything.
 ```
 
-**2. Add the skill.** The skill is a page of instructions that teaches your agent to use envctl. Your agent offers it during the installation. You can also add it yourself. The first command shows where it goes, and the second installs it.
+Your agent installs envctl, checks it and offers to add the skill. It asks for your yes before each of the two.
 
-```sh
-envctl skill --dry-run
-envctl skill --yes
-```
+envctl runs on Apple silicon and Intel. Loading keys into each new terminal and `envctl migrate` are for zsh, the shell that macOS starts with. The binary is not notarised by Apple. Homebrew checks it against the checksum that the release publishes. `envctl --version` should print `envctl 0.8.0`. The [install guide](docs/install.md) has the other ways: Go, a build from source, and Linux.
 
-**3. Ask for what you want.** You don’t need to learn the commands:
+## How it works
+
+### With your coding agent
+
+You say what you want done, and your agent works with the key’s name:
 
 > **You** Transcribe the voice memos in `~/Memos` with OpenAI.
 >
@@ -56,7 +55,7 @@ envctl --no-tui ask OPENAI_API_KEY
 envctl run --only OPENAI_API_KEY -- python transcribe.py ~/Memos
 ```
 
-Next week another project needs the same key. It is already there, and you paste nothing.
+Next week another project needs the same key. It is already there, and you paste nothing. [Set up your coding agent](docs/agent-setup.md) says what the skill lets your agent do, and what it leaves to you.
 
 <details>
 <summary>Have your agent use envctl in every project</summary>
@@ -74,23 +73,29 @@ print one.
 
 </details>
 
-[Set up your coding agent](docs/agent-setup.md) says what the skill lets your agent do, and what it leaves to you.
+### In your terminal
 
-## Use it yourself
+You can do the same by hand:
 
 ```sh
-brew install rcverse/tap/envctl
 envctl set OPENAI_API_KEY
 envctl run --only OPENAI_API_KEY -- python transcribe.py ~/Memos
 ```
 
-`envctl set` asks for the key right in your terminal and shows a dot for each character. `envctl run` starts a program, and the program finds the key in the environment variable `OPENAI_API_KEY`.
+![Command is chosen at first. Enter goes on to the key, which shows as dots. envctl says how many characters it has, and Enter saves it.](docs/images/entry.gif)
 
-Type `envctl` on its own to see what needs your attention and choose what to do next. `envctl --version` should print `envctl 0.8.0`, and `envctl doctor` checks your setup.
+`envctl set` asks for the key right there and shows a dot for each character. `envctl run` starts a program, and the program finds the key in the environment variable `OPENAI_API_KEY`. envctl itself never connects to the internet.
 
-envctl runs on Apple silicon and Intel. The loading line and `envctl migrate` are for zsh, the shell that macOS starts with. envctl itself never connects to the internet.
+Type `envctl` on its own to see what needs your attention and choose what to do next. [Your first key](docs/first-key.md) goes through it step by step.
 
-The binary is not notarised by Apple. Homebrew checks it against the checksum that the release publishes. The [install guide](docs/install.md) has the other ways: Go, a build from source, and Linux.
+## What you can do
+
+| | |
+|---|---|
+| **Collect the keys you already have** | `envctl migrate` moves them out of `~/.zshrc`. `envctl scan ~/Dev` finds the ones you pasted into several projects. |
+| **Use a key without pasting it into a chat** | Your agent asks for `OPENAI_API_KEY`. You paste it in a window of your own, and envctl starts the program with it. |
+| **Keep them in order** | See every key by name, replace or remove one, change who gets it, and let `envctl doctor` tell you what needs attention. |
+| **Take them with you** | `envctl backup` makes one encrypted file, in the `age` format, and `envctl restore` brings your keys back on another Mac. |
 
 **Do you have keys in files already?** `envctl migrate` lists the keys in your zsh startup files by name. You choose, envctl copies them to your Keychain, checks each copy, and removes the old lines after you agree. `envctl scan ~/Dev` looks through the `.env` files of your projects, saves each key you choose once, and lists every line it finds that still has a copy. It changes no file, so [you delete those lines yourself](docs/move-keys.md#keys-in-your-projects-env-files). Until an old copy is gone, your agent can still read it there.
 

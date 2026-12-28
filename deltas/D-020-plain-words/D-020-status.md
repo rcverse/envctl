@@ -27,3 +27,7 @@ D-020-plain-words · opened 2026-12-28
 - 2026-12-28 · settled: the home page counts only keys that are really in the Keychain, and names each key that is missing — it counted a lost key as saved
 - 2026-12-28 · settled: the examples in help for `export` and `load` no longer print keys on the screen — someone who copied one would have seen them
 - 2026-12-28 · review: delta — fresh Opus `gate-reviewer`, because Codex had reached its usage limit — contract: 2 must-fix, 3 noted; critic: 9 must-fix, 10 noted; all 24 repaired
+- 2026-12-28 · ruled: the README's shape — install methods first, Homebrew and then "OR ask your agent", with the skill offered by the agent after the user's permission; then how envctl works, with a coding agent and
+  in your terminal: "yes" to the preview `.harness/staging/D-020/README-preview-2.md` and to the change of the brief → the brief's line on the README, acceptance 8, T12 · open: acceptance of D-020; the website beside
+  the old one; a made-up key saved from the new window
+- 2026-12-28 · amendment: "setting up an agent in three steps, the commands themselves" → "with or without your agent, how it works with an agent and in your own terminal, the commands themselves"

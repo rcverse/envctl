@@ -31,6 +31,10 @@
   boundary: any words above · check: a second reading of each repaired place gives the right answer
 - [x] T11 before and after, side by side, for every sentence that changed on a screen — serves {1, 6} · boundary: `.harness/staging/D-020/` · check: made by running both versions;
   `scripts/compare-plain` differs in help alone
+- [x] T12 the README opens on installing, with Homebrew first and then by asking an agent, and shows how envctl works with an agent and in a terminal — serves {8, 13, 15} · respects {Decision 7} ·
+  boundary: `README.md`, its tests, the picture's caption · check: `go test -run 'TestPublic|TestGuides' ./internal/cli`, with a test of the order of the sections; each sentence and limit of the README before is
+  still there or named in the commit — red on Install moved below How it works
+  review T5-2: a security auditor — does any sentence of the reshaped README promise more, or drop a limit or a consent?
 
 poke: the README, the website beside the old one, and one made-up key saved from the new window
 
