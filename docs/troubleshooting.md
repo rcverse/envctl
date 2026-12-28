@@ -15,7 +15,7 @@ each finding and its remedy before you act. These commands show key names, never
 can still reveal what you use, so check the output before you share it.
 
 **Jump to:** [My program can't find the key](#my-program-cant-find-the-key) ·
-[Typing a key](#problems-while-you-type-a-key) · [Migrate](#migrate-problems) · [Doctor findings](#doctor-findings) ·
+[Typing a key](#problems-while-you-type-a-key) · [Migrate](#migrate-problems) · [Scan](#scan-problems) · [Doctor findings](#doctor-findings) ·
 [Backup, restore and load](#backup-restore-and-load-problems) ·
 [Installation and skill](#installation-and-skill-problems) · [Exit codes](#exit-codes)
 
@@ -102,6 +102,9 @@ start again.
 followed by **`Nothing was saved.`** (`entry cancelled`, `timed out waiting for entry`): run `envctl set NAME` or
 `envctl ask NAME` again if you want another try.
 
+**`The value for NAME is too long.`** (`the value for NAME is too long to store`): macOS's Keychain tool takes about 4,000 characters. Keep a longer secret, such as a
+certificate, in a file.
+
 **`The value had a character envctl does not take`** (`invalid value for NAME: use printable ASCII`): a
 value is a single line of letters, digits and the signs on an English keyboard. Nothing was saved.
 
@@ -138,7 +141,7 @@ run. A line such as `exec tmux`, or `return` behind a condition, can end the fil
 above that line yourself, then run `envctl migrate` again.
 
 **A key you know is there is not listed:** it may be in a file loaded in a way envctl does not follow, such as a path built
-from another variable. Move it by hand with [these steps](usage.md#keys-in-a-projects-env-file).
+from another variable. Save it with `envctl set NAME`, then delete the line yourself.
 
 **`Another line may set or unset it`**: your files name this key in another place, and envctl can't tell which value wins.
 Decide which one you want, remove the rest by hand, then run `envctl migrate` again.
@@ -172,6 +175,28 @@ before the move or after it. If something your terminal does at the start stops 
 **A program stopped finding its key after the move:** open a new terminal first. If it runs from a script or an editor, it
 may not read `~/.zshrc`. Start it with `envctl run --only NAME -- COMMAND`, or put the line back with
 `envctl migrate --undo`.
+
+## Scan problems
+
+`envctl scan` changes none of your files, so you can stop it and run it again at any time.
+
+**A key you know is there is not listed:** press A, because a key that only one project uses starts hidden. If it is still missing, its file may have another
+name, such as `prod.env`, or its value may be [one that envctl leaves out](usage.md#keys-in-a-projects-env-file). Save it with `envctl set NAME`.
+
+**`Some programs read this value differently from others`**: the value has a character such as `$`, `\` or `;` that some programs take literally and others do not. Look at the
+line yourself, and save the key with `envctl set NAME`. If envctl already has a key with that name, `set` replaces it, so choose another name.
+
+**`It is not clear where the value on this line ends`**: a quote or bracket may be open, and some programs then take the lines after it for part of the same value. If one is open, close the quote, or put quotes
+round a value that has one in it, and run `envctl scan` again.
+
+**`2 different values have this name`**: your projects use one name for different keys. envctl can save one under that name. Save the other under a name of its own
+with `envctl set`, and give it to its program with [`run --only API_KEY=SHOP_API_KEY`](usage.md#give-a-key-to-one-program).
+
+**`NAME was not saved. Your files no longer hold that value.`**: the files changed while the list stood there. Run `envctl scan` again.
+
+**`It is too long for your Keychain.`**: macOS's Keychain tool takes about 4,000 characters. Keep a longer secret in a file.
+
+**A folder cannot be read:** macOS may be asking whether your terminal may open it, as for Documents or Downloads. Allow it, or scan a folder inside it.
 
 ## Doctor findings
 

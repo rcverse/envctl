@@ -14,13 +14,26 @@ mkdir -p $root/{bin,tmp} $home/.config/envctl || exit 1
 go build -tags acceptance -o $root/bin/envctl . && go build -o $root/bin/security ./internal/rehearsal/keychain || exit 1
 
 value=made-up-value-0123456789
-print -r -- "{\"envctl\": {\"DEPLOY_TOKEN\": \"$value\", \"GITHUB_TOKEN\": \"$value\", \"OPENAI_API_KEY\": \"$value\"}}" > $root/keychain.json
+print -r -- "{\"envctl\": {\"DEPLOY_TOKEN\": \"$value\", \"GITHUB_TOKEN\": \"$value\", \"OPENAI_API_KEY\": \"made-up-openai-value-0123\"}}" > $root/keychain.json
 print -l 'envctl-index v1' 'DEPLOY_TOKEN hidden' 'GITHUB_TOKEN export' 'OPENAI_API_KEY export' > $home/.config/envctl/names
+# Projects for envctl scan: one key in four of them, an API_KEY that differs in each, two worktrees of one project, a sample
+# file and a damaged file.
+for project in shop blog tools; do
+  mkdir -p $home/Dev/$project
+  print -l "PORT=3000" "ANTHROPIC_API_KEY=made-up-anthropic-value-01" "API_KEY=made-up-value-of-$project" > $home/Dev/$project/.env
+done
+mkdir -p $home/Dev/notes && git init -q $home/Dev/notes && git -C $home/Dev/notes -c user.name=made-up -c user.email=made-up commit -q --allow-empty -m start &&
+  git -C $home/Dev/notes worktree add -q ../notes-new 2>/dev/null
+for tree in notes notes-new; do
+  print -l "CLAUDE_KEY='made-up-anthropic-value-01' # work" "NOTES_TOKEN=made-up-value-of-notes" > $home/Dev/$tree/.env
+done
+print "MAIL_PASSWORD=your-password-here" > $home/Dev/shop/.env.example
+print -l "OPENAI_API_KEY=made-up-openai-value-0123" 'MAIL_PASSWORD="made-up-open-value' "LOST_TOKEN=made-up-lost-value" > $home/Dev/blog/.env.local
 print -l 'export EDITOR=vim' 'export SENTRY_TOKEN=made-up-sentry-value-01' > $home/.zshrc
 cat > $home/.zprofile <<X
 path=($root/bin /usr/bin /bin)
 PROMPT='%B%% %b'
-print -l 'Made-up keys only. Nothing here can reach your own.' '' 'Try: envctl list, envctl set NEW_KEY, envctl migrate, envctl doctor' \\
+print -l 'Made-up keys only. Nothing here can reach your own.' '' 'Try: envctl list, envctl set NEW_KEY, envctl migrate, envctl scan ~/Dev, envctl doctor' \\
   'A made-up key to paste, 40 characters: made-up-key-abcdefghijklmnop-0123456789x' ''
 X
 # migrate rightly refuses startup files that changed after the terminal opened

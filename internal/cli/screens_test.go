@@ -154,6 +154,12 @@ var screens = []screenRun{
 		setup: func(f screenFixture) { os.Chmod(filepath.Join(f.home, "my own settings"), 0o500) },
 		whole: "~/my own settings/private and secret keys for work and home.zsh"},
 	{label: "migrate, nothing to undo", args: "migrate --undo"},
+	{label: "scan, all of it", args: "scan HOME/Dev", setup: putProjects, steps: []menuStep{{wait: "Press A to show", input: "s" + arrowDown + " \r"}, {wait: "[y/N] ", input: "y"}}},
+	{label: "scan, no", args: "scan HOME/Dev", setup: putProjects, steps: []menuStep{{wait: "Press A to show", input: "\r"}, {wait: "[y/N] ", input: "n"}}},
+	{label: "scan, every key", args: "scan HOME/Dev", setup: putProjects, steps: []menuStep{{wait: "Press A to show", input: "a"}, {wait: "[ ] SOLO_KEY", input: "q"}}},
+	{label: "scan, nothing there", args: "scan HOME", steps: nil},
+	{label: "scan, no folder", args: "scan HOME/nowhere"},
+	{label: "scan, only saved keys", args: "scan HOME/Dev", setup: func(f screenFixture) { f.project("a", "ONE_KEY=synthetic-saved\n") }},
 	{label: "set", args: "set NEW_KEY", steps: []menuStep{{wait: atMenu, input: "a paste"}, {wait: "First choose", input: "\r"}, {wait: atValue, input: strings.Repeat("ky-synthetic", 6) + "\r"}, {wait: "Enter saves.", input: "\r"}}},
 	{label: "set, replaced", args: "set ONE_KEY", steps: []menuStep{{wait: atValue, input: "ky-synthetic\r"}, {wait: "Enter saves.", input: "\r"}}},
 	{label: "set, cancelled", args: "set NEW_KEY", steps: []menuStep{{wait: atMenu, input: "\r"}, {wait: atValue, input: "ky-\x03"}}},
@@ -161,6 +167,22 @@ var screens = []screenRun{
 	// opens on has its own tests.
 	{label: "ask, no window", args: "ask NEW_KEY"},
 	{label: "peek, no window", args: "peek ONE_KEY"},
+}
+
+// putProjects makes projects with something for every part of scan's page.
+func putProjects(f screenFixture) {
+	f.project("app", "NEW_KEY=synthetic-new-1\nONE_KEY=synthetic-other\nOLD=synthetic-saved\nTIED_KEY=synthetic-tied-1\nSOLO_KEY=synthetic-solo\n")
+	f.project("a name/with spaces", "ALT=synthetic-new-1\nTIED_KEY=synthetic-tied-1\nODD_KEY=`synthetic-odd`\n")
+	f.project("shop", "NEW_KEY=synthetic-new-1\nTIED_KEY=synthetic-tied-2\n"+veryLongName+"=synthetic-long-1\n")
+	f.project("tools", "TIED_KEY=synthetic-tied-2\n"+veryLongName+"=synthetic-long-1\n")
+}
+
+func (f screenFixture) project(name, env string) {
+	f.t.Helper()
+	if err := os.MkdirAll(filepath.Join(f.home, "Dev", name), 0o755); err != nil {
+		f.t.Fatal(err)
+	}
+	f.write(filepath.Join("Dev", name, ".env"), env)
 }
 
 const veryLongName = "A_KEY_WITH_A_NAME_THAT_IS_FAR_TOO_LONG_FOR_A_NARROW_WINDOW"

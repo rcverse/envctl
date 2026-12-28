@@ -32,8 +32,13 @@ Each decision is parked deliberately and has a due moment.
 
 ## Your keys in one place
 
-- **One-time `.env` import, and a search for leftover copies** — a way to bring in keys that already sit in project files.
-  [Product](product.md#what-it-is-not) says envctl does not open those files, so that line is settled first. Due: the next delta.
+- **Removing the old line from a `.env` file** — `scan` lists the lines and leaves them. Due: when a user asks for it after a scan.
+- **`.envrc` files, and files such as `prod.env`** — `scan` does not read them. Due: when a user reports a key that was missed there.
+- **A download that counts as several projects** — without Git, each folder that holds a `.env` file is a project, so somebody else's key in three folders of one
+  download is recommended and ticked. The list names the folders. Asking for two projects with a `.git` is the repair to consider. Due: when a user reports it.
+- **`envctl run --only NAME -- cd shop && npm start`** — the shell gives envctl only `cd shop`, so `npm` starts without the key and nothing says so. Due: the next
+  change to what `run` says.
+- **A list of leftover copies for scripts and agents** — `scan` is a screen only, because the list is a map of readable keys. Due: when a user asks.
 
 ## Masking a program's output
 

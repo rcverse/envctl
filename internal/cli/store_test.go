@@ -106,8 +106,11 @@ add-generic-password)
   ;;
 -i)
   [[ -n ${FAKE_SECURITY_EXIT_ADD:-} ]] && exit "$FAKE_SECURITY_EXIT_ADD"
-  while IFS= read -r line; do
-    [[ -z $line ]] && continue
+  # The real tool takes 4095 characters as one command, and the rest of a longer line as the next.
+  LC_ALL=C
+  while IFS= read -r whole; do while [[ -n $whole ]]; do
+    line=${whole:0:4095}; whole=${whole:4095}
+    if (( $(tr -cd '"' <<< "${line//\\\"/}" | wc -c) % 2 )); then line+='"'; fi
     eval "set -- $line"
     [[ ${1:-} == "add-generic-password" ]] || exit 2
     shift
@@ -138,7 +141,7 @@ add-generic-password)
       touch "$dir/fail-readback"
     fi
     block_index
-  done
+  done; done
   ;;
 *)
   exit 2
@@ -160,6 +163,57 @@ func newFakeStore(t *testing.T) (*store.Store, string) {
 	s := store.New(store.Config{Dir: t.TempDir(), Service: "envctl-test"})
 	s.SecurityBin = bin
 	return s, kcDir
+}
+
+// The rest of a line that is too long for the Keychain tool would run as a command of its own.
+func TestStoreRefusesWhatIsTooLong(t *testing.T) {
+	s, _ := newFakeStore(t)
+	if err := s.Set("VICTIM", "synthetic-victim"); err != nil {
+		t.Fatal(err)
+	}
+	command := `add-generic-password -U -a VICTIM -s envctl-test -w synthetic-attacker`
+	first := len(`add-generic-password -a "LONG" -s "envctl-test" -w "`)
+	attack := strings.Repeat("x", 4095-first) + command + strings.Repeat(" ", 4095-len(command)) + "end"
+	quoted := strings.Repeat(`"`, 2100)
+	for label, value := range map[string]string{"an attack": attack, "one that grows in quotes": quoted} {
+		err := s.Set("LONG", value)
+		if err == nil || !strings.Contains(err.Error(), "LONG") || strings.Contains(err.Error(), "xxx") {
+			t.Errorf("%s: %v", label, err)
+		}
+		if _, err := s.Get("LONG"); err == nil {
+			t.Errorf("%s was saved", label)
+		}
+	}
+	if got, err := s.Get("VICTIM"); err != nil || got != "synthetic-victim" {
+		t.Error("a long value changed another key")
+	}
+	if changes, _ := s.ValueChanges(); !changes["LONG"].IsZero() {
+		t.Error("a value that was not saved counts as a change")
+	}
+	longest := strings.Repeat("x", 4095-first-len(`" -U`))
+	if err := s.Set("LONG", longest); err != nil {
+		t.Errorf("the longest value that fits: %v", err)
+	}
+	if err := s.Set("LONG", longest+"x"); err == nil || !strings.Contains(err.Error(), "too long") {
+		t.Error("one character more was saved")
+	}
+	// restore and a rollback go straight to the tool.
+	lock, err := s.LockIndex(syscall.LOCK_EX)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Close()
+	for refusal, value := range map[string]string{"too long": longest + "x", "more than one line": "first\nadd-generic-password -U -a VICTIM -s envctl-test -w synthetic-attacker"} {
+		if err := s.AddLocked(lock, "LONG", value); err == nil || !strings.Contains(err.Error(), refusal) {
+			t.Errorf("a value of %d characters reached the tool: %v", len(value), err)
+		}
+	}
+	if got, _ := s.GetLocked("VICTIM"); got != "synthetic-victim" {
+		t.Error("a second command changed another key")
+	}
+	if got, _ := s.GetLocked("LONG"); got != longest {
+		t.Error("the longest value came back changed")
+	}
 }
 
 func TestStoreSetGetRoundTrip(t *testing.T) {

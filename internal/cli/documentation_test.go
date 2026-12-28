@@ -68,6 +68,7 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 			"envctl ask API_TOKEN",
 			"envctl peek API_TOKEN",
 			"envctl migrate --undo",
+			"envctl scan ~/Dev",
 			"envctl list --json",
 			"envctl hide API_TOKEN",
 			"envctl unhide API_TOKEN",

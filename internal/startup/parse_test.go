@@ -90,8 +90,8 @@ func TestLikelyKey(t *testing.T) {
 		{"SSH_KEY_PATH", "~/.ssh/id", false}, {"API_KEY_FILE", "x", false}, {"GPG_KEY", "/tmp/k", false}, {"MONKEY", "x", true},
 		{"ENVCTL_TOKEN", "x", false}, {"PATH", "sk-abc", false}, {"PWD", "x", false},
 	} {
-		if got := likelyKey(c.name, c.value); got != c.want {
-			t.Errorf("likelyKey(%s, %s) = %v, want %v", c.name, c.value, got, c.want)
+		if got := LikelyKey(c.name, c.value); got != c.want {
+			t.Errorf("LikelyKey(%s, %s) = %v, want %v", c.name, c.value, got, c.want)
 		}
 	}
 }

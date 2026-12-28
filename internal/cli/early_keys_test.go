@@ -161,7 +161,7 @@ func TestHomeFieldsEnd(t *testing.T) {
 		return f
 	}
 	fields := map[string][]menuStep{
-		"file": {press(strings.Repeat(arrowDown, 2) + "\r"), {wait: "Backup file: "}},
+		"file": {press(strings.Repeat(arrowDown, 3) + "\r"), {wait: "Backup file: "}},
 		"name": {press("\r"), {wait: "Name: "}},
 	}
 	for field, steps := range fields {
@@ -184,7 +184,7 @@ func TestHomeFieldsEnd(t *testing.T) {
 				}
 			}}
 			screen := homeInAShell(t, f, []string{"ENVCTL_TEST_MIGRATE_PID=" + pid, "ENVCTL_TEST_MIGRATE_TIMEOUT=20s"}, append(steps, stop, menuStep{wait: "[ready]", input: "\n"})...)
-			if menus := len(regexp.MustCompile(`→ Next   `).FindAllString(screen, -1)); menus > 3 {
+			if menus := len(regexp.MustCompile(`→ Next   `).FindAllString(screen, -1)); menus > 1+strings.Count(steps[0].input, arrowDown) {
 				t.Errorf("the menu came back %d times after the signal:\n%s", menus, screen)
 			}
 		})

@@ -11,8 +11,8 @@ README.md
 SECURITY.md
 conformance/matrix.tsv
 conformance/source-inventory.tsv
-deltas/D-019-project-scan/D-019-spec.md
-deltas/D-019-project-scan/D-019-status.md
+deltas/D-020-plain-words/D-020-spec.md
+deltas/D-020-plain-words/D-020-status.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md
 docs/archive/D-008-cutover-fixes.md
@@ -26,6 +26,7 @@ docs/archive/D-015-safe-defaults.md
 docs/archive/D-016-home-screen.md
 docs/archive/D-017-first-window.md
 docs/archive/D-018-calmer-screens.md
+docs/archive/D-019-project-scan.md
 docs/context.md
 docs/cutover.md
 docs/decisions/2026-11-07-memory-only-entry-transport.md
@@ -41,6 +42,7 @@ docs/decisions/2026-12-21-release-candidate-custody.md
 docs/decisions/2026-12-25-edit-startup-files-in-place.md
 docs/decisions/2026-12-26-masked-program-output.md
 docs/decisions/2026-12-26-value-changes-without-digests.md
+docs/decisions/2026-12-27-read-project-env-files.md
 docs/decisions/2026-12-27-set-asks-in-place.md
 docs/decisions/README.md
 docs/deferrals.md
@@ -129,6 +131,9 @@ internal/cli/restore_test.go
 internal/cli/restore_view.go
 internal/cli/run.go
 internal/cli/run_test.go
+internal/cli/scan.go
+internal/cli/scan_acceptance_test.go
+internal/cli/scan_test.go
 internal/cli/scope.go
 internal/cli/scope_entry_test.go
 internal/cli/scope_test.go
@@ -154,6 +159,10 @@ internal/doctor/hook.go
 internal/doctor/hook_test.go
 internal/entry/scripts.go
 internal/exit/exit.go
+internal/projects/find.go
+internal/projects/find_test.go
+internal/projects/read.go
+internal/projects/read_test.go
 internal/rehearsal/identity/main.go
 internal/rehearsal/keychain/main.go
 internal/rehearsal/main.go

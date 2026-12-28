@@ -12,6 +12,7 @@
 | Change a saved key | [Replace a key](#replace-a-key) or [change its scope](#change-a-keys-scope) |
 | Delete a key | [Remove a key](#remove-a-key) |
 | Move keys out of files | [Move a key out of .env or ~/.zshrc](#move-a-key-out-of-env-or-zshrc) |
+| Find the keys I pasted into projects | [Keys in your projects' .env files](#keys-in-a-projects-env-file) |
 | Practise safely | [Try it with a made-up key](#try-it-with-a-made-up-key) |
 | Know what fits | [What you can store](#what-you-can-store) |
 | Script envctl or change its setup | [Scripts and special setups](#use-envctl-in-scripts-and-special-setups) |
@@ -208,7 +209,7 @@ envctl migrate
 
 It looks in `~/.zshenv`, `~/.zprofile`, `~/.zshrc` and `~/.zlogin`, and in personal files those load, such as
 `~/.secrets`. It shows names, files and line numbers, and never a value. It does not run your files, open a `.env` or
-`.envrc` file, or search your projects.
+`.envrc` file, or search your projects. [`envctl scan`](#keys-in-a-projects-env-file) does that.
 
 1. **Choose.** Press Space to tick or untick a key, and S to switch it between [Shell and Command](#choose-shell-or-command).
    Keys start on Shell, so they keep loading in every new terminal, where an agent can read them. Switch a key to
@@ -236,16 +237,38 @@ stays and envctl says why.
 
 To put lines back, run `envctl migrate --undo`. It writes the keys as plain text again and keeps envctl's copy.
 
-### Keys in a project's .env file
+<a id="keys-in-a-projects-env-file"></a>
+### Keys in your projects' .env files
 
-envctl does not manage a project's environment. If a `.env` file holds a personal key of yours, move it by hand:
+A `.env` file is the normal home of a project's own keys, and they can stay there. A key that is yours, and that you pasted into project after project,
+belongs in envctl. To find those, name the folder with your projects:
 
-1. Save it with `envctl set NAME`, using the name the file uses.
-2. Check that your program works with `envctl run --only NAME -- COMMAND`, or from a new terminal if it is a Shell key.
-3. Delete the old line yourself, in your own editor. Do not ask an agent to do it, because it would read the key.
-   Then run your program once more, to be sure it was not using the old copy.
+```sh
+envctl scan ~/Dev
+```
 
-If a program finds its key only in a `.env` file, it may need a setting to read environment variables instead.
+It reads the files named `.env` or `.env.something` there. It shows names, projects, files and line numbers, never a value, and it changes no file.
+
+1. **Choose.** A key with the same value in two or more projects is probably your own, so it is ticked. Look at which projects those are. Press A to see the
+   keys that only one project uses. New keys start on [Command](#choose-shell-or-command); press S to change that.
+2. **Save.** Press Enter, check which projects each key comes from, and answer `y`. envctl reads the files once more and saves each key once and checks the saved copy. Then it lists every file and line that still has it.
+3. **Test.** Start your program with `envctl run --only NAME -- COMMAND`. Put a `#` in front of the old line and start it again. If it works, the program uses
+   the saved key. If not, take the `#` away. The program may read only its `.env` file, or expect another name: look for a setting that makes it read environment
+   variables.
+4. **Delete the old line** yourself, in your own editor. Do not ask an agent to do it, because it would read the key.
+
+Run `envctl scan` again at any time: it lists the copies that are left of every key envctl holds. A key of fewer than 8 characters is left out, because it
+would turn up in lines that have nothing to do with it.
+
+Some lines and files are left alone:
+
+- Samples such as `.env.example`, links, hidden folders, folders such as `node_modules`, `~/Library` and other disks, unless you name one of them.
+- Placeholders, references to another variable or a vault, public settings such as `NEXT_PUBLIC_` names, passwords for a database on your Mac or in a
+  container, names that decide what a program loads, such as `BASH_ENV`, and values under 8 characters.
+- A line that programs read in different ways, such as one with a `$` in its value. envctl names it, and you can save that key with `envctl set NAME`.
+- A name under which envctl already holds another value. envctl keeps its own.
+
+It does not look in code, `.envrc`, other settings files or Git history.
 
 ### Afterwards
 
@@ -369,7 +392,7 @@ envctl remove ENVCTL_DEMO
 ## What you can store
 
 Single-line API keys, tokens and passwords made of printable ASCII characters (ordinary English
-letters, digits, punctuation and spaces). A value cannot be empty. Keep SSH keys in your SSH agent
+letters, digits, punctuation and spaces), up to about 4,000 characters. A value cannot be empty. Keep SSH keys in your SSH agent
 and multi-line certificates in files. envctl does not back up on its own: you decide when to
 [back up and restore your keys](recovery.md).
 
@@ -377,7 +400,7 @@ and multi-line certificates in files. envctl does not back up on its own: you de
 
 | Option | Effect |
 |---|---|
-| `--no-interaction` | Refuses prompts. `envctl` on its own shows its page without the menu. `set`, `ask`, `peek` and `migrate` cannot run with it. Commands with an approval flag, such as `remove --yes`, still need that flag. |
+| `--no-interaction` | Refuses prompts. `envctl` on its own shows its page without the menu. `set`, `ask`, `peek`, `migrate` and `scan` cannot run with it. Commands with an approval flag, such as `remove --yes`, still need that flag. |
 | `--no-tui` | Plain output. |
 | `--tui` | Structured output, as shown to a person at a terminal. |
 

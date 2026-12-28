@@ -74,6 +74,13 @@ var said = map[string]string{
 	"passphrase backup requires interaction; use --recipient with --no-interaction":                  "With --no-interaction, backup needs --recipient. You type a passphrase yourself.",
 	"%s requires a real terminal for passphrase entry":                                               "You type the passphrase in a terminal window, and this is not one.",
 	"restore conflicts require a real terminal or explicit --overwrite/--keep":                       "Some keys differ, and you choose between them in a terminal window. Or name them with --overwrite and --keep.",
+	"scan expects at most one folder\n  envctl scan FOLDER":                                          "Name one folder.\n  envctl scan FOLDER",
+	"unknown option %q\n  envctl scan --help":                                                        "%q is not an option here.\n  envctl scan --help",
+	"scan works on macOS only":                                                                       "This command works only on macOS.",
+	"scan is a screen for you to use in your own terminal\n  Open one and run: envctl scan FOLDER":   "This is a screen for you to use in your own terminal.\n  Open one and run: envctl scan FOLDER",
+	"the value for %s is too long to store: the limit is about 4000 characters":                      "The value for %s is too long. Your Keychain takes about 4,000 characters.",
+	"cannot list the Keychain\n  envctl doctor":                                                      "Your Keychain could not be opened.\n  envctl doctor",
+	"the value for %s has more than one line and cannot be stored":                                   "The value for %s has more than one line. A key is a single line.",
 	"migrate works on macOS only":                                                                    "This command works only on macOS.",
 	"migrate is a screen for you to use in your own terminal\n  Open one and run: envctl migrate":    "This is a screen for you to use in your own terminal.\n  Open one and run: envctl migrate",
 

@@ -107,7 +107,10 @@ with explicit selection.
 If the user mentioned a copy in a `.env` file or `~/.zshrc`, tell them it is still there, and that
 any program or agent that can read the file can read the key. For keys in `~/.zshrc` or another zsh startup
 file, suggest they run `envctl migrate` in their own terminal: they choose the keys, and envctl moves them and
-removes the old lines once they agree. Never run it yourself. For a `.env` file, offer the steps for
+removes the old lines once they agree. Never run it yourself. For `.env` files, suggest they run `envctl scan FOLDER`
+in their own terminal, with the folder that holds their projects. It finds the keys that several projects share, saves the ones
+they choose and lists each line that still has a copy. It changes no file. Never run it yourself: the choice is theirs, and
+envctl refuses it in a pipe. They delete the old lines themselves, after the steps for
 [clearing it up](https://github.com/rcverse/envctl/blob/main/docs/usage.md#move-a-key-out-of-env-or-zshrc).
 Leave the edit to them, and do not open the file.
 If they say the copy is already gone, leave this out.

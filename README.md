@@ -63,7 +63,7 @@ envctl set OPENAI_API_KEY
 envctl run --only OPENAI_API_KEY -- your-command
 ```
 
-Already have keys in `~/.zshrc`? Run `envctl migrate` in your own terminal. You choose the keys, envctl copies them to your Keychain and checks each copy, then it removes the old lines once you agree. For a key in a `.env` file, [save it and delete that copy yourself](docs/usage.md#move-a-key-out-of-env-or-zshrc). Until the old copy is gone, your agent can still read it there.
+Already have keys in `~/.zshrc`? Run `envctl migrate` in your own terminal. You choose the keys, envctl copies them to your Keychain and checks each copy, then it removes the old lines once you agree. Pasted the same key into project after project? Run `envctl scan ~/Dev`, with the folder that holds your projects. It finds the keys that several projects share in their `.env` files, saves each one once, and lists every line that still has a copy. It changes no file, so [you delete those lines yourself](docs/usage.md#move-a-key-out-of-env-or-zshrc). Until an old copy is gone, your agent can still read it there.
 
 The [install guide](docs/install.md) covers Go, building from source, Linux, updating and removing envctl.
 

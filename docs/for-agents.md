@@ -68,7 +68,8 @@ Report the version, what doctor found and whether the skill was saved. If setup 
 Editing the user’s global instructions needs its own preview and consent.
 
 If the user says they keep keys in `~/.zshrc` or another zsh startup file, tell them about `envctl migrate`. They run it in
-their own terminal and choose what moves. Do not run it, and do not open the file.
+their own terminal and choose what moves. Do not run it, and do not open the file. If they say they paste the same keys into
+several projects, tell them about `envctl scan FOLDER`, which finds those keys in `.env` files. They run that themselves too.
 
 ## 7. Return to the task, if there is one
 

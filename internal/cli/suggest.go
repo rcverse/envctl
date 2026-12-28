@@ -3,7 +3,7 @@ package cli
 import "strings"
 
 // commandNames are the commands a person can type, in the order of the first help page.
-var commandNames = []string{"set", "list", "peek", "scope", "hide", "unhide", "remove", "migrate", "run", "export", "ask", "backup", "restore", "load", "doctor", "manifest", "skill", "help"}
+var commandNames = []string{"set", "list", "peek", "scope", "hide", "unhide", "remove", "migrate", "scan", "run", "export", "ask", "backup", "restore", "load", "doctor", "manifest", "skill", "help"}
 
 // nearCommand is the one command that a mistyped word is close to, or nothing. It allows one slip, two in a
 // longer word, and letters left out, such as ls for list.

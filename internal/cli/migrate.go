@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -66,11 +67,20 @@ type migrateRow struct {
 	ticked  bool
 	useFile bool
 	seen    store.Seen // what the Keychain held when the list was drawn
+
+	// for scan, which finds a key in projects
+	projects string
+	from     string // the same, for the question, where nothing is cut short
+	also     string // its other names
+	clash    string // other values with its name
 }
 
 func (r *migrateRow) keepsSaved() bool { return r.state == migrateDiffers && !r.useFile }
 
 func (r *migrateRow) where() string {
+	if r.projects != "" {
+		return r.projects
+	}
 	var places []string
 	for _, p := range r.places {
 		places = append(places, p.String())
@@ -95,7 +105,7 @@ func cmdMigrate(s *store.Store, args []string, stdout io.Writer, state renderSta
 	if !migrateSupported {
 		return exit.New(exitUsage, "migrate works on macOS only")
 	}
-	if noInteraction || !state.enabled || os.Getenv("TERM") == "dumb" || !terminalFile(os.Stdin) || !terminalWriter(stdout) {
+	if !choosingScreen(stdout, state, noInteraction) {
 		return exit.New(exitUsage, "migrate is a screen for you to use in your own terminal\n  Open one and run: envctl migrate")
 	}
 	home, err := migrateHome()
@@ -106,25 +116,36 @@ func cmdMigrate(s *store.Store, args []string, stdout io.Writer, state renderSta
 	if err != nil {
 		return exit.New(exitUsage, "%v; nothing was copied and no file was changed", err)
 	}
-	m := &migration{store: s, scan: scan, stdout: stdout, state: state, page: state.page, undoing: undo}
+	m := &migration{keyTask: keyTask{store: s, stdout: stdout, state: state, page: state.page}, scan: scan, undoing: undo}
 	if undo {
 		return m.undo()
 	}
 	return m.move()
 }
 
-type migration struct {
-	store   *store.Store
-	scan    *startup.Scan
-	stdout  io.Writer
-	state   renderState
-	page    render.Page
-	undoing bool
-	copied  bool
-	failed  bool
+// choosingScreen reports whether a person can choose keys here: in a terminal that can draw, and not through an agent's
+// pipe.
+func choosingScreen(stdout io.Writer, state renderState, noInteraction bool) bool {
+	return !noInteraction && state.enabled && os.Getenv("TERM") != "dumb" && terminalFile(os.Stdin) && terminalWriter(stdout)
 }
 
-func (m *migration) finish() error {
+// keyTask is one run that brings keys from files into the Keychain: migrate, or scan.
+type keyTask struct {
+	store  *store.Store
+	stdout io.Writer
+	state  renderState
+	page   render.Page
+	copied bool
+	failed bool
+}
+
+type migration struct {
+	keyTask
+	scan    *startup.Scan
+	undoing bool
+}
+
+func (m *keyTask) finish() error {
 	if m.failed {
 		return childExitCode(exitSystem)
 	}
@@ -151,8 +172,8 @@ func stopKind(reason error) render.MessageKind {
 	return render.Info
 }
 
-// saved reads what envctl holds for each row, from one moment.
-func (m *migration) saved(names []string) (map[string]store.Policy, map[string]string, error) {
+// saved reads what envctl holds under these names, or under every name of its list, from one moment.
+func (m *keyTask) saved(names []string) (map[string]store.Policy, map[string]string, error) {
 	lock, err := m.store.LockIndex(syscall.LOCK_SH)
 	if err != nil {
 		return nil, nil, err
@@ -163,6 +184,9 @@ func (m *migration) saved(names []string) (map[string]store.Policy, map[string]s
 		return nil, nil, err
 	}
 	values := map[string]string{}
+	if names == nil {
+		names = slices.Collect(maps.Keys(index))
+	}
 	for _, name := range names {
 		value, err := m.store.GetLocked(name)
 		if err == nil {
@@ -254,8 +278,12 @@ func (m *migration) move() error {
 	if len(rows)+len(others) == 0 {
 		return nil
 	}
-	p := &picker{title: "Choose what to move", rows: rows, others: others, scopes: true}
-	err = p.run(m)
+	p := &picker{title: "Choose what to move", rows: rows, others: others, scopes: true, shell: shellGets, more: func(n int) string {
+		return render.Counted(n, "variable that is probably not a key.", "variables that are probably not keys.")
+	}, only: func(n int) string {
+		return render.Counted(n, "variable is probably not a key.", "variables are probably not keys.")
+	}}
+	err = p.run(&m.keyTask)
 	chosen := p.chosen()
 	if len(rows) == 0 && len(chosen) == 0 {
 		return nil // There was no key to choose, so leaving is not a cancellation.
@@ -347,11 +375,11 @@ var terminalOpened = func() (time.Time, bool) {
 	return opened, err == nil
 }
 
-func (m *migration) leftForYou(left []startup.Left) {
+func (m *keyTask) leftForYou(left []startup.Left) {
 	if len(left) == 0 {
 		return
 	}
-	m.page.Heading("▤", fmt.Sprintf("Left for you (%d)", len(left)), "")
+	m.page.Heading("▤", fmt.Sprintf("Check these yourself (%d)", len(left)), "")
 	var rows []render.Row
 	for _, l := range left {
 		where := l.Place.File.Shown
@@ -389,45 +417,12 @@ func (m *migration) copyThenRemove(chosen []*migrateRow) error {
 	m.page.Rows(rows...)
 	hold := holdSignals()
 	defer hold.release()
-	var ready []*migrateRow
 	if copies > 0 {
 		if err := m.confirm("Copy now? Your files stay as they are."); err != nil {
 			return m.stopped(err)
 		}
 	}
-	names := make([]render.Row, len(chosen))
-	for i, row := range chosen {
-		names[i] = render.Row{Cells: []string{row.name, ""}}
-	}
-	copied := m.page.Columns(names...)
-	for _, row := range chosen {
-		if row.keepsSaved() {
-			continue
-		}
-		if row.state == migrateSame {
-			ready = append(ready, row)
-			continue
-		}
-		if hold.stopped() {
-			m.failed = true
-			copied.Row(render.Row{Kind: render.Warn, Cells: []string{row.name, "not copied, because you stopped envctl"}})
-			continue
-		}
-		var err error
-		if row.state == migrateNew {
-			_, err = m.store.SetWithPolicy(row.name, row.key.Value, row.policy)
-		} else {
-			_, err = m.store.ReplaceSeen(row.name, row.key.Value, row.policy, row.seen)
-		}
-		if err != nil {
-			m.failed = true
-			copied.Row(render.Row{Kind: render.Fail, Cells: []string{row.name, "not copied"}, More: strings.Split(sentence(err), "\n")})
-			continue
-		}
-		copied.Row(render.Row{Kind: render.OK, Cells: []string{row.name, "copied and checked"}, Tone: render.Info})
-		m.copied = true
-		ready = append(ready, row)
-	}
+	ready := m.save(chosen, "copied", hold)
 
 	var stays []startup.Kept
 	for _, row := range chosen {
@@ -469,6 +464,45 @@ func (m *migration) copyThenRemove(chosen []*migrateRow) error {
 		return m.removalFailed(err)
 	}
 	return m.result(removed, append(stays, more...))
+}
+
+// save puts the chosen keys into the Keychain one by one, and checks each saved copy. It returns those that envctl holds
+// with the file's value. done says on the screen what happened to a key.
+func (m *keyTask) save(chosen []*migrateRow, done string, hold *heldSignals) (ready []*migrateRow) {
+	names := make([]render.Row, len(chosen))
+	for i, row := range chosen {
+		names[i] = render.Row{Cells: []string{row.name, ""}}
+	}
+	copied := m.page.Columns(names...)
+	for _, row := range chosen {
+		if row.keepsSaved() {
+			continue
+		}
+		if row.state == migrateSame {
+			ready = append(ready, row)
+			continue
+		}
+		if hold.stopped() {
+			m.failed = true
+			copied.Row(render.Row{Kind: render.Warn, Cells: []string{row.name, "not " + done + ", because you stopped envctl"}})
+			continue
+		}
+		var err error
+		if row.state == migrateNew {
+			_, err = m.store.SetWithPolicy(row.name, row.key.Value, row.policy)
+		} else {
+			_, err = m.store.ReplaceSeen(row.name, row.key.Value, row.policy, row.seen)
+		}
+		if err != nil {
+			m.failed = true
+			copied.Row(render.Row{Kind: render.Fail, Cells: []string{row.name, "not " + done}, More: strings.Split(sentence(err), "\n")})
+			continue
+		}
+		copied.Row(render.Row{Kind: render.OK, Cells: []string{row.name, done + " and checked"}, Tone: render.Info})
+		m.copied = true
+		ready = append(ready, row)
+	}
+	return ready
 }
 
 func (m *migration) removalFailed(err error) error {
@@ -673,7 +707,7 @@ func (m *migration) undo() error {
 		return nil
 	}
 	p := &picker{title: "Choose what to put back", rows: rows}
-	if err := p.run(m); err != nil {
+	if err := p.run(&m.keyTask); err != nil {
 		return m.stopped(err)
 	}
 	chosen := p.chosen()

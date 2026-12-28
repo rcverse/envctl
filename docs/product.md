@@ -41,7 +41,7 @@ terminal's settings come back at every end except a forced kill. When an agent s
 
 `envctl` alone, in the user's own terminal, shows how many keys are saved, what needs attention and what to do next. The
 findings are doctor's, so the two never disagree, and each stands with its repair first in a menu that starts the ordinary command.
-What cannot work yet is not offered. With no keys it offers the three ways to begin. It claims about the last backup only what the
+What cannot work yet is not offered. With no keys it offers the four ways to begin. It claims about the last backup only what the
 record holds, because envctl cannot see whether the file is still there. Anywhere else, `envctl` prints the first help page: every
 command once, in everyday words, with the full reference in `envctl help all`. A mistyped command is answered with
 the nearest one, which is never run.
@@ -85,6 +85,14 @@ where it is, with the reason, when a line is not plain, when another line may ch
 running terminal shows that the files do more with it than envctl can read. The next run, in a new
 terminal, says whether the moved keys load there.
 
+`scan [FOLDER]` finds the user's own keys in their projects, in their own terminal. It reads the files named `.env` or
+`.env.something` under a folder the user names, and groups the keys by exact value. A key whose value stands in two or more
+projects is probably the user's own, so it is ticked; the keys of one project wait behind a key press. All worktrees of a
+repository count as one project. After one yes, envctl saves each chosen key once, on Command unless the user changes it, and
+checks the saved copy. For every key it holds, it lists each file and line that still has the value. It changes nothing in the
+projects, and shows how to test a program without the old line before the user deletes it. A line that programs read in
+different ways is named and never used. A name that envctl holds with another value keeps envctl's own.
+
 `doctor` checks Keychain/index consistency, installation, shell-hook configuration and backup coverage without
 repairing state. Reads work where envctl's folder cannot be written, as in Claude Code's sandbox. `manifest` prints
 or atomically writes a sorted names-only inventory. `load` reads an archive on macOS or Linux without Keychain or
@@ -119,7 +127,8 @@ terminals. `ENVCTL_TUI` and `--tui`/`--no-tui` override it, while `NO_COLOR` rem
 removing structure. Fresh entry and peek windows always render their structure. Plain, JSON,
 export and agent output remains byte-stable.
 
-Credentials use non-empty, single-line printable ASCII values and shell-style names. Keychain writes
+Credentials use non-empty, single-line printable ASCII values of up to about 4,000 characters and shell-style names. The Keychain tool
+runs the rest of a longer command as another one, so envctl refuses such a value before the tool starts. Keychain writes
 are read-back verified before the index updates. A failed comparison, read-back or index write
 triggers rollback and a names-only failure. The index stores names and delivery flags at mode 0600.
 Reads accept legacy state, and the first successful credential or policy write migrates every
@@ -143,6 +152,7 @@ The wider workflow below is product direction; features not named as current rem
   can identify a credential. The caller receives only completion or cancellation. Redacted fragments
   stay out of caller output, JSON, logs and the operator skill. There is no full-value `peek` mode.
 - Human-only `migrate` for keys already written in zsh startup files, with `--undo`.
+- Human-only `scan` for the user's own keys in the `.env` files of a folder they name. It reads and never writes.
 - Age-encrypted backup and restore, with whole-archive validation before writes and conflict stops.
 - One binary for macOS management and headless Linux consumption of recipient-encrypted archives.
   The Mac remains the source of truth; consumers never write back.
@@ -154,8 +164,9 @@ The wider workflow below is product direction; features not named as current rem
   environment variable accepts a secret value. No value-brokering MCP server.
 - Not a sandbox. An agent launched from an exported shell inherits exported values; `run --only`
   selects which saved keys to add, and Command keys stay out of startup export.
-- Not a manager of project environments. envctl holds the user's personal keys. A project's `.env` and
-  `.envrc` files belong to the project, and envctl does not open, import or write them.
+- Not a manager of project environments. envctl holds the user's personal keys, and a project's `.env` file belongs to the
+  project. envctl reads a project's `.env` only when the user asks it to, to find their own keys. It never changes the file, and
+  never runs a project from it. It does not load keys when a folder is entered.
 - Not for SSH keys or file-shaped secrets. `ssh-agent` owns SSH keys.
 - No namespaces or groups.
 - Not a Linux or Windows management tool; Linux only consumes archives.

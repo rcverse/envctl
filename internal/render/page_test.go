@@ -223,7 +223,7 @@ func TestPageWidth(t *testing.T) {
 }
 
 func TestWidthCountsWhatTheTerminalShows(t *testing.T) {
-	for text, want := range map[string]int{"": 0, "~/a": 3, "◆ Shell": 7, "备份": 4, "e\u0301t": 2, Whole("a b"): 3} {
+	for text, want := range map[string]int{"": 0, "~/a": 3, "◆ Shell": 7, "备份": 4, "e\u0301t": 2, "🚀🔑⚡✅☰": 10, "✓⚠✗•◇→": 6, Whole("a b"): 3} {
 		if got := Width(text); got != want {
 			t.Errorf("Width(%q) = %d, want %d", text, got, want)
 		}

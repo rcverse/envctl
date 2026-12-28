@@ -211,8 +211,8 @@ var (
 	urlSecret = regexp.MustCompile(`^[a-z][a-z0-9+.-]*://[^/@\s:]*:[^/@\s]+@`)
 )
 
-// likelyKey judges a variable by the parts of its name, then by its value.
-func likelyKey(name, value string) bool {
+// LikelyKey judges a variable by its value where that is plain, and else by the parts of its name.
+func LikelyKey(name, value string) bool {
 	if shellSetting(name) {
 		return false
 	}
