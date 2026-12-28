@@ -51,7 +51,7 @@ func (e *Entry) Peek(name, value string) error {
 		delivered <- err
 	}()
 	if err := e.open(script, first); err != nil {
-		return exit.New(exitUsage, "cannot open a terminal window to peek %s: %v", name, err)
+		return exit.New(exitUsage, "cannot open a terminal window to peek %s: %v", name, exit.Inner{Err: err})
 	}
 	status, err := e.wait(dir, time.Now().Add(e.timeout), first)
 	if errors.Is(err, errEntryTimeout) {

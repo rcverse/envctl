@@ -41,7 +41,7 @@ var (
 	setStep     = homeStep{text: "Save or replace a key", command: "envctl set NAME", add: (*homePage).nameToSet}
 	useStep     = homeStep{text: "Use a key in a program", command: "envctl run --only NAME -- COMMAND", add: (*homePage).showUse}
 	scanStep    = homeStep{text: "Find your keys in your projects", command: "envctl scan FOLDER", add: (*homePage).folderToScan}
-	restoreStep = homeStep{text: "Bring keys from a backup", command: "envctl restore FILE", add: (*homePage).fileToRestore}
+	restoreStep = homeStep{text: "Bring keys back from a backup", command: "envctl restore FILE", add: (*homePage).fileToRestore}
 )
 
 type homePage struct {
@@ -89,9 +89,6 @@ func home(s *store.Store, stdout io.Writer, state renderState, noInteraction boo
 		step := steps[at]
 		page.Onward()
 		if step.add == nil {
-			if step.command == "envctl backup" {
-				page.Text("Choose a passphrase for the backup, and keep it somewhere safe. Nobody can open the backup without it.")
-			}
 			return step.args
 		}
 		args := step.add(h)
@@ -114,9 +111,9 @@ func (h *homePage) summary(page render.Page, report doctorReport, alerts []docto
 		page.Title("", "Your keys on this Mac")
 	case len(report.index) == 0:
 		page.Title("", "No keys saved yet")
-		page.Text("A key is a password that one program uses to talk to another. envctl keeps yours in your Mac's Keychain.")
+		page.Text("envctl keeps your API keys in your Mac's Keychain, and gives them by name to the programs that need them.")
 	default:
-		page.Title("", render.Counted(len(report.index), "key", "keys")+" saved on this Mac")
+		page.Title("", render.Counted(len(report.index)-len(report.missing), "key", "keys")+" saved on this Mac")
 	}
 	for i, alert := range alerts {
 		if i == shownAlerts {
@@ -129,13 +126,13 @@ func (h *homePage) summary(page render.Page, report doctorReport, alerts []docto
 		}
 		var details []string
 		if alert.section == doctorBackup && len(report.missing) > 0 {
-			details = []string{"This has to wait until " + strings.Join(report.missing, ", ") + " is in your Keychain again."}
+			details = []string{"Before you can back up every key, save " + strings.Join(report.missing, ", ") + " again."}
 		}
 		page.Message(kind, alert.summary, details...)
 	}
 	if len(alerts) == 0 && len(report.index) > 0 {
 		page.Message(render.OK, "Nothing needs your attention.",
-			"The last backup on record is from "+day(report.backedUp, time.Now())+", with every key in it. envctl cannot see whether you still have the file.")
+			"Your last backup is from "+day(report.backedUp, time.Now())+" and has every key in it. envctl cannot see whether you still have the file.")
 	}
 }
 
@@ -152,7 +149,7 @@ func homeReport(s *store.Store) doctorReport {
 	} else {
 		report.index, _ = s.ReadIndex()
 	}
-	report.record(doctorSetup, "warn", "", "Some checks could not run, so there may be more.")
+	report.record(doctorSetup, "warn", "", "envctl could not finish its checks, so something else may need your attention.")
 	return report
 }
 
@@ -319,7 +316,7 @@ func (h *homePage) menu(emblem, title, leave string, rows []menuRow, at int) (in
 // nameToSet asks for the name of the key to save. The key itself is typed after it, where set asks for it.
 func (h *homePage) nameToSet() []string {
 	page := h.state.page
-	page.Text("Give the key a name, such as OPENAI_API_KEY. You type the key itself next. Enter alone goes back.")
+	page.Text("Type the name that your program looks for, such as OPENAI_API_KEY. You type the key itself next. Enter alone goes back.")
 	for {
 		name, refused := h.typeName()
 		if refused == "" && name == "" {
@@ -387,7 +384,7 @@ func (h *homePage) fileToRestore() []string {
 	case path == "":
 		return nil
 	case needsIdentity(path):
-		h.state.page.Message(render.Info, "This backup opens with an age identity file and not with a passphrase. Put that file's path in place of IDENTITY.",
+		h.state.page.Message(render.Info, "This backup was locked with a key file, called an age identity, and not with a passphrase. In place of IDENTITY, put the path of that file.",
 			"envctl restore "+entry.ShellQuote(path)+" --identity IDENTITY")
 		return []string{}
 	}

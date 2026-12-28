@@ -96,7 +96,7 @@ func TestLoadSelectionWarningsAndShellQuoting(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	var screen, exports strings.Builder
 	code = runStore(nil, []string{"--tui", "load", "--identity", identityPath, "--only", "UNKNOWN,ALPHA", archivePath}, io.MultiWriter(&screen, &exports), &screen)
-	want := "✦ ENVCTL / LOAD\n  Load a backup\n  ⚠ Skipped UNKNOWN. This backup has no ◆ Shell key with that name.\n\nexport ALPHA='synthetic-alpha'\n"
+	want := "✦ ENVCTL / LOAD\n  Load a backup\n  ⚠ envctl left out UNKNOWN. This backup has no ◆ Shell key with that name.\n    This command gives only Shell keys.\n\nexport ALPHA='synthetic-alpha'\n"
 	if code != exitOK || screen.String() != want || exports.String() != "export ALPHA='synthetic-alpha'\n" {
 		t.Errorf("attended load: exit %d, screen\n%s\nwant\n%s", code, screen.String(), want)
 	}
@@ -174,7 +174,7 @@ func TestLoadHelpWithoutConfiguration(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Errorf("load help: exit %d, stderr %q", code, stderr)
 	}
-	for _, want := range []string{"Usage:", "Examples:", "--no-interaction", "hidden records", "empty stdout"} {
+	for _, want := range []string{"Usage:", "Examples:", "--no-interaction", "It never prints a Command", "prints no key"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("load help missing %q", want)
 		}

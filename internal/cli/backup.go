@@ -224,7 +224,12 @@ func cmdBackupRender(s *store.Store, args []string, stdout io.Writer, state rend
 			whose = "your one key"
 		}
 		state.page.Message(render.OK, "Saved an encrypted backup of "+whose+".")
-		state.page.Facts("File", tilde(output), "Keychain service", s.Service)
+		facts := []string{"File", tilde(output)}
+		if s.Service != store.DefaultService {
+			facts = append(facts, "Keychain service", s.Service)
+		}
+		state.page.Facts(facts...)
+		state.page.Detail("Keep a copy of this file somewhere other than this Mac.")
 		return nil
 	}
 	fmt.Fprintf(stdout, "backup: %s (%d names, service: %s)\n", output, len(records), s.Service)

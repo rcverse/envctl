@@ -65,9 +65,9 @@ func (t *keyTask) scan(found *projects.Found) error {
 		return exit.New(exitSystem, "cannot list the Keychain\n  envctl doctor")
 	}
 	if found.Files == 0 {
-		t.page.Message(render.Info, "No .env files there.")
+		t.page.Message(render.Info, "envctl found no .env files there.")
 	} else {
-		t.page.Message(render.Info, render.Counted(found.Files, "file", "files")+" read in "+render.Counted(found.Projects, "project", "projects")+". envctl does not change them.")
+		t.page.Message(render.Info, "envctl read "+render.Counted(found.Files, "file", "files")+" in "+render.Counted(found.Projects, "project", "projects")+", and changes nothing there.")
 	}
 
 	var held []string // the names of saved keys that a file still has
@@ -102,9 +102,9 @@ func (t *keyTask) scan(found *projects.Found) error {
 		t.page.Detail("envctl reads only files named .env or .env.something. To look in another folder:")
 		t.page.Detail("envctl scan FOLDER")
 	}
-	t.copies("Already in envctl, but also in your files", found, held, values)
+	t.copies("Your saved keys, also in these files", found, held, values)
 	if len(kept) > 0 {
-		t.page.Heading("▤", "Same name, different value", "")
+		t.page.Heading("▤", "Names in your files with another value", "")
 		t.page.Rows(kept...)
 		held := "envctl already has a key with this name, but with a different value. That key stays as it is."
 		if len(kept) > 1 {
@@ -118,7 +118,7 @@ func (t *keyTask) scan(found *projects.Found) error {
 		return nil
 	}
 
-	p := &picker{title: "Choose what to save", rows: rows, others: others, scopes: true, single: true, shell: shellGets + ", once ~/.zshrc has envctl's loading line", more: func(n int) string {
+	p := &picker{title: "Choose what to save", rows: rows, others: others, scopes: true, single: true, shell: shellGets, more: func(n int) string {
 		return render.Counted(n, "key that only one project uses.", "keys that only one project uses.")
 	}, only: func(n int) string {
 		return render.Counted(n, "key, in only one project.", "keys, each in only one project.")
@@ -207,7 +207,7 @@ func (t *keyTask) sortFound(found *projects.Found, index map[string]store.Policy
 			}
 			continue
 		case !listed && slices.Contains(unlisted, key.Name):
-			left = append(left, startup.Left{Name: key.Name, Place: found.Places(key.Value)[0], Reason: "Your Keychain holds it, but envctl's list doesn't. Run: envctl doctor"})
+			left = append(left, startup.Left{Name: key.Name, Place: found.Places(key.Value)[0], Reason: whyUnlisted})
 			continue
 		case listed:
 			row.state, row.policy = migrateMissing, policy
@@ -227,7 +227,7 @@ func (t *keyTask) sortFound(found *projects.Found, index map[string]store.Policy
 	for _, rivals := range byName {
 		if len(rivals) > 1 {
 			rivals[0].ticked = rivals[0].ticked && rivals[0].projects > rivals[1].projects
-			rivals[0].clash = fmt.Sprintf("%d different values have this name. You can save one.", len(rivals))
+			rivals[0].clash = fmt.Sprintf("%d different values have this name. Look at the projects to tell them apart, and save one.", len(rivals))
 		}
 	}
 	for i, l := range left {
@@ -309,6 +309,6 @@ func (t *keyTask) afterwards(names []string, found *projects.Found) {
 			}
 		}
 	}
-	t.page.Text("Then see if the program still needs the old line in its .env file. Put a # at the start of that line, which switches it off, and start the program with the saved key again, as shown above. If it works, delete the line. If it does not, take the # away. The program may read only its .env file, or expect the key under another name.")
+	t.page.Text("Then see if the program still needs the old line in its .env file. Put a # at the start of that line, which switches it off, and start the program with the saved key again, as shown above. If it works, delete the line. If it does not, take the # away and leave the line there. The program may read only its .env file, or expect the key under another name.")
 	t.page.Message(render.Warn, "Until the line is gone, any program or agent that can read the file can read the key.")
 }

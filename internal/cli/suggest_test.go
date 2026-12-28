@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/rcverse/envctl/internal/render"
 )
 
 func TestNearCommand(t *testing.T) {
@@ -40,7 +42,7 @@ func TestAMistypedCommandIsNamedAndNotRun(t *testing.T) {
 	}
 	t.Setenv("ENVCTL_TUI", "always")
 	t.Setenv("NO_COLOR", "1")
-	if _, _, stderr := runStoreCapture(s, "lst"); stderr != "✦ ENVCTL / ERROR\n  ✗ \"lst\" is not an envctl command.\n    Did you mean envctl list?\n    envctl --help\n" {
+	if _, _, stderr := runStoreCapture(s, "lst"); stderr != "✦ ENVCTL / ERROR\n  ✗ \"lst\" is not an envctl command.\n    Did you mean envctl list?\n    To see every command: envctl --help\n" {
 		t.Errorf("the screen says %q", stderr)
 	}
 }
@@ -70,9 +72,77 @@ func TestHelpPages(t *testing.T) {
 	if first, full := strings.Count(rootHelp, "\n"), strings.Count(fullHelp, "\n"); first > full/2 {
 		t.Errorf("the first page has %d lines and the reference %d", first, full)
 	}
-	for line := range strings.Lines(rootHelp) {
-		if len(line) > 80 {
-			t.Errorf("wider than 80 columns: %q", line)
+}
+
+func helpPages() map[string]string {
+	pages := map[string]string{"": rootHelp, "all": fullHelp}
+	for _, name := range commandNames[:len(commandNames)-1] {
+		pages[name], _ = commandHelp(name)
+	}
+	return pages
+}
+
+// A help page uses no term to avoid, apart from the commands and options it is about, and fits a window of 80 columns.
+func TestHelpPagesUseTheReadersWords(t *testing.T) {
+	commands := regexp.MustCompile(`(?m)^  [a-z]+ (?:NAME|,)|scope NAME|NAME rotated`)
+	for name, text := range helpPages() {
+		if term := avoided(commands.ReplaceAllString(text, "")); term != "" {
+			t.Errorf("help %s says %q", name, term)
+		}
+		for line := range strings.Lines(text) {
+			if width := render.Width(strings.TrimSuffix(line, "\n")); width > 80 {
+				t.Errorf("help %s: %d columns wide: %q", name, width, line)
+			}
+		}
+		if first, _, _ := strings.Cut(text, "\n"); name != "" && name != "all" && !strings.HasPrefix(first, "envctl "+name+" — ") {
+			t.Errorf("help %s begins with %q", name, first)
+		}
+	}
+	for _, name := range []string{"set", "ask", "scope", "list", "migrate", "scan", "all"} {
+		if !strings.Contains(helpPages()[name], whoGetsIt) {
+			t.Errorf("help %s does not explain Shell and Command", name)
+		}
+	}
+}
+
+// Each page states every option, exit code and limit of its command.
+func TestHelpPagesKeepTheirFacts(t *testing.T) {
+	facts := map[string][]string{
+		"list":     {"--json", `{"names":["NAME_A","NAME_B"],"hidden":["NAME_B"]}`, "sorted", "never shows a value"},
+		"export":   {"export NAME='value'", "--only NAME,NAME", "missing from your Keychain", "leaves it out", "prints no key and exits with 2", `eval "$(envctl export)"`},
+		"run":      {"--only NAME,NAME", "--only VARIABLE=NAME", "--raw-output", "[NAME masked]", "under 8 characters", "base64", "an agent's own terminal", "128 plus", "all your Shell keys", "\n  1   ", "\n  2   ", "starts the program without it", "does not start the program"},
+		"peek":     {"first four", "last four", "under 12 characters", "Ghostty", "Terminal.app", "Ctrl-C", "five minutes", "NAME peeked", "\n  0   ", "\n  1   ", "\n  2   ", "cannot show a whole value"},
+		"set":      {"--scope shell|command", "--hide", "Ctrl-C", "five minutes", "With --no-tui", "in a pipe", "background job", "Ghostty", "Terminal.app", "130", "envctl scope NAME shell", "never prints it", "pasted after this one"},
+		"ask":      {"--scope shell|command", "--hide", "Ctrl-C", "end of the input", "five minutes", "NAME set", "NAME rotated", "nothing to stdout", "old key as it was", "Ghostty", "Terminal.app", "\n  0   ", "\n  1   ", "\n  2   ", "\n  3   "},
+		"scope":    {"shell|command", "already running keeps"},
+		"hide":     {"NAME hidden", "does not read the value", "envctl run --only NAME"},
+		"unhide":   {"NAME unhidden", "does not read the value"},
+		"remove":   {"--yes", "With --no-interaction", "five minutes", "already gone", "NAME removed"},
+		"backup":   {"--output PATH", "--only NAME,NAME", "--recipient age1...", "age1pq1", "one kind", "repeat", "five minutes", "~/Documents/envctl-backup-YYYYMMDD-HHMMSS.age", "mode 0600", "exits with 1", "works with --no-interaction", "password manager", "stays as it is", "one moment"},
+		"load":     {"--identity PATH", "--only NAME,NAME", "checks the whole backup first", "no Keychain and no settings", "never prints a Command key", "five minutes", "prints no key and exits with 1", "stderr", "changes nothing"},
+		"restore":  {"--dry-run", "--overwrite NAME,NAME", "--keep NAME,NAME", "--yes", "--identity PATH", "never deletes a key", "Enter keeps this Mac's", "exits with 1", "With --no-interaction", "five minutes", "checks the whole backup"},
+		"doctor":   {"never repairs", "values are not checked", "outside envctl", "\n  0   ", "\n  1   ", "\n  2   ", "Without Shell keys, you do not need it", "no keys and no backup"},
+		"manifest": {"NAME=<configured>", "--output PATH", "in one step", "manifest: N names -> PATH", "Shell and Command"},
+		"skill":    {"--print", "--dry-run", "--agent agents", "--agent claude", "--yes", "--force", "~/.agents/skills/envctl", "~/.claude/skills/envctl", "create, current", "would_replace", "installed or current", "\n  0   ", "\n  1   ", "\n  2   ", "\n  3   ", "installs nothing"},
+		"migrate":  {"\n--undo puts lines", "~/.zshenv, ~/.zprofile, ~/.zshrc and ~/.zlogin", "never a value", "does not open .env", "and --no-tui", "\n  0   ", "\n  1   ", "\n  2   "},
+		"scan":     {".env.something", "1 MiB", "node_modules", "NEXT_PUBLIC_", "under 8 characters", "never changes, moves or deletes", "Git history", "\n  0   ", "\n  1   ", "\n  2   "},
+		"all":      {"--tui", "--no-tui", "--no-interaction", "--version", "-h, --help", "ENVCTL_TUI", "ENVCTL_DIR", "ENVCTL_SERVICE", "ENVCTL_TERMINAL", "~/.config/envctl", "\n  0   ", "\n  1   ", "\n  2   ", "\n  3   "},
+	}
+	flat := func(text string) string {
+		return regexp.MustCompile(` +`).ReplaceAllString(regexp.MustCompile(`\n *(\S)`).ReplaceAllString(text, " $1"), " ")
+	}
+	for name, text := range helpPages() {
+		if name != "" && facts[name] == nil {
+			t.Errorf("no facts are held for help %s", name)
+		}
+		for _, fact := range facts[name] {
+			stated := strings.Contains(text, fact) || strings.Contains(flat(text), fact)
+			if strings.HasPrefix(fact, "--") { // an option stands in the list, and not only in the usage line
+				stated = strings.Contains(text, "\n  "+fact)
+			}
+			if !stated {
+				t.Errorf("help %s no longer says %q", name, fact)
+			}
 		}
 	}
 }

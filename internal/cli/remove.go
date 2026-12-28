@@ -41,7 +41,7 @@ func confirmRemoval(stdin io.Reader, stdout io.Writer, state renderState, name s
 	var err error
 	if state.enabled {
 		state.page.Title("remove", "Remove a key")
-		err = state.page.Question("Remove " + name + " from your Keychain and envctl's list?")
+		err = state.page.Question("Remove " + name + " from your Keychain? Without a backup, envctl cannot bring it back.")
 	} else {
 		_, err = fmt.Fprintf(stdout, "Remove %s from the Keychain and index? [y/N] ", name)
 	}

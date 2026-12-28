@@ -138,10 +138,10 @@ func TestAttendedDoctorFindings(t *testing.T) {
 		t.Fatalf("doctor: exit %d, stderr %q", code, stderr)
 	}
 	for _, want := range []string{
-		"2 failed checks and 1 warning.", "\n\n◇ Keychain and envctl's list\n",
-		"MISSING is in envctl's list, but not in your Keychain.\n    To type it in again: envctl set MISSING",
-		"UNLISTED is in your Keychain, but not in envctl's list.\n    To type it in again and list it: envctl set UNLISTED\n    To remove it from your Keychain: envctl remove UNLISTED",
-		"\n\n▤ Scopes\n  ◆ Shell     1 key\n  ◇ Command   0 keys\n\n▤ Installation and shell setup\n", "✓ Your shell finds envctl", "\n\n▤ Backup\n",
+		"2 failed checks and 1 warning.", "\n\n◇ Your saved keys\n",
+		"envctl knows the name MISSING, but its key is missing from your Mac's\n    Keychain.\n    To type the key again: envctl set MISSING\n    If you no longer need it: envctl remove MISSING",
+		"Your Keychain has a key named UNLISTED, but envctl does not use it, because\n    the name is missing from its list.\n    To use it, type the key again: envctl set UNLISTED\n    To remove it from your Keychain: envctl remove UNLISTED",
+		"\n\n▤ Who gets them\n  ◆ Shell     1 key    for terminals that load Shell keys\n  ◇ Command   0 keys   for a program you name it for\n\n▤ Your installation and ~/.zshrc\n", "✓ Your shell finds envctl", "\n\n▤ Your backup\n",
 		"To make one: envctl backup",
 	} {
 		if !strings.Contains(stdout, want) {
@@ -156,8 +156,8 @@ func TestAttendedDoctorFindings(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, stdout, stderr = runStoreCapture(s, "--tui", "doctor")
-	if code != exitOK || stderr != "" || !strings.Contains(stdout, "Your last backup covers every key and its scope.") ||
-		!strings.Contains(stdout, "No changed value is noted since then.") {
+	if code != exitOK || stderr != "" || !strings.Contains(stdout, "Your last backup has every key you have now") ||
+		!strings.Contains(stdout, "envctl has replaced no key since then.") {
 		t.Errorf("matching coverage: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }
@@ -400,7 +400,7 @@ func TestDoctorEnvironmentHelp(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Fatalf("doctor help: exit %d, stderr %q", code, stderr)
 	}
-	for _, want := range []string{"Usage:", "Examples:", "never repairs", "name-and-policy", "values are not checked"} {
+	for _, want := range []string{"Usage:", "Examples:", "never repairs", "choice of Shell or Command", "checked, and a change"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("doctor help missing %q", want)
 		}

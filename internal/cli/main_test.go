@@ -110,7 +110,7 @@ func TestRootHelpDescribesPeek(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Fatalf("root help: exit %d, stderr %q", code, stderr)
 	}
-	for _, want := range []string{"peek NAME", "fresh", "first four", "last four", "too short", "NAME peeked"} {
+	for _, want := range []string{"peek NAME", "new\n                 window", "first four", "last four", "too short", "NAME peeked"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("root help's peek description missing %q", want)
 		}
@@ -134,7 +134,7 @@ func TestRenderedHelp(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Fatalf("rendered root help: exit %d, stderr %q", code, stderr)
 	}
-	if !strings.HasPrefix(stdout, "✦ ENVCTL / HELP\n  envctl — a macOS personal secrets CLI for developers who work with coding\n  agents.\n\nUsage:\n") {
+	if !strings.HasPrefix(stdout, "✦ ENVCTL / HELP\n  envctl — keep your API keys in your Mac's Keychain and use them by name.\n\nUsage:\n") {
 		t.Errorf("root help lacks the shared header and rule: %q", stdout)
 	}
 	for _, want := range []string{"Usage:", "Examples:", "•", "--no-tui"} {
@@ -169,7 +169,7 @@ func TestRenderedErrors(t *testing.T) {
 	if code != exitUsage || stdout != "" {
 		t.Fatalf("rendered argument error: exit %d, stdout %q", code, stdout)
 	}
-	for _, want := range []string{"✦ ENVCTL / ERROR\n  ✗ \"--bogus\" is not an option here.\n    envctl list --help\n"} {
+	for _, want := range []string{"✦ ENVCTL / ERROR\n  ✗ This command has no option \"--bogus\".\n    To see its options: envctl list --help\n"} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("rendered argument error missing %q: %q", want, stderr)
 		}
@@ -181,7 +181,7 @@ func TestRenderedErrors(t *testing.T) {
 	if code != exitSystem || stdout != "" {
 		t.Fatalf("rendered system error: exit %d, stdout %q", code, stdout)
 	}
-	for _, want := range []string{"✦ ENVCTL / ERROR", "✗ Your home folder could not be found. Set ENVCTL_DIR."} {
+	for _, want := range []string{"✦ ENVCTL / ERROR", "✗ envctl could not find your home folder, because HOME is not set."} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("rendered system error missing %q: %q", want, stderr)
 		}
@@ -200,7 +200,7 @@ func TestAttendedListHelpAndJSONBoundary(t *testing.T) {
 		t.Errorf("JSON help: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	code, stdout, stderr = runStoreCapture(s, "--tui", "list", "--json", "--bogus")
-	want := "✦ ENVCTL / ERROR\n  ✗ \"--bogus\" is not an option here.\n    envctl list --help\n"
+	want := "✦ ENVCTL / ERROR\n  ✗ This command has no option \"--bogus\".\n    To see its options: envctl list --help\n"
 	if code != exitUsage || stdout != "" || stderr != want {
 		t.Errorf("JSON usage failure: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
@@ -223,8 +223,8 @@ func TestPlainHelpAndErrors(t *testing.T) {
 	if code != exitOK || stdout != peekHelp || stderr != "" {
 		t.Fatalf("plain peek help changed: exit %d, stderr %q", code, stderr)
 	}
-	if !strings.Contains(stdout, "launch failure") {
-		t.Error("peek help does not explain launch failure")
+	if !strings.Contains(stdout, "no window opens") {
+		t.Error("peek help does not say what happens when no window opens")
 	}
 
 	code, stdout, stderr = runStoreCapture(s, "list", "--bogus")

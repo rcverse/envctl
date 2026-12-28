@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"syscall"
 	"time"
+
+	"github.com/rcverse/envctl/internal/exit"
 )
 
 // Launcher opens a fresh, frontmost terminal window running the given
@@ -65,7 +67,7 @@ func (l *macLauncher) Launch(script string) error {
 		return ghostty()
 	case "terminal":
 	default:
-		return fmt.Errorf("ENVCTL_TERMINAL must be auto, ghostty or terminal, got %q", l.prefer)
+		return exit.New(exitUsage, "ENVCTL_TERMINAL must be auto, ghostty or terminal, got %q", l.prefer)
 	}
 	return terminal()
 }

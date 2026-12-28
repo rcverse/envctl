@@ -294,7 +294,7 @@ func TestPageFacts(t *testing.T) {
 
 func TestPageHelpKeepsItsLayout(t *testing.T) {
 	out, p := pageAt(44)
-	p.Help("envctl list — print names, one to a line, for you.\n\nUsage:\n  envctl list [--json]\n\n  --json   Print one JSON object with every name in it.\n  A paragraph that is longer than the window it is in.\n")
+	p.Help("envctl list — print names, one to a line, for you.\n\nUsage:\n  envctl list [--json]\n\n  --json   Print one JSON object with every name in it.\n  A paragraph that is longer than the window it is in.\nProse can name envctl list and go on after it.\n")
 	wantPage(t, out, `✦ ENVCTL / HELP
   envctl list — print names, one to a line,
   for you.
@@ -306,7 +306,15 @@ Usage:
            name in it.
   A paragraph that is longer than the window
   it is in.
+Prose can name envctl list and go on after
+it.
 `)
+	coloured := NewPage(&bytes.Buffer{}, always(Colour256), wide(80))
+	var text bytes.Buffer
+	coloured.On(&text).Help("title\n\n  envctl list\nProse can name envctl list and go on.\n")
+	if got := text.String(); !strings.Contains(got, "mProse") && !strings.Contains(got, "\nProse can name envctl list and go on.\n") || strings.Contains(got, "\n  envctl list\n") {
+		t.Errorf("help colours a command in prose, or none to copy:\n%q", got)
+	}
 }
 
 func TestPageColourFormsKeepTheLayout(t *testing.T) {

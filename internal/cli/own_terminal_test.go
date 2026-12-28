@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	atMenu, atValue, atKeep = "with envctl run --only.", "\n  Value     ", "Ctrl-C cancels."
+	atMenu, atValue, atKeep = "choose this.", "\n  Value     ", "Ctrl-C cancels."
 	marksOn, marksOff       = "\x1b[?2004h", "\x1b[?2004l" // round a paste
 )
 
@@ -248,13 +248,13 @@ func TestAMarkedPasteIsDroppedToItsEnd(t *testing.T) {
 			})
 		}
 	}
-	for label, tc := range map[string]struct{ stop, exit string }{"refused": {"\t", "exit 1"}, "cancelled": {"\x03", "exit 130"}} {
+	for label, tc := range map[string]struct{ stop, exit string }{"refused": {"\t", "Copy only the key, then try again.\nexit 1"}, "cancelled": {"\x03", "Nothing was saved.\nexit 130"}} {
 		t.Run(label, func(t *testing.T) {
 			t.Parallel()
 			r := newOwnTerminal(t, "set NEW_KEY", aroundWindow)
 			screen, _ := driveMenu(t, r.cmd, then(toKeep[:1], menuStep{wait: atValue, input: begin.input + tc.stop}, after(1600*time.Millisecond, "ky-two\r"), late("ky-three\r\x1b[201~"))...)
 			r.clean(screen)
-			if !strings.Contains(plainMarks(screen), "Nothing was saved.\n"+tc.exit+"\n") {
+			if !strings.Contains(plainMarks(screen), tc.exit+"\n") {
 				t.Errorf("screen\n%s", screen)
 			}
 		})
@@ -647,7 +647,7 @@ func TestQuestionsThatDieHalfway(t *testing.T) {
 		}
 	}})...)
 	r.clean(screen)
-	if !strings.HasSuffix(strings.Split(plainMarks(screen), "\nexit 1\n")[0], "•••\n  ✗ envctl could not finish asking for NEW_KEY. Nothing was saved.") {
+	if !strings.HasSuffix(strings.Split(plainMarks(screen), "\nexit 1\n")[0], "•••\n  ✗ envctl could not finish asking for NEW_KEY, so nothing was saved. Try again.") {
 		t.Errorf("screen\n%q", screen)
 	}
 	r.wantSaved("NEW_KEY", "", "")

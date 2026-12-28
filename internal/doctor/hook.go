@@ -28,7 +28,7 @@ func CheckHook(present bool, shellCount int) Finding {
 		return Finding{
 			Kind:    "ok",
 			Plain:   "shell export hook present",
-			Summary: "Your ~/.zshrc has the line that loads your Shell keys.",
+			Summary: "~/.zshrc has envctl's loading line. It loads your Shell keys in each new terminal, unless something above it ends the file early.",
 		}
 	}
 
@@ -36,7 +36,7 @@ func CheckHook(present bool, shellCount int) Finding {
 		return Finding{
 			Kind:    "ok",
 			Plain:   "no shell keys, no startup hook needed",
-			Summary: "You have no Shell keys, so ~/.zshrc needs no loading line.",
+			Summary: "You have no Shell keys, so ~/.zshrc does not need envctl's loading line.",
 		}
 	}
 
@@ -44,9 +44,9 @@ func CheckHook(present bool, shellCount int) Finding {
 		return Finding{
 			Kind:    "warn",
 			Plain:   `shell export hook is missing; add eval "$(envctl export)" to ~/.zshrc`,
-			Summary: "Your ~/.zshrc does not have envctl's loading line.",
+			Summary: "envctl did not find its loading line in ~/.zshrc. New terminals need that line to load Shell keys.",
 			Details: []string{
-				"Add this line to ~/.zshrc:",
+				"To add it, put this at the end of ~/.zshrc:",
 				`eval "$(envctl export)"`,
 			},
 		}
@@ -55,10 +55,11 @@ func CheckHook(present bool, shellCount int) Finding {
 	return Finding{
 		Kind:    "warn",
 		Plain:   `shell export hook is missing; add eval "$(envctl export)" to ~/.zshrc`,
-		Summary: "New terminals do not load your Shell keys. Setting that up is optional.",
+		Summary: "envctl did not find its loading line in ~/.zshrc. Without that line, programs in a new terminal don't get your Shell keys.",
 		Details: []string{
-			"To load them, add this line to ~/.zshrc:",
+			"To add it, put this at the end of ~/.zshrc:",
 			`eval "$(envctl export)"`,
+			"You can also leave it out, and name a key each time: envctl run --only NAME -- COMMAND",
 		},
 	}
 }

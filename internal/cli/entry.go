@@ -67,7 +67,9 @@ func (e *Entry) open(script string, first *firstWindow) error {
 func (e *Entry) announcing(page render.Page, opened func()) *Entry {
 	window := *e
 	window.opened = opened
-	window.typed = func() { page.Message(render.Warn, "What you type here goes nowhere. Use the new window.") }
+	window.typed = func() {
+		page.Message(render.Warn, "Nothing you type here is used. Type in the new window that envctl opened.")
+	}
 	return &window
 }
 
@@ -106,10 +108,10 @@ func (e *Entry) Prompt(name string, overwrite bool, policy store.Policy) (string
 		return err
 	}
 	unready := func() error {
-		return refused(exit.New(exitSystem, "cannot prepare entry for %s", name), "envctl could not get ready to ask for %s. Nothing was saved.", name)
+		return refused(exit.New(exitSystem, "cannot prepare entry for %s", name), "envctl could not get ready to ask for %s, so nothing was saved. Try again.", name)
 	}
 	unfinished := func() error {
-		return refused(exit.New(exitUsage, "entry for %s did not complete", name), "envctl could not finish asking for %s. Nothing was saved.", name)
+		return refused(exit.New(exitUsage, "entry for %s did not complete", name), "envctl could not finish asking for %s, so nothing was saved. Try again.", name)
 	}
 	dir, err := os.MkdirTemp("", "envctl-entry-")
 	if err != nil {
@@ -156,7 +158,7 @@ func (e *Entry) Prompt(name string, overwrite bool, policy store.Policy) (string
 		}
 	} else {
 		if err := e.open(script, first); err != nil {
-			return "", "", exit.New(exitUsage, "cannot open a terminal window to enter %s: %v", name, err)
+			return "", "", exit.New(exitUsage, "cannot open a terminal window to enter %s: %v", name, exit.Inner{Err: err})
 		}
 		status, err = e.wait(dir, deadline, first)
 	}

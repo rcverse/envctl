@@ -289,13 +289,13 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered peek help: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / HELP\n  envctl peek — ", "launch failure")
+		assertContains(t, r.stdout, "✦ ENVCTL / HELP\n  envctl peek — ", "no window opens")
 
 		r = runBinary(t, env, "", "list", "--bogus")
 		if r.code != exitUsage || r.stdout != "" {
 			t.Fatalf("rendered list error: exit %d, stdout %q", r.code, r.stdout)
 		}
-		assertContains(t, r.stderr, "✦ ENVCTL / ERROR\n  ✗ \"--bogus\" is not an option here.\n    envctl list --help\n")
+		assertContains(t, r.stderr, "✦ ENVCTL / ERROR\n  ✗ This command has no option \"--bogus\".\n    To see its options: envctl list --help\n")
 	})
 
 	t.Run("receipts list and export", func(t *testing.T) {
@@ -312,7 +312,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered set: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / SET\n  Save a key\n  ✎ A new window is open. Type the value there.\n  ✓ Saved CALLER_CRED.\n")
+		assertContains(t, r.stdout, "✦ ENVCTL / SET\n  Save a key\n  ✎ envctl opened a new window. Type or paste the key there.\n  ✓ Saved CALLER_CRED.\n")
 		if strings.Contains(r.stdout, first) || strings.Contains(r.stderr, first) {
 			t.Error("rendered set exposed the synthetic value")
 		}
@@ -368,7 +368,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stdout != wantExport {
 			t.Errorf("rendered export warning changed operational bytes: exit %d, stdout bytes %d, want %d", r.code, len(r.stdout), len(wantExport))
 		}
-		assertContains(t, r.stderr, "✦ ENVCTL / EXPORT", "⚠ Skipped GHOST. It is in envctl's list, but not in your Keychain.")
+		assertContains(t, r.stderr, "✦ ENVCTL / EXPORT", "⚠ envctl left out GHOST. Its key is missing from your Keychain.")
 		if strings.Contains(r.stderr, second) {
 			t.Error("rendered export warning exposed the synthetic value")
 		}
@@ -407,7 +407,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered skill dry run: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / SKILL", "\n⇩ Where it goes\n  ~/.agents/skills/envctl   will be added\n  ~/.claude/skills/envctl   will link to the one above\n", "This was a dry run. Nothing was changed.")
+		assertContains(t, r.stdout, "✦ ENVCTL / SKILL", "\n⇩ Where it goes\n  ~/.agents/skills/envctl   will be added\n  ~/.claude/skills/envctl   will link to the one above\n", "This was only a preview. Nothing was changed.")
 
 		r = runBinary(t, env, "\n", "skill")
 		if r.code != exitUsage {
@@ -420,7 +420,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered skill installation: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✓ Skill installed. 1 copy added, 1 link added.\n")
+		assertContains(t, r.stdout, "✓ envctl installed the skill. 1 copy added, 1 link added.\n")
 
 		r = runBinary(t, env, "", "skill")
 		if r.code != exitOK || r.stderr != "" {
@@ -441,7 +441,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitUsage || r.stdout != "" {
 			t.Fatalf("rendered replacement refusal: exit %d, stdout %q", r.code, r.stdout)
 		}
-		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✗ The skill would replace what is already at ~/.agents/skills/envctl.", "--force")
+		assertContains(t, r.stderr, "✦ ENVCTL / ERROR", "✗ Something else is already at ~/.agents/skills/envctl, so envctl installed", "--force")
 
 		r = runBinary(t, env, "", "skill", "--force", "--yes")
 		if r.code != exitOK || r.stderr != "" {
@@ -450,7 +450,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if strings.Count(r.stdout, "~/.agents/skills/envctl") != 1 || strings.Contains(r.stdout, "--force") {
 			t.Errorf("a place is named again after the plan, or --force is asked for when it was given: %q", r.stdout)
 		}
-		assertContains(t, r.stdout, "✓ Skill installed. 1 copy replaced, 1 link already right.")
+		assertContains(t, r.stdout, "✓ envctl installed the skill. 1 copy replaced, 1 link already right.")
 
 		r = runBinary(t, env, "", "skill", "--print")
 		if r.code != exitOK || r.stdout != operator.Text || r.stderr != "" {
@@ -616,7 +616,7 @@ func TestAcceptanceFreshTerminalRendering(t *testing.T) {
 			t.Fatalf("short peek: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 		}
 		window = readTranscript(t, transcript)
-		if !strings.Contains(window, "✗ SHORT_CRED is too short to show any of it safely.") || strings.Contains(window, "✓") ||
+		if !strings.Contains(window, "✗ SHORT_CRED has fewer than 12 characters, so envctl shows none of it.") || strings.Contains(window, "✓") ||
 			!strings.Contains(window, "\x1b[2J\x1b[3J\x1b[H") || strings.Contains(window, "\x1b[1;") {
 			t.Error("short peek did not preserve its no-colour refusal and clearing")
 		}
@@ -754,7 +754,7 @@ func TestAcceptanceSkillPrintHelpAndUsage(t *testing.T) {
 		"envctl set API_TOKEN --hide",
 		"envctl peek API_TOKEN",
 		"envctl export --only API_TOKEN",
-		"Never request, capture, print, inspect, or transmit credential values or redacted fragments.",
+		"Never request, capture, print, inspect, or transmit key values or parts of them.",
 	} {
 		if !strings.Contains(r.stdout, required) {
 			t.Errorf("printed skill missing %q", required)
@@ -1486,7 +1486,7 @@ func TestAcceptanceSelectiveExport(t *testing.T) {
 		t.Errorf("selective export did not deliver and warn as specified: exit %d, stderr %q", r.code, r.stderr)
 	}
 	r = runBinary(t, append(env, "NO_COLOR=1"), "", "--tui", "export", "--only", "PRIVATE_NAME")
-	if r.code != exitOK || r.stdout != "" || !strings.Contains(r.stderr, "⚠ Skipped PRIVATE_NAME. Its scope is ◇ Command, so export leaves it out.") {
+	if r.code != exitOK || r.stdout != "" || !strings.Contains(r.stderr, "⚠ envctl left out PRIVATE_NAME. It is ◇ Command, and this command gives only") {
 		t.Error("attended export did not report the hidden selection on stderr")
 	}
 }
@@ -1605,7 +1605,7 @@ func TestAcceptanceRemoveWorkflow(t *testing.T) {
 	}
 	originalIndex := indexContent(t, dir)
 	r = runBinary(t, append(env, "NO_COLOR=1"), "no\n", "--tui", "remove", name)
-	if r.code != exitUsage || !strings.Contains(r.stdout, "  ? Remove "+name+" from your Keychain and envctl's list? [y/N] ") ||
+	if r.code != exitUsage || !strings.Contains(r.stdout, "  ? Remove "+name+" from your Keychain? Without a backup, envctl cannot bring\n    it back. [y/N] ") ||
 		strings.Contains(r.stderr, "ENVCTL") || !strings.Contains(r.stderr, "• Cancelled. Nothing was removed.\n") {
 		t.Errorf("declined removal: exit %d, stdout %q, stderr %q", r.code, r.stdout, r.stderr)
 	}
@@ -1710,7 +1710,7 @@ func TestAcceptancePolicyWorkflow(t *testing.T) {
 		t.Errorf("policy list: exit %d, stdout %q", r.code, r.stdout)
 	}
 	r = runBinary(t, append(env, "NO_COLOR=1"), "", "--tui", "list")
-	if r.code != exitOK || !strings.Contains(r.stdout, "◆ Shell\n  VISIBLE\n\n◇ Command\n  ASK_PRIVATE\n  SET_PRIVATE\n") {
+	if r.code != exitOK || !strings.Contains(r.stdout, "◆ Shell   for terminals that load Shell keys\n  VISIBLE\n\n◇ Command   for programs started with run --only NAME\n  ASK_PRIVATE\n  SET_PRIVATE\n") {
 		t.Error("attended list did not mark only hidden credentials")
 	}
 	r = runBinary(t, env, "", "list")
@@ -1924,13 +1924,13 @@ func TestAcceptanceAskHelpAndUsageFailures(t *testing.T) {
 	if r.code != exitOK || r.stderr != "" {
 		t.Fatalf("ask --help: exit %d, stderr %q", r.code, r.stderr)
 	}
-	for _, want := range []string{"Usage:", "Examples:", "envctl ask API_TOKEN", "NAME set", "NAME rotated", "human action required"} {
+	for _, want := range []string{"Usage:", "Examples:", "envctl ask API_TOKEN", "NAME set", "NAME rotated", "when a person has to do something"} {
 		if !strings.Contains(r.stdout, want) {
 			t.Errorf("ask help missing %q", want)
 		}
 	}
 	root := runBinary(t, env, "", "help", "all")
-	if !strings.Contains(root.stdout, "ask NAME") || !strings.Contains(root.stdout, "3   reserved: human action required") {
+	if !strings.Contains(root.stdout, "ask NAME") || !strings.Contains(root.stdout, "3   reserved, for when a person has to do something") {
 		t.Error("root help does not describe ask and reserved exit 3")
 	}
 
@@ -2097,7 +2097,7 @@ func TestAcceptancePeekLengthBoundaryAndUnchangedState(t *testing.T) {
 				t.Error("window does not show the contracted fragment")
 			}
 			if !tc.safe {
-				if !strings.Contains(window, "too short to show any of it safely") {
+				if !strings.Contains(window, "has fewer than 12 characters, so envctl shows none of it") {
 					t.Error("short-value window does not explain the refusal")
 				}
 				for _, part := range []string{"abcd", "hijk"} {
@@ -2171,7 +2171,7 @@ func TestAcceptancePeekHelpUsageAndOutputContainment(t *testing.T) {
 	if r.code != exitOK || r.stderr != "" {
 		t.Fatalf("peek --help: exit %d, stderr %q", r.code, r.stderr)
 	}
-	for _, want := range []string{"fresh", "first four", "last four", "too short", "NAME peeked"} {
+	for _, want := range []string{"new window", "first four", "last four", "too short", "NAME peeked"} {
 		if !strings.Contains(r.stdout, want) {
 			t.Errorf("peek help missing %q", want)
 		}
@@ -2187,11 +2187,11 @@ func TestAcceptancePeekHelpUsageAndOutputContainment(t *testing.T) {
 	}
 	skill := runBinary(t, env, "", "skill", "--print")
 	for _, want := range []string{
-		"The agent never asks for or receives an identification fragment.",
+		"The agent never asks for or receives any characters of a key.",
 		"Hand the user the exact command",
 		"envctl peek API_TOKEN",
 		"do not ask what it showed",
-		"values or redacted fragments",
+		"values or parts of them",
 	} {
 		if !strings.Contains(skill.stdout, want) {
 			t.Errorf("operator skill crosses or omits the human identification boundary %q", want)
@@ -3032,7 +3032,7 @@ func TestAcceptanceInventoryAndOperator(t *testing.T) {
 		}
 	}
 	r = runBinary(t, env, "", "skill", "--print")
-	for _, want := range []string{"envctl-version: 0.8.0", "envctl doctor", "envctl manifest", "never executes backup, restore or load", "never reads, copies or transmits archive or identity files"} {
+	for _, want := range []string{"envctl-version: 0.8.0", "envctl doctor", "envctl manifest", "never executes backup, restore or load", "never reads, copies or transmits backup or identity files"} {
 		if !strings.Contains(r.stdout, want) {
 			t.Errorf("compiled operator skill missing %q", want)
 		}

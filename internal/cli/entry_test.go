@@ -181,7 +181,7 @@ func TestEntryRenderedPresentation(t *testing.T) {
 			transcript := readEntryTranscript(t, log)
 			dots := strings.Repeat("•", 19)
 			want := "✦ ENVCTL / ENTRY\n  " + tc.heading + "\n\n◇ Key\n  MY_TOKEN   " + tc.kind + "\n\n" +
-				"▤ Who gets it\n  ◆ Shell   Every new terminal, and envctl run.\n            Needs envctl's loading line in ~/.zshrc.\n\n" +
+				"▤ Who gets it\n  ◆ Shell   Every program and agent in a new terminal gets it, and so does every\n            program started with envctl run alone.\n            New terminals need envctl's loading line in ~/.zshrc. Once the key\n            is saved, envctl doctor shows it.\n\n" +
 				"✎ Paste or type it   One dot per character   Backspace Erase   Ctrl-C Cancel\n  Value     " + dots + "\n" +
 				"  ? 19 characters. Save this key?\n    Enter saves. R starts again. Ctrl-C cancels.\n" +
 				"  ✓ Got it: 19 characters.\n    You can close this window.\n"
@@ -360,7 +360,7 @@ func TestAttendedEntryWindowReturnFailure(t *testing.T) {
 	cmd := exec.Command("/bin/zsh", script)
 	cmd.Stdin = strings.NewReader("synthetic-input\n\n")
 	window, err := cmd.CombinedOutput()
-	if err != nil || !bytes.Contains(window, []byte("\n  ✗ This window could not reach envctl. Nothing was saved.\n")) || bytes.Contains(window, []byte("synthetic-input")) {
+	if err != nil || !bytes.Contains(window, []byte("\n  ✗ This window could not reach envctl, so nothing was saved. Try again.\n")) || bytes.Contains(window, []byte("synthetic-input")) {
 		t.Errorf("entry return failure: %v, output %q", err, window)
 	}
 	if status, err := os.ReadFile(filepath.Join(dir, "status")); err != nil || string(status) != "failed\n" {
@@ -378,7 +378,7 @@ func TestEntryRejectsUnsupportedByteInCLocale(t *testing.T) {
 		t.Errorf("unsupported input must be reported: %v", err)
 	}
 	window := readEntryTranscript(t, log)
-	if !strings.Contains(window, "a character envctl does not take") || strings.Contains(window, "\xff") {
+	if !strings.Contains(window, "a character that envctl cannot save") || strings.Contains(window, "\xff") {
 		t.Error("the window did not reject the byte without echoing it")
 	}
 }
@@ -389,9 +389,9 @@ func TestEntryTTYRejectsUnsupportedByteBeforeEnter(t *testing.T) {
 		key   byte
 		want  string
 	}{
-		{"non-ASCII", 0xff, "a character envctl does not take"},
-		{"flow-control", 0x11, "a character envctl does not take"},
-		{"suspend", 0x1a, "a character envctl does not take"},
+		{"non-ASCII", 0xff, "a character that envctl cannot save"},
+		{"flow-control", 0x11, "a character that envctl cannot save"},
+		{"suspend", 0x1a, "a character that envctl cannot save"},
 		{"interrupt", 0x03, "Cancelled. Nothing was saved."},
 		{"end-of-input", 0x04, "Cancelled. Nothing was saved."},
 	} {
@@ -669,10 +669,10 @@ func TestEntryScopeMenu(t *testing.T) {
 	t.Setenv("TERM", "xterm-256color")
 	for _, colour := range []bool{false, true} {
 		t.Setenv("NO_COLOR", "1")
-		marker := "  > ◇ Command   Only a program you name it for, with envctl run --only.\n"
+		marker := "  > ◇ Command   envctl gives it only to a program started with\n"
 		if colour {
 			t.Setenv("NO_COLOR", "")
-			marker = "  \x1b[1m\x1b[38;5;153m> ◇ Command   \x1b[0m\x1b[1m\x1b[38;5;153mOnly a program you name it for, with envctl run --only.\x1b[0m\n"
+			marker = "  \x1b[1m\x1b[38;5;153m> ◇ Command   \x1b[0m\x1b[1m\x1b[38;5;153menvctl gives it only to a program started with\x1b[0m\n"
 		}
 		log := filepath.Join(t.TempDir(), "window.log")
 		launcher := &syntheticLauncher{stdin: "synthetic\n\n", outLog: log}
@@ -680,7 +680,7 @@ func TestEntryScopeMenu(t *testing.T) {
 			t.Fatal(err)
 		}
 		view := readEntryTranscript(t, log)
-		if !strings.Contains(view, marker) || !strings.Contains(view, "    ◆ Shell     Every new terminal, and envctl run.\n") {
+		if !strings.Contains(view, marker) || !strings.Contains(view, "    ◆ Shell     Every program and agent in a new terminal gets it, and so does\n") {
 			t.Error("the menu does not show both scopes, with Command chosen")
 		}
 		if !colour && strings.Contains(view, "\x1b[") {
@@ -717,13 +717,13 @@ func TestEntryWindowEndings(t *testing.T) {
 		limit              time.Duration
 		steps              []menuStep
 	}{
-		{"saved", "", "  ✗ This window could not reach envctl. Nothing was saved.", time.Minute, []menuStep{{wait: "--only.", input: arrowUp}, {wait: "> ◆ Shell", input: "\r"}, typed(valueAt, value+"\r"), typed(keepAt, "\r")}},
-		{"long value", "shell", "  ✗ This window could not reach envctl. Nothing was saved.", time.Minute, []menuStep{typed(valueAt, long+"xy\x7f\x7f\r"), typed(keepAt, "\r")}},
+		{"saved", "", "  ✗ This window could not reach envctl, so nothing was saved. Try again.", time.Minute, []menuStep{{wait: "choose this.", input: arrowUp}, {wait: "> ◆ Shell", input: "\r"}, typed(valueAt, value+"\r"), typed(keepAt, "\r")}},
+		{"long value", "shell", "  ✗ This window could not reach envctl, so nothing was saved. Try again.", time.Minute, []menuStep{typed(valueAt, long+"xy\x7f\x7f\r"), typed(keepAt, "\r")}},
 		{"cancel at the question", "shell", "  • Cancelled. Nothing was saved.", time.Minute, []menuStep{typed(valueAt, value+"\r"), typed(keepAt, "\x03")}},
-		{"cancel at the menu", "", "  • Cancelled. Nothing was saved.", time.Minute, []menuStep{{wait: "--only.", input: "\x03"}}},
+		{"cancel at the menu", "", "  • Cancelled. Nothing was saved.", time.Minute, []menuStep{{wait: "choose this.", input: "\x03"}}},
 		{"cancel at the value", "command", "  • Cancelled. Nothing was saved.", time.Minute, []menuStep{typed(valueAt, "synth\x03")}},
-		{"two lines pasted", "shell", "  ✗ The paste had more than one line. Nothing was saved.", time.Minute, []menuStep{typed(valueAt, "\x1b[200~synth\netic\x1b[201~")}},
-		{"a tab", "shell", "  ✗ The value had a character envctl does not", time.Minute, []menuStep{typed(valueAt, "synth\t")}},
+		{"two lines pasted", "shell", "  ✗ The paste had more than one line, and a key", time.Minute, []menuStep{typed(valueAt, "\x1b[200~synth\netic\x1b[201~")}},
+		{"a tab", "shell", "  ✗ The key has a character that envctl", time.Minute, []menuStep{typed(valueAt, "synth\t")}},
 		{"time limit", "shell", "  ✗ Time ran out. Nothing was saved.", 300 * time.Millisecond, []menuStep{typed(valueAt, "synth")}},
 	} {
 		for _, width := range []int{80, 44} {

@@ -39,7 +39,7 @@ While a window is open, the terminal where the user started `ask` or `peek` hide
 once. A key pasted into the wrong window is neither shown nor passed to the shell. Ctrl-C and Ctrl-Z work there as usual, and the
 terminal's settings come back at every end except a forced kill. When an agent started the command, that terminal is the agent's, and envctl leaves it alone.
 
-`envctl` alone, in the user's own terminal, shows how many keys are saved, what needs attention and what to do next. The
+`envctl` alone, in the user's own terminal, shows how many keys are in the Keychain, what needs attention and what to do next. The
 findings are doctor's, so the two never disagree, and each stands with its repair first in a menu that starts the ordinary command.
 What cannot work yet is not offered. With no keys it offers the four ways to begin. It claims about the last backup only what the
 record holds, because envctl cannot see whether the file is still there. Anywhere else, `envctl` prints the first help page: every
@@ -106,8 +106,13 @@ and `npx skills` follows the published repository. The source starts at `main.go
 logic organised by responsibility under `internal/`.
 
 The public pages are a one-page website in `site/`, served at
-`https://rcverse.github.io/envctl/`, the README, and one guide for each reader’s question. The
-[page map](design.md#public-documentation) lists them. The website plays the entry workflow as an
+`https://rcverse.github.io/envctl/`, the README, and one guide for each reader’s question. The README is complete
+for a reader who never opens the website: it opens on installing, then shows envctl with an agent and in a terminal.
+The website shows what envctl is, why someone would want it and how it feels, and leaves the detail to the guides.
+`docs/README.md` lists the guides in the order a new user needs them, and the
+[page map](design.md#public-documentation) gives each page’s reader. All of them, the screens, help and the words the skill gives
+an agent follow [one rule for words](design.md#words-for-the-reader): each sentence says who does what, for someone who has never set up a
+secrets manager. The website plays the entry workflow as an
 agent and a terminal user see it, and tests hold envctl’s output, commands and flags on it to the real ones. A GitHub
 workflow checks and publishes it from `main`.
 
@@ -115,7 +120,7 @@ The public repository has an independent Git root. The private development archi
 separately. The release workflow checks and reproduces candidates, then stages a draft for
 the owner’s approval. Native Linux rehearsals exercise the verified bytes on amd64 and arm64.
 The private acceptance scan checks known identifiers alongside the public generic scans.
-See the [release runbook](release.md) for the gates and [cutover record](cutover.md) for the
+See the [release runbook](maintainers/release.md) for the gates and [cutover record](maintainers/cutover.md) for the
 owner’s installation.
 
 On a terminal, one run is one page with one title, whatever happens after it. Lists are columns, and a plan
@@ -162,6 +167,8 @@ The wider workflow below is product direction; features not named as current rem
 - Not a team or cloud vault, and no sync automation.
 - No `get`, `reveal` or full-value display. No values or redacted fragments in JSON. No flag or
   environment variable accepts a secret value. No value-brokering MCP server.
+- Not a signed macOS app, now or later. A Touch ID lock that macOS itself enforces needs an app-like bundle, and envctl is
+  a command-line tool. Signing the binary for downloads is a separate matter, in the [deferrals](deferrals.md).
 - Not a sandbox. An agent launched from an exported shell inherits exported values; `run --only`
   selects which saved keys to add, and Command keys stay out of startup export.
 - Not a manager of project environments. envctl holds the user's personal keys, and a project's `.env` file belongs to the

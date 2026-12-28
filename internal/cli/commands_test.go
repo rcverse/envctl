@@ -103,7 +103,7 @@ func TestRenderedList(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Fatalf("rendered list: exit %d, stderr %q", code, stderr)
 	}
-	if stdout != "✦ ENVCTL / LIST\n  2 saved keys\n\n◆ Shell\n  ALPHA\n\n◇ Command\n  ZEBRA\n" {
+	if stdout != "✦ ENVCTL / LIST\n  2 saved keys\n\n◆ Shell   for terminals that load Shell keys\n  ALPHA\n\n◇ Command   for programs started with run --only NAME\n  ZEBRA\n" {
 		t.Errorf("rendered list = %q", stdout)
 	}
 	code, stdout, stderr = runStoreCapture(s, "list", "--json")
@@ -384,7 +384,7 @@ func TestPeekHelpDescribesHumanOnlyFlow(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Fatalf("peek --help: exit %d, stderr %q", code, stderr)
 	}
-	for _, want := range []string{"Usage:", "Examples:", "fresh", "first four", "last four", "too short", "NAME peeked", "envctl peek API_TOKEN"} {
+	for _, want := range []string{"Usage:", "Examples:", "new window", "first four", "last four", "too short", "NAME peeked", "envctl peek API_TOKEN"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("peek help missing %q", want)
 		}
@@ -398,11 +398,11 @@ func TestPeekHelpDescribesHumanOnlyFlow(t *testing.T) {
 
 func TestPeekCommandOperatorSkillBoundary(t *testing.T) {
 	for _, want := range []string{
-		"The agent never asks for or receives an identification fragment.",
+		"The agent never asks for or receives any characters of a key.",
 		"Hand the user the exact command",
 		"envctl peek API_TOKEN",
 		"do not ask what it showed",
-		"Never request, capture, print, inspect, or transmit credential values or redacted fragments.",
+		"Never request, capture, print, inspect, or transmit key values or parts of them.",
 	} {
 		if !strings.Contains(operator.Text, want) {
 			t.Errorf("operator skill missing the human identification boundary %q", want)
@@ -419,9 +419,9 @@ func TestRenderedReceipts(t *testing.T) {
 		want    string
 		value   string
 	}{
-		{command: "set", want: "✦ ENVCTL / SET\n  Save a key\n  ✎ A new window is open. Type the value there.\n  ✓ Saved RECEIPT_TOKEN.\n", value: "synthetic-receipt-set"},
-		{command: "ask", want: "✦ ENVCTL / ASK\n  Replace a key's value\n  ✎ A new window is open. Type the value there.\n  ✓ Saved the new value of RECEIPT_TOKEN.\n", value: "synthetic-receipt-ask"},
-		{command: "peek", want: "✦ ENVCTL / PEEK\n  Check a saved key\n  • A new window is open. Look at the key there.\n  ✓ You looked at RECEIPT_TOKEN. The window no longer shows it.\n"},
+		{command: "set", want: "✦ ENVCTL / SET\n  Save a key\n  ✎ envctl opened a new window. Type or paste the key there.\n  ✓ Saved RECEIPT_TOKEN.\n", value: "synthetic-receipt-set"},
+		{command: "ask", want: "✦ ENVCTL / ASK\n  Replace a key's value\n  ✎ envctl opened a new window. Type or paste the key there.\n  ✓ Saved the new value of RECEIPT_TOKEN.\n", value: "synthetic-receipt-ask"},
+		{command: "peek", want: "✦ ENVCTL / PEEK\n  Check a saved key\n  • envctl opened a new window. Look at the key there.\n  ✓ You looked at RECEIPT_TOKEN. The window no longer shows it.\n"},
 	} {
 		t.Run(tc.command, func(t *testing.T) {
 			var launcher *syntheticLauncher
@@ -453,8 +453,8 @@ func TestTheCallerSaysAWindowOpenedOnlyOnceItHas(t *testing.T) {
 		label, want string
 		launcher    Launcher
 	}{
-		{"launch failure", "✦ ENVCTL / ERROR\n  ✗ No window opened for A_KEY. Synthetic launch failure.\n", failingLauncher{}},
-		{"cancel", "✦ ENVCTL / SET\n  Save a key\n  ✎ A new window is open. Type the value there.\n  • Cancelled. Nothing was saved.\n", &syntheticLauncher{stdin: "\x03"}},
+		{"launch failure", "✦ ENVCTL / ERROR\n  ✗ envctl could not open a window for A_KEY. Synthetic launch failure.\n    To type the key in your own terminal instead: envctl set A_KEY\n", failingLauncher{}},
+		{"cancel", "✦ ENVCTL / SET\n  Save a key\n  ✎ envctl opened a new window. Type or paste the key there.\n  • Cancelled. Nothing was saved.\n", &syntheticLauncher{stdin: "\x03"}},
 	} {
 		var screen bytes.Buffer
 		if code := runStoreEntry(s, testEntry(tc.launcher), []string{"set", "A_KEY"}, &screen, &screen); code != exitUsage || screen.String() != tc.want {
@@ -498,7 +498,7 @@ func withStdin(t *testing.T, text string) {
 func TestRemoveIsOnePage(t *testing.T) {
 	t.Setenv("ENVCTL_TUI", "always")
 	t.Setenv("NO_COLOR", "1")
-	const question = "✦ ENVCTL / REMOVE\n  Remove a key\n  ? Remove A_KEY from your Keychain and envctl's list? [y/N] \n"
+	const question = "✦ ENVCTL / REMOVE\n  Remove a key\n  ? Remove A_KEY from your Keychain? Without a backup, envctl cannot bring it\n    back. [y/N] \n"
 	for _, tc := range []struct {
 		answer, want string
 		code         int
@@ -785,7 +785,7 @@ func TestRenderedExportWarning(t *testing.T) {
 	if code != exitOK || stdout != "export PRESENT='present-synthetic-value'\n" {
 		t.Fatalf("rendered export changed operational output: exit %d, stdout %q", code, stdout)
 	}
-	if want := "✦ ENVCTL / EXPORT\n  Load your Shell keys\n  ⚠ Skipped GHOST. It is in envctl's list, but not in your Keychain.\n\n"; stderr != want {
+	if want := "✦ ENVCTL / EXPORT\n  Load your Shell keys\n  ⚠ envctl left out GHOST. Its key is missing from your Keychain.\n    To type the key again: envctl set GHOST\n\n"; stderr != want {
 		t.Errorf("rendered export warning = %q, want %q", stderr, want)
 	}
 }

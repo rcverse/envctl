@@ -46,13 +46,15 @@ h1 {{ position: absolute; top: {top}px; margin: 0; font-size: {size}px; white-sp
 .path {{ position: absolute; left: {pad}px; right: {pad}px; top: {row}px; border-top: 2px dashed #8b8995; }}
 .tag {{ position: absolute; left: 50%; top: {row}px; transform: translate(-50%, -50%); font-size: {tag}px; }}
 .c {{ position: absolute; top: {row}px; transform: translateY(-50%); padding: .3em .7em; background: #16191d; color: #ece8de; border: 1px solid #6b6972; font: 500 {mono}px/1.4 var(--mono); }} .c b {{ color: #ffd7af; font-weight: 600; }} .c i {{ color: #afd7ff; font-style: normal; }}
-</style><img class="logo" src="{mark}"><div class="side"></div><h1 class="a">Your agent asks.</h1><h1 class="b">You type the key.</h1>
-<div class="path"></div><span class="c" style="left:{pad}px"><b>envctl ask</b></span><span class="tag">STRIPE_API_KEY</span><span class="c" style="right:{pad}px">Value <i>••••••••••••</i></span>"""
+</style><img class="logo" src="{mark}"><div class="side"></div><h1 class="a">{place}</h1><h1 class="b">{use}</h1>
+<div class="path"></div><span class="c" style="left:{pad}px"><b>envctl ask</b></span><span class="tag">OPENAI_API_KEY</span><span class="c" style="right:{pad}px">Value <i>••••••••••••</i></span>"""
 
 
 def stills(folder: Path) -> None:
-    banner = dict(site=SITE.as_uri(), w=1280, h=340, pad=36, logo=44, top=124, size=82, row=274, tag=22, mono=20)
-    social = dict(site=SITE.as_uri(), w=1200, h=630, pad=44, logo=56, top=232, size=74, row=478, tag=26, mono=22)
+    banner = dict(site=SITE.as_uri(), w=1280, h=340, pad=36, logo=44, top=112, size=54, row=274, tag=22, mono=20,
+                  place="One place for your<br>API keys on your Mac.", use="Your coding agent<br>uses them by name.")
+    social = dict(site=SITE.as_uri(), w=1200, h=630, pad=44, logo=56, top=170, size=70, row=506, tag=26, mono=22,
+                  place="One place for<br>your API keys<br>on your Mac.", use="Your coding<br>agent uses<br>them by name.")
     light = dict(ground="#fdfdfc", ink="#2d2c2f", mark="logo.svg", edge="")
     dark = dict(ground="transparent", ink="#f0f1f5", mark="logo-dark.svg", edge="outline: 1px solid #5b5962; outline-offset: -1px;")
     for out, card, size in [(IMAGES / "banner-light.png", banner | light, 1.5), (IMAGES / "banner-dark.png", banner | dark, 1.5),
@@ -100,10 +102,9 @@ def clip(folder: Path, name: str, page: str, extra: str, width: int, height: int
 def clips(folder: Path) -> None:
     page = (SITE / "index.html").read_text()
     clip(folder, "command", page, "", 1200, 562, 0.2, 20.7, 3)
-    entry = page.replace("STRIPE_API_KEY", "OPENAI_API_KEY")
     # The guide shows set, which asks in the user's own terminal.
     only = ".for-agent { display: none !important; } .bar.for-cli { display: flex !important; } p.for-cli { display: block !important; } .note { display: none !important; } .fly { visibility: hidden; } .theirs.desk { position: absolute !important; inset: 0; opacity: 0; } .opening.split { display: block; background: #2d2c2f; } .yours.desk { padding: 20px 24px 26px !important; } .slot { display: none; } .motion .opening .in { height: 484px; }"
-    clip(folder, "entry", entry, only, 720, 546, 5.4, 12.6, 3)
+    clip(folder, "entry", page, only, 720, 546, 5.4, 12.6, 3)
 
 
 if __name__ == "__main__":

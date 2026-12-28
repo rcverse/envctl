@@ -50,8 +50,8 @@ func init() {
 }
 
 const (
-	windowOpen = "A new window is open."
-	nowhere    = "⚠ What you type here goes nowhere. Use the new window."
+	windowOpen = "envctl opened a new window."
+	nowhere    = "⚠ Nothing you type here is used. Type in the new window that envctl opened."
 	saveAnswer = "synthetic-new-value\n\n"
 	// aroundWindow runs envctl in a shell and compares the terminal before and after. The shell then reads what is left.
 	aroundWindow = `trap : INT QUIT; now() { stty -a | sed "1d; s/-*pendin//"; }; was=$(now); eval $ENVCTL_RUN; print "exit $?"; [[ $(now) == $was ]] && print "settings kept"; print "[ready]"
@@ -215,7 +215,7 @@ func TestTheFirstWindowComesBackHoweverTheCommandEnds(t *testing.T) {
 		r := newFirstWindow(t, "peek ONE_KEY", aroundWindow, "ENVCTL_TEST_MIGRATE_COLUMNS=44")
 		screen, _ := driveMenu(t, r.cmd, r.opened(pastedKey), after(200*time.Millisecond, pastedKey), r.answer("\n"))
 		r.clean(screen)
-		if strings.Count(screen, "\n  • A new window is open. Look at the key\n    there.\n  ⚠ What you type here goes nowhere. Use the\n    new window.\n  ✓") != 1 {
+		if strings.Count(screen, "\n  • envctl opened a new window. Look at the\n    key there.\n  ⚠ Nothing you type here is used. Type in\n    the new window that envctl opened.\n  ✓") != 1 {
 			t.Errorf("the page is wrong:\n%s", screen)
 		}
 	})
@@ -333,7 +333,7 @@ func TestTheColourQuestionAndTheFirstWindow(t *testing.T) {
 			}
 			screen, _ := driveMenu(t, r.cmd, append(late, r.answer(saveAnswer))...)
 			r.clean(screen)
-			if typed := strings.Contains(tc.answer, pastedKey); strings.Contains(screen, "goes nowhere") != typed {
+			if typed := strings.Contains(tc.answer, pastedKey); strings.Contains(screen, "Nothing you type here") != typed {
 				t.Errorf("typed %v, but the page says otherwise:\n%q", typed, screen)
 			}
 			if !strings.Contains(screen, tc.title) || strings.Contains(screen, "rgb:") || strings.Contains(screen, "?1;2") {

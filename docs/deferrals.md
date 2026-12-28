@@ -46,8 +46,12 @@ Each decision is parked deliberately and has a due moment.
   person. An option that masks in a terminal too, which the operator skill would always use, is the repair to consider.
   Due: the next change to masking, or when an agent is found to run its commands that way.
 - **Changed forms of a key** — base64 and other encodings pass unmasked. Due: when a real leak shows one.
-- **Asking before each use of chosen keys** — a question to the user whenever a program gets one of them. Due: when someone
-  who uses envctl asks.
+
+## Security
+
+- **What a command-line tool can promise to stop** — a delta of its own, the next one. It asks what envctl can honestly promise, what it should say about the rest, and whether an optional
+  question before a key is used is worth having, as a guard against accidents and not as a lock. envctl [stays a command-line tool](decisions/2026-12-28-stays-a-command-line-tool.md). The
+  research is `.harness/staging/D-020/research-report.md`. Due: next, before any other feature.
 
 ## Moving keys from startup files
 
@@ -65,8 +69,9 @@ Each decision is parked deliberately and has a due moment.
 
 ## Screens
 
-- **"Credential" and "archive" in help and plain output** — screens and the first help page say key and backup, while each command's help,
-  `envctl help all` and the messages that scripts read keep the older words. Due: the next approved change to those texts.
+- **"Credential" and "archive" in the messages that scripts read** — people see "key" and "backup" on every screen and help page. The plain messages keep the
+  older words, because they are a contract. Due: when that plain text next changes for another reason.
+- **A translation** — screens, help and guides are in English. Due: when a user asks.
 - **`remove` and a name that was never saved** — it is reported as removed, as its help says. Due: the next change to
   what `remove` does.
 - **Early keys in the entry window** — a key typed in the first few milliseconds, before the window turns echo off, can
@@ -160,7 +165,7 @@ Each decision is parked deliberately and has a due moment.
 ### After v0.5.0
 
 - **Desktop recording** — capture the entry window opening on a real desktop with synthetic input.
-  Due: the next README refinement that needs to show desktop behaviour.
+  The README and the website show drawn pictures of it. Due: when a reader needs to see a real desktop.
 - **Per-binary build attestations** — due when a supply-chain review or users request them.
 - **Apple Developer ID signing and notarisation** — due when a direct-download or cask route needs
   Gatekeeper approval, or users report being blocked.

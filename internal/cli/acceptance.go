@@ -127,6 +127,9 @@ func (syntheticAcceptanceLauncher) Launch(script string) error {
 	}
 	cmd := exec.Command("/bin/zsh", script)
 	cmd.Stdin = os.Stdin
+	if os.Getenv("ENVCTL_TEST_ENTRY_OWN_TERMINAL") == "1" {
+		cmd.Stdin = os.NewFile(3, "window") // a real window never shares the terminal that envctl holds and empties
+	}
 	out := io.Writer(io.Discard)
 	var f *os.File
 	if path := os.Getenv("ENVCTL_TEST_TRANSCRIPT"); path != "" {

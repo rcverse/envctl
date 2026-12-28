@@ -2,7 +2,6 @@ package cli
 
 import (
 	"io"
-	"strings"
 
 	"github.com/rcverse/envctl/internal/render"
 )
@@ -17,35 +16,43 @@ Usage:
 Your keys:
   set NAME       Save a key or replace its value.
   list           Show the names of your keys.
-  peek NAME      Show the first and last four characters, in a new window.
-  scope NAME     Change who gets a key: shell or command.
-  hide, unhide   Older names for changing who gets a key.
+  peek NAME      Show a key's first and last four characters, in a new window.
+  scope NAME     Choose who gets a key: shell or command.
+  hide, unhide   Older names for choosing who gets a key.
   remove NAME    Remove a key.
   migrate        Move keys out of your zsh startup files.
   scan FOLDER    Find your own keys in your projects' .env files.
 
 Use them:
   run            Start a program with your keys.
-  export         Print your Shell keys for a terminal to load.
-  ask NAME       For agents: ask the user to save a key.
+  export         Print your Shell keys, for a terminal to load.
+  ask NAME       For agents: open a window where the user types a key.
 
 Keep them safe:
   backup         Make an encrypted backup.
   restore FILE   Bring keys back from a backup.
-  load FILE      Read a backup without a Keychain, as on Linux.
+  load FILE      Use the Shell keys in a backup on a Linux computer.
   doctor         Check that everything works.
-  manifest       Print the names, to keep with a project.
+  manifest       Print the names of all your keys, for a tool to read.
 
 Work with an agent:
   skill          Give your agent the instructions for envctl.
 
 More:
   envctl COMMAND --help    One command, with examples.
-  envctl help all          Every option, setting and exit code.
+  envctl help all          Every command and setting, and the exit codes.
+`
+
+// whoGetsIt is the one explanation of Shell and Command, for every help page that needs it.
+const whoGetsIt = `  Shell     Every program and agent in a new terminal gets the key, once
+            ~/.zshrc has envctl's loading line: eval "$(envctl export)"
+            So does every program started with envctl run alone.
+  Command   envctl gives the key only to a program started with
+            envctl run --only NAME. If you are not sure, choose this.
 `
 
 // fullHelp is the reference behind the first page.
-const fullHelp = `envctl — a macOS personal secrets CLI for developers who work with coding agents.
+const fullHelp = `envctl — keep your API keys in your Mac's Keychain and use them by name.
 
 Usage:
   envctl [--tui|--no-tui] [--no-interaction] <command> [flags]
@@ -57,54 +64,61 @@ Usage:
 
 Commands:
   set NAME [--scope shell|command | --hide]
-                 Enter and store one credential's value, in your own terminal
-                 or else in a fresh terminal window; the value is never printed.
+                 Save one key, or replace its value. You type it in your own
+                 terminal, or else in a new window. set never prints it.
   ask NAME [--scope shell|command | --hide]
-                 Request new entry or rotation in a fresh terminal window;
-                 print only NAME set or NAME rotated after verified storage.
-  peek NAME      Identify in a fresh terminal: show the first four and
-                 last four characters; shorter values are too short to peek safely.
-                 Print only NAME peeked after successful acknowledgement.
-  list [--json]  Print credential names, one per line (never values).
+                 For agents: open a new window where the user types a key. When
+                 the key is saved, print only NAME set or NAME rotated.
+  peek NAME      Show the first four and last four characters of a key, in a new
+                 window. A value under 12 characters is too short to show.
+                 Print only NAME peeked, after the user has looked.
+  list [--json]  Print the names of your keys, one per line, never a value.
   scope NAME shell|command
-                 Change delivery without replacing the value.
-  hide NAME      Keep a credential out of export and default run delivery.
-  unhide NAME    Restore export and default run delivery for a credential.
+                 Choose who gets a key. Its value stays as it is.
+  hide NAME      The same as scope NAME command.
+  unhide NAME    The same as scope NAME shell.
   remove NAME [--yes]
-                 Remove a credential from the Keychain and index.
+                 Remove a key from your Keychain and from envctl's list.
   migrate [--undo]
                  Move keys from your zsh startup files into envctl, in your own
-                 terminal; you choose the keys and their scopes.
+                 terminal. You choose the keys, and who gets each one.
   scan [FOLDER]  Find your own keys in the .env files of your projects and save
-                 the ones you choose, in your own terminal; it changes no file.
-  skill          Print, preview or install the bundled operator skill.
-  export         Print eval-safe shell exports for export-visible credentials.
-  run            Run a command with selected credentials in its environment.
-  backup         Create an encrypted archive of all or selected credentials.
-  load           Print exports from an archive without Keychain or write-back.
-  restore        Preview and apply an encrypted archive without deleting state.
-  doctor         Check Keychain, installation, shell hook and backup health.
-  manifest       Print or write a sorted names-only credential inventory.
+                 the ones you choose, in your own terminal. It changes no file.
+  skill          Print, preview or install the instructions for your agent.
+  export         Print your Shell keys as lines that a shell can load.
+  run            Start a program with the keys you choose.
+  backup         Make an encrypted backup of all your keys, or of some.
+  load           Print the Shell keys in a backup, for a shell to load. It needs
+                 no Keychain, so it works on Linux, and it changes nothing.
+  restore        Show what a backup would change here, then bring its keys back.
+                 It never deletes a key.
+  doctor         Check your keys, your installation and your backup.
+  manifest       Print your keys' names, sorted, or write them to a file.
 
-Global options:
+Who gets a key:
+` + whoGetsIt + `
+Options for every command:
   -h, --help        Show the first help page, or a command's own.
-  --version         Print the envctl version.
-  --no-interaction  Refuse prompts. Use --yes where a command accepts prior approval.
-  --tui             Render attended output with structure and colour.
-  --no-tui          Keep plain operational output.
+  --version         Print envctl's version.
+  --no-interaction  Never ask a question. Where a command needs a yes, add
+                    --yes.
+  --tui             Print pages with structure and colour, as in a terminal.
+  --no-tui          Print plain text, as for a script.
 
-Environment:
-  ENVCTL_TUI       Rendering mode: auto, always or never (default auto).
-  ENVCTL_DIR       State directory override (default ~/.config/envctl).
-  ENVCTL_SERVICE   Keychain service override (default envctl).
-  ENVCTL_TERMINAL  Entry and peek terminal selection: auto, ghostty or
-                   terminal (default auto: Ghostty, falling back to Terminal.app).
+Settings, as environment variables:
+  ENVCTL_TUI       When to print pages: auto, always or never (default auto).
+  ENVCTL_DIR       The folder for envctl's own files (default ~/.config/envctl).
+  ENVCTL_SERVICE   The name that envctl's keys have in your Keychain, where it
+                   is called the service (default envctl).
+  ENVCTL_TERMINAL  Where ask and peek open their window: auto, ghostty or
+                   terminal (default auto: Ghostty, or else Terminal.app).
 
 Exit codes:
-  0   success
-  1   usage, validation, cancellation, timeout or user-action failure
-  2   system or Keychain failure
-  3   reserved: human action required
+  0   it worked
+  1   something in the command was wrong, or you said no, cancelled or ran out
+      of time
+  2   your Mac, your Keychain or a file did not do what envctl asked
+  3   reserved, for when a person has to do something
 
 Examples:
   envctl --help
@@ -129,68 +143,87 @@ Examples:
   envctl manifest --help
 `
 
-const listHelp = `envctl list — print credential names, one per line.
+const listHelp = `envctl list — show the names of your keys.
 
 Usage:
   envctl list [--json]
 
 Options:
-  --json   Print one JSON object with sorted names and hidden names.
+  --json   Print one JSON object. "names" has every name, and "hidden" has the
+           names of the Command keys, both sorted.
            For example: {"names":["NAME_A","NAME_B"],"hidden":["NAME_B"]}
 
-Attended output groups names by Shell and Command. JSON hidden names have Command scope.
-Values never appear in list output.
+In a terminal, the names stand under Shell and Command. In a script, they come
+sorted, one per line. envctl list never shows a value.
 
+Who gets a key:
+` + whoGetsIt + `
 Examples:
   envctl list
   envctl list --json
 `
 
-const exportHelp = `envctl export — print eval-safe shell exports for visible credentials.
+const exportHelp = `envctl export — print your Shell keys as lines that a shell can load.
 
 Usage:
   envctl export [--only NAME,NAME]
 
-Prints one sorted line per selected export-visible credential:
+It prints one line for each Shell key, sorted by name:
   export NAME='value'
 
-Export includes all export-visible names unless --only selects a subset.
-Selected hidden, unknown and Keychain-missing names are skipped with a
-names-only warning. A system read failure exits 2 with empty stdout.
+This shows your keys, so do not run it on its own. As the loading line in
+~/.zshrc, it gives your Shell keys to every new terminal, and to every program
+and agent you start there:
+  eval "$(envctl export)"
+
+Options:
+  --only NAME,NAME   Print only these Shell keys.
+
+If you name a Command key, a name that envctl does not know, or a key that is
+missing from your Keychain, envctl leaves it out and says so. If envctl cannot
+read your Keychain, it prints no key and exits with 2.
 
 Examples:
-  envctl export
-  envctl export --only API_TOKEN,DATABASE_URL
   eval "$(envctl export)"
+  eval "$(envctl export --only API_TOKEN,DATABASE_URL)"
 `
 
-const runHelp = `envctl run — add credentials to a child command's environment.
+const runHelp = `envctl run — start a program with your keys.
 
 Usage:
   envctl run [--only NAME,NAME] [--raw-output] -- COMMAND [ARGS...]
 
-By default the child receives all export-visible credentials. Use --only
-to select names explicitly, including hidden names. Unknown and
-Keychain-missing names warn and are skipped. System read failures halt
-before launch.
+The program finds each key in an environment variable with the key's name.
 
-VARIABLE=NAME gives the child the credential NAME in another variable, for
-a program that expects its own name. It changes nothing that is saved.
+Options:
+  --only NAME,NAME       Give the program these keys, Shell or Command. Without
+                         --only, it gets all your Shell keys.
+  --only VARIABLE=NAME   Give the program the key NAME in another variable, for
+                         a program that looks for its own name. Nothing that is
+                         saved changes.
+  --raw-output           Pass on everything the program prints as it is, for a
+                         command that writes a key on purpose.
 
-Output that does not go to a terminal, such as an agent's, shows
-[NAME masked] where the child printed a credential, and a note on stderr
-names it. A value under 8 characters, or one the child changed first, for
-example to base64, is not masked. --raw-output passes everything on as it
-is, for a command that writes a credential on purpose. A terminal always
+If envctl does not know a name, or its key is missing from your Keychain, envctl
+says so and starts the program without it. If envctl cannot read your Keychain,
+it does not start the program.
+
+The program also gets everything your terminal has in its environment. envctl
+does not change your terminal or the program's arguments. The program can read
+its keys and send them anywhere, so run only programs you trust.
+
+When a program prints a key, and its output does not go to a terminal, envctl
+puts [NAME masked] in the key's place, and a note at the end names the key. This
+guards against accidents. envctl does not mask a value under 8 characters, or
+one that the program changed first, for example to base64. A terminal always
 gets the output as it is, an agent's own terminal included.
 
-The child inherits the existing environment plus the selected credentials.
-Its arguments and the parent environment stay unchanged.
-
 Exit codes:
-  After launch, returns the child exit status or 128 plus its signal.
-  1   usage failure before launch
-  2   system or Keychain failure before launch
+  Once the program has started, you get its own exit code, or 128 plus the
+  signal's number if a signal ended it.
+  1   something in the command was wrong, and the program did not start
+  2   envctl could not find or start the program, your Mac or your Keychain did
+      not do what envctl asked, or envctl could not write some of the output
 
 Examples:
   envctl run -- ./my-command
@@ -198,57 +231,61 @@ Examples:
   envctl run --only API_KEY=SHOP_API_KEY -- ./my-command
 `
 
-const peekHelp = `envctl peek — identify a stored credential in a fresh terminal.
+const peekHelp = `envctl peek — see which value a saved key has, without showing all of it.
 
 Usage:
   envctl peek NAME
 
-Opens a fresh, frontmost terminal window (Ghostty when available,
-otherwise Terminal.app) and names the credential. For a value of 12
-characters or more, the window shows its first four characters, a fixed
-ellipsis and its last four characters. A shorter value is too short to
-peek safely, so no part of it is shown.
+envctl opens a new window in front of the others, in Ghostty if you have it and
+else in Terminal.app. The window shows the key's name, its first four characters
+and its last four. A value under 12 characters is too short for that, so envctl
+shows none of it. peek cannot show a whole value.
 
-Press Enter to finish; Ctrl-C cancels. A five-minute limit applies. The
-window clears the display on acknowledgement, cancellation or timeout.
-Only a successful acknowledgement prints exactly NAME peeked to the
-caller. A short value, cancellation, timeout or launch failure exits 1
-with a names-only error and no stdout. The full value and redacted fragment
-never appear in caller output.
+Press Enter to finish. Ctrl-C cancels. After five minutes, envctl ends it for
+you. Each time, the window stops showing the characters.
+
+The terminal or the agent that ran this never gets the characters. It gets only
+NAME peeked, after you press Enter. If the value is too short, or you cancel, or
+time runs out, or no window opens, it gets an error with the name, and exit
+code 1.
 
 Exit codes:
-  0   successful identification
-  1   usage, validation, short value, cancellation or timeout
-  2   system or Keychain failure
+  0   you looked at the key and pressed Enter
+  1   something in the command was wrong, the value was too short, you cancelled
+      or time ran out
+  2   your Mac or your Keychain did not do what envctl asked
 
 Examples:
   envctl peek API_TOKEN
   envctl peek --help
 `
 
-const setHelp = `envctl set — enter and store one credential's value.
+const setHelp = `envctl set — save one key. You type it, and set never prints it.
 
 Usage:
   envctl set NAME [--scope shell|command | --hide]
 
-Asks for one masked entry, typed or pasted, in the terminal you run it in.
-With --no-tui, in a pipe, without a terminal or as a background job, it opens
-a fresh terminal window instead (Ghostty when available, otherwise
-Terminal.app). It names the credential and says whether it is new or an
-overwrite. It shows how many characters it has, and Enter saves them. A
-five-minute limit applies; Ctrl-C cancels. A cancel in your own terminal
-exits 130, and your shell drops the commands you pasted after this one.
-Agents use envctl ask, which always opens the window.
+envctl asks right in the terminal you run it in. It says whether the name is new
+or already has a key. You paste or type the key once and see one dot for each
+character. Then envctl says how many characters it has, and Enter saves them.
+Ctrl-C cancels. You have five minutes.
 
-The value is never printed: this command reports only the credential's
-name. Re-setting a name replaces its value without duplicating the
-Keychain item or the index entry.
-Choose Shell or Command for a new key, or pass --scope.
-Command starts selected.
-Shell includes the key in export and default run. Automatic loading
-requires the shell hook. Command requires explicit run --only selection.
---hide selects Command. Rotation preserves scope. To change it, use
-envctl scope NAME shell or envctl scope NAME command.
+For a new key, you choose who gets it. Command is chosen at first.
+` + whoGetsIt + `
+Options:
+  --scope shell|command   Choose who gets a new key here, and skip the question.
+  --hide                  The same as --scope command.
+
+If the name already has a key, envctl replaces its value, and who gets it stays
+the same. To change that, use envctl scope NAME shell or envctl scope NAME
+command.
+
+With --no-tui, in a pipe, without a terminal or as a background job, envctl
+opens a new window for the key instead, in Ghostty if you have it and else in
+Terminal.app. Agents use envctl ask, which always opens the window.
+
+If you cancel in your own terminal, the exit code is 130, and your shell drops
+the commands that you pasted after this one.
 
 Examples:
   envctl set API_TOKEN
@@ -272,8 +309,12 @@ with its own yes:
   1. Copy the keys to your Keychain and check each copy.
   2. Remove the old lines. Each is removed only if your Keychain holds that
      exact value. A note with the key's name takes its place.
-Step 2 also adds eval "$(envctl export)" to the end of ~/.zshrc when a Shell key
-needs it and it is missing. Every new terminal then loads all your Shell keys.
+Step 2 also adds envctl's loading line to the end of ~/.zshrc, when a Shell key
+needs it and it is missing: eval "$(envctl export)"
+Every new terminal then loads all your Shell keys.
+
+Who gets a key:
+` + whoGetsIt + `
 
 Run it in a terminal you have just opened. That terminal has loaded your startup
 files, so envctl compares each key with it before it offers the key. After a
@@ -290,7 +331,8 @@ are refused.
 
 Exit codes:
   0   finished, including when you kept the old lines
-  1   usage, cancellation or timeout before anything changed
+  1   something in the command was wrong, or you cancelled or ran out of time
+      before anything changed
   2   a key could not be copied or a file could not be changed; the result says
       where each key is
 
@@ -309,8 +351,11 @@ shows names, projects, files and line numbers, never a value.
 
 A key with the same value in two or more projects is probably your own, so it is
 listed first and ticked. Press A to see the keys that only one project uses.
-Choose Shell or Command for each; Command is selected. After one yes, envctl
-saves each key to your Keychain once and checks the saved copy.
+Choose Shell or Command for each. Command is chosen at first. After one yes,
+envctl saves each key to your Keychain once and checks the saved copy.
+
+Who gets a key:
+` + whoGetsIt + `
 
 For every key envctl holds, it lists each file and line that still has a copy.
 It never changes, moves or deletes anything in your projects, so the copies stay
@@ -335,7 +380,8 @@ It is a screen for you, so leave it out of what an agent runs. Pipes,
 Exit codes:
   0   finished, including when there was nothing to save, or no key was ticked
       for you and you left
-  1   usage, cancellation or timeout; nothing was saved
+  1   something in the command was wrong, or you cancelled or ran out of time;
+      nothing was saved
   2   a key could not be saved; the result names it
 
 Examples:
@@ -343,36 +389,44 @@ Examples:
   envctl scan
 `
 
-const skillHelp = `envctl skill — print, preview or install the bundled operator skill.
+const skillHelp = `envctl skill — give your agent the instructions for envctl.
 
 Usage:
   envctl skill --print
   envctl skill --dry-run [--agent agents|claude]
   envctl skill [--agent agents|claude] [--yes] [--force]
 
-The bundled SKILL.md matches this binary's version. It teaches names-only
-inspection, blocking human entry, delivery policy and approved removal.
+The skill is a page of instructions, the file SKILL.md. It teaches a coding
+agent to work with your keys by name: to ask you for a key in a window, to
+start programs with it, and to leave the rest to you. This copy is for the
+version of envctl that you have.
 
---print writes only SKILL.md and takes no installation options. --dry-run
-prints the source version, every target path and kind, and each target's
-state: create, current or would_replace. Neither operation writes anything.
+Without options, envctl puts a copy at ~/.agents/skills/envctl and a link to it
+at ~/.claude/skills/envctl. It shows you the places and asks first. If the same
+skill is there already, it says so and changes nothing.
 
-By default, installation creates a copy at ~/.agents/skills/envctl and a
-symlink at ~/.claude/skills/envctl. --agent agents selects only the shared
-copy; --agent claude selects only a real copy at the Claude path.
+Options:
+  --print           Print the skill and do nothing else.
+  --dry-run         Show the skill's version, each place and what would happen
+                    there, and change nothing. In a script, the words are
+                    create, current and would_replace.
+  --agent agents    Install only the copy at ~/.agents/skills/envctl.
+  --agent claude    Install only a copy, and no link, at
+                    ~/.claude/skills/envctl.
+  --yes             Install without the question.
+  --force           Let envctl replace something else that is there. It still
+                    asks before it installs, unless you add --yes.
 
-A new or differing installation requires interactive confirmation or --yes.
-Identical targets report current without prompting or rewriting. If any
-target differs and --force is absent, installation refuses before any write
-and names every differing target. --force permits replacement but does not
-replace the separate installation confirmation. Successful installation
-reports each target as installed or current.
+If something else is in one of the places and you did not add --force, envctl
+installs nothing and names each such place. After it installs the skill in a
+script, envctl prints installed or current for each place.
 
 Exit codes:
-  0   success
-  1   usage, validation, declined confirmation or replacement refused
-  2   system or installation failure
-  3   reserved: human action required (skill does not emit it)
+  0   it worked
+  1   something in the command was wrong, you said no, or something else was
+      there
+  2   your Mac did not let envctl install it
+  3   reserved, for when a person has to do something (skill does not use it)
 
 Examples:
   envctl skill --print
@@ -381,32 +435,40 @@ Examples:
   envctl skill --agent claude --force --yes
 `
 
-const askHelp = `envctl ask — request new entry or rotation of one credential's value.
+const askHelp = `envctl ask — for agents: open a window where the user types a key.
 
 Usage:
   envctl ask NAME [--scope shell|command | --hide]
 
-Opens a fresh, frontmost terminal window (Ghostty when available, otherwise
-Terminal.app) and waits for one masked entry, typed or pasted. The window
-shows how many characters it has, and Enter saves them. A five-minute
-limit applies; Ctrl-C or end-of-input cancels.
-Choose Shell or Command in the window for a new key, or pass --scope.
-Command starts selected.
-Shell includes the key in export and default run. Automatic loading
-requires the shell hook. Command requires explicit run --only selection.
---hide selects Command. Rotation preserves scope. To change it, use
-envctl scope NAME shell or envctl scope NAME command.
+envctl opens a new window in front of the others, in Ghostty if the Mac has it
+and else in Terminal.app, and waits. The user pastes or types the key once and
+sees one dot for each character. Then the window says how many characters it
+has, and Enter saves them. Ctrl-C cancels, and so does the end of the input.
+The user has five minutes.
 
-After the verified Keychain write and index update, a new credential prints
-exactly NAME set; an existing credential prints exactly NAME rotated. No
-value is printed. Cancellation, timeout or launcher failure prints
-no stdout, exits 1 and leaves the previous credential and index unchanged.
+For a new key, the user chooses in the window who gets it. Command is chosen at
+first.
+` + whoGetsIt + `
+Options:
+  --scope shell|command   Choose who gets a new key here, and skip the question.
+  --hide                  The same as --scope command.
+
+If the name already has a key, envctl replaces its value, and who gets it stays
+the same. To change that, use envctl scope NAME shell or envctl scope NAME
+command.
+
+envctl saves the key in the Keychain, reads it back to check it, and adds the
+name to its list. Then it prints exactly NAME set for a new key, or exactly
+NAME rotated for a replaced one. It never prints the value. If the user cancels,
+or time runs out, or no window opens, it prints nothing to stdout, exits with 1
+and leaves the old key as it was.
 
 Exit codes:
-  0   verified storage completed
-  1   usage, validation, cancellation, timeout or user-action failure
-  2   system or Keychain failure
-  3   reserved: human action required (blocking ask does not emit it)
+  0   the key is saved and checked
+  1   something in the command was wrong, or the user cancelled, ran out of time
+      or typed something that cannot be a key
+  2   the Mac or the Keychain did not do what envctl asked
+  3   reserved, for when a person has to do something (ask does not use it)
 
 Examples:
   envctl ask API_TOKEN
@@ -414,83 +476,101 @@ Examples:
   envctl ask API_TOKEN --hide
 `
 
-const scopeHelp = `envctl scope — change delivery without reading the stored value.
+const scopeHelp = `envctl scope — choose who gets a key. Its value stays as it is.
 
 Usage:
   envctl scope NAME shell|command
 
-Shell includes a key in export and default run. Command keeps it out of
-both and permits explicit run --only selection. Existing processes keep
-their environments. A program can expose its keys to its caller.
+` + whoGetsIt + `
+A program that is already running keeps the keys it has. A program can also give
+its keys to whatever started it.
 
 Examples:
   envctl scope API_TOKEN command
   envctl scope API_TOKEN shell
 `
 
-const hideHelp = `envctl hide — keep a credential out of default delivery.
+const hideHelp = `envctl hide — give a key only to programs you name it for.
 
 Usage:
   envctl hide NAME
 
-A hidden credential is omitted from export and default run. It is
-available through explicit run --only selection. Hide updates policy
-without reading the credential value. Success prints NAME hidden.
+This is an older name for envctl scope NAME command. The key becomes a Command
+key: envctl export and envctl run alone leave it out, and envctl run --only NAME
+gives it to a program. envctl does not read the value for this. In a script, it
+prints NAME hidden.
 
 Examples:
   envctl hide API_TOKEN
   envctl list --json
 `
 
-const unhideHelp = `envctl unhide — make a credential export-visible.
+const unhideHelp = `envctl unhide — give a key to every program in a new terminal.
 
 Usage:
   envctl unhide NAME
 
-An export-visible credential is eligible for export and default run.
-Unhide updates policy without reading the credential value.
-Success prints NAME unhidden.
+This is an older name for envctl scope NAME shell. The key becomes a Shell key:
+envctl export and envctl run alone include it. envctl does not read the value
+for this. In a script, it prints NAME unhidden.
 
 Examples:
   envctl unhide API_TOKEN
   envctl list --json
 `
 
-const removeHelp = `envctl remove — remove one credential from the Keychain and index.
+const removeHelp = `envctl remove — remove one key from your Keychain and from envctl's list.
 
 Usage:
   envctl remove NAME [--yes]
 
-Confirm within five minutes. Use --yes to approve removal without a prompt.
-With --no-interaction, --yes is required. A credential already absent from
-both stores counts as removed. Success prints NAME removed.
+envctl asks you first, and waits up to five minutes for the answer. It cannot
+bring the key back, unless you have a backup.
+
+Options:
+  --yes   Remove the key without the question. With --no-interaction, you need
+          this.
+
+If the key is already gone from both places, that counts as removed. In a
+script, envctl prints NAME removed.
 
 Examples:
   envctl remove API_TOKEN
   envctl remove API_TOKEN --yes
 `
 
-const backupHelp = `envctl backup — create an encrypted credential archive.
+const backupHelp = `envctl backup — make an encrypted backup of your keys.
 
 Usage:
   envctl backup [--output PATH] [--only NAME,NAME] [--recipient age1...]
 
-By default, backup reads every indexed credential, including hidden credentials,
-from one consistent snapshot. It asks for a masked, matching passphrase twice in
-a real terminal, with a five-minute limit. Use a strong generated passphrase
-from a password manager. Cancellation, mismatch, empty entry and timeout exit 1
-without creating or replacing an archive or changing the backup stamp.
+The backup is one file with every key, Shell and Command, as they are at one
+moment. envctl asks you to choose a passphrase, and to type it again, in your
+own terminal. You do not see what you type, and you have five minutes. The
+passphrase locks the backup. Nobody can open the backup without it, and envctl
+cannot recover it, so use a strong one from a password manager.
 
---recipient selects recipient-only encryption and may be repeated, with classic
-(age1...) or post-quantum (age1pq1...) recipients, one kind per archive. It does
-not ask for a passphrase and works with --no-interaction. --only selects a subset.
---output chooses the archive path; the default is
-  ~/Documents/envctl-backup-YYYYMMDD-HHMMSS.age
+Options:
+  --output PATH        Save the backup here. Without it, envctl uses
+                         ~/Documents/envctl-backup-YYYYMMDD-HHMMSS.age
+  --only NAME,NAME     Back up only these keys.
+  --recipient age1...  Lock the backup with a public key and not a passphrase.
+                       Whoever has the matching identity file, the private key,
+                       can open it. You can repeat this option. The keys are
+                       classic (age1...) or post-quantum (age1pq1...), one kind
+                       for one backup. It asks nothing, so it works with
+                       --no-interaction.
 
-The archive is encrypted in process and atomically written with mode 0600.
-Unknown selections, malformed recipients and an empty index exit 1. Any read,
-encryption or output failure leaves the previous output and stamp unchanged.
-A successful backup stamps only its archive time and name-and-policy coverage.
+envctl encrypts the backup itself and writes the file in one step. Only your
+account can read it (mode 0600). If you cancel, type nothing, type two
+different passphrases or run out of time, envctl makes no backup and exits with
+1. It does the same for a name it does not know, a recipient it cannot use, or
+when you have no keys. If envctl cannot read a key, encrypt or write, a file
+that was there before stays as it is. So does envctl's record of your last
+backup, each time.
+
+After a backup, envctl notes its time, the names in it and who gets each key. So
+envctl doctor can tell you when the backup is out of date.
 
 Examples:
   envctl backup
@@ -498,96 +578,133 @@ Examples:
   envctl backup --output ~/Documents/api.age --recipient age1example
 `
 
-const loadHelp = `envctl load — print eval-safe exports from an encrypted archive.
+const loadHelp = `envctl load — use the Shell keys in a backup on a Linux computer.
 
 Usage:
-  envctl load [--identity PATH] [--only NAME,NAME] ARCHIVE
+  envctl load [--identity PATH] [--only NAME,NAME] FILE
 
-Load validates the whole archive before printing sorted export lines. It runs
-without Keychain, configuration state or write-back on macOS and Linux. Only
-export-visible records are printed; hidden records never enter this boundary.
-Unknown or hidden explicit selections produce names-only warnings on stderr.
+envctl prints the Shell keys in the backup as lines that a shell can load,
+sorted by name. It checks the whole backup first. It needs no Keychain and no
+settings, and changes nothing, on a Mac and on Linux. It never prints a Command
+key.
 
---identity reads an age identity file and works headlessly, including with
---no-interaction. Without it, load asks for a masked passphrase once in a real
-terminal with a five-minute limit. Cancellation, timeout, wrong passphrases or
-identities, corrupt archives and invalid records exit 1 with empty stdout.
+This shows your keys, so do not run it on its own. Let your shell load them:
+  eval "$(envctl load --identity recovery.txt keys.age)"
+
+Options:
+  --identity PATH    Open the backup with an identity file, the private key for
+                     a backup made with --recipient. It asks nothing, so it
+                     works with --no-interaction and where nobody sits at the
+                     screen.
+                     Without it, envctl asks for the passphrase once, in a real
+                     terminal. You do not see what you type, and you have five
+                     minutes.
+  --only NAME,NAME   Print only these keys. envctl leaves out a Command key or a
+                     name that is not in the backup, and says so on stderr.
+
+If you cancel or run out of time, or the passphrase or the identity file is
+wrong, or the file is damaged, envctl prints no key and exits with 1.
 
 Examples:
-  envctl load --identity ~/.config/envctl/recovery.txt ~/Documents/api.age
-  envctl load --only API_TOKEN ~/Documents/api.age
-  eval "$(envctl load --identity recovery.txt archive.age)"
+  eval "$(envctl load ~/Documents/api.age)"
+  eval "$(envctl load --only API_TOKEN ~/Documents/api.age)"
+  eval "$(envctl load --identity recovery.txt keys.age)"
 `
 
-const restorePlanHelp = `Restore validates the whole archive and prints a sorted names-only plan. A
-missing credential is an add; identical value and policy is a skip; a differing
-value or policy is a conflict. Restore never deletes credentials or index
-entries absent from the archive.`
-
-const restoreResultHelp = `finish with an added/skipped/overwritten/kept/failed report.`
-
-const restoreHelp = `envctl restore — preview and apply an encrypted credential archive.
+const restoreHelp = `envctl restore — bring keys back from a backup.
 
 Usage:
   envctl restore FILE [--dry-run] [--overwrite [NAME,NAME]] [--keep NAME,NAME]
                      [--yes] [--identity PATH]
 
-` + restorePlanHelp + `
+envctl checks the whole backup, then shows what will happen to each key. It
+shows names, never a value.
+  A key that is not on this Mac is added.
+  A key that is the same here and in the backup stays as it is.
+  For a key that is different, you choose this Mac's or the backup's. That is so
+  when its value is different, or who gets it.
+envctl never deletes a key, and leaves keys that are not in the backup alone.
 
-Resolve conflicts with bare --overwrite for every conflict, named --overwrite
-for selected names, --keep for names to retain, or the attended keep-first menu.
-Contradictory or archive-absent selections exit 1 before writes. Unresolved
-conflicts print the full plan and exit 1, including with --dry-run.
+Options:
+  --dry-run              Show what would happen, and change nothing.
+  --overwrite            For every key that is different, take the backup's.
+  --overwrite NAME,NAME  For these keys, take the backup's.
+  --keep NAME,NAME       Keep these keys as they are on this Mac.
+  --yes                  Restore without the last question.
+  --identity PATH        Open the backup with an identity file, the private key
+                         for a backup made with --recipient. Without it, envctl
+                         asks for the passphrase once, in a real terminal. You
+                         do not see what you type, and you have five minutes.
 
-Application requires confirmation or --yes. --no-interaction requires --identity,
-and --yes unless --dry-run. Identity decryption works headlessly; otherwise a real terminal asks
-for a masked passphrase once with a five-minute limit. Per-item verified writes
-` + restoreResultHelp + ` Dry runs, conflict
-stops and partial failures leave the backup stamp unchanged.
+If keys are different and you did not say which to take, envctl asks you for
+each one in your terminal, and Enter keeps this Mac's. With --dry-run, or where
+it cannot ask, it shows the whole plan, restores nothing and exits with 1. It
+does the same if you name a key after both options, or one that is not in the
+backup.
+
+With --no-interaction, you need --identity, and also --yes unless you use
+--dry-run.
+
+envctl checks each key after it writes it, and at the end says how many it
+added, replaced, left and could not restore. A preview, a stop or a key that it
+could not restore leaves envctl's record of your last backup as it was.
 
 Examples:
   envctl restore ~/Documents/api.age --dry-run
   envctl restore ~/Documents/api.age --overwrite API_TOKEN --keep DATABASE_URL
-  envctl --no-interaction restore archive.age --identity recovery.txt --yes
+  envctl --no-interaction restore keys.age --identity recovery.txt --yes
 `
 
-const doctorHelp = `envctl doctor — check credential and installation health without repairs.
+const doctorHelp = `envctl doctor — check that your keys, envctl and your backup are in order.
 
 Usage:
   envctl doctor
 
-Doctor compares the index and exact-service Keychain contents in both directions
-from one snapshot. It never repairs, writes or adopts an orphan's existing value.
-Missing index items and orphan Keychain items include manual re-entry or removal
-remedies and their effects. Drift, an inaccessible Keychain, a malformed index,
-and missing or mismatched installation are health failures with exit 1.
+Doctor only looks. It never repairs, writes or deletes anything, and never shows
+a value. Beside each thing it finds, it says what you can do and what that does.
 
-Doctor also checks the on-PATH binary version and the shell export hook. A
-missing hook is healthy when the readable list has no Shell keys. Otherwise it is a warning. Backup coverage compares the stamp's name-and-policy
-fingerprint with the complete current index; a subset, added or removed name,
-or changed policy is stale, and so is a value that envctl has replaced since.
-Matching coverage values are not checked. Missing,
-stale, subset, malformed or unreadable backup coverage is a warning with exit 0.
-Empty state with no backup is healthy. Unexpected failures exit 2.
+It checks:
+  Your keys        Your Keychain has a key for each name in envctl's list, and
+                   the list has a name for each of envctl's keys there.
+  envctl           Your shell finds envctl, in this version.
+  The loading line ~/.zshrc has the line that loads your Shell keys. Without
+                   Shell keys, you do not need it.
+  Your backup      The last backup has the names you have now, with the same
+                   choice of Shell or Command, and envctl has replaced no value
+                   since. envctl does not open the backup, so its values are not
+                   checked, and a change made outside envctl does not show.
+
+Exit codes:
+  0   all is in order, or there are only warnings: about the loading line, or
+      about a backup that is missing, out of date, not complete or has a damaged
+      record
+  1   something needs repair: a key or a name is missing, the list is damaged,
+      your Keychain does not open, or your shell finds no envctl or another
+      version
+  2   envctl could not finish the check
+
+With no keys and no backup, all is in order.
 
 Examples:
   envctl doctor
   envctl doctor --help
 `
 
-const manifestWriteHelp = `--output atomically replaces PATH with the same bytes and prints
-  manifest: N names -> PATH`
-
-const manifestHelp = `envctl manifest — print or write a names-only credential inventory.
+const manifestHelp = `envctl manifest — print the names of all your keys, for a tool to read.
 
 Usage:
   envctl manifest [--output PATH]
 
-Prints sorted NAME=<configured> lines for every indexed credential, including
-hidden names. Values and redacted fragments never appear. Without --output,
-stdout contains only these inventory lines in plain and rendered modes.
+envctl prints one line for each key, Shell and Command, sorted by name:
+  NAME=<configured>
+It never prints a value or a part of one, and nothing else goes to stdout.
 
-` + manifestWriteHelp + `
+Options:
+  --output PATH   Write the lines to this file in one step, in place of what was
+                  there. In a script, envctl then prints
+                    manifest: N names -> PATH
+
+Names alone can tell others what you use, so treat the file as private.
 
 Examples:
   envctl manifest
@@ -637,19 +754,10 @@ func commandHelp(command string) (string, bool) {
 	}
 }
 
-func writeHelp(w io.Writer, state renderState, command, text string) {
+func writeHelp(w io.Writer, state renderState, text string) {
 	if !state.enabled {
 		io.WriteString(w, text)
 		return
-	}
-	switch command {
-	case "restore":
-		text = strings.Replace(text, restorePlanHelp, `Restore checks the whole archive and shows what will happen to each credential.
-An existing credential needs a choice if its stored value or shell-export
-setting differs from the archive. Credentials outside the archive stay in place.`, 1)
-		text = strings.Replace(text, restoreResultHelp, "finish with a result that counts what happened.", 1)
-	case "manifest":
-		text = strings.Replace(text, manifestWriteHelp, `--output atomically replaces PATH with the inventory. The receipt shows where the file was saved and how many credentials it lists.`, 1)
 	}
 	page := state.page.On(w)
 	page.Help(text)

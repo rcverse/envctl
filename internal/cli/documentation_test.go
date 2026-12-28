@@ -23,12 +23,17 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 		"README.md": {
 			"# envctl",
 			"docs/images/command.gif",
+			"can get any saved key",
+			"macOS’s own `security` tool",
+			"nothing asks you first",
 			"https://github.com/rcverse/envctl/blob/main/docs/for-agents.md",
 			"macOS",
 			"Linux",
 			`eval "$(envctl export)"`,
-			"envctl skill --dry-run",
-			"envctl skill --yes",
+			"docs/images/entry.gif",
+			"brew install rcverse/tap/envctl\nenvctl skill\n",
+			"asks before it adds anything",
+			"to wait for your yes twice: before it installs envctl, and before it adds the skill",
 			"docs/install.md",
 			"docs/agent-setup.md",
 			"docs/usage.md",
@@ -60,32 +65,47 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 			"envctl skill --dry-run",
 			"envctl doctor",
 		},
+		"docs/first-key.md": {
+			"images/entry.gif",
+			"brew install rcverse/tap/envctl",
+			"envctl set OPENAI_API_KEY",
+			"envctl run --only OPENAI_API_KEY -- python transcribe.py ~/Memos",
+		},
 		"docs/usage.md": {
 			"images/entry.gif",
-			"envctl scope API_TOKEN command",
-			"envctl scope API_TOKEN shell",
-			"envctl set API_TOKEN",
-			"envctl ask API_TOKEN",
-			"envctl peek API_TOKEN",
+			"envctl scope OPENAI_API_KEY command",
+			"envctl scope OPENAI_API_KEY shell",
+			"envctl set OPENAI_API_KEY",
+			"envctl ask OPENAI_API_KEY",
+			"envctl peek OPENAI_API_KEY",
+			"envctl remove OPENAI_API_KEY --yes",
+			"envctl export --only OPENAI_API_KEY",
+			"envctl run --only OPENAI_API_KEY -- python transcribe.py ~/Memos",
+			"--raw-output",
+			"envctl doctor",
+		},
+		"docs/move-keys.md": {
 			"envctl migrate --undo",
 			"envctl scan ~/Dev",
+			"Do not ask an agent to do it",
+			"at the service that issued it",
+		},
+		"docs/scripts.md": {
 			"envctl list --json",
-			"envctl hide API_TOKEN",
-			"envctl unhide API_TOKEN",
-			"envctl remove API_TOKEN --yes",
-			"envctl export --only API_TOKEN",
-			"envctl run --only API_TOKEN -- ./my-command",
-			"envctl doctor",
 			"envctl manifest",
-			"envctl skill --print",
+			"envctl hide OPENAI_API_KEY",
+			"envctl unhide OPENAI_API_KEY",
+			"--no-interaction",
+			"ENVCTL_DIR",
+			"ENVCTL_SERVICE",
 		},
 		"docs/recovery.md": {
 			"envctl backup",
-			"envctl restore ARCHIVE --dry-run",
-			"--overwrite API_TOKEN",
+			"envctl restore FILE --dry-run",
+			"--overwrite OPENAI_API_KEY",
 			"--keep DATABASE_URL",
 			"envctl-backup v1",
-			"envctl load --identity PATH ARCHIVE",
+			"envctl load --identity PATH FILE",
 			"Linux",
 			"write-back",
 			"values are not checked",
@@ -93,7 +113,7 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 		"docs/troubleshooting.md": {
 			"envctl doctor",
 			"index lock unavailable",
-			"fresh terminal",
+			"new terminal",
 			"passphrase",
 			"backup",
 			"never repairs",
@@ -113,7 +133,8 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 }
 
 func TestPublicDocumentationLinksAndExamples(t *testing.T) {
-	for _, path := range []string{"README.md", "SECURITY.md", "docs/install.md", "docs/agent-setup.md", "docs/for-agents.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/release.md", "docs/cutover.md", "docs/linux-rehearsal.md", "operator-skill/SKILL.md"} {
+	messages := everyMessage(t)
+	for _, path := range []string{"README.md", "SECURITY.md", "docs/install.md", "docs/agent-setup.md", "docs/for-agents.md", "docs/README.md", "docs/first-key.md", "docs/usage.md", "docs/move-keys.md", "docs/scripts.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/maintainers/release.md", "docs/maintainers/cutover.md", "docs/maintainers/linux-rehearsal.md", "docs/maintainers/website-design.md", "docs/design.md", "docs/product.md", "operator-skill/SKILL.md"} {
 		t.Run(path, func(t *testing.T) {
 			content := readPublicDocument(t, path)
 			for _, match := range markdownLinkPattern.FindAllStringSubmatch(content, -1) {
@@ -157,6 +178,9 @@ func TestPublicDocumentationLinksAndExamples(t *testing.T) {
 				}
 			}
 			for _, command := range inlineCommandPattern.FindAllStringSubmatch(content, -1) {
+				if path == "docs/troubleshooting.md" && isSaid(messages, strings.Trim(command[0], "`")) {
+					continue // a message that starts with envctl's name
+				}
 				checkCommand(command[1])
 			}
 		})
@@ -206,7 +230,7 @@ func TestPublicDocumentationSourceCommands(t *testing.T) {
 			`rm "$HOME/.local/bin/envctl"`,
 			`rm -rf "$HOME/.agents/skills/envctl"`,
 			`rm -f "$HOME/.claude/skills/envctl"`,
-			"does **not** delete credentials",
+			"does **not** delete your keys",
 			"git clone https://github.com/rcverse/envctl.git",
 			"brew install rcverse/tap/envctl",
 			"brew upgrade envctl",
@@ -235,7 +259,7 @@ func TestPublicDocumentationSourceCommands(t *testing.T) {
 
 func TestReleaseRunbooks(t *testing.T) {
 	required := map[string][]string{
-		"docs/release.md": {
+		"docs/maintainers/release.md": {
 			"scripts/release-candidate",
 			"SHA256SUMS",
 			"go test -tags=acceptance -count=1 ./...",
@@ -258,14 +282,14 @@ func TestReleaseRunbooks(t *testing.T) {
 			"private acceptance scan",
 			"never replaced",
 		},
-		"docs/cutover.md": {
+		"docs/maintainers/cutover.md": {
 			"explicit owner approval",
 			"real-credential migration",
 			"rollback",
 			"zsh",
 			"does not perform",
 		},
-		"docs/linux-rehearsal.md": {
+		"docs/maintainers/linux-rehearsal.md": {
 			"scripts/linux-headless-rehearsal",
 			"wrong identity",
 			"corrupt",
@@ -349,6 +373,9 @@ func TestPublicSecurityDocumentation(t *testing.T) {
 			"macOS",
 			"Linux",
 			"unrestricted local execution",
+			"An agent that may run any command on your Mac can get any saved key.",
+			"through `security`, the tool that macOS has",
+			"Nothing asks you first.",
 			"not a sandbox",
 		},
 	}
@@ -362,7 +389,7 @@ func TestPublicSecurityDocumentation(t *testing.T) {
 			}
 		})
 	}
-	for _, path := range []string{"README.md", "SECURITY.md", "docs/install.md", "docs/agent-setup.md", "docs/for-agents.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/release.md", "docs/cutover.md", "docs/linux-rehearsal.md"} {
+	for _, path := range []string{"README.md", "SECURITY.md", "docs/install.md", "docs/agent-setup.md", "docs/for-agents.md", "docs/README.md", "docs/first-key.md", "docs/usage.md", "docs/move-keys.md", "docs/scripts.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/maintainers/release.md", "docs/maintainers/cutover.md", "docs/maintainers/linux-rehearsal.md"} {
 		content := readPublicDocument(t, path)
 		for _, forbidden := range []string{"/" + "Users" + "/", "BEGIN AGE " + "PRIVATE KEY", "AGE-SECRET-" + "KEY-"} {
 			if strings.Contains(content, forbidden) {
@@ -383,7 +410,7 @@ func readPublicDocument(t *testing.T, path string) string {
 
 var releaseSkillScriptPattern = regexp.MustCompile(`scripts/[a-z][a-z-]*`)
 var releaseSkillInputPattern = regexp.MustCompile(`-f ([a-z_]+)=`)
-var releaseSkillDocumentPattern = regexp.MustCompile(`(?:docs/[a-z-]+|README|SECURITY)\.md`)
+var releaseSkillDocumentPattern = regexp.MustCompile(`(?:docs/[a-z/-]+|README|SECURITY)\.md`)
 
 func TestReleaseSkill(t *testing.T) {
 	skill := readPublicDocument(t, ".claude/skills/release/SKILL.md")
@@ -417,5 +444,18 @@ func TestReleaseSkill(t *testing.T) {
 		if _, err := os.Stat(document); err != nil {
 			t.Errorf("release skill names %s, which does not exist", document)
 		}
+	}
+}
+
+// The README answers a reader's questions in the order that they come up, and installing is the first.
+func TestPublicReadmeOrder(t *testing.T) {
+	readme, at := readPublicDocument(t, "README.md"), 0
+	for _, want := range []string{publicHeadline, "\n## Install\n", publicInstall, "**Or ask your agent.**", "\n## How it works\n", "\n### With your coding agent\n", "\n### In your terminal\n",
+		"\n## What you can do\n", "\n## Choose who gets each key\n", "\n## What it can’t do\n", "\n## Guides\n"} {
+		next := strings.Index(readme[at:], want)
+		if next < 0 {
+			t.Fatalf("README has no %q after what stands before it", want)
+		}
+		at += next
 	}
 }

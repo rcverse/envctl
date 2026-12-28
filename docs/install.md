@@ -7,8 +7,8 @@ On a Mac with [Homebrew](https://brew.sh), this is the whole installation. If yo
 brew install rcverse/tap/envctl
 ```
 
-Homebrew downloads the Apple silicon or Intel binary and checks its checksum. The binary carries
-Go's ad-hoc signature and is not notarised by Apple ([what that means for trust](security.md)).
+Homebrew downloads the binary for your Mac, Apple silicon or Intel, and checks it against the checksum that the release publishes.
+The binary is not notarised by Apple, and no signature says who made it. [What that means for trust](security.md#release-files) is in the security guide.
 Then [check that it worked](#check-that-it-worked).
 
 **Jump to:** [Go](#install-with-go) · [From source](#build-from-source) · [Linux](#install-on-linux) · [Check it worked](#check-that-it-worked) · [Update](#update) · [Uninstall](#uninstall)
@@ -47,9 +47,8 @@ Check the build with `envctl --version` and `envctl --help`.
 
 ## Install on Linux
 
-Linux only loads backups and does not manage keys. You add, change and back up keys on a Mac;
-a Linux server or container can then [load an encrypted backup](recovery.md), without writing
-changes back.
+On Linux, envctl loads a backup and does nothing else. You save, change and back up keys on a Mac. A Linux server or container can
+then [load the encrypted backup](recovery.md#load-keys-on-linux), and nothing goes back to your Mac.
 
 These commands download the AMD64 binary and the
 [release checksums](https://github.com/rcverse/envctl/releases/download/v0.8.0/SHA256SUMS), then
@@ -75,7 +74,7 @@ install the binary if it matches.
 On ARM64, use `envctl_0.8.0_linux_arm64` instead. Make sure `$HOME/.local/bin` is on your `PATH`.
 
 Every release's `SHA256SUMS` can be reproduced byte for byte from its tag.
-[The release runbook](release.md#reproduce-a-release) shows how.
+[The release runbook](maintainers/release.md#reproduce-a-release) shows how.
 
 ## Check that it worked
 
@@ -86,15 +85,12 @@ envctl --version
 envctl doctor
 ```
 
-For this release, expect `envctl 0.8.0`. `envctl doctor` tells you whether your shell can find
-envctl and whether envctl's list of key names agrees with your login Keychain (macOS's encrypted
-password store). A new installation with no keys needs neither a shell startup line nor a backup.
-If it reports a problem, see [troubleshooting](troubleshooting.md). To see what to do next, run `envctl` on its own.
+This release prints `envctl 0.8.0`. `envctl doctor` says whether your shell finds envctl, and whether all is in order. With no keys yet,
+you need neither a line in `~/.zshrc` nor a backup. If doctor finds a problem, see [doctor findings](troubleshooting.md#doctor-findings).
 
 On Linux, run `envctl --version`.
 
-To let your coding agent use envctl, continue with [agent setup](agent-setup.md). To add your
-first key, see [everyday use](usage.md).
+Next, [save your first key](first-key.md#2-save-the-key), or [set up your coding agent](agent-setup.md).
 
 ## Update
 
@@ -127,42 +123,38 @@ Repeat the [Linux download and checksum steps](#install-on-linux) for the new re
 
 ### Then review the bundled skill
 
-Do this every time you update. An older copy describes the older windows, so your agent may tell you to press the wrong key. In 0.8.0, a new key
-starts on Command, you enter it once, and `envctl run` masks keys in output that does not go to a terminal. A script that reads a key from that output needs
-[`--raw-output`](usage.md#when-a-program-prints-a-key).
-
-The skill is the set of instructions your coding agent loads. If you installed the copy bundled
-with envctl, preview what an update would change after upgrading:
+The skill is the page of instructions that teaches your agent to use envctl. An older copy describes older windows, so your agent may tell
+you to press the wrong key. After each update, look at what a new copy would change:
 
 ```sh
 envctl skill --dry-run
 ```
 
-If it proposes replacing a copy you want to update, review the differences, then run
-`envctl skill --force --yes`. For a copy installed with `npx skills`, run `npx skills update`
-instead.
+If envctl would replace your copy, and you have changed nothing in it yourself, run `envctl skill --force --yes`. If you installed it with
+`--agent`, add the same option to both commands. If you installed the skill with `npx skills`, run `npx skills update` instead.
+
+Version 0.8.0 changed three things that a script or an older skill may depend on. A new key starts on Command, you type it once, and `envctl run`
+masks keys in output that does not go to a terminal. A script that reads a key from that output needs [`--raw-output`](usage.md#when-a-program-prints-a-key).
 
 ## Uninstall
 
-Removing envctl does **not** delete credentials (your saved keys), its local files or your
-encrypted backups. Decide whether to remove only the program, or your stored keys as well.
+When you remove envctl, your keys stay in your Keychain, the encrypted store that macOS has for passwords. It does **not** delete your keys, envctl's own files or your backups. So first decide
+whether you want to remove only the program, or your keys as well.
 
 ### Delete your keys first (optional)
 
-Do this **before you delete the program**, while you can still use it. List the names, then remove
-each key you want gone. This deletes it from your login Keychain.
+Do this **before you remove the program**, while you can still use it. Look at the names, then remove each key that you do not want to keep.
+envctl asks before it deletes a key from your Keychain.
 
 ```sh
 envctl list
-envctl --no-interaction remove API_TOKEN --yes
+envctl remove OPENAI_API_KEY
 ```
 
-`--yes` deletes without asking, so check each name. `envctl doctor` also reports keys that are in
-the Keychain but missing from the list.
+`envctl doctor` also names keys that are in your Keychain and missing from envctl's list.
 
-Delete `~/.config/envctl` yourself only if you also want to remove the remaining key names, their
-scopes and the record of what your last backup covered. Backup files (`.age`) and age identity
-files stay wherever you saved them; keep or delete them separately.
+The folder `~/.config/envctl` has the names of your keys, your choice of Shell or Command for each, and envctl's record of your last backup. Delete it yourself if
+you do not want those either. Backup files (`.age`) and identity files stay where you saved them.
 
 ### Remove the program
 
@@ -199,5 +191,5 @@ If you moved keys with `envctl migrate`, your startup files hold only notes in t
    rm -f "$HOME/.claude/skills/envctl"
    ```
 
-   With `--agent claude`, the Claude path is a folder, so `rm -f` does not remove it. Check what
-   it holds before removing the folder.
+   If you installed with `--agent claude`, the second path is a folder, and `rm -f` does not remove it. Look at what is in it before you
+   remove the folder.

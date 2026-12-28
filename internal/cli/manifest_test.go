@@ -64,7 +64,7 @@ func TestManifestHelpAndUsage(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Fatalf("manifest help: exit %d, stderr %q", code, stderr)
 	}
-	for _, want := range []string{"Usage:", "Examples:", "NAME=<configured>", "never appear"} {
+	for _, want := range []string{"Usage:", "Examples:", "NAME=<configured>", "never prints a value"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("manifest help missing %q", want)
 		}
@@ -91,7 +91,7 @@ func TestAttendedManifestWriteReceipt(t *testing.T) {
 		t.Errorf("manifest contents changed: %q, %v", data, err)
 	}
 	code, stdout, stderr = runStoreCapture(s, "--tui", "manifest", "--help")
-	if code != exitOK || stderr != "" || strings.Contains(stdout, "manifest: N names -> PATH") || !strings.Contains(strings.Join(strings.Fields(stdout), " "), "shows where the file was saved") {
+	if code != exitOK || stderr != "" || !strings.Contains(stdout, "manifest: N names -> PATH") {
 		t.Errorf("manifest help: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }

@@ -367,7 +367,7 @@ func TestMigrateFailuresKeepTheLines(t *testing.T) {
 		t.Parallel()
 		f := newMigrateFixture(t, one)
 		screen, code := f.run("migrate", []string{"FAKE_SECURITY_MANGLE_ADD=1"}, choose, copyKeys)
-		wantScreen(t, screen, "✗ ONE_KEY   not copied\n    ONE_KEY could not be saved. Your Keychain is as it was.\n", "ONE_KEY is still in ~/.zshrc, line 1. It was not copied.")
+		wantScreen(t, screen, "✗ ONE_KEY   not copied\n    envctl could not save ONE_KEY. Your Keychain is as it was before.\n", "ONE_KEY is still in ~/.zshrc, line 1. It was not copied.")
 		f.wantFile(".zshrc", one[".zshrc"])
 		f.wantSaved("ONE_KEY", "", "")
 		if code != exitSystem {
@@ -465,7 +465,7 @@ func TestMigrateScreen(t *testing.T) {
 	f.write(".zprofile", "export LOST_KEY=synthetic-two\n")
 	f.env = append(f.env, "LOST_KEY=synthetic-two", "TWO_KEY=")
 	screen, code := f.run("migrate", nil, menuStep{wait: "[ ] ONE_KEY", input: "a"}, menuStep{wait: "[ ] EDITOR", input: "\r"})
-	wantScreen(t, screen, "They would lose the key.", "Run: envctl doctor", "You ticked no keys.")
+	wantScreen(t, screen, "If you move the key, they lose it.", "Run: envctl doctor", "You ticked no keys.")
 	if code != exitUsage {
 		t.Errorf("nothing ticked: exit %d", code)
 	}
@@ -512,22 +512,25 @@ func TestMigrateUndoSkipsWhatItCannotRestore(t *testing.T) {
 	}
 }
 
+// refusedHere reports whether envctl said, plainly or on a screen, that a person has to do this in their own terminal.
+func refusedHere(said string) bool {
+	return strings.Contains(said, "is a screen for you to use in your own terminal") || strings.Contains(said, "so this command runs only in your own")
+}
+
 func TestMigrateRefusesAnyoneButAPerson(t *testing.T) {
 	supported := migrateSupported
 	defer func() { migrateSupported = supported }()
 	migrateSupported = true
 	f := newMigrateFixture(t, map[string]string{".zshrc": twoKeys})
-	refusal := "is a screen for you to use in your own terminal"
 	for _, args := range []string{"--no-tui migrate", "--no-interaction migrate", "--no-interaction --tui migrate --undo"} {
 		screen, code := f.run(args, nil)
-		wantScreen(t, screen, refusal)
-		if code != exitUsage || strings.Contains(screen, "ONE_KEY") {
+		if code != exitUsage || !refusedHere(screen) || strings.Contains(screen, "ONE_KEY") {
 			t.Errorf("%s: exit %d, screen %q", args, code, screen)
 		}
 	}
 	for _, args := range [][]string{{"migrate"}, {"--tui", "migrate"}, {"--tui", "migrate", "--undo"}} {
 		code, stdout, stderr := runStoreCapture(f.store, args...)
-		if code != exitUsage || stdout != "" || !strings.Contains(stderr, refusal) {
+		if code != exitUsage || stdout != "" || !refusedHere(stderr) {
 			t.Errorf("%v in a pipe: exit %d, stdout %q, stderr %q", args, code, stdout, stderr)
 		}
 	}
@@ -566,7 +569,7 @@ func TestMigrateNoticesOtherChanges(t *testing.T) {
 		copyKeys := copyKeys
 		copyKeys.before = func() { f.store.Set("ONE_KEY", "synthetic-new") }
 		screen, code := f.run("migrate", nil, choose, copyKeys)
-		wantScreen(t, screen, "✗ ONE_KEY   not copied\n    ONE_KEY changed in the Keychain while envctl was running.")
+		wantScreen(t, screen, "✗ ONE_KEY   not copied\n    Something changed ONE_KEY in your Keychain while envctl was running, so")
 		f.wantSaved("ONE_KEY", "synthetic-new", store.Export)
 		f.wantFile(".zshrc", file)
 		if code != exitSystem {
@@ -598,7 +601,7 @@ func TestMigrateNoticesOtherChanges(t *testing.T) {
 		remove := remove
 		remove.before = func() { f.store.SetPolicy("ONE_KEY", store.Export) }
 		screen, code := f.run("migrate", nil, menuStep{wait: "Enter Next", input: "s\r"}, copyKeys, remove)
-		wantScreen(t, screen, "Its scope changed while envctl was running.")
+		wantScreen(t, screen, "It changed between Shell and Command while envctl was running.")
 		f.wantFile(".zshrc", file)
 		if code != exitSystem || strings.Contains(screen, "goes at the end") {
 			t.Errorf("exit %d", code)
@@ -739,7 +742,7 @@ func TestMigrateBelievesTheTerminal(t *testing.T) {
 // After a move, the next run says whether the keys load. Only a terminal opened since then can tell.
 func TestMigrateChecksMovedKeys(t *testing.T) {
 	t.Parallel()
-	const loads, missing, differs = "1 moved key loads in this terminal.", "ONE_KEY was moved, but this terminal doesn't have it.", "ONE_KEY was moved, but this terminal has a different value."
+	const loads, missing, differs = "1 moved key loads in this terminal.", "You moved ONE_KEY, but this terminal does not have it.", "You moved ONE_KEY, but this terminal has a different value."
 	const older, nested = "Your startup files changed after this terminal opened.", "may have been passed on"
 	for name, c := range map[string]struct {
 		opened time.Duration // after the last change to the files
@@ -792,7 +795,7 @@ func TestMigrateChecksMovedKeys(t *testing.T) {
 		when := time.Now().Add(-time.Hour)
 		os.Chtimes(filepath.Join(f.home, ".zshrc"), when, when)
 		screen, _ := f.run("migrate", []string{"SHLVL=1"})
-		wantScreen(t, screen, loads, "TWO_KEY was moved, but your Keychain doesn't hold it now.", "envctl doctor")
+		wantScreen(t, screen, loads, "You moved TWO_KEY, but your Keychain does not have it now.", "envctl doctor")
 	})
 	t.Run("not in the terminal", func(t *testing.T) {
 		t.Parallel()
@@ -846,7 +849,7 @@ func TestMigrateSaysWhoCanReadAShellKey(t *testing.T) {
 		f := newMigrateFixture(t, map[string]string{".zshrc": "export ONE_KEY=synthetic-one\nexport TWO_KEY=synthetic-two\n"})
 		screen, _ := f.run("migrate", []string{"NO_COLOR=1", "ENVCTL_TEST_MIGRATE_COLUMNS=" + width}, menuStep{wait: "envctl run --only NAME", input: "q"})
 		flat := strings.Join(strings.Fields(screen), " ")
-		if !strings.Contains(flat, "◆ Shell every program and agent in a new terminal gets it ◇ Command only a program started with envctl run --only NAME gets it") {
+		if !strings.Contains(flat, "◆ Shell every program and agent in a new terminal gets it, and so does every program started with envctl run alone ◇ Command envctl gives it only to a program started with envctl run --only NAME") {
 			t.Errorf("at %s columns:\n%s", width, screen)
 		}
 		if strings.Count(flat, "_KEY ◆ Shell") != 2 {

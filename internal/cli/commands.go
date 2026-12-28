@@ -26,7 +26,7 @@ func cmdListRender(s *store.Store, args []string, stdout io.Writer, state render
 			if slices.Contains(args, "--json") {
 				io.WriteString(stdout, listHelp)
 			} else {
-				writeHelp(stdout, state, "list", listHelp)
+				writeHelp(stdout, state, listHelp)
 			}
 			return nil
 		default:
@@ -81,10 +81,26 @@ func writeKeyList(page render.Page, names []string, index map[string]store.Polic
 		}
 		if len(rows) > 0 {
 			mark, word, _ := strings.Cut(scopeName(policy), " ")
-			page.Heading(mark, word, "")
+			page.Heading(mark, word, keysFor(policy))
 			page.Rows(rows...)
 		}
 	}
+}
+
+// Who gets a key, in one explanation for every screen. The entry window has the same in its script.
+const (
+	shellGets   = "every program started with envctl run alone gets it, and so does every program and agent in a new terminal, once ~/.zshrc has envctl's loading line"
+	commandGets = "envctl gives it only to a program started with " // and the command, in one piece
+	shellFor    = "for terminals that load Shell keys"
+	commandFor  = "for a program you name it for"
+)
+
+// keysFor says beside a list who its keys are for.
+func keysFor(policy store.Policy) string {
+	if policy == store.Hidden {
+		return "for programs started with run --only NAME"
+	}
+	return shellFor
 }
 
 // scopeName is a scope as every screen shows it, its mark beside its word.
@@ -151,11 +167,11 @@ func cmdPolicy(s *store.Store, command string, args []string, stdout io.Writer, 
 }
 
 func writeScope(stdout io.Writer, state renderState, command, name, action string, policy store.Policy) {
-	detail := "New terminals load it, when ~/.zshrc has envctl's loading line."
+	details := []string{"Every program and agent in a new terminal gets it, once ~/.zshrc has envctl's loading line.", "To start a program with it: envctl run --only " + name + " -- COMMAND"}
 	if policy == store.Hidden {
-		detail = "Only a program you name it for gets it: envctl run --only " + name + " -- COMMAND"
+		details[0] = "envctl gives it only to a program started with its name. A program that is already running keeps the keys it has."
 	}
-	writeReceipt(stdout, state, command, "Change a key's scope", name, action, name+" is "+scopeName(policy)+".", detail)
+	writeReceipt(stdout, state, command, "Change who gets a key", name, action, name+" is "+scopeName(policy)+".", details...)
 }
 
 func writeReceipt(stdout io.Writer, state renderState, command, title, name, action, summary string, details ...string) {
@@ -217,7 +233,7 @@ func enterAndStore(s *store.Store, e *Entry, command, name string, policy store.
 	} else if state.enabled {
 		e = e.announcing(state.page, func() {
 			title()
-			state.page.Message(render.Typing, "A new window is open. Type the value there.")
+			state.page.Message(render.Typing, "envctl opened a new window. Type or paste the key there.")
 		})
 	}
 	value, selected, err := e.Prompt(name, overwrite, policy)
@@ -252,7 +268,7 @@ func cmdPeekRender(s *store.Store, e *Entry, args []string, stdout io.Writer, st
 	}
 	value, err := s.Get(name)
 	if errors.Is(err, store.ErrNotFound) {
-		return exit.New(exitUsage, "%v", err).Say("%s is not in your Keychain.", name)
+		return exit.New(exitUsage, "%v", err).Say("Your Keychain has no key named %s.\n  To see the names: envctl list\n  To check your keys: envctl doctor", name)
 	}
 	if err != nil {
 		return err
@@ -260,7 +276,7 @@ func cmdPeekRender(s *store.Store, e *Entry, args []string, stdout io.Writer, st
 	if state.enabled {
 		e = e.announcing(state.page, func() {
 			state.page.Title("peek", "Check a saved key")
-			state.page.Message(render.Info, "A new window is open. Look at the key there.")
+			state.page.Message(render.Info, "envctl opened a new window. Look at the key there.")
 		})
 	}
 	if err := e.Peek(name, value); err != nil {

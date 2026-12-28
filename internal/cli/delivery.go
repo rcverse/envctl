@@ -26,6 +26,7 @@ type deliveryWarning struct {
 	name        string
 	plain       string
 	explanation string
+	next        string // what the user can do about it
 }
 
 func deliverySelection(command string, args []string) ([]string, error) {
@@ -72,18 +73,18 @@ func deliveryValues(s *store.Store, only []string, allowHidden bool) ([]delivery
 	for _, name := range names {
 		policy, found := index[name]
 		if !found {
-			warnings = append(warnings, deliveryWarning{name, "is not in the names index", "It is not in envctl's list."})
+			warnings = append(warnings, deliveryWarning{name, "is not in the names index", "envctl has no key with that name.", "To save it: envctl set " + name})
 			continue
 		}
 		if policy == store.Hidden && (only == nil || !allowHidden) {
 			if only != nil {
-				warnings = append(warnings, deliveryWarning{name, "is hidden", "Its scope is ◇ Command, so export leaves it out."})
+				warnings = append(warnings, deliveryWarning{name, "is hidden", "It is ◇ Command, and this command gives only ◆ Shell keys.", "To give it to a program: envctl run --only " + name + " -- COMMAND"})
 			}
 			continue
 		}
 		value, err := s.GetLocked(name)
 		if errors.Is(err, store.ErrNotFound) {
-			warnings = append(warnings, deliveryWarning{name, "is indexed but missing from the Keychain", "It is in envctl's list, but not in your Keychain."})
+			warnings = append(warnings, deliveryWarning{name, "is indexed but missing from the Keychain", "Its key is missing from your Keychain.", "To type the key again: envctl set " + name})
 			continue
 		}
 		if err != nil {
@@ -102,7 +103,7 @@ func writeDeliveryWarnings(stderr io.Writer, state renderState, command, title s
 		page := state.errorPage(stderr)
 		page.Title(command, title)
 		for _, warning := range warnings {
-			page.Message(render.Warn, "Skipped "+warning.name+". "+warning.explanation)
+			page.Message(render.Warn, "envctl left out "+warning.name+". "+warning.explanation, warning.next)
 		}
 		return
 	}
@@ -139,7 +140,7 @@ func writeMasked(stderr io.Writer, state renderState, names []string) {
 	if state.enabled {
 		page := state.errorPage(stderr)
 		page.Title("run", "Run a program with your keys")
-		page.Message(render.Warn, "The program printed "+list+". envctl masked it in this output.")
+		page.Message(render.Warn, "The program printed "+list+". In the output you see the name in place of the key. Other places the program writes to may have the key itself.")
 		return
 	}
 	fmt.Fprintf(stderr, "envctl: note: masked %s in the program's output\n", list)
@@ -150,7 +151,7 @@ func writeLost(stderr io.Writer, state renderState, why string) {
 	if state.enabled {
 		page := state.errorPage(stderr)
 		page.Title("run", "Run a program with your keys")
-		page.Message(render.Fail, "Some of the program's output could not be written.", "The reason: "+why)
+		page.Message(render.Fail, "envctl could not write some of the program's output, so what you have is not complete.", "The reason: "+why)
 		return
 	}
 	fmt.Fprintf(stderr, "envctl: the program's output could not be written: %s\n", why)
