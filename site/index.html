@@ -94,9 +94,9 @@
           <p class="l opt">                with envctl run alone.</p>
           <p class="l opt">                New terminals need envctl's loading line in</p>
           <p class="l opt">                ~/.zshrc. To see it, run envctl doctor.</p>
-          <p class="l opt sel">  &gt; ◇ Command   Only a program started with</p>
-          <p class="l opt sel">                envctl run --only NAME gets it. If you are</p>
-          <p class="l opt sel">                not sure, choose this.</p>
+          <p class="l opt sel">  &gt; ◇ Command   envctl gives it only to a program started</p>
+          <p class="l opt sel">                with envctl run --only NAME. If you are not</p>
+          <p class="l opt sel">                sure, choose this.</p>
         </div>
         <div data-at="+3">
           <p class="l gap"></p>
@@ -208,11 +208,12 @@ envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data
   <div class="files">
     <div class="file"><div class="bar"><b>Preview the skill, then install it</b></div><div class="copy"><pre id="p-skill">envctl skill --dry-run
 envctl skill --yes</pre><button type="button" data-copy="p-skill" aria-label="Copy the skill commands">Copy</button></div><p class="hand">an agent can still ignore the skill</p></div>
-    <div class="file"><div class="bar"><b>Add this to ~/.claude/CLAUDE.md or AGENTS.md</b></div><div class="copy"><pre id="p-standing" class="prose">Use envctl for my API keys. Work with their names, and never ask me to paste a key
-into chat, a file or a command. Before you run `envctl ask NAME`, tell me what the
-key is for, whether you'd choose Shell or Command and why, and what to press. Let
-me choose in the window. Wait until envctl has saved the key, then run the program
-I asked for with `envctl run --only NAME -- COMMAND`. Never look at or print a key.</pre><button type="button" data-copy="p-standing" aria-label="Copy the standing instruction">Copy</button></div></div>
+    <div class="file"><div class="bar"><b>Add this to ~/.claude/CLAUDE.md or AGENTS.md</b></div><div class="copy"><pre id="p-standing" class="prose">Use envctl for my API keys, tokens and passwords. Work with their names, and never
+ask me to paste one into chat, a file or a command. Before you run `envctl ask NAME`,
+tell me what the key is for, whether you'd choose Shell or Command and why, and what
+to press. Let me choose in the window. Wait until envctl has saved the key, then run
+the program I asked for with `envctl run --only NAME -- COMMAND`. Never look at or
+print one.</pre><button type="button" data-copy="p-standing" aria-label="Copy the standing instruction">Copy</button></div></div>
   </div>
 </section>
 

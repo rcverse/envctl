@@ -107,7 +107,8 @@ const scanPage = `✦ ENVCTL / SCAN
   ◆ Shell     every program started with envctl run alone gets it, and so does
               every program and agent in a new terminal, once ~/.zshrc has
               envctl's loading line
-  ◇ Command   only a program started with envctl run --only NAME gets it
+  ◇ Command   envctl gives it only to a program started with
+              envctl run --only NAME
   Press A to show 5 keys that only one project uses.
 
 ▤ Save to your Keychain

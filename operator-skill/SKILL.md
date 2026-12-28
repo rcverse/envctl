@@ -9,6 +9,7 @@ metadata:
 
 Keep values in the user’s own terminal. Use key names in chat and commands.
 Never request, capture, print, inspect, or transmit key values or parts of them.
+Here a *key* is any secret that a program reads: an API key, a token, a password or a connection string.
 Never ask for a value in chat, a file, a command or an agent-visible terminal. Leave
 secret files, shell exports and environment variables that hold keys to the user.
 
@@ -18,7 +19,7 @@ The user knows what a key, a terminal and a `.env` file are, and may never have 
 for, what the window will ask and which key to press. Name who does each step: you, the user, or envctl. Say *key*,
 *backup*, *Shell* and *Command*, and explain an envctl word in one sentence when you first use it:
 
-- **Command**: only a program started with `envctl run --only NAME` gets the key. Right for one program or task, and
+- **Command**: envctl gives the key only to a program started with `envctl run --only NAME`. Right for one program or task, and
   when the user is not sure.
 - **Shell**: every program and agent in a new terminal gets the key, once `~/.zshrc` has envctl’s loading line. So does
   every program started with `envctl run` alone.
@@ -72,7 +73,7 @@ recommendation on which programs need it and how they start.
   program and agent started there can read it.
 
 If the trade-off matters, ask “Should every program in a new terminal get this key,
-or only the ones I start with its name?” Respect the user’s choice. They can change it later.
+or only programs started with its name?” Respect the user’s choice. They can change it later.
 
 ## Walk the user through entry
 
@@ -86,7 +87,7 @@ Enter saves, Ctrl-C to cancel and what happens after saving. Adapt these example
 
 > The script needs OPENAI_API_KEY to transcribe your memos, and envctl doesn’t have that key yet. I’ll open a new window for it, so the key stays out of this chat.
 >
-> The window first asks who gets the key. Press Enter to keep Command, so that only programs started with this key’s name get it.
+> The window first asks who gets the key. Press Enter to keep Command, so that envctl gives it only to programs started with this key’s name.
 >
 > Then paste the key and press Enter. You’ll see dots, and then how many characters arrived. Press Enter again to save, or R to start again. Ctrl-C cancels. I’ll wait here, and start the script once envctl has saved the key.
 
@@ -98,7 +99,7 @@ Enter saves, Ctrl-C to cancel and what happens after saving. Adapt these example
 
 **Replacement**
 
-> I’ll open a new window to replace OPENAI_API_KEY. The same programs get it as before, so the window asks only for the new key. Paste it and press Enter. Check the number of characters, then press Enter again to save. Ctrl-C cancels and keeps the old key. I’ll wait here.
+> I’ll open a new window to replace OPENAI_API_KEY. The same programs get it as before, though a terminal that is open keeps the old key, so the window asks only for the new key. Paste it and press Enter. Check the number of characters, then press Enter again to save. Ctrl-C cancels and keeps the old key. I’ll wait here.
 
 ### Verify the save
 
@@ -123,7 +124,7 @@ any program or agent that can read the file can read the key. For keys in `~/.zs
 file, suggest they run `envctl migrate` in their own terminal: they choose the keys, and envctl moves them and
 removes the old lines once they agree. Never run it yourself. For `.env` files, suggest they run `envctl scan FOLDER`
 in their own terminal, with the folder that holds their projects. It finds the keys that several projects share, saves the ones
-they choose and lists each line that still has a copy. It changes no file. Never run it yourself: the choice is theirs, and
+they choose and lists each line it finds that still has a copy. It changes no file. Never run it yourself: the choice is theirs, and
 envctl refuses it in a pipe. They delete the old lines themselves, after the steps for
 [clearing it up](https://github.com/rcverse/envctl/blob/main/docs/usage.md#move-a-key-out-of-env-or-zshrc).
 Leave the edit to them, and do not open the file.
@@ -167,7 +168,7 @@ user who wants to see what to do next.
 Doctor never repairs anything. Explain findings in terms of the user’s task. A Mac with no Shell
 keys needs no loading line. A missing line can explain why a tool that the user starts as usual cannot find
 a Shell key. Offer the user the choice of running it with `run --only` or adding the line to their own
-`~/.zshrc`. Never add it for them.
+`~/.zshrc`. Never add it for them, there or in any other file.
 The user’s terminal words these findings differently. The guide to
 [doctor findings](https://github.com/rcverse/envctl/blob/main/docs/troubleshooting.md#doctor-findings) pairs the two.
 
@@ -220,11 +221,12 @@ and the following wording for the user’s global agent instructions. Keep the o
 Do not look for exposed values, repeat them or make edits on your own.
 
 ```markdown
-Use envctl for my API keys. Work with their names, and never ask me to paste a key
-into chat, a file or a command. Before you run `envctl ask NAME`, tell me what the
-key is for, whether you'd choose Shell or Command and why, and what to press. Let
-me choose in the window. Wait until envctl has saved the key, then run the program
-I asked for with `envctl run --only NAME -- COMMAND`. Never look at or print a key.
+Use envctl for my API keys, tokens and passwords. Work with their names, and never
+ask me to paste one into chat, a file or a command. Before you run `envctl ask NAME`,
+tell me what the key is for, whether you'd choose Shell or Command and why, and what
+to press. Let me choose in the window. Wait until envctl has saved the key, then run
+the program I asked for with `envctl run --only NAME -- COMMAND`. Never look at or
+print one.
 ```
 
 Show the user the file path and exact edit before changing anything. Wait for explicit approval

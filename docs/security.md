@@ -1,6 +1,6 @@
 # What envctl protects, and what it doesn't
 
-envctl prevents accidents: a key in a chat, in a plain file, on a command line, or in the output that your agent
+envctl helps to prevent accidents: a key in a chat, in a plain file, on a command line, or in the output that your agent
 reads. It is **not a sandbox**, and it is not a lock.
 
 **An agent that may run any command on your Mac can get any saved key.** It can do that through envctl, with
@@ -31,13 +31,13 @@ What envctl does about each danger:
 
 | Danger | Does envctl stop it? | Why, and what you can do |
 | --- | --- | --- |
-| A key on a command line, in a log or in JSON | **Yes** | envctl's output has names only, apart from `export` and `load`, which are there to print keys. No option takes a key |
+| envctl itself puts a key on a command line, in a log or in JSON | **Yes** | envctl's output has names only, apart from `export` and `load`, which are there to print keys. No option takes a key. A program that has the key can still do all three |
 | A Command key that `export` or `load` prints | **Yes** | Those two leave Command keys out. Only `envctl run --only NAME` gives one to a program |
 | A program that prints a key to your agent, a pipe or a file | **Partly** | You see `[NAME masked]` in place of a whole key of 8 characters or more. A key that the program changed first, for example to base64, gets through. So does everything with `--raw-output` |
 | An agent that may run any command, or that runs in a terminal with your Shell keys | **No** | Limit what the agent may run, and leave the loading line out |
 | A program that sends a key somewhere, or writes it to a file itself | **No** | A program can read its own environment. Give keys only to programs you trust |
 | Software that records your terminal or your screen | **No** | envctl can clear its window, and not what other software recorded |
-| Somebody who gets into your Mac account, guesses a weak passphrase or steals an identity file | **No** | Protect your account, your passphrases and your identity files |
+| Somebody who gets into your Mac account or your Keychain, guesses a weak passphrase or steals an identity file | **No** | Protect your account, your passphrases and your identity files |
 | Sharing with a team, sync between Macs, older values of a key, automatic backups | **Not offered** | envctl is for one person on one Mac. You make the backups |
 
 ## Five common misunderstandings
@@ -81,9 +81,10 @@ What envctl does about each danger:
 - **`scan` reads keys from your projects,** when you run it on a folder. It opens the files named `.env` or `.env.something` there, and reads your saved keys to compare. It shows names, files and line numbers, saves
   the keys you tick, and changes nothing in the folder. It keeps no list of what it found, runs nothing from a project, and follows no link except the folder you name. If envctl's own folder is in the one you name, a save
   still writes there. The files may be somebody else's, so look at which projects a key is in before you save it. Each copy stays readable until you delete it, and `scan` does not look in code, in other files or in Git history.
+  It skips hidden folders, folders of dependencies such as `node_modules`, and samples such as `.env.example`, so a copy there does not show.
 - **Keep experiments apart.** For a test, set `ENVCTL_DIR` and `ENVCTL_SERVICE` to something other than what your real keys use.
-- **What envctl can save.** One line of ordinary English letters, digits, signs and spaces (printable ASCII), up to about 4,000 characters, and not empty. It takes no longer text, no other characters and no files. It cannot
-  show a whole key, and it takes no key from an option, an environment variable or standard input.
+- **What envctl can save.** One line of ordinary English letters, digits, signs and spaces (printable ASCII), up to about 4,000 characters, and not empty. It takes no longer text, no other characters and no files. It has
+  no screen that shows a whole key: `peek` shows eight characters. `export` and `load` do print whole keys, for a shell to load. envctl takes no key from an option, an environment variable or standard input.
 
 ## How a typed key travels
 
@@ -101,7 +102,7 @@ for your own terminal only. When an agent runs `ask` and you paste the key into 
 wait behind `set`, envctl leaves them alone and opens the window, and then your terminal hides nothing.
 
 `peek` shows the first four and the last four characters, in a new window, and only for a key of at least 12 characters. For a shorter one it shows nothing. The characters travel over the same kind of memory-only
-connection, and whoever ran `peek` gets only the message that you looked.
+connection, and whoever ran `peek` gets no characters: only a message that you looked, or why you did not, such as a key that is too short.
 
 This is what happens when an agent asks for a key and then transcribes voice memos with it:
 
@@ -128,7 +129,7 @@ sequenceDiagram
 ## How a program's output is masked
 
 When a program's output goes anywhere but a terminal, a second envctl process stands between the program and whoever reads it. It puts `[NAME masked]` in place of each whole key: the keys that envctl gave the program, and
-saved keys that the program got from your terminal. This second process gets the keys through a private pipe, never in its arguments, its environment or a file. It holds them in memory for as long as anything can
+saved keys that the program got from your terminal under the same name. This second process gets the keys through a private pipe, never in its arguments, its environment or a file. It holds them in memory for as long as anything can
 still write to that output, even if the program itself has dropped them. So a program that you leave running stays masked. In a list of processes it is `envctl __mask`.
 
 Masking catches accidents. A program that means to give a key away can encode it, split it or send it. Keys of fewer than 8 characters are not masked, because they would match ordinary text. **In a terminal nothing is
@@ -144,7 +145,7 @@ again when an agent gives that name.
 1. `export` prints your Shell keys, for your own shell to load. It leaves Command keys out.
 2. `load` prints the Shell keys from a backup. It leaves Command keys out.
 3. `run` puts keys in the process environment of the program you start. It passes a printed key on when the output is a terminal, or when you add `--raw-output`.
-4. `backup` writes every key into an encrypted file, Shell and Command.
+4. `backup` writes your keys into an encrypted file, Shell and Command, or only those you name after `--only`.
 5. `migrate --undo` writes a key you moved back into your startup file as plain text, after you agree.
 
 Plain output calls Command keys **hidden**. Hidden credentials never come out of `export`, `load` or a plain `envctl run`. They are in every full backup, and `run --only` gives them to a program when you name them. `run` adds keys. It takes
@@ -165,7 +166,7 @@ key. The one exception is a file from the old zsh envctl, `envctl-backup v1`: it
 
 ## Release files
 
-envctl is not notarised by Apple. The files carry only the signature that Go gives every program, which says nothing about who made it. What you can rely on is GitHub's HTTPS download, the `SHA256SUMS` file of the release, and a rebuild from
+envctl is not notarised by Apple, and no signature says who made its files. The file for Macs with Apple silicon carries the automatic one that Go adds. The others carry none. What you can rely on is GitHub's HTTPS download, the `SHA256SUMS` file of the release, and a rebuild from
 the release's tag that gives the same bytes, as [the release runbook](release.md#reproduce-a-release) describes. The checksums show that your file is the published one, not who built it.
 
 ## Report a problem

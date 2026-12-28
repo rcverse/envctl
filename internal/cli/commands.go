@@ -90,7 +90,7 @@ func writeKeyList(page render.Page, names []string, index map[string]store.Polic
 // Who gets a key, in one explanation for every screen. The entry window has the same in its script.
 const (
 	shellGets   = "every program started with envctl run alone gets it, and so does every program and agent in a new terminal, once ~/.zshrc has envctl's loading line"
-	commandGets = "only a program started with envctl run --only NAME gets it"
+	commandGets = "envctl gives it only to a program started with " // and the command, in one piece
 	shellFor    = "for every program in a new terminal"
 	commandFor  = "for a program you name it for"
 )
@@ -169,7 +169,7 @@ func cmdPolicy(s *store.Store, command string, args []string, stdout io.Writer, 
 func writeScope(stdout io.Writer, state renderState, command, name, action string, policy store.Policy) {
 	details := []string{"Every program and agent in a new terminal gets it, once ~/.zshrc has envctl's loading line.", "To start a program with it: envctl run --only " + name + " -- COMMAND"}
 	if policy == store.Hidden {
-		details[0] = "Only a program that you start with its name gets it. A program that is already running keeps the keys it has."
+		details[0] = "envctl gives it only to a program started with its name. A program that is already running keeps the keys it has."
 	}
 	writeReceipt(stdout, state, command, "Change who gets a key", name, action, name+" is "+scopeName(policy)+".", details...)
 }

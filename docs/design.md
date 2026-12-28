@@ -105,7 +105,8 @@ the README, the website, and what the skill has an agent say.
 - **envctl's own ideas are explained where a task first depends on them:** Shell, Command, the loading line, the skill, what the Keychain does here, what a backup's passphrase is for, and
   identity files. What an API key, a terminal, an environment variable or a `.env` file is, the reader knows.
 - **Shell and Command have one explanation.** Shell: every program and agent in a new terminal gets the key, once `~/.zshrc` has envctl's loading line, and so does every program started with
-  `envctl run` alone, without `--only`. Command: only a program started with `envctl run --only NAME` gets it. Someone who is not sure chooses Command.
+  `envctl run` alone, without `--only`. Command: envctl gives it only to a program started with `envctl run --only NAME`. envctl is
+  the actor there, because other software on the Mac can still get the key. Someone who is not sure chooses Command.
 - **One example:** an agent transcribes voice memos with `OPENAI_API_KEY`, and another project uses the same saved key later.
 
 These terms stay off every screen and help page, apart from a command, an option or a name to type. A test reads this table.

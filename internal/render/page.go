@@ -423,6 +423,15 @@ func Wrap(text string, width int) []string {
 	return append(lines, line)
 }
 
+// Lines is Wrap for text that a caller prints itself, with its Whole parts back as they were.
+func Lines(text string, width int) []string {
+	lines := Wrap(text, width)
+	for i, line := range lines {
+		lines[i] = strings.ReplaceAll(line, held, " ")
+	}
+	return lines
+}
+
 // gather puts pieces that must stay whole on as few lines as hold them.
 func gather(width int, pieces []string) []string {
 	var lines []string

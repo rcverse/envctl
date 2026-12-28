@@ -43,7 +43,7 @@ envctl skill --yes
 
 > **You** Transcribe the voice memos in `~/Memos` with OpenAI.
 >
-> **Agent** The script needs OPENAI_API_KEY, and envctl doesn’t have it yet. I’ll open a new window for it, so the key stays out of this chat. Press Enter to keep Command, so that only programs started with this key’s name get it. Then paste the key and press Enter twice. I’ll wait here.
+> **Agent** The script needs OPENAI_API_KEY, and envctl doesn’t have it yet. I’ll open a new window for it, so the key stays out of this chat. Press Enter to keep Command, so that envctl gives it only to programs started with this key’s name. Then paste the key, press Enter, check the number of characters, and press Enter again. I’ll wait here, and start the script with the key once envctl has saved it.
 
 ![The agent asks for OPENAI_API_KEY and waits. In a separate window, you paste the key, shown as dots, and save it. The agent then runs the script.](docs/images/command.gif)
 
@@ -64,11 +64,12 @@ Next week another project needs the same key. It is already there, and you paste
 Add this to `~/.claude/CLAUDE.md`, or to the `AGENTS.md` that your agent reads everywhere:
 
 ```markdown
-Use envctl for my API keys. Work with their names, and never ask me to paste a key
-into chat, a file or a command. Before you run `envctl ask NAME`, tell me what the
-key is for, whether you'd choose Shell or Command and why, and what to press. Let
-me choose in the window. Wait until envctl has saved the key, then run the program
-I asked for with `envctl run --only NAME -- COMMAND`. Never look at or print a key.
+Use envctl for my API keys, tokens and passwords. Work with their names, and never
+ask me to paste one into chat, a file or a command. Before you run `envctl ask NAME`,
+tell me what the key is for, whether you'd choose Shell or Command and why, and what
+to press. Let me choose in the window. Wait until envctl has saved the key, then run
+the program I asked for with `envctl run --only NAME -- COMMAND`. Never look at or
+print one.
 ```
 
 </details>
@@ -89,13 +90,13 @@ Type `envctl` on its own to see what needs your attention and choose what to do 
 
 The binary is not notarised by Apple. Homebrew checks it against the checksum that the release publishes. The [install guide](docs/install.md) has the other ways: Go, a build from source, and Linux.
 
-**Do you have keys in files already?** `envctl migrate` shows the keys in your zsh startup files. You choose, envctl copies them to your Keychain, checks each copy, and removes the old lines after you agree. `envctl scan ~/Dev` looks through the `.env` files of your projects, saves each key you choose once, and lists every line that still has a copy. It changes no file, so [you delete those lines yourself](docs/usage.md#move-a-key-out-of-env-or-zshrc). Until an old copy is gone, your agent can still read it there.
+**Do you have keys in files already?** `envctl migrate` lists the keys in your zsh startup files by name. You choose, envctl copies them to your Keychain, checks each copy, and removes the old lines after you agree. `envctl scan ~/Dev` looks through the `.env` files of your projects, saves each key you choose once, and lists every line it finds that still has a copy. It changes no file, so [you delete those lines yourself](docs/usage.md#move-a-key-out-of-env-or-zshrc). Until an old copy is gone, your agent can still read it there.
 
 ## Choose who gets each key
 
 You choose when you save a key, and you can change it later with `envctl scope NAME shell` or `envctl scope NAME command`.
 
-| | Who gets the key | Good for |
+| | Who envctl gives the key to | Good for |
 |---|---|---|
 | **Command** (start here) | Only a program started with the key’s name: `envctl run --only NAME -- COMMAND` | A key that one script, test or project needs |
 | **Shell** | Every program and agent in a new terminal, once `~/.zshrc` has envctl’s loading line. So does every program started with `envctl run` alone | A key that many of your tools need |
@@ -106,11 +107,11 @@ The loading line makes each new terminal load your Shell keys. You add it once, 
 eval "$(envctl export)"
 ```
 
-Don’t run `envctl export` on its own, because it prints your keys. If you let agents run any command in your terminal, leave the line out and use Command.
+Don’t run `envctl export` on its own, because it prints your keys. If you let agents run any command in your terminal, leave the line out and use Command. Command does not stop such an agent: it can name the key itself, and envctl does not ask you.
 
 ## What it can’t do
 
-envctl prevents accidents: keys in chats, in files, in the output your agent reads. **It is not a lock against an agent that may run any command.**
+envctl helps to prevent accidents: keys in chats, in files, in the output your agent reads. It relies on your agent to follow the skill, and an agent can ignore it. **It is not a lock against an agent that may run any command.**
 
 - **An agent that may run any command can get any saved key,** through envctl or through macOS’s own `security` tool, and nothing asks you first. Limit what your agent may run.
 - **An agent in a terminal that loaded your Shell keys can read them.** So can every other program you start there.
@@ -118,7 +119,7 @@ envctl prevents accidents: keys in chats, in files, in the output your agent rea
 - **envctl is for one person on a Mac.** It doesn’t sync keys or share them with a team, and you make the backups yourself. On Linux it can load a backup and nothing more.
 - **It saves keys, tokens and passwords of one line.** Keep SSH keys in your SSH agent, and certificates in files.
 
-[What envctl protects, and what it doesn’t](docs/security.md) tells you more.
+[What envctl protects, and what it doesn’t](docs/security.md) tells you more. Read it before you let an agent run commands on your Mac.
 
 ## Guides
 

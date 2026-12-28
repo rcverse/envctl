@@ -159,6 +159,9 @@ func TestAcceptanceSiteShowsRealCommands(t *testing.T) {
 	}
 	global, shown := runBinary(t, nil, "", "help", "all").stdout, 0
 	for _, match := range siteCommandPattern.FindAllStringSubmatch(page, -1) {
+		if strings.Contains(match[0], `class="prose"`) {
+			continue // sentences, which name envctl in passing
+		}
 		for _, line := range strings.Split(siteText(match[1]+match[2]+match[3]), "\n") {
 			_, command, found := strings.Cut(line, "envctl ")
 			if !found || strings.HasPrefix(line, "Use ") || strings.HasPrefix(line, "Read ") || strings.Contains(line, "`") {

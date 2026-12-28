@@ -3032,7 +3032,7 @@ func TestAcceptanceInventoryAndOperator(t *testing.T) {
 		}
 	}
 	r = runBinary(t, env, "", "skill", "--print")
-	for _, want := range []string{"envctl-version: 0.8.0", "envctl doctor", "envctl manifest", "never executes backup, restore or load", "never reads, copies or transmits archive or identity files"} {
+	for _, want := range []string{"envctl-version: 0.8.0", "envctl doctor", "envctl manifest", "never executes backup, restore or load", "never reads, copies or transmits backup or identity files"} {
 		if !strings.Contains(r.stdout, want) {
 			t.Errorf("compiled operator skill missing %q", want)
 		}

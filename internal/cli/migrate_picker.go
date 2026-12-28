@@ -269,10 +269,10 @@ func (p *picker) draw(m *keyTask) {
 		foot = append(foot, "")
 		for _, scope := range [][2]string{
 			{"  ◆ Shell     ", p.shell},
-			{"  ◇ Command   ", commandGets},
+			{"  ◇ Command   ", commandGets + render.Whole("envctl run --only NAME")},
 		} {
 			lead := scope[0]
-			for _, line := range render.Wrap(scope[1], width-1-render.Width(lead)) {
+			for _, line := range render.Lines(scope[1], width-1-render.Width(lead)) {
 				foot = append(foot, lead+line)
 				lead = strings.Repeat(" ", render.Width(lead))
 			}

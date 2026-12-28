@@ -47,8 +47,8 @@ More:
 const whoGetsIt = `  Shell     Every program and agent in a new terminal gets the key, once
             ~/.zshrc has envctl's loading line: eval "$(envctl export)"
             So does every program started with envctl run alone.
-  Command   Only a program started with envctl run --only NAME gets the key.
-            If you are not sure, choose this.
+  Command   envctl gives the key only to a program started with
+            envctl run --only NAME. If you are not sure, choose this.
 `
 
 // fullHelp is the reference behind the first page.

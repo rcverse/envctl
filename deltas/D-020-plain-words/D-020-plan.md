@@ -39,4 +39,5 @@ notes: `.harness/staging/D-020/compare/` holds every old screen, message and hel
 with new for the reviewer. · The words are held by the table in `docs/design.md` and `avoided()` in `wording_test.go`; what the skill has an agent say is held by `operator_test.go`. · The standing
 instruction stands in four files (skill, README, agent guide, website) and a test compares them. · Acceptance tests share the login Keychain: at more than five parts at once they fail by
 accident, and `TestAcceptanceHealthFindings` then loses a listed key. · Still in old words: `docs/usage.md`, `troubleshooting.md` (quotes old messages), `recovery.md`, `install.md`,
-`agent-setup.md`, `for-agents.md`, all for T7; `scripts/draw-images` waits for the site's demonstration, T8 before T9.
+`agent-setup.md`, `for-agents.md`, all for T7; `scripts/draw-images` waits for the site's demonstration, T8 before T9. · Run both suites, acceptance too, after any change to words that tests quote: T3 left an old quote that only acceptance held. · A plant is proof only when its
+test is green without the plant: `TestPublicFileManifest` and `TestPublicTreeScan` fail in every planted copy, so name the exact test.

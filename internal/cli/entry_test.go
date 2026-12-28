@@ -669,10 +669,10 @@ func TestEntryScopeMenu(t *testing.T) {
 	t.Setenv("TERM", "xterm-256color")
 	for _, colour := range []bool{false, true} {
 		t.Setenv("NO_COLOR", "1")
-		marker := "  > ◇ Command   Only a program started with envctl run --only NAME gets it. If\n"
+		marker := "  > ◇ Command   envctl gives it only to a program started with\n"
 		if colour {
 			t.Setenv("NO_COLOR", "")
-			marker = "  \x1b[1m\x1b[38;5;153m> ◇ Command   \x1b[0m\x1b[1m\x1b[38;5;153mOnly a program started with envctl run --only NAME gets it. If\x1b[0m\n"
+			marker = "  \x1b[1m\x1b[38;5;153m> ◇ Command   \x1b[0m\x1b[1m\x1b[38;5;153menvctl gives it only to a program started with\x1b[0m\n"
 		}
 		log := filepath.Join(t.TempDir(), "window.log")
 		launcher := &syntheticLauncher{stdin: "synthetic\n\n", outLog: log}
