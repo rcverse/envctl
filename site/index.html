@@ -9,12 +9,12 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="envctl">
 <meta property="og:url" content="https://rcverse.github.io/envctl/">
-<meta property="og:title" content="One place for your API keys on your Mac. Your coding agent uses them by name.">
+<meta property="og:title" content="One place for your API keys on your Mac. Your agent asks. You type the key.">
 <meta property="og:description" content="envctl is a command-line tool for your Mac. It keeps your API keys in your Keychain and gives them by name to the programs that need them.">
 <meta property="og:image" content="https://rcverse.github.io/envctl/social.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="envctl. One place for your API keys on your Mac. Your coding agent uses them by name.">
+<meta property="og:image:alt" content="envctl. One place for your API keys on your Mac. Your agent asks. You type the key.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#2d2c2f">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -30,62 +30,51 @@
 <a class="skip" href="#how">Skip to how it works</a>
 <header class="nav">
   <a class="mark" href="#top" aria-label="envctl, top of the page"><img src="logo.svg" width="99" height="30" alt="envctl"></a>
-  <nav aria-label="On this page"><a href="#how">How it works</a><a href="#keys">Your keys</a><a href="#scope">Shell or Command</a><a href="#move">New Mac</a><a href="#limits">Limits</a><a href="#install">Install</a></nav>
+  <nav aria-label="On this page"><a href="#how">How it works</a><a href="#scope">Who gets a key</a><a href="#move">New Mac</a><a href="#limits">Limits</a></nav>
   <a class="repo" href="https://github.com/rcverse/envctl"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span>GitHub</span></a>
+  <a class="get" href="#install">Install</a>
 </header>
 
 <main id="top">
-<section class="opening split" id="demo" data-tab="s-agent" aria-label="What envctl does">
-  <h1><span class="theirs">One place for your API keys on your Mac.</span> <span class="yours">Your coding agent uses them by name.</span></h1>
+<section class="opening split" id="demo" data-dur="24.6" data-open="2.4" aria-label="What envctl does">
+  <h1><span class="theirs">One place for your API keys on your Mac.</span> <span class="yours">Your agent asks. You type the key.</span></h1>
   <div class="pick theirs">
-    <div class="tabs" role="tablist" aria-label="Two ways to use envctl">
-      <button type="button" role="tab" id="t-agent" aria-controls="s-agent" aria-selected="true">With your agent</button>
-      <button type="button" role="tab" id="t-cli" aria-controls="s-cli" aria-selected="false" tabindex="-1">In the terminal</button>
-    </div>
+    <div class="steps" role="group" aria-label="The four steps"><button type="button" data-from="0">Add</button><button type="button" data-from="10.4">Run</button><button type="button" data-from="15.6">Use again</button><button type="button" data-from="20.8">See all</button></div>
     <div class="controls" hidden><button type="button" class="play" aria-label="Pause"></button><button type="button" class="replay" aria-label="Replay"></button></div>
   </div>
-  <p class="hand yours note"><span data-until="open"><span class="for-agent">a window will open here</span><span class="for-cli">envctl will ask here</span></span><span data-at="open" class="for-agent">you type the key here. your agent just sees “set”</span><span data-at="open" class="for-cli">you type the key in your own terminal</span></p>
-
+  <p class="hand yours note"><span data-until="open">a window will open here</span><span class="still" data-at="open" data-until="11">you type the key here. your agent just sees “set”</span><span data-at="11" data-until="16.4">the script gets the key. your agent gave the name</span><span data-at="16.4" data-until="21.6">same key, another script. you type nothing</span><span data-at="21.6" data-until="end">every key you saved, in one place</span></p>
   <div class="theirs desk">
-    <div class="win scene" id="s-agent" role="tabpanel" aria-labelledby="t-agent" tabindex="0" data-dur="20.7" data-open="3.8">
-      <div class="bar"><b>Your coding agent</b><span>~/voice-memos</span></div>
+    <div class="win">
+      <div class="bar"><b>Your coding agent</b><span>one conversation</span></div>
       <div class="in chat">
         <p class="you"><span class="gt">&gt;</span> Transcribe the voice memos in ~/Memos with OpenAI.</p>
-        <div class="tool" data-at=".5"><p class="use">Skill: envctl <span class="wait" data-until="1.3">loading…</span><span class="ok" data-at="1.3">✓ loaded</span></p></div>
-        <p class="says" data-at="1.7">The script needs an OpenAI key, so I’ll open a new window for it. Press Enter to keep <b>Command</b>, so that envctl gives the key only to programs started with its name. Then paste the key, press Enter, check the number of characters, and press Enter again.</p>
-        <div class="tool" data-at="3"><p class="cmd">envctl --no-tui ask <span class="tag" id="ask-name">OPENAI_API_KEY</span></p>
-          <div class="reply"><p class="wait" data-at="3.4" data-until="+10">Waiting for you to type the key…</p><p class="ok" data-at="+10.4" data-room><span class="tag" id="heard-set">OPENAI_API_KEY set</span></p></div></div>
-        <p class="says" data-at="+11.4">envctl has saved the key. You can close the window. I’m starting the script now.</p>
-        <div class="tool" data-at="+12.6"><p class="cmd">envctl run --only OPENAI_API_KEY -- python transcribe.py ~/Memos</p>
-          <div class="reply"><p class="wait" data-at="+12.8" data-until="+14.6">Running…</p><p class="ok" data-at="+14.6">✓ 12 memos transcribed</p></div></div>
-        <p class="says" data-at="+15.6">Done. The text of all 12 memos is in ~/Memos, one file for each.</p>
-      </div>
-    </div>
-    <div class="win scene" id="s-cli" role="tabpanel" aria-labelledby="t-cli" tabindex="0" data-dur="18.5" data-open="1.2">
-      <div class="bar"><b>Terminal</b><span>~/voice-memos</span></div>
-      <div class="in shell">
-        <p class="cmd"><span class="gt">%</span> envctl set <span class="tag" id="set-name">OPENAI_API_KEY</span></p>
-        <div class="out" data-at="open" data-envctl="set"><p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ SET</span></p><p class="l">  <b>Save a key</b></p><div data-at="+10.4" data-room><p class="l">  <span class="ok">✓</span> Saved <span class="tag" id="heard-stored">OPENAI_API_KEY</span>.</p></div></div>
-        <p class="cmd" data-at="+11.8"><span class="gt">%</span> <span data-type="+11.8 +13.4">envctl run --only OPENAI_API_KEY -- python transcribe.py ~/Memos</span></p>
-        <div class="reply" data-at="+13.6"><p class="wait" data-until="+15">Running…</p><p class="ok" data-at="+15">✓ 12 memos transcribed</p></div>
-        <p class="cmd" data-at="+15.8"><span class="gt">%</span> <span data-type="+15.8 +16.4">envctl list</span></p>
-        <div class="out" data-at="+16.7" data-envctl="list"><p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ LIST</span></p><p class="l">  <b>1 saved key</b></p><p class="l gap"></p><p class="l"><i>◇</i> <b>Command</b>   <span class="dim">for programs started with run --only NAME</span></p><p class="l">  OPENAI_API_KEY</p></div>
+        <div class="tool" data-at=".4"><p class="use">Skill: envctl <span class="ok">✓ loaded</span></p></div>
+        <p class="says" data-at=".8">The script needs an OpenAI key, so I’ll open a new window for it. Press Enter to keep <b>Command</b>, then paste the key and press Enter. Check the number of characters, and press Enter again.</p>
+        <div class="tool" data-at="2"><p class="cmd">envctl --no-tui ask <span class="tag" id="ask-name">OPENAI_API_KEY</span></p>
+          <div class="reply"><p class="wait" data-at="2.3" data-until="+7.5">Waiting for you to type the key…</p><p class="ok" data-at="+7.5" data-room><span class="tag" id="heard-set">OPENAI_API_KEY set</span></p></div></div>
+        <p class="says" data-at="10.5">envctl has saved the key. You can close the window. I’m starting the script now.</p>
+        <div class="tool" data-at="11"><p class="cmd">envctl run --only <span class="tag" id="run-name">OPENAI_API_KEY</span> -- python transcribe.py ~/Memos</p>
+          <div class="reply"><p class="wait" data-at="11.3" data-until="14.6">Running…</p><p class="ok" data-at="14.6">✓ 12 memos transcribed</p></div></div>
+        <p class="you" data-at="15.7"><span class="gt">&gt;</span> Now summarise my notes in ~/Notes, with the same OPENAI_API_KEY.</p>
+        <div class="tool" data-at="16.4"><p class="cmd">envctl run --only <span class="tag" id="again-name">OPENAI_API_KEY</span> -- python summarise.py ~/Notes</p>
+          <div class="reply"><p class="wait" data-at="16.7" data-until="19.8">Running…</p><p class="ok" data-at="19.8">✓ 9 notes summarised</p></div></div>
+        <p class="you" data-at="20.9"><span class="gt">&gt;</span> Which keys do I have?</p>
+        <div class="tool" data-at="21.5"><p class="cmd">envctl list --json</p></div>
+        <p class="says" data-at="22.6">Four: BRAVE_API_KEY, ELEVENLABS_API_KEY, GITHUB_TOKEN and OPENAI_API_KEY. To see them yourself, run <b>envctl list</b>.</p>
       </div>
     </div>
   </div>
-
   <div class="yours desk">
     <div class="slot" aria-hidden="true"></div>
-    <div class="win entry" data-at="open" role="group" aria-label="Where you type the key">
-      <div class="bar for-agent"><b>A new window on your Mac</b><span>Ghostty or Terminal</span></div>
-      <div class="bar for-cli"><b>The same terminal</b><span>envctl asks right there</span></div>
+    <div class="stack">
+    <div class="win pane" id="entry" data-at="open" data-until="11" role="group" aria-label="Where you type the key">
+      <div class="bar"><b>A new window on your Mac</b><span>Ghostty or Terminal</span></div>
       <div class="in" data-envctl="entry set">
-        <p class="l for-agent"><b class="ember">✦ ENVCTL</b> <span class="dim">/ ENTRY</span></p>
-        <p class="l for-cli"><b class="ember">✦ ENVCTL</b> <span class="dim">/ SET</span></p>
+        <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ ENTRY</span></p>
         <p class="l">  <b>Save a key</b></p>
         <p class="l gap"></p>
         <p class="l"><i>◇</i> <b>Key</b></p>
-        <p class="l">  <span class="tag" id="entry-name" data-at="+1.5" data-room>OPENAI_API_KEY</span>   <span class="dim">new</span></p>
+        <p class="l">  <span class="tag" id="entry-name" data-at="+1.4" data-room>OPENAI_API_KEY</span>   <span class="dim">new</span></p>
         <p class="l gap"></p>
         <p class="l"><i>▤</i> <b>Who gets it</b>   <span class="dim">↑↓ Choose   Enter Next   Ctrl-C Cancel</span></p>
         <div>
@@ -96,142 +85,176 @@
           <p class="l opt sel">                with envctl run --only NAME. If you are not</p>
           <p class="l opt sel">                sure, choose this.</p>
         </div>
-        <div data-at="+3">
+        <div data-at="+2.4">
           <p class="l gap"></p>
           <p class="l"><i>✎</i> <b>Paste or type it</b></p>
           <p class="l dim">  One dot per character   Backspace Erase   Ctrl-C Cancel</p>
-          <p class="l">  Value     <span class="blue" data-at="+4.4">•••••••••••••••••••••••</span></p>
+          <p class="l">  Value     <span class="blue" data-at="+3.4">•••••••••••••••••••••••</span></p>
         </div>
-        <div data-at="+5.4">
+        <div data-at="+4.2">
           <p class="l">  <i>?</i> 23 characters. Save this key?</p>
           <p class="l dim">    Enter saves. R starts again. Ctrl-C cancels.</p>
         </div>
-        <div data-at="+8.2">
-          <p class="l for-agent">  <span class="ok" id="entry-done">✓</span> Got it: 23 characters.</p>
-          <p class="l dim for-agent">    You can close this window.</p>
-          <p class="l for-cli">  <span class="ok">✓</span> Saved OPENAI_API_KEY.</p>
+        <div data-at="+5.7">
+          <p class="l">  <span class="ok" id="entry-done">✓</span> Got it: 23 characters.</p>
+          <p class="l dim">    You can close this window.</p>
         </div>
+      </div>
+    </div>
+      <div class="pane" data-at="11" data-until="21.4">
+        <div class="win job" data-at="11">
+          <div class="bar"><b>transcribe.py</b><span>what the script gets</span></div>
+          <div class="in"><p class="row"><span class="ember" data-at="12.5">OPENAI_API_KEY=</span><span class="dots" id="given-1" data-at="12.9">•••••••••••••••••••••••</span></p><p class="row dim"><span data-at="13.3">Reading 12 memos…</span></p><p class="row ok"><span data-at="14.3">✓ 12 memos transcribed</span></p></div>
+        </div>
+        <div class="win job" data-at="16.4">
+          <div class="bar"><b>summarise.py</b><span>what the script gets</span></div>
+          <div class="in"><p class="row"><span class="ember" data-at="17.8">OPENAI_API_KEY=</span><span class="dots" id="given-2" data-at="18.2">•••••••••••••••••••••••</span></p><p class="row dim"><span data-at="18.6">Reading 9 notes…</span></p><p class="row ok"><span data-at="19.5">✓ 9 notes summarised</span></p></div>
+        </div>
+      </div>
+      <div class="win pane" data-at="21.8" data-until="end">
+        <div class="bar"><b>Terminal</b><span>envctl list</span></div>
+        <div class="in" data-envctl="keys"><p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ LIST</span></p><p class="l">  <b>4 saved keys</b></p><p class="l gap"></p><p class="l"><i>◆</i> <b>Shell</b>   <span class="dim">for terminals that load Shell keys</span></p><p class="l">  GITHUB_TOKEN</p><p class="l gap"></p><p class="l"><i>◇</i> <b>Command</b>   <span class="dim">for programs started with run --only NAME</span></p><p class="l">  BRAVE_API_KEY</p><p class="l">  ELEVENLABS_API_KEY</p><p class="l">  <span class="tag">OPENAI_API_KEY</span></p></div>
       </div>
     </div>
   </div>
   <i class="seam" aria-hidden="true"></i>
-  <span class="tag fly" aria-hidden="true" data-scene="s-agent" data-fly="#ask-name|#entry-name" data-span="+.5 +1.5">OPENAI_API_KEY</span>
-  <span class="tag fly" aria-hidden="true" data-scene="s-agent" data-fly="#entry-name|#heard-set" data-span="+9.4 +10.4">OPENAI_API_KEY set</span>
-  <span class="tag fly" aria-hidden="true" data-scene="s-cli" data-fly="#set-name|#entry-name" data-span="+.5 +1.5">OPENAI_API_KEY</span>
-  <span class="tag fly" aria-hidden="true" data-scene="s-cli" data-fly="#entry-name|#heard-stored" data-span="+9.4 +10.4">OPENAI_API_KEY</span>
+  <span class="tag fly" aria-hidden="true" data-fly="#ask-name|#entry-name" data-span="+.2 +1.4">OPENAI_API_KEY</span>
+  <span class="tag fly" aria-hidden="true" data-fly="#entry-name|#heard-set" data-span="+6.3 +7.5">OPENAI_API_KEY set</span>
+  <div class="crossing" aria-hidden="true">
+    <div class="side left"><span class="fly" data-fly="#run-name|#given-1" data-span="11.5 12.9"><span class="tag">OPENAI_API_KEY</span></span></div>
+    <div class="side right"><span class="fly" data-fly="#run-name|#given-1" data-span="11.5 12.9"><span class="dots">•••••••••••••••••••••••</span></span></div>
+    <div class="side left"><span class="fly" data-fly="#again-name|#given-2" data-span="16.8 18.2"><span class="tag">OPENAI_API_KEY</span></span></div>
+    <div class="side right"><span class="fly" data-fly="#again-name|#given-2" data-span="16.8 18.2"><span class="dots">•••••••••••••••••••••••</span></span></div>
+  </div>
 
   <p class="label theirs">The chat and the memos are made up. The envctl text is what envctl prints, shortened.</p>
 
   <div class="start" id="start">
-    <p class="stand"><b class="name">envctl</b> is a command-line tool for your Mac. It keeps your API keys in your <mark>Keychain</mark> and gives them by name to the programs that need them. Your coding agent asks for a key <mark>by name</mark>. You type it in <mark>a window of your own</mark>, so it stays out of the chat.</p>
+    <p class="stand"><b class="name">envctl</b> is a command-line tool for your Mac. It keeps your API keys in your <mark>Keychain</mark> and gives them <mark>by name</mark> to the programs that need them. It’s free and open source, and envctl itself never connects to the internet.</p>
     <div class="way"><h2>Install with your coding agent</h2>
       <div class="copy"><pre id="p-agent">Read https://github.com/rcverse/envctl/blob/main/docs/for-agents.md and help me install envctl on this Mac. Show me what you’ll change before you install anything.</pre><button type="button" data-copy="p-agent" aria-label="Copy the message for your coding agent">Copy</button></div></div>
     <div class="way"><h2>Install in the terminal</h2>
       <div class="copy"><pre id="p-cli">brew install rcverse/tap/envctl
-envctl set OPENAI_API_KEY
-envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data-copy="p-cli" aria-label="Copy the install commands">Copy</button></div></div>
+envctl</pre><button type="button" data-copy="p-cli" aria-label="Copy the install commands">Copy</button></div></div>
   </div>
 </section>
 
 <section class="why" id="why" aria-labelledby="why-h">
   <div class="split parts">
-    <h2 id="why-h"><span class="theirs">Today, your key<br>is in five places.</span> <span class="yours">With envctl,<br>it is in one.</span></h2>
-    <p class="intro theirs">You pasted it wherever something asked for it. <mark>Any program or agent that can read those places can read the key.</mark> When you replace it, you have to find them all.</p>
-    <p class="intro yours">Your Mac’s <mark>Keychain</mark> holds it, encrypted. Every project uses the same saved key by its name, and you replace it once.</p>
-    <ul class="theirs places" aria-label="Where one key can be today"><li><code>~/.zshrc</code><span class="cover">the key, hidden</span></li><li><code>voice-memos/.env</code><span class="cover">the key, hidden</span></li><li><code>meeting-notes/.env</code><span class="cover">the key, hidden</span></li><li><code>shop/.env</code><span class="cover">the key, hidden</span></li><li>A chat from last week<span class="cover">the key, hidden</span></li></ul>
-    <div class="yours desk"><div class="win">
-      <div class="bar"><b>Terminal</b><span>envctl list</span></div>
-      <div class="in" data-envctl="keys">
-        <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ LIST</span></p><p class="l">  <b>4 saved keys</b></p><p class="l gap"></p>
-        <p class="l"><i>◆</i> <b>Shell</b>   <span class="dim">for terminals that load Shell keys</span></p><p class="l">  GITHUB_TOKEN</p><p class="l gap"></p>
-        <p class="l"><i>◇</i> <b>Command</b>   <span class="dim">for programs started with run --only NAME</span></p><p class="l">  DATABASE_URL</p><p class="l">  OPENAI_API_KEY</p><p class="l">  SHOP_API_KEY</p>
-      </div></div></div>
+    <h2 id="why-h"><span class="theirs">Your keys are all<br>over the place.</span> <span class="yours">Put them<br>in one.</span></h2>
+    <p class="intro theirs">Each one went wherever something asked for it. <mark>When you need it again, you have to find it.</mark></p>
+    <p class="intro yours">Your Mac’s <mark>Keychain</mark> holds them. Your scripts, your tools and your agent use each key by its name.</p>
+    <ul class="theirs places" aria-label="Where your keys can be today"><li><code>GITHUB_TOKEN</code><span><code>~/.zshrc</code></span></li><li><code>OPENAI_API_KEY</code><span>a chat from last week</span></li><li><code>ELEVENLABS_API_KEY</code><span>a note to yourself</span></li><li><code>BRAVE_API_KEY</code><span><code>~/.secrets</code></span></li></ul>
+    <ul class="yours places" aria-label="Your keys with envctl"><li><span class="tag">GITHUB_TOKEN</span><span class="cover">the key, hidden</span></li><li><span class="tag">OPENAI_API_KEY</span><span class="cover">the key, hidden</span></li><li><span class="tag">ELEVENLABS_API_KEY</span><span class="cover">the key, hidden</span></li><li><span class="tag">BRAVE_API_KEY</span><span class="cover">the key, hidden</span></li></ul>
   </div>
-  <p class="after">Your old copies don’t go away by themselves, so envctl helps you find them. <code>envctl migrate</code> moves the keys out of <code>~/.zshrc</code>. <code>envctl scan ~/Dev</code> finds the key that several projects share, saves it once, and lists each line it finds that still has a copy. Test your program without the line, then delete it. <a href="https://github.com/rcverse/envctl/blob/main/docs/move-keys.md">Move keys out of your files</a></p>
+</section>
+
+<section class="collect" id="collect" aria-labelledby="collect-h">
+  <div class="head"><h2 id="collect-h">Bring in the keys<br>you already have.</h2>
+  <p class="intro">envctl looks where you tell it to and shows only names. <mark>You tick the keys to save.</mark></p></div>
+  <div class="from">
+    <div class="tabs" role="tablist" aria-label="Where your keys are now">
+      <button type="button" role="tab" id="t-migrate" aria-controls="s-migrate" aria-selected="true">In ~/.zshrc</button>
+      <button type="button" role="tab" id="t-scan" aria-controls="s-scan" aria-selected="false" tabindex="-1">In your projects</button>
+    </div>
+    <div class="cases">
+      <div class="case" id="s-migrate" role="tabpanel" aria-labelledby="t-migrate">
+        <div><p class="lead">For keys in your shell’s startup files.</p><p><code>envctl migrate</code> copies them to your Keychain and checks each copy. It asks again before it removes the old lines.</p><p><a href="https://github.com/rcverse/envctl/blob/main/docs/move-keys.md">How to move them, and how to undo it</a></p></div>
+        <div class="win"><div class="bar"><b>Terminal</b><span>envctl migrate</span></div><div class="in" data-envctl="migrate"><p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ MIGRATE</span></p><p class="l">  <b>Move keys out of your startup files</b></p><p class="l gap"></p><p class="l"><i>◇</i> <b>Choose what to move</b>   <span class="dim">↑↓ Go   Space Tick   S Who gets it   Enter Next   Q Quit</span></p><p class="l">    [x] GITHUB_TOKEN    ◆ Shell     ~/.zshrc, line 2</p><p class="l">  &gt; [x] BRAVE_API_KEY   ◇ Command   ~/.secrets, line 1</p><p class="l gap"></p><p class="l"><i>▤</i> <b>Step 1 of 2: copy to your Keychain</b></p><p class="l">  <i>?</i> Copy now? Your files stay as they are. [y/N] y</p><p class="l">  <span class="ok">✓</span> GITHUB_TOKEN    copied and checked</p><p class="l">  <span class="ok">✓</span> BRAVE_API_KEY   copied and checked</p><p class="l gap"></p><p class="l"><i>▤</i> <b>Step 2 of 2: remove the old lines</b></p><p class="l">  <i>?</i> Remove these lines? [y/N] y</p><p class="l">  <span class="ok">✓</span> 2 keys moved. The old lines are gone.</p></div></div>
+      </div>
+      <div class="case" id="s-scan" role="tabpanel" aria-labelledby="t-scan">
+        <div><p class="lead">For a key you pasted into several projects.</p><p><code>envctl scan ~/Projects</code> finds it, saves it once and lists the old copies. It changes nothing in your projects.</p><p>A project’s own key can stay in its <code>.env</code>. If projects share a key, consider giving each its own.</p><p><a href="https://github.com/rcverse/envctl/blob/main/docs/move-keys.md#keys-in-your-projects-env-files">How to delete the old lines</a></p></div>
+        <div class="win"><div class="bar"><b>Terminal</b><span>envctl scan ~/Projects</span></div><div class="in" data-envctl="scan"><p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ SCAN</span></p><p class="l">  <b>Find your own keys in your projects</b></p><p class="l gap"></p><p class="l"><i>◇</i> <b>Choose what to save</b>   <span class="dim">↑↓ Go   Space Tick   S Who gets it   Enter Next   Q Quit</span></p><p class="l">  &gt; [x] OPENAI_API_KEY   ◇ Command   3 projects: meeting-notes, shop, voice-memos</p><p class="l gap"></p><p class="l"><i>▤</i> <b>Save to your Keychain</b></p><p class="l">  <i>?</i> Save this key? Your projects stay as they are. [y/N] y</p><p class="l">  <span class="ok">✓</span> OPENAI_API_KEY   saved and checked</p><p class="l gap"></p><p class="l"><i>▤</i> <b>Old copies still in your files</b></p><p class="l">  OPENAI_API_KEY</p><p class="l">    ~/Projects/meeting-notes/.env, line 2</p><p class="l">    ~/Projects/shop/.env, line 2</p><p class="l">    ~/Projects/voice-memos/.env, line 2</p></div></div>
+      </div>
+    </div>
+  </div>
 </section>
 
 <section class="how" id="how" aria-labelledby="how-h">
-  <div class="head"><h2 id="how-h">Your agent gets the name.<br>The program gets the key.</h2>
-  <p class="intro">You save a key once. After that, your agent starts programs with it by giving envctl the <mark>name</mark>.</p></div>
-  <div class="stage split scene" data-dur="18" id="s-how">
-    <svg class="routes" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" fill="none"><path d="M0 0H100V100H0zM0 0L100 100" vector-effect="non-scaling-stroke"/></svg>
-    <i class="to up" aria-hidden="true"></i><i class="to across" aria-hidden="true"></i><i class="to down" aria-hidden="true"></i><i class="to back" aria-hidden="true"></i><i class="to slant" aria-hidden="true"></i>
-    <div class="node theirs"><div><h3>Your coding agent</h3><p>Gives envctl the name</p></div><p class="slot-in" id="n-agent"><span class="tag" id="r-name" data-until="8.4">OPENAI_API_KEY</span><span class="tag" id="r-set" data-at="8.4">OPENAI_API_KEY set</span><span class="chip" id="r-output" data-at="17">the text</span></p></div>
-    <div class="node yours"><p class="slot-in" id="n-window"><span class="tag" id="r-asked" data-at="2.2">OPENAI_API_KEY</span><span class="keys" id="r-typed" data-type="2.6 4.2">••••••••••••••••</span></p><div><h3>A window of your own</h3><p>You type the key here</p></div></div>
-    <div class="node theirs"><div><h3>The script</h3><p>Gets the key as an environment variable</p><p class="hand warn" data-at="14.6">it can read the key and send it on</p></div><p class="slot-in" id="n-test"><span class="tag" data-at="14">OPENAI_API_KEY</span><span class="cover" id="r-given" data-at="14">the key, hidden</span></p></div>
-    <div class="node yours"><p class="slot-in" id="n-chain"><span class="tag" id="r-saved" data-at="6">OPENAI_API_KEY</span><span class="cover" id="r-kept" data-at="6">the key, hidden</span></p><div><h3>Your Mac’s Keychain</h3><p>Keeps the key until you remove it</p></div></div>
-    <span class="tag fly" aria-hidden="true" data-fly="#r-name|#r-asked" data-span="1 2.2">OPENAI_API_KEY</span>
-    <span class="cover fly" aria-hidden="true" data-fly="#r-typed|#r-kept" data-span="4.8 6"></span>
-    <span class="tag fly" aria-hidden="true" data-fly="#r-asked|#r-set" data-span="7.2 8.4">OPENAI_API_KEY set</span>
-    <span class="tag fly" aria-hidden="true" data-fly="#n-agent|#r-saved" data-span="10.4 11.6">OPENAI_API_KEY</span>
-    <span class="cover fly" aria-hidden="true" data-fly="#r-kept|#r-given" data-span="12.6 14"></span>
-    <span class="chip fly" aria-hidden="true" data-fly="#n-test|#r-output" data-span="15.6 17">the text</span>
+  <div class="split parts scene" id="run" data-dur="7.4">
+    <h2 id="how-h"><span class="theirs">Your agent<br>gets the name.</span> <span class="yours">The program<br>gets the key.</span></h2>
+    <p class="intro theirs">Look closely at one run. Your agent gives envctl the <mark>name</mark>. If the script prints the key, your agent usually sees the name instead.</p>
+    <p class="intro yours">envctl finds the key in your <mark>Keychain</mark> and starts the script with it. The script can read the key and send it on, so give keys only to programs you trust.</p>
+    <div class="theirs desk"><div class="win">
+      <div class="bar"><b>What your agent sees</b></div>
+      <div class="in">
+        <p class="row cmd">envctl run --only <span class="tag" id="run-asks">OPENAI_API_KEY</span></p>
+        <p class="row cmd">&nbsp;&nbsp;-- python transcribe.py</p>
+        <p class="row"><span data-at="5.3">Using key</span> <span class="masked" id="run-seen" data-at="5.6">[OPENAI_API_KEY masked]</span></p>
+        <p class="row ok"><span data-at="6.4">✓ 12 memos transcribed</span></p>
+      </div>
+    </div></div>
+    <div class="yours desk"><div class="win">
+      <div class="bar"><b>What the script gets</b></div>
+      <div class="in">
+        <p class="row"><span class="ember" data-at="1.8">OPENAI_API_KEY=</span><span class="dots" id="run-given" data-at="2.2">•••••••••••••••••••••••</span></p>
+        <p class="row"></p>
+        <p class="row"><span data-at="3.3">Using key <span class="dots" id="run-said">•••••••••••••••••••••••</span></span></p>
+        <p class="row ok"><span data-at="5.6">✓ 12 memos transcribed</span></p>
+      </div>
+    </div></div>
+    <i class="seam" aria-hidden="true"></i>
+    <div class="crossing" aria-hidden="true">
+    <div class="side left"><span class="fly" data-fly="#run-asks|#run-given" data-span=".7 2.2"><span class="tag">OPENAI_API_KEY</span></span></div>
+    <div class="side right"><span class="fly" data-fly="#run-asks|#run-given" data-span=".7 2.2"><span class="dots">•••••••••••••••••••••••</span></span></div>
+    <div class="side left behind"><span class="fly" data-fly="#run-said|#run-seen" data-span="4 5.6"><span class="masked">[OPENAI_API_KEY masked]</span></span></div>
+    <div class="side right behind"><span class="fly" data-fly="#run-said|#run-seen" data-span="4 5.6"><span class="dots">•••••••••••••••••••••••</span></span></div>
+    </div>
+    <p class="foot theirs">Your agent learns this from the envctl skill, a page of instructions. An agent can still ignore it. <a href="https://github.com/rcverse/envctl/blob/main/docs/agent-setup.md">Set up your coding agent</a></p>
+    <div class="foot yours"><div class="controls" hidden><button type="button" class="play" aria-label="Pause"></button><button type="button" class="replay" aria-label="Replay"></button></div></div>
   </div>
-  <div class="under">
-    <ol class="steps" aria-label="How a key reaches a program">
-      <li data-step="0 2.4">Your agent tells you what the key is for and what to press. Then a window opens on your Mac.</li>
-      <li data-step="2.4 7">You type the key. envctl saves it in your Keychain and checks that it’s there.</li>
-      <li data-step="7 9.8">envctl tells your agent “OPENAI_API_KEY set”, and your agent goes on.</li>
-      <li data-step="9.8 17">Your agent gives envctl the name again, and envctl starts the script with the key. Your agent sees what the script prints. If that has the key in it, your agent usually sees the name there instead.</li>
-    </ol>
-    <div class="controls" hidden><button type="button" class="play" aria-label="Pause"></button><button type="button" class="replay" aria-label="Replay"></button></div>
+</section>
+
+<section class="scope" id="scope" aria-labelledby="scope-h">
+  <div class="head"><h2 id="scope-h">Choose who<br>gets the&nbsp;key.</h2>
+  <p class="intro">envctl asks when you save a key. <mark>You can change it later</mark> without typing the key again.</p></div>
+  <div class="reach">
+    <table>
+      <caption class="vh">Which programs get a key, for Command and for Shell</caption>
+      <thead><tr><td></td><th scope="col"><b>Command</b><span>For one script or task. If you’re not sure, choose this.</span></th><th scope="col"><b>Shell</b><span>For a key that many of your tools need.</span></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">A script started with <code>envctl run --only</code> and the key’s name</th><td><span class="cover">gets the key</span></td><td><span class="cover">gets the key</span></td></tr>
+        <tr><th scope="row">A script you start as usual, in a new terminal</th><td class="none">doesn’t get it</td><td><span class="cover">gets the key</span></td></tr>
+        <tr><th scope="row">Your coding agent, started in a new terminal</th><td class="none">doesn’t get it</td><td><span class="cover">gets the key</span></td></tr>
+        <tr><th scope="row">Anything else you start there</th><td class="none">doesn’t get it</td><td><span class="cover">gets the key</span></td></tr>
+      </tbody>
+    </table>
+    <div class="notes">
+      <p><b>Shell needs one line in <code>~/.zshrc</code>.</b> You add it once, and each new terminal loads your Shell keys. <a href="https://github.com/rcverse/envctl/blob/main/docs/usage.md#load-shell-keys-in-every-new-terminal">How to add the line</a></p>
+      <p><b>envctl doesn’t ask you before each use.</b> An agent that may run commands on your Mac can use any saved key by its name, for Shell and for Command. Limit what it may run.</p>
+    </div>
   </div>
-  <p class="after" id="agent"><b>Next week another project needs the same key.</b> Your agent gives envctl the name, and you type nothing. It learns all this from the envctl skill, a page of instructions, and an agent can still ignore it. <a href="https://github.com/rcverse/envctl/blob/main/docs/agent-setup.md">Set up your coding agent</a></p>
 </section>
 
 <section class="keep" id="keys" aria-labelledby="keys-h">
   <div class="split parts">
-    <h2 id="keys-h"><span class="theirs">Ask your agent.</span> <span class="yours">Or do it yourself.</span></h2>
-    <p class="intro theirs">Your agent works with the <mark>names</mark> of your keys. It can list them, check that all is in order, and open the window when you want to replace one.</p>
+    <h2 id="keys-h"><span class="theirs">Key changed?<br>Tell your agent.</span> <span class="yours">Or do it<br>yourself.</span></h2>
+    <p class="intro theirs">Say it in your own words. Your agent opens the window, and <mark>you type the new key once</mark>.</p>
     <p class="intro yours">Type <code>envctl</code> on its own. It says <mark>what needs your attention</mark> and offers the next step.</p>
-    <ul class="theirs asks" aria-label="What you can ask your agent"><li>“Which keys do I have?”</li><li>“Is my backup up to date?”</li><li>“I have a new OpenAI key. Replace the old one.”</li><li>“Only the shop needs SHOP_API_KEY.”</li><li>“Remove GITHUB_TOKEN. I don’t use it now.”</li></ul>
+    <div class="theirs desk"><div class="win">
+      <div class="bar"><b>Your coding agent</b><span>~/voice-memos</span></div>
+      <div class="in chat">
+        <p class="you"><span class="gt">&gt;</span> I have a new OpenAI key. Replace the old one.</p>
+        <p class="says">I’ll open a new window for it. The same programs get the key as before. Paste the new one, press Enter, check the number of characters, and press Enter again.</p>
+        <div class="tool"><p class="cmd">envctl --no-tui ask <span class="tag">OPENAI_API_KEY</span></p></div>
+        <p class="says">I’ve replaced it. Every script you start through envctl now gets the new key.</p>
+      </div>
+    </div></div>
     <div class="yours desk"><div class="win">
       <div class="bar"><b>Terminal</b><span>envctl</span></div>
       <div class="in" data-envctl="home">
         <p class="l"><b class="ember">✦ ENVCTL</b></p><p class="l">  <b>4 keys saved on this Mac</b></p><p class="l">  <span class="caution">⚠</span> Your last backup has an older value for OPENAI_API_KEY.</p><p class="l gap"></p>
         <p class="l"><i>→</i> <b>Next</b>   <span class="dim">↑↓ Choose   Enter Go   Q Leave</span></p><p class="l sel">  &gt; Make a new backup</p><p class="l">      <span class="ember">envctl backup</span></p><p class="l">    Save or replace a key</p><p class="l">      <span class="ember">envctl set NAME</span></p><p class="l">    Use a key in a program</p><p class="l">      <span class="ember">envctl run --only NAME -- COMMAND</span></p><p class="l">    See your keys</p><p class="l">      <span class="ember">envctl list</span></p>
       </div></div></div>
-  </div>
-</section>
-
-<section class="scope" id="scope" aria-labelledby="scope-h">
-  <div class="head"><h2 id="scope-h">Shell or Command? Choose who gets the&nbsp;key.</h2>
-  <p class="intro">You choose when you save a key. <mark>You can change it later</mark> without typing the key again.</p></div>
-  <div class="who">
-    <div class="tabs" role="tablist" aria-label="Who gets the key">
-      <button type="button" role="tab" id="t-shell" aria-controls="s-shell" aria-selected="true">Shell</button>
-      <button type="button" role="tab" id="t-command" aria-controls="s-command" aria-selected="false" tabindex="-1">Command</button>
-    </div>
-    <div class="cases">
-      <div class="case" id="s-shell" role="tabpanel" aria-labelledby="t-shell">
-        <p class="lead">For a key that several of your tools need.</p>
-        <p><mark>Every program and agent in a new terminal</mark> gets it, once you have added one line to <code>~/.zshrc</code>. So does every program started with <code>envctl run</code> alone.</p>
-        <p><a href="https://github.com/rcverse/envctl/blob/main/docs/usage.md#load-shell-keys-in-every-new-terminal">How to add the line</a></p>
-      </div>
-      <div class="case" id="s-command" role="tabpanel" aria-labelledby="t-command">
-        <p class="lead">For a key that one script or project needs.</p>
-        <p>envctl gives it only to a program <mark>started with the key’s name</mark>. If you are not sure, choose this.</p>
-        <pre class="line">envctl run --only OPENAI_API_KEY -- python transcribe.py ~/Memos</pre>
-      </div>
-    </div>
-    <table class="readers" data-scope="shell">
-      <caption>Who gets a <b>Shell</b> key in a new terminal</caption>
-      <tbody>
-        <tr><th scope="row">The script, when you start it as usual</th><td class="s"><span class="tag">OPENAI_API_KEY</span><span class="cover">has the key</span><span class="no">not given</span></td></tr>
-        <tr><th scope="row">Your coding agent</th><td class="s"><span class="tag">OPENAI_API_KEY</span><span class="cover">has the key</span><span class="no">not given</span></td></tr>
-        <tr><th scope="row">Anything else you start there</th><td class="s"><span class="tag">OPENAI_API_KEY</span><span class="cover">has the key</span><span class="no">not given</span></td></tr>
-        <tr><th scope="row">A program you start with <code>envctl run --only</code> and the key’s name</th><td class="s c"><span class="tag">OPENAI_API_KEY</span><span class="cover">has the key</span></td></tr>
-      </tbody>
-    </table>
-    <p class="either"><b>envctl doesn’t ask you before each use.</b> An agent that may run commands on your Mac can use any saved key by its name, for Shell and for Command. Limit what it may run.</p>
+    <p class="foot theirs">You can also ask: “Which keys do I have?” “Is my backup up to date?” “Remove GITHUB_TOKEN. I don’t use it now.”</p>
   </div>
 </section>
 
 <section class="move split scene" id="move" aria-labelledby="move-h" data-dur="12.5">
-  <h2 id="move-h"><span class="yours here">Got a new Mac?</span> <span class="yours">Bring your keys.</span></h2>
-  <p class="intro yours here">Your keys don’t travel by themselves: a copy of your Keychain <mark>may not open</mark> on another Mac. envctl puts them all in one encrypted file. You choose the passphrase. Keep it safe, because <mark>envctl can’t recover it</mark>.</p>
-  <p class="intro yours">On the new Mac, envctl shows what will happen to each key and <mark>waits for your yes</mark>. It never deletes a key that isn’t in the file.</p>
-  <div class="yours desk here"><div class="win">
+  <h2 id="move-h"><span class="old">Got a new Mac?</span> <span class="new">Bring your keys.</span></h2>
+  <p class="intro old">Your keys don’t travel by themselves: a copy of your Keychain <mark>may not open</mark> on another Mac. envctl puts them all in one encrypted file. You choose the passphrase. Keep it safe, because <mark>envctl can’t recover it</mark>.</p>
+  <p class="intro new">On the new Mac, envctl shows what will happen to each key and <mark>waits for your yes</mark>. It never deletes a key that isn’t in the file.</p>
+  <div class="old desk"><div class="win">
     <div class="bar"><b>This Mac</b><span>envctl backup</span></div>
     <div class="in" data-envctl="backup">
       <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ BACKUP</span></p><p class="l">  <b>Make an encrypted backup</b></p>
@@ -239,17 +262,17 @@ envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data
       <div data-at="3.2"><p class="l" id="saved-file">  <span class="ok">✓</span> Saved an encrypted backup of all 4 keys.</p></div>
     </div></div>
     <p class="rest" id="file"><span class="parcel" id="sent-file" data-at="4"><b>my-keys.age</b><span class="cover"></span><span class="cover"></span><span class="cover"></span></span><span class="hand" data-at="4">you run both commands yourself, not your agent</span></p></div>
-  <div class="yours desk"><div class="win">
+  <div class="new desk"><div class="win">
     <div class="bar"><b>Your new Mac</b><span>envctl restore</span></div>
     <div class="in" data-envctl="restore">
       <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ RESTORE</span></p><p class="l">  <b id="restore-title">Restore a backup</b></p>
-      <span class="landing" id="landing"></span><div data-at="6"><p class="l">  • 4 keys in this backup. All 4 are new here.</p><p class="l gap"></p><p class="l"><i>▤</i> <b>What will happen</b></p><p class="l">  DATABASE_URL     ◇ Command   <span class="ok">will be added</span></p><p class="l">  GITHUB_TOKEN     ◆ Shell     <span class="ok">will be added</span></p><p class="l">  OPENAI_API_KEY   ◇ Command   <span class="ok">will be added</span></p><p class="l">  SHOP_API_KEY     ◇ Command   <span class="ok">will be added</span></p></div>
+      <span class="landing" id="landing"></span><div data-at="6"><p class="l">  • 4 keys in this backup. All 4 are new here.</p><p class="l gap"></p><p class="l"><i>▤</i> <b>What will happen</b></p><p class="l">  BRAVE_API_KEY        ◇ Command   <span class="ok">will be added</span></p><p class="l">  ELEVENLABS_API_KEY   ◇ Command   <span class="ok">will be added</span></p><p class="l">  GITHUB_TOKEN         ◆ Shell     <span class="ok">will be added</span></p><p class="l">  OPENAI_API_KEY       ◇ Command   <span class="ok">will be added</span></p></div>
       <div data-at="8"><p class="l">  <i>?</i> <b>Restore these keys? [y/N]</b> <span data-at="9.6">y</span></p></div>
       <div data-at="10.4"><p class="l">  <span class="ok">✓</span> Restored. 4 keys added.</p></div>
     </div></div></div>
   <i class="seam" aria-hidden="true"></i>
   <span class="parcel fly" aria-hidden="true" data-fly="#sent-file|#landing" data-span="4.4 5.8" data-fade=".7"><b>my-keys.age</b><span class="cover"></span><span class="cover"></span><span class="cover"></span></span>
-  <div class="end yours here"><p><a href="https://github.com/rcverse/envctl/blob/main/docs/recovery.md">How to back up, restore and check a backup</a></p><div class="controls" hidden><button type="button" class="play" aria-label="Pause"></button><button type="button" class="replay" aria-label="Replay"></button></div></div>
+  <div class="end old"><p><a href="https://github.com/rcverse/envctl/blob/main/docs/recovery.md">How to back up, restore and check a backup</a></p><div class="controls" hidden><button type="button" class="play" aria-label="Pause"></button><button type="button" class="replay" aria-label="Replay"></button></div></div>
 </section>
 
 <section class="limits" id="limits" aria-labelledby="limits-h">
@@ -271,11 +294,10 @@ envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data
   <div class="ways">
     <div class="way"><h3>With your coding agent</h3><p>Paste this into an agent that runs on your Mac.</p>
       <div class="copy"><pre id="p-agent-2">Read https://github.com/rcverse/envctl/blob/main/docs/for-agents.md and help me install envctl on this Mac. Show me what you’ll change before you install anything.</pre><button type="button" data-copy="p-agent-2" aria-label="Copy the message for your coding agent">Copy</button></div></div>
-    <div class="way"><h3>In the terminal</h3><p>You need a Mac with <a href="https://brew.sh">Homebrew</a>. <a href="https://github.com/rcverse/envctl/blob/main/docs/first-key.md">Your first key, step by step</a></p>
+    <div class="way"><h3>In the terminal</h3><p>With <a href="https://brew.sh">Homebrew</a>. The second line opens envctl, which asks how you want to begin. <a href="https://github.com/rcverse/envctl/blob/main/docs/first-key.md">Your first key, step by step</a></p>
       <div class="copy"><pre id="p-cli-2">brew install rcverse/tap/envctl
-envctl set OPENAI_API_KEY
-envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data-copy="p-cli-2" aria-label="Copy the install commands">Copy</button></div>
-      <p class="alt">envctl isn’t notarised by Apple. Homebrew checks it against the checksum that the release publishes. <a href="https://github.com/rcverse/envctl/blob/main/docs/install.md">Other ways to install, update or remove it</a></p></div>
+envctl</pre><button type="button" data-copy="p-cli-2" aria-label="Copy the install commands">Copy</button></div>
+      <p class="alt">envctl isn’t notarised by Apple. Homebrew checks it against the checksum that the release publishes. <a href="https://github.com/rcverse/envctl/blob/main/docs/install.md#install-without-homebrew">Install without Homebrew</a>, or see <a href="https://github.com/rcverse/envctl/blob/main/docs/install.md">how to update or remove it</a>.</p></div>
   </div>
 </section>
 </main>

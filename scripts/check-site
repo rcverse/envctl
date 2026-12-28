@@ -8,9 +8,9 @@
     scripts/check-site             Chrome at six widths, all at once
     scripts/check-site --webkit    also Safari's engine, after: uvx playwright install webkit
 
-It plays, pauses and replays every scene, follows every travelling tag, uses every tab, menu item and
-copy button by mouse and keyboard, and looks for errors, sideways scrolling, cut-off text, weak
-contrast, hidden focus and requests to other sites. A simulated clock keeps it to a few seconds.
+It plays, pauses and replays the opening step by step, follows every travelling tag, makes sure a key stays
+on its side, uses every tab, menu item and copy button by mouse and keyboard, and looks for errors, sideways
+scrolling, cut-off text, weak contrast, hidden focus and requests to other sites. A simulated clock keeps it to a few seconds.
 It cannot say whether the page looks good: look at it too. It needs uv and Google Chrome.
 """
 
@@ -31,9 +31,15 @@ FLIGHTS = """[...document.querySelectorAll('.fly')].filter(e => +getComputedStyl
   const r = e.getBoundingClientRect(), [a, b] = e.dataset.fly.split('|').map(s => document.querySelector(s).getBoundingClientRect());
   const lost = !a.width || !b.width || r.left < Math.min(a.left, b.left) - 60 || r.top < Math.min(a.top, b.top) - 60
     || r.right > Math.max(a.right, b.right) + 60 || r.bottom > Math.max(a.bottom, b.bottom) + 60;
-  return [(e.dataset.scene || '') + ' ' + e.dataset.fly, lost]; })"""
+  return [(e.closest('.side')?.className || '') + ' ' + e.dataset.fly, lost]; })"""
 RESTS = """name => { let to = document.querySelector(name.split('|')[1]); if (to.matches('.landing')) to = to.nextElementSibling;
   return to.checkVisibility({ visibilityProperty: true, opacityProperty: true }); }"""
+# Whether the covered copy is on its way, and whether its clip lets any of it show before the dark side starts.
+CROSSING = """(() => {
+  const run = document.querySelector('#run'), side = run.querySelector('.side.right:not(.behind)'), dark = run.querySelector('h2 > .yours').getBoundingClientRect(), box = side.getBoundingClientRect();
+  const [top, , , left] = getComputedStyle(side).clipPath.match(/inset\\((.*)\\)/)[1].split(/ (?![^(]*\\))/).concat('0px', '0px').slice(0, 4), stacked = innerWidth <= 900;
+  const far = (v, size) => v.endsWith('%') ? parseFloat(v) / 100 * size : parseFloat(v);
+  return [+getComputedStyle(side.querySelector('.fly')).opacity > .5, stacked ? box.top + far(top, box.height) < dark.top - 1 : box.left + far(left, box.width) < dark.left - 1]; })()"""
 CUT_OFF = """[...document.querySelectorAll('h1 span, h2, h3, p, button, a, th, td, li, .tag')].filter(e => {
   const r = e.getBoundingClientRect(); return r.width && !e.closest('.vh, .skip, .fly, .nav nav, .repo') && (r.right > innerWidth + 1 || r.left < -1);
 }).map(e => e.textContent.trim().slice(0, 30))"""
@@ -76,7 +82,8 @@ def visit(address: str, width: int, height: int, engine: str) -> tuple[str, list
         page.on("request", lambda r: asked.append(r.url))
         page.clock.install()
         page.goto(address)
-        page.add_style_tag(content="html { scroll-behavior: auto !important }")
+        # Transitions run on the real clock, and the check steps through the page on its own.
+        page.add_style_tag(content="html, .chat { scroll-behavior: auto !important } * { transition: none !important }")
 
         def run(seconds: float) -> None:
             time.sleep(0.08)  # the browser reports what is in view in real time
@@ -89,29 +96,32 @@ def visit(address: str, width: int, height: int, engine: str) -> tuple[str, list
         start = "document.querySelector('.start').getBoundingClientRect().top + scrollY"
         length = page.evaluate("Math.max(...[...document.querySelectorAll('[data-dur]')].map(e => +e.dataset.dur))")
         top = page.evaluate(start)
-        for tab in ("#t-agent", "#t-cli"):
-            page.click(tab)
-            run(5)
-            at = progress(tab)
-            check(f"{tab} plays", 0.1 < at < 0.6, at)
+        steps = page.eval_on_selector_all(".steps button", "all => all.map(e => e.textContent)")
+        check("the opening has its steps", steps == ["Add", "Run", "Use again", "See all"], steps)
+        for number, step in enumerate(steps):
+            button = f".steps button:nth-child({number + 1})"
+            page.click(button)
+            run(2)
+            at = progress(button)
+            check(f"{step} plays", 0.1 < at < 0.9 and page.get_attribute(button, "aria-current") == "step", at)
             page.click("#demo .play")
-            at = progress(tab)
-            run(4)
-            check(f"{tab} pauses", abs(progress(tab) - at) < 0.001 and page.get_attribute("#demo .play", "aria-label") == "Play")
+            at = progress(button)
+            run(3)
+            check(f"{step} pauses", abs(progress(button) - at) < 0.001 and page.get_attribute("#demo .play", "aria-label") == "Play")
             page.click("#demo .play")
-            run(length)
-            check(f"{tab} finishes", progress(tab) == 1)
-            check(f"{tab} moves nothing below it", page.evaluate(start) == top)
-            check(f"{tab} causes no sideways scrolling", page.evaluate("document.documentElement.scrollWidth") <= width)
-            shown = ".opening .yours .in" if width <= 900 else ".opening .in"
-            over = page.evaluate(f"[...document.querySelectorAll('{shown}')].filter(e => e.offsetHeight && e.scrollHeight > e.clientHeight + 1).length")
-            check(f"{tab} fits its window", not over)
-            page.click("#demo .replay")
-            run(1)
-            check(f"{tab} replays", progress(tab) < 0.15, progress(tab))
-        page.focus("#t-cli")
+            check(f"{step} moves nothing below it", page.evaluate(start) == top)
+            check(f"{step} causes no sideways scrolling", page.evaluate("document.documentElement.scrollWidth") <= width)
+        run(length)
+        check("the opening finishes", progress(".steps button:last-child") == 1)
+        page.click(".steps button")
+        run(9)
+        check("the entry window fits", page.evaluate("(e => e.scrollHeight <= e.clientHeight + 1)(document.querySelector('#entry .in'))"))
+        page.click("#demo .replay")
+        run(1)
+        check("the opening replays", progress(".steps button") < 0.15 and progress(".steps button:nth-child(2)") == 0)
+        page.focus("#t-scan")
         page.keyboard.press("ArrowLeft")
-        check("arrow keys change tab", page.is_visible("#s-agent") and not page.is_visible("#s-cli"))
+        check("arrow keys change tab", page.is_visible("#s-migrate") and not page.is_visible("#s-scan"))
 
         flown, lost, vanished = set(), set(), set()
 
@@ -128,10 +138,9 @@ def visit(address: str, width: int, height: int, engine: str) -> tuple[str, list
                 vanished.update(name for name in before - set(now) if not page.evaluate(RESTS, name))
                 before = set(now)
 
-        for tab in ("#t-agent", "#t-cli"):
-            page.click(tab)
-            follow(length)
-        for scene in ("#s-how", "#move"):
+        page.click("#demo .replay")
+        follow(length)
+        for scene in ("#run", "#move"):
             page.locator(scene).evaluate("e => e.scrollIntoView()")
             time.sleep(0.1)
             follow(length)
@@ -139,10 +148,15 @@ def visit(address: str, width: int, height: int, engine: str) -> tuple[str, list
 
         check("what lands stays", not vanished, sorted(vanished))
 
-        page.click("#t-command")
-        run(1)
-        time.sleep(0.6)
-        check("Command changes the table", page.evaluate("[...document.querySelectorAll('.no')].every(e => getComputedStyle(e).visibility === 'visible')"))
+        # A key never shows on the agent's side: each copy of a crossing tag is cut off where the other side starts.
+        page.evaluate("document.querySelector('#run').scrollIntoView()")
+        page.click("#run .replay")
+        crossed = []
+        for _ in range(12):
+            run(0.15)
+            crossed.append(page.evaluate(CROSSING))
+        check("a key stays on its side", any(shown for shown, _ in crossed) and not any(wrong for _, wrong in crossed), crossed)
+
         for name in page.eval_on_selector_all("[data-copy]", "all => all.map(e => e.dataset.copy)"):
             page.click(f"[data-copy={name}]")
             time.sleep(0.05)

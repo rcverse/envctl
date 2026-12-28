@@ -385,7 +385,7 @@ Exit codes:
   2   a key could not be saved; the result names it
 
 Examples:
-  envctl scan ~/Dev
+  envctl scan ~/Projects
   envctl scan
 `
 

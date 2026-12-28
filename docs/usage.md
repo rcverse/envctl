@@ -191,7 +191,7 @@ Your other variables stay as they are. envctl leaves out a Command key, a name i
 ## Move a key out of .env or ~/.zshrc
 
 These steps are in [Move keys out of your files](move-keys.md): `envctl migrate` for [your zsh startup files](move-keys.md#keys-in-your-zsh-startup-files),
-and `envctl scan ~/Dev` for [the `.env` files of your projects](move-keys.md#keys-in-your-projects-env-files).
+and `envctl scan ~/Projects` for [the `.env` files of your projects](move-keys.md#keys-in-your-projects-env-files).
 
 ## See what is saved
 

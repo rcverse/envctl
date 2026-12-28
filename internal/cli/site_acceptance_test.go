@@ -19,13 +19,14 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 	ts, other := newThrowawayService(t), newThrowawayService(t)
 	env, dir := acceptanceEnv(t, ts)
 	otherEnv, _ := acceptanceEnv(t, other)
-	names := []string{"OPENAI_API_KEY", "DATABASE_URL", "GITHUB_TOKEN", "SHOP_API_KEY"}
+	names := []string{"OPENAI_API_KEY", "BRAVE_API_KEY", "GITHUB_TOKEN", "ELEVENLABS_API_KEY"}
 	for _, name := range names {
 		ts.track(name)
 		other.track(name)
 	}
 
 	// drive answers each prompt as it appears, in the terminal or in the entry window's transcript.
+	columns := "60" // the width of most of the site's windows
 	drive := func(env []string, transcript string, answers [][2]string, args ...string) string {
 		t.Helper()
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -36,8 +37,7 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer output.Close()
-		// The site's windows are 60 columns wide.
-		start := `/bin/stty cols 60 rows 60; exec "$@"`
+		start := `/bin/stty cols ` + columns + ` rows 60; exec "$@"`
 		if transcript != "" {
 			start += ` 3<&0 </dev/null` // the keys go to the window alone
 		}
@@ -85,13 +85,19 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 	const value = "made-up-openai-value-01"
 	entered := [][2]string{{"choose this.", "\r"}, {"  Value     ", value + "\r"}, {"Enter saves.", "\r"}}
 	printed["set"] = drive(env, "", entered, "set", names[0])
-	printed["list"] = drive(env, "", nil, "list")
+	// The README's clip draws this page from the entry window, and changes these two lines.
+	for _, line := range []string{"✦ ENVCTL / SET", "  ✓ Saved OPENAI_API_KEY."} {
+		if !strings.Contains(printed["set"], line) {
+			t.Errorf("scripts/draw-images shows %q for envctl set, which prints:\n%s", line, printed["set"])
+		}
+	}
+	delete(printed, "set")
 	for _, name := range names[1:] {
 		if r := runSetSynthetic(t, env, name, "made-up-value\n\n", filepath.Join(t.TempDir(), "window")); r.code != exitOK {
 			t.Fatalf("set %s: exit %d, stderr %q", name, r.code, r.stderr)
 		}
 	}
-	for _, name := range []string{"DATABASE_URL", "SHOP_API_KEY"} {
+	for _, name := range []string{"BRAVE_API_KEY", "ELEVENLABS_API_KEY"} {
 		if r := runBinary(t, env, "", "scope", name, "command"); r.code != exitOK {
 			t.Fatalf("scope %s: exit %d, stderr %q", name, r.code, r.stderr)
 		}
@@ -125,6 +131,31 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 		t.Errorf("the site's agent hears %q, and envctl prints %q", heard, receipt)
 	}
 
+	// The two commands that bring keys in, in windows wide enough for their lists.
+	columns = "96"
+	own, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, project := range []string{"meeting-notes", "shop", "voice-memos"} {
+		if err := os.MkdirAll(filepath.Join(own, "Projects", project), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(own, "Projects", project, ".env"), []byte("PORT=3000\nOPENAI_API_KEY="+value+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f, _ := newMigrateHome(t, own, names...)
+	printed["scan"] = drive(f.env, "", [][2]string{{"Enter Next", "\r"}, {"Save this key?", "y"}}, "scan", filepath.Join(own, "Projects"))
+	f.write(".zshrc", "export EDITOR=vim\nexport GITHUB_TOKEN=made-up-github-value-01\nsource ~/.secrets\n")
+	f.write(".secrets", "export BRAVE_API_KEY=made-up-brave-value-0001\n")
+	screen, code := driveMenu(t, f.terminal("stty cols 96 rows 60; envctl migrate"),
+		menuStep{wait: "Enter Next", input: arrowDown + "s\r"}, menuStep{wait: "Copy now?", input: "y"}, menuStep{wait: "Remove these lines?", input: "y"})
+	if code != exitOK {
+		t.Fatalf("migrate: exit %d\n%s", code, screen)
+	}
+	printed["migrate"] = withoutColour(screen)
+
 	for window, output := range printed {
 		real, apart := map[string]bool{}, map[string]bool{} // each line, and whether a blank one stands between two
 		above, gap := "", false
@@ -148,9 +179,6 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 				line := strings.TrimRight(siteText(match[1]), " ")
 				if line == "" {
 					gap = true
-					continue
-				}
-				if strings.Contains(match[0], "for-cli") && window != "set" || strings.Contains(match[0], "for-agent") && window != "entry" {
 					continue
 				}
 				shown++

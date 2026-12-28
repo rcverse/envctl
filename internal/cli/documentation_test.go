@@ -86,7 +86,7 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 		},
 		"docs/move-keys.md": {
 			"envctl migrate --undo",
-			"envctl scan ~/Dev",
+			"envctl scan ~/Projects",
 			"Do not ask an agent to do it",
 			"at the service that issued it",
 		},

@@ -6,7 +6,7 @@ line in `~/.zshrc`, any program or agent that can read the file can read the key
 | Where your keys are | What to run | Who removes the old line |
 |---|---|---|
 | `~/.zshrc` and your other zsh startup files | [`envctl migrate`](#keys-in-your-zsh-startup-files) | envctl, after you agree |
-| The `.env` files of your projects | [`envctl scan ~/Dev`](#keys-in-your-projects-env-files) | You, in your own editor |
+| The `.env` files of your projects | [`envctl scan ~/Projects`](#keys-in-your-projects-env-files) | You, in your own editor |
 
 Run both yourself, in your own terminal. They show names, files and line numbers, and never a value. envctl refuses
 to run them in a pipe or a script.
@@ -69,7 +69,7 @@ A project's own keys can stay in its `.env` file. That is their normal place. A 
 after another, is better in envctl. To find those, name the folder with your projects:
 
 ```sh
-envctl scan ~/Dev
+envctl scan ~/Projects
 ```
 
 envctl reads the files named `.env` or `.env.something` there, and changes none of them.

@@ -1,11 +1,11 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
-  <img alt="envctl. One place for your API keys on your Mac. Your coding agent uses them by name. A name tag reading OPENAI_API_KEY crosses from the agent’s side to yours." src="docs/images/banner-light.png">
+  <img alt="envctl. One place for your API keys on your Mac. Your agent asks. You type the key. A name tag reading OPENAI_API_KEY crosses from the agent’s side to yours." src="docs/images/banner-light.png">
 </picture>
 
 # envctl
 
-**One place for your API keys on your Mac. Your coding agent uses them by name.**
+**One place for your API keys on your Mac. Your agent asks. You type the key.**
 
 envctl helps you manage your own keys: save, find, replace, back up and move them, and choose who gets each one. You save a key once, in your Mac’s Keychain, and your scripts, your tools and your agent use it by name.
 
@@ -32,7 +32,7 @@ Show me what you’ll change before you install anything.
 
 That guide tells your agent to install envctl, check it and offer the skill, and to wait for your yes twice: before it installs envctl, and before it adds the skill. [What it can’t do](#what-it-cant-do) says what an agent can still reach.
 
-envctl runs on Apple silicon and Intel. Loading keys into each new terminal and `envctl migrate` are for zsh, the shell that macOS starts with. The binary is not notarised by Apple. Homebrew checks it against the checksum that the release publishes. `envctl --version` should print `envctl 0.9.0`. The [install guide](docs/install.md) has the other ways: Go, a build from source, and Linux.
+envctl runs on Apple silicon and Intel. Loading keys into each new terminal and `envctl migrate` are for zsh, the shell that macOS starts with. The binary is not notarised by Apple. Homebrew checks it against the checksum that the release publishes. `envctl --version` should print `envctl 0.9.0`. No Homebrew? [Install the file directly](docs/install.md#install-without-homebrew). The [install guide](docs/install.md) also has Go, a build from source, and Linux.
 
 ## How it works
 
@@ -94,12 +94,12 @@ Type `envctl` on its own to see what needs your attention and choose what to do 
 
 | | |
 |---|---|
-| **Collect the keys you already have** | `envctl migrate` moves them out of `~/.zshrc`. `envctl scan ~/Dev` finds the ones you pasted into several projects. |
+| **Collect the keys you already have** | `envctl migrate` moves them out of `~/.zshrc`. `envctl scan ~/Projects` finds the ones you pasted into several projects. |
 | **Use a key without pasting it into a chat** | Your agent asks for `OPENAI_API_KEY`. You paste it in a window of your own, and envctl starts the program with it. |
 | **Keep them in order** | See every key by name, replace or remove one, change who gets it, and let `envctl doctor` tell you what needs attention. |
 | **Take them with you** | `envctl backup` makes one encrypted file, in the `age` format, and `envctl restore` brings your keys back on another Mac. |
 
-**Do you have keys in files already?** `envctl migrate` lists the keys in your zsh startup files by name. You choose, envctl copies them to your Keychain, checks each copy, and removes the old lines after you agree. `envctl scan ~/Dev` looks through the `.env` files of your projects, saves each key you choose once, and lists every line it finds that still has a copy. It changes no file, so [you delete those lines yourself](docs/move-keys.md#keys-in-your-projects-env-files). Until an old copy is gone, your agent can still read it there.
+**Do you have keys in files already?** `envctl migrate` lists the keys in your zsh startup files by name. You choose, envctl copies them to your Keychain, checks each copy, and removes the old lines after you agree. `envctl scan ~/Projects` looks through the `.env` files of your projects, saves each key you choose once, and lists every line it finds that still has a copy. It changes no file, so [you delete those lines yourself](docs/move-keys.md#keys-in-your-projects-env-files). Until an old copy is gone, your agent can still read it there.
 
 ## Choose who gets each key
 

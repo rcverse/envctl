@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	publicHeadline     = "One place for your API keys on your Mac. Your coding agent uses them by name."
+	publicHeadline     = "One place for your API keys on your Mac. Your agent asks. You type the key."
 	publicInstall      = "brew install rcverse/tap/envctl"
 	publicAgentMessage = "Read https://github.com/rcverse/envctl/blob/main/docs/for-agents.md and help me install envctl on this Mac. Show me what you’ll change before you install anything."
 )
@@ -18,7 +18,7 @@ const (
 var (
 	siteTagPattern        = regexp.MustCompile(`(?s)<!--.*?-->|<(script|style|svg)\b.*?</(?:script|style|svg)>|<[^>]*>`)
 	siteLinePattern       = regexp.MustCompile(`(?s)<p class="l(?: [^"]*)?"[^>]*>(.*?)</p>`)
-	siteCommandPattern    = regexp.MustCompile(`(?s)<p class="cmd"[^>]*>(.*?)</p>|<pre[^>]*>(.*?)</pre>|<code>(.*?)</code>`)
+	siteCommandPattern    = regexp.MustCompile(`(?s)<p class="(?:row )?cmd"[^>]*>(.*?)</p>|<pre[^>]*>(.*?)</pre>|<code>(.*?)</code>`)
 	siteReferencePattern  = regexp.MustCompile(`(?:href|src)="([^"]*)"`)
 	siteStyleURLPattern   = regexp.MustCompile(`url\(["']?([^"')]+)`)
 	siteIDPattern         = regexp.MustCompile(` id="([^"]+)"`)

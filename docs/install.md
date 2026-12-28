@@ -11,7 +11,35 @@ Homebrew downloads the binary for your Mac, Apple silicon or Intel, and checks i
 The binary is not notarised by Apple, and no signature says who made it. [What that means for trust](security.md#release-files) is in the security guide.
 Then [check that it worked](#check-that-it-worked).
 
-**Jump to:** [Go](#install-with-go) · [From source](#build-from-source) · [Linux](#install-on-linux) · [Check it worked](#check-that-it-worked) · [Update](#update) · [Uninstall](#uninstall)
+**Jump to:** [Without Homebrew](#install-without-homebrew) · [Go](#install-with-go) · [From source](#build-from-source) · [Linux](#install-on-linux) · [Check it worked](#check-that-it-worked) · [Update](#update) · [Uninstall](#uninstall)
+
+## Install without Homebrew
+
+These lines download the file for your Mac and the list of checksums from the release, and put envctl in `~/.local/bin` only if the two
+match. They need nothing that macOS does not have, and they do not ask for your password.
+
+```sh
+(
+  set -e
+  case "$(uname -m)" in arm64) binary=envctl_0.9.0_darwin_arm64 ;; *) binary=envctl_0.9.0_darwin_amd64 ;; esac
+  release=https://github.com/rcverse/envctl/releases/download/v0.9.0
+  cd "$(mktemp -d)"
+  curl -fLO "$release/$binary"
+  curl -fLO "$release/SHA256SUMS"
+  grep " $binary\$" SHA256SUMS | shasum -a 256 -c -
+  mkdir -p "$HOME/.local/bin"
+  install -m 0755 "$binary" "$HOME/.local/bin/envctl"
+)
+```
+
+A line that ends in `OK` means that the file is the published one. Then make sure your terminal finds it: add this line to `~/.zshrc`, the
+file zsh reads when a terminal starts, and open a new terminal.
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+Then [check that it worked](#check-that-it-worked).
 
 ## Install with Go
 
@@ -105,6 +133,10 @@ brew upgrade envctl
 envctl --version
 ```
 
+### Without Homebrew
+
+Run [the same lines](#install-without-homebrew) again, with the new version in place of `0.9.0` in all three places.
+
 ### Go
 
 Run `go install` again with the new release tag in place of `v0.9.0`.
@@ -164,7 +196,7 @@ For Homebrew:
 brew uninstall envctl
 ```
 
-For a source build or the Linux download:
+For a source build, or a file you installed directly on a Mac or on Linux:
 
 ```sh
 rm "$HOME/.local/bin/envctl"

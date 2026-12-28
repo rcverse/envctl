@@ -6,6 +6,11 @@ You work with key names. The user types values in their own terminal window.
 Two rules hold from the first step. Never ask for a value, or for pasted environment variables or terminal
 output. Never search for credentials, read secret files or run `envctl export`. You can finish setup without a key.
 
+**What the user should see:** one short message with what you found and what you would install, a question, and after their yes one line
+that says it worked. Then two offers, one at a time: the skill, and their first key. Do the checks below quietly, and mention one only
+if it changes what they should do. If they ask what envctl is: it keeps their API keys in their Mac’s Keychain, they type a key once in a
+window of their own, and you use it by name.
+
 ## 1. Check that envctl fits
 
 It fits when the user works on a Mac and has API keys, tokens or passwords that programs read from
@@ -32,18 +37,20 @@ any conflict. If the intended envctl is already installed, skip to step 5.
 
 ## 4. Propose the installation and wait for a yes
 
-Tell the user what you found and what would change. With Homebrew and no envctl, you might say:
+Say what you found, what would change, and how to undo it. Show the command, and run it only after they agree. With Homebrew, you might say:
 
-> I can install envctl with Homebrew. That gives you the command-line tool. You can decide afterwards whether to save the agent instructions or load keys at shell startup.
-
-Show the command, and run it only after they agree.
+> envctl isn’t on this Mac yet. I can install it with Homebrew, with the command below. It adds one program and changes none of your files, and `brew uninstall envctl` removes it. Shall I?
 
 ```sh
 brew install rcverse/tap/envctl
 ```
 
-Without Homebrew, offer the [other ways to install](install.md). Ask before installing prerequisites. Leave
-changes to shell configuration to the user.
+**Without Homebrew,** offer the [direct install](install.md#install-without-homebrew). It needs nothing else. Do not install Homebrew or
+Go for this: Homebrew asks for the user’s password, and that is theirs to start. You might say:
+
+> You don’t have Homebrew, and envctl doesn’t need it. I can download the release’s file for your Mac, check it against the published checksum, and put it in `~/.local/bin`. Then you’d add one line to `~/.zshrc`, so that your terminal finds it. I’ll show you the line. Shall I?
+
+Leave changes to shell configuration to the user. Until they have added the line, use the full path, `~/.local/bin/envctl`.
 
 ## 5. Check the installation
 
@@ -64,7 +71,11 @@ Run `envctl skill --dry-run` and show the exact destinations. Wait for agreement
 `envctl skill --yes`, then check for a successful exit and `installed` or `current` for each target. Follow the
 bundled skill for a single destination or a conflict. Replacing different content with `--force` needs its own approval.
 
-Report the version, what doctor found and whether the skill was saved. If setup was the whole request, stop here.
+Then say in a line or two that envctl is ready, and whether the skill was saved. Add what doctor found only if it needs something from them.
+If setup was the whole request, end with an offer, and stop if they say no:
+
+> envctl is ready. Which key do you use most? Tell me its name and what it’s for, and I’ll open a window where you can save it. The key stays out of this chat.
+
 Editing the user’s global instructions needs its own preview and consent.
 
 If the user says they keep keys in `~/.zshrc` or another zsh startup file, tell them about `envctl migrate`. They run it in

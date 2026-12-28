@@ -392,7 +392,7 @@ func (h *homePage) fileToRestore() []string {
 }
 
 func (h *homePage) folderToScan() []string {
-	h.state.page.Text("Drag the folder with your projects from Finder into this window, or type its path, such as ~/Dev. Enter alone goes back.")
+	h.state.page.Text("Drag the folder with your projects from Finder into this window, or type its path, such as ~/Projects. Enter alone goes back.")
 	if path := h.askPath("Folder", "There is no folder at that path.", isFolder); path != "" {
 		return []string{"scan", path}
 	}
