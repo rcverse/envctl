@@ -349,6 +349,9 @@ func TestPublicSecurityDocumentation(t *testing.T) {
 			"macOS",
 			"Linux",
 			"unrestricted local execution",
+			"An agent that may run any command on your Mac can get any saved key.",
+			"through `security`, the tool that macOS has",
+			"Nothing asks you first.",
 			"not a sandbox",
 		},
 	}

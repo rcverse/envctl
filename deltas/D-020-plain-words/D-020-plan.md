@@ -11,7 +11,7 @@
   red on a term planted in a help page and on an option taken out
 - [x] T3 the skill has the agent speak to the user in these words, with every rule kept — serves {4, 7, 13} · boundary: `operator-skill/SKILL.md`, `skill_test.go` ·
   check: the skill tests, and a rule-by-rule table of old and new
-- [ ] T4 the security guide says that an agent that may run any command can get any saved key, and nothing asks first; every limit is still there — serves {1, 12, 13} ·
+- [x] T4 the security guide says that an agent that may run any command can get any saved key, and nothing asks first; every limit is still there — serves {1, 12, 13} ·
   boundary: `docs/security.md`, its tests · check: a limit-by-limit table of old and new; the documentation tests
 - [ ] T5 the README from the approved preview, complete for a reader who never opens the website: what envctl is for, installing, setting up an agent, the commands, who gets a key, the limits —
   serves {4, 8, 12, 13, 15} · respects {Decision 6, 7} · boundary: `README.md`, the headline on `site/index.html`, `docs/for-agents.md`, `docs/agent-setup.md`, the tests of shared words ·
@@ -33,3 +33,10 @@
   `scripts/compare-plain` differs in help alone
 
 poke: the README, the website beside the old one, and one made-up key saved from the new window
+
+notes: `.harness/staging/D-020/compare/` holds every old screen, message and help page in `before/`, made from fa1b9fe by `dump_test.go`: copy that file to `internal/cli/zz_dump_test.go`, run
+`ENVCTL_DUMP=FOLDER go test -run 'TestDump$' ./internal/cli`, and trash the copy. T11 pairs the two folders. · `skill-rules.md` and `security-limits.md` beside it pair old rules and limits
+with new for the reviewer. · The words are held by the table in `docs/design.md` and `avoided()` in `wording_test.go`; what the skill has an agent say is held by `operator_test.go`. · The standing
+instruction stands in four files (skill, README, agent guide, website) and a test compares them. · Acceptance tests share the login Keychain: at more than five parts at once they fail by
+accident, and `TestAcceptanceHealthFindings` then loses a listed key. · Still in old words: `docs/usage.md`, `troubleshooting.md` (quotes old messages), `recovery.md`, `install.md`,
+`agent-setup.md`, `for-agents.md`, all for T7; `scripts/draw-images` waits for the site's demonstration, T8 before T9.
