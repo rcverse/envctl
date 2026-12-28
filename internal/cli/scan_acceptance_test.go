@@ -76,33 +76,37 @@ const scanPage = `✦ ENVCTL / SCAN
   Find your own keys in your projects
   • Looking for .env files in ~/Dev. To stop, press Ctrl-C.
   • 7 files read in 5 projects. envctl does not change them.
-  • 1 key has the same value in several projects, so it is probably your own.
+  • 1 key has the same value in several projects. That usually means the key is
+    yours, not the project's, so it is worth saving in envctl.
 
-▤ Saved, and still in your projects
+▤ Already in envctl, but also in your files
   OTHER_NAME
     ~/Dev/tools/part/.env, line 3
 
-▤ envctl keeps its own value
+▤ Same name, different value
   HELD_KEY   blog
-  • These projects have another value under the name of a saved key. envctl does
-    not replace the saved one.
+  • envctl already has a key with this name, and these projects use a different
+    value for it. The key in envctl stays as it is.
 
-▤ Left for you (3)
+▤ Check these yourself (3)
   OPEN_KEY    ~/Dev/blog/.env.local, line 1
-    A quote or bracket opens here and does not close cleanly, so envctl offers
-    nothing from the rest of this file.
+    This line has a quote or bracket that is not closed properly, so envctl
+    can't tell where the value ends. It skipped the rest of this file. Correct
+    the line, then scan again.
   ODD_TOKEN   ~/Dev/x�]0;owned�/.env, line 2
-    Programs read this line in different ways, so envctl can't be sure of the
-    value.
+    Some programs read this value differently from others, so envctl did not
+    guess. To save it yourself, run: envctl set NAME
   ~/Dev/x�]0;owned�/.env, line 3
-    What stands before the = looks like a key itself.
+    The text before the = looks like a secret, not a name, so envctl does not
+    show it.
 
-◇ Choose what to save   ↑↓ Go   Space Tick   S Scope   Enter Next   Q Quit
+◇ Choose what to save
+  ↑↓ Go   Space Tick   S Who gets it   Enter Next   Q Quit
   > [x] OPENAI_API_KEY   ◇ Command   4 projects: blog, notes, shop, tools/part
-    Also called OPENAI_KEY.
+    Your files also call it OPENAI_KEY.
 
-  ◆ Shell     loads in every new terminal, where an agent can read it
-  ◇ Command   only when you name it
+  ◆ Shell     every program and agent in a new terminal gets it
+  ◇ Command   only a program you start with envctl run --only NAME gets it
   Press A to show 5 keys that only one project uses.
 
 ▤ Save to your Keychain
@@ -111,7 +115,7 @@ const scanPage = `✦ ENVCTL / SCAN
   ? Save this key? Your projects stay as they are. [y/N] y
   ✓ OPENAI_API_KEY   saved and checked
 
-▤ Still in your projects
+▤ Old copies still in your files
   OPENAI_API_KEY
     ~/Dev/blog/.env, line 1
     ~/Dev/notes/.env, line 1
@@ -120,7 +124,8 @@ const scanPage = `✦ ENVCTL / SCAN
     ~/Dev/tools/part/.env, line 1
 
 → Next
-  Start a program with its key:
+  Start a program with the saved key. In place of COMMAND, put what you normally
+  type to start it, such as npm start:
     envctl run --only OPENAI_API_KEY -- COMMAND
 `
 

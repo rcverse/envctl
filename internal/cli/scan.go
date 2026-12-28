@@ -84,11 +84,11 @@ func (t *keyTask) scan(found *projects.Found) error {
 
 	switch {
 	case len(rows) > 0:
-		has, own := " has", "it is"
+		has, why := " has", "That usually means the key is yours, not the project's, so it is worth saving in envctl."
 		if len(rows) > 1 {
-			has, own = " have", "they are"
+			has, why = " have", "That usually means the keys are yours, not the project's, so they are worth saving in envctl."
 		}
-		t.page.Message(render.Info, render.Counted(len(rows), "key", "keys")+has+" the same value in several projects, so "+own+" probably your own.")
+		t.page.Message(render.Info, render.Counted(len(rows), "key", "keys")+has+" the same value in several projects. "+why)
 	case len(others) > 0 && len(held) > 0:
 		t.page.Message(render.Info, "No other key has the same value in two projects.")
 	case len(others) > 0:
@@ -102,11 +102,11 @@ func (t *keyTask) scan(found *projects.Found) error {
 		t.page.Detail("envctl reads only files named .env or .env.something. To look in another folder:")
 		t.page.Detail("envctl scan FOLDER")
 	}
-	t.copies("Saved, and still in your projects", found, held, values)
+	t.copies("Already in envctl, but also in your files", found, held, values)
 	if len(kept) > 0 {
-		t.page.Heading("▤", "envctl keeps its own value", "")
+		t.page.Heading("▤", "Same name, different value", "")
 		t.page.Rows(kept...)
-		t.page.Message(render.Info, "These projects have another value under the name of a saved key. envctl does not replace the saved one.")
+		t.page.Message(render.Info, "envctl already has a key with this name, and these projects use a different value for it. The key in envctl stays as it is.")
 	}
 	t.leftForYou(left)
 	if len(rows)+len(others) == 0 {
@@ -163,7 +163,7 @@ func (t *keyTask) scan(found *projects.Found) error {
 	for _, row := range t.save(chosen, "saved", hold) {
 		saved, values[row.name] = append(saved, row.name), row.key.Value
 	}
-	t.copies("Still in your projects", found, saved, values)
+	t.copies("Old copies still in your files", found, saved, values)
 	t.afterwards(saved, found)
 	if t.copied {
 		mutationFreshnessResult(t.store, t.stdout, t.state, nil)
@@ -209,7 +209,7 @@ func (t *keyTask) sortFound(found *projects.Found, index map[string]store.Policy
 			row.state, row.policy = migrateMissing, policy
 		}
 		if len(key.Others) > 0 {
-			row.also = "Also called " + someOf(key.Others) + "."
+			row.also = "Your files also call it " + someOf(key.Others) + "."
 		}
 		if len(key.Projects) > 1 {
 			rows = append(rows, row)
@@ -282,7 +282,7 @@ func (t *keyTask) afterwards(names []string, found *projects.Found) {
 		return
 	}
 	t.page.Heading("→", "Next", "")
-	t.page.Text("Start a program with its key:")
+	t.page.Text("Start a program with the saved key. In place of COMMAND, put what you normally type to start it, such as npm start:")
 	t.page.Detail("envctl run --only " + names[0] + " -- COMMAND")
 	if found != nil {
 		for _, key := range found.Keys {
@@ -292,6 +292,6 @@ func (t *keyTask) afterwards(names []string, found *projects.Found) {
 			}
 		}
 	}
-	t.page.Text("To test it without the old line, put a # in front of that line and start the program again. If it works, delete the line. If not, take the # away: the program may read only its .env file.")
+	t.page.Text("Then see if the program still needs the old line in its .env file. Put a # at the start of that line, which switches it off, and start the program again with the command above. If it works, delete the line. If it does not, take the # away: that program reads only its .env file.")
 	t.page.Message(render.Warn, "Until the line is gone, any program or agent that can read the file can read the key.")
 }

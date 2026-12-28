@@ -264,14 +264,18 @@ func (p *picker) draw(m *keyTask) {
 	keys := "↑↓ Go   Space Tick   Enter Next   Q Quit"
 	var foot []string
 	if p.scopes {
-		keys = "↑↓ Go   Space Tick   S Scope   Enter Next   Q Quit"
+		keys = "↑↓ Go   Space Tick   S Who gets it   Enter Next   Q Quit"
 		foot = append(foot, "")
-		lead := "  ◆ Shell     "
-		for _, line := range render.Wrap("loads in every new terminal, where an agent can read it", width-1-render.Width(lead)) {
-			foot = append(foot, lead+line)
-			lead = strings.Repeat(" ", render.Width(lead))
+		for _, scope := range [][2]string{
+			{"  ◆ Shell     ", "every program and agent in a new terminal gets it"},
+			{"  ◇ Command   ", "only a program you start with envctl run --only NAME gets it"},
+		} {
+			lead := scope[0]
+			for _, line := range render.Wrap(scope[1], width-1-render.Width(lead)) {
+				foot = append(foot, lead+line)
+				lead = strings.Repeat(" ", render.Width(lead))
+			}
 		}
-		foot = append(foot, "  ◇ Command   only when you name it")
 	}
 	title := p.title
 	if len(p.rows) == 0 {

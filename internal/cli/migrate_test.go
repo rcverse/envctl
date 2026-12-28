@@ -484,14 +484,14 @@ func TestMigrateScreenOnASlowTerminal(t *testing.T) {
 	}
 	f.write(".zshrc", file.String())
 	const presses = 150
-	screen, _ := f.run("migrate", nil, menuStep{wait: "only when you name it", input: strings.Repeat(arrowDown, presses)},
+	screen, _ := f.run("migrate", nil, menuStep{wait: "envctl run --only NAME", input: strings.Repeat(arrowDown, presses)},
 		menuStep{before: func() { time.Sleep(time.Second) }}, menuStep{input: "q"})
 	drawings := strings.Split(screen, "\x1b[J")[1:]
 	if len(drawings) != presses {
 		t.Errorf("%d drawings for %d presses", len(drawings), presses)
 	}
 	for i, drawing := range drawings {
-		if rows := strings.Count(drawing, "_KEY"); rows != 12 || !strings.Contains(drawing, "only when you name it") {
+		if rows := strings.Count(drawing, "_KEY"); rows != 12 || !strings.Contains(drawing, "envctl run --only NAME") {
 			t.Fatalf("drawing %d has %d of 12 rows", i+1, rows)
 		}
 	}
@@ -721,7 +721,7 @@ func TestMigrateBelievesTheTerminal(t *testing.T) {
 	file := "export ONE_KEY=synthetic-one\nexport TWO_KEY=synthetic-two\nexport EDITOR=vim\n" + migrateHook
 	f := newMigrateFixture(t, map[string]string{".zshrc": file})
 	screen, code := f.run("migrate", []string{"ONE_KEY=synthetic-new", "AUTH=Bearer synthetic-two", "EDITOR=nano"})
-	wantScreen(t, screen, "No keys to move", "Left for you (2)", "ONE_KEY   ~/.zshrc, line 1\n    This terminal has a different value for it.", "AUTH holds its value too in this terminal")
+	wantScreen(t, screen, "No keys to move", "Check these yourself (2)", "ONE_KEY   ~/.zshrc, line 1\n    This terminal has a different value for it.", "AUTH holds its value too in this terminal")
 	f.wantSaved("ONE_KEY", "", "")
 	f.wantSaved("TWO_KEY", "", "")
 	f.wantFile(".zshrc", file)
@@ -844,9 +844,9 @@ func TestMigrateNeedsMacOS(t *testing.T) {
 func TestMigrateSaysWhoCanReadAShellKey(t *testing.T) {
 	for _, width := range []string{"80", "44"} {
 		f := newMigrateFixture(t, map[string]string{".zshrc": "export ONE_KEY=synthetic-one\nexport TWO_KEY=synthetic-two\n"})
-		screen, _ := f.run("migrate", []string{"NO_COLOR=1", "ENVCTL_TEST_MIGRATE_COLUMNS=" + width}, menuStep{wait: "only when you name it", input: "q"})
+		screen, _ := f.run("migrate", []string{"NO_COLOR=1", "ENVCTL_TEST_MIGRATE_COLUMNS=" + width}, menuStep{wait: "envctl run --only NAME", input: "q"})
 		flat := strings.Join(strings.Fields(screen), " ")
-		if !strings.Contains(flat, "◆ Shell loads in every new terminal, where an agent can read it ◇ Command only when you name it") {
+		if !strings.Contains(flat, "◆ Shell every program and agent in a new terminal gets it ◇ Command only a program you start with envctl run --only NAME gets it") {
 			t.Errorf("at %s columns:\n%s", width, screen)
 		}
 		if strings.Count(flat, "_KEY ◆ Shell") != 2 {

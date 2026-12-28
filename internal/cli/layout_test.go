@@ -21,7 +21,7 @@ var (
 
 // scopesExplained starts the one gap that opens no section. Without it, the lines that explain a scope under migrate's
 // list look like more keys.
-const scopesExplained = "  ◆ Shell     loads in every new terminal"
+const scopesExplained = "  ◆ Shell     every program and agent"
 
 // layoutFaults holds one page of a screen against the rules every page follows. Help keeps its own
 // layout after its title, so it has its own test.

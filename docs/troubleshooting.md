@@ -183,10 +183,10 @@ may not read `~/.zshrc`. Start it with `envctl run --only NAME -- COMMAND`, or p
 **A key you know is there is not listed:** press A, because a key that only one project uses starts hidden. If it is still missing, its file may have another
 name, such as `prod.env`, or its value may be [one that envctl leaves out](usage.md#keys-in-a-projects-env-file). Save it with `envctl set NAME`.
 
-**`Programs read this line in different ways`**: the value has a character such as `$`, `\` or `;` that some programs take literally and others do not. Look at the
+**`Some programs read this value differently from others`**: the value has a character such as `$`, `\` or `;` that some programs take literally and others do not. Look at the
 line yourself, and save the key with `envctl set NAME`.
 
-**`A quote or bracket opens here and does not close cleanly`**: some programs take the lines after it for part of the same value. Close the quote, or put quotes
+**`This line has a quote or bracket that is not closed properly`**: some programs take the lines after it for part of the same value. Close the quote, or put quotes
 round a value that has one in it, and run `envctl scan` again.
 
 **`2 different values have this name`**: your projects use one name for different keys. envctl can save one under that name. Save the other under a name of its own

@@ -52,3 +52,8 @@
   `internal/store/store.go`, `internal/projects/find.go`, `internal/render/page.go` · check: `go test ./internal/cli -run 'TestScan|TestMigrate|TestStoreRef'` — red on a
   held key that answers twice and on an old value saved
   - poke: one try with made-up projects — is it clear what is recommended and why, and what to do with the old lines?
+- [x] T18 The words of `scan`, and of the list it shares with `migrate`, say who does what and what the user does next — serves {A4, A8, A12} · boundary:
+  `internal/projects/read.go`, `internal/cli/` scan, list and scan help, their tests, `docs/troubleshooting.md` · check: `scripts/run-suites`, and the real screen at
+  100 and 44 columns — red on each old sentence
+  - review T18-2: a security auditor — do the new words of `scan` and `migrate` stay true in every case that shows them, and does none show more than before? By
+    `gate-reviewer`

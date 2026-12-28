@@ -25,3 +25,9 @@ D-019-project-scan · opened 2026-12-27
 - 2026-12-27 · settled: `restore` refuses a value that is too long before the tool starts and lists the key as not restored, without the reason — this corrects the
   line above. envctl itself cannot have made a backup with such a value
 - 2026-12-28 · settled: at a yes-or-no question in `migrate` too, any key but a single y is a no, where some keys used to be ignored — "maybe" counted as a yes
+- 2026-12-28 · ruled: the try with made-up projects — "some copy are just..opaque": the line on an open quote, and "only when you name it" for Command, where the owner
+  offered "only expose to the program ran with envctl run". envctl is "for general people who does not know much about api keys" → T18. The line for Command names
+  `--only NAME`, because `envctl run` alone gives a program the Shell keys and no Command key · open: is it clear what is recommended and why, and what to do with the old
+  lines?
+- 2026-12-28 · ruled: the owner asks for the same care everywhere: other screens, help, the skill, README and the order of the guides → proposed as a delta of its own,
+  D-020, because it would be judged and undone apart from `scan`

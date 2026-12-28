@@ -324,8 +324,9 @@ not look in code, .envrc, other settings files or Git history.
 
 It never offers placeholders, references to another variable or a vault, public
 settings such as NEXT_PUBLIC_ names, passwords for a database on your Mac, or
-values under 8 characters. A line that programs read in different ways is named
-and left alone, and so is the rest of a file after a quote that does not close.
+values under 8 characters. If envctl can't be sure what a line's value is, it
+shows you where the line is and does not use it. When a quote is not closed, it
+skips the rest of that file too.
 If envctl already holds another value under a name, it keeps its own and says so.
 
 It is a screen for you, so leave it out of what an agent runs. Pipes,

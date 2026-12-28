@@ -328,7 +328,7 @@ func TestHomeScansAFolder(t *testing.T) {
 	os.Rename(filepath.Join(f.home, "Dev"), filepath.Join(f.home, "my projects"))
 	scan := press(strings.Repeat(arrowDown, 2) + "\r")
 	screen, code := f.run("", []string{"ENVCTL_TEST_MIGRATE_COLUMNS=80"}, scan, menuStep{wait: "Folder: ", input: "/no/such/folder\r"}, menuStep{wait: "Folder: ", input: f.home + "/keys.age\r"},
-		menuStep{wait: "Folder: ", input: f.home + "/my\\ projects \r"}, menuStep{wait: "only when you name it", input: "\r"}, menuStep{wait: "Save this key?", input: "y"})
+		menuStep{wait: "Folder: ", input: f.home + "/my\\ projects \r"}, menuStep{wait: "envctl run --only NAME", input: "\r"}, menuStep{wait: "Save this key?", input: "y"})
 	if code != exitOK || strings.Count(screen, "⚠ There is no folder at that path.") != 2 || !strings.Contains(screen, "\n\n  Find your own keys in your projects\n") || strings.Count(screen, "✦ ENVCTL") != 1 {
 		t.Errorf("exit %d\n%s", code, screen)
 	}

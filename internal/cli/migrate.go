@@ -379,7 +379,7 @@ func (m *keyTask) leftForYou(left []startup.Left) {
 	if len(left) == 0 {
 		return
 	}
-	m.page.Heading("▤", fmt.Sprintf("Left for you (%d)", len(left)), "")
+	m.page.Heading("▤", fmt.Sprintf("Check these yourself (%d)", len(left)), "")
 	var rows []render.Row
 	for _, l := range left {
 		where := l.Place.File.Shown

@@ -12,13 +12,13 @@ import (
 )
 
 const (
-	whyReaders = "Programs read this line in different ways, so envctl can't be sure of the value."
-	whyQuote   = "A quote or bracket opens here and does not close cleanly, so envctl offers nothing from the rest of this file."
-	whyLines   = "It has more than one line. envctl keeps only one-line values."
+	whyReaders = "Some programs read this value differently from others, so envctl did not guess. To save it yourself, run: envctl set NAME"
+	whyQuote   = "This line has a quote or bracket that is not closed properly, so envctl can't tell where the value ends. It skipped the rest of this file. Correct the line, then scan again."
+	whyLines   = "This value runs over several lines. envctl can save only a value that fits on one line."
 	whyValue   = "envctl can't store this value."
-	whyName    = "What stands before the = looks like a key itself."
-	whyLong    = "Its name is too long."
-	whyLetters = "Its name has a character that envctl can't use."
+	whyName    = "The text before the = looks like a secret, not a name, so envctl does not show it."
+	whyLong    = "This name is too long for envctl."
+	whyLetters = "This name has a character that envctl can't use. A name can have letters, digits and _, and does not start with a digit."
 )
 
 // longestName keeps a name fit for a screen and for the arguments of the Keychain tool.
