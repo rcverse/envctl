@@ -73,7 +73,9 @@ func TestEntryWindowFollowsTheBackground(t *testing.T) {
 	}
 	t.Run("a late answer in two parts", func(t *testing.T) {
 		for _, late := range []string{saysDark, saysWhite} {
-			got, screen := promptOnATerminal(t, store.Export, nil, ask(""), menuStep{wait: value, input: key + late[:len(late)-1]}, after(200*time.Millisecond, late[len(late)-1:]))
+			got, screen := promptOnATerminal(t, store.Export, nil, ask(""), menuStep{wait: value, input: key + late[:len(late)-1]},
+				// The window has read the key once its last dot stands there. A slow machine is long over 0.2 seconds late.
+				menuStep{wait: strings.Repeat("\x1b[34m•\x1b[0m", len(key)), before: func() { time.Sleep(time.Second) }, input: late[len(late)-1:]})
 			if got.err == nil || got.value != "" || !strings.Contains(screen, "a character that envctl cannot save") {
 				t.Errorf("saved %d characters, error %v, screen %q", len(got.value), got.err, screen)
 			}

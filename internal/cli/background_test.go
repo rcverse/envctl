@@ -55,6 +55,7 @@ func inColour(t *testing.T) *migrateFixture {
 }
 
 func TestPagesFollowTheBackground(t *testing.T) {
+	onAMac(t)
 	for _, tc := range []struct{ label, answer, want string }{
 		{"white", saysWhite + saysKind, darkTitle},
 		{"dark", saysDark + saysKind, paleTitle},
@@ -107,6 +108,7 @@ func afterwards(t *testing.T, list string, steps ...menuStep) string {
 }
 
 func TestKeysTypedAroundTheQuestionReachTheShell(t *testing.T) {
+	onAMac(t)
 	for _, tc := range []struct {
 		label, list string
 		steps       []menuStep
@@ -127,6 +129,7 @@ func TestKeysTypedAroundTheQuestionReachTheShell(t *testing.T) {
 
 // A command without the arrows that were typed in it is another command.
 func TestArrowsReachTheShell(t *testing.T) {
+	onAMac(t)
 	for label, steps := range map[string][]menuStep{
 		"before the question": {after(200*time.Millisecond, "rm ab\x1b[D\x7f")},
 		"with the answer":     {{wait: backgroundQuestion, input: "rm ab\x1b[D" + saysWhite + "\x7f" + saysKind}},
@@ -145,6 +148,7 @@ func TestArrowsReachTheShell(t *testing.T) {
 
 // Lines in another order, or a part of them, are other commands.
 func TestAPasteReachesTheShellWholeOrNotAtAll(t *testing.T) {
+	onAMac(t)
 	for _, tc := range []struct {
 		label         string
 		lines, before int
@@ -176,6 +180,7 @@ func TestAPasteReachesTheShellWholeOrNotAtAll(t *testing.T) {
 
 // backup asks for its passphrase just after the title.
 func TestAPassphraseTypedDuringTheQuestionStaysHidden(t *testing.T) {
+	onAMac(t)
 	for label, steps := range map[string][]menuStep{
 		"a slow answer": {{wait: backgroundQuestion, input: "correct-horse\r"}, after(150*time.Millisecond, saysWhite+saysKind)},
 		"no answer":     {{wait: backgroundQuestion, input: "correct-horse\r"}},
@@ -190,6 +195,7 @@ func TestAPassphraseTypedDuringTheQuestionStaysHidden(t *testing.T) {
 }
 
 func TestAnOddAnswerStaysOutOfTheShell(t *testing.T) {
+	onAMac(t)
 	for _, odd := range []string{"\x1b]11;no colour\x07", "\x1bPodd\x1b\\", "\x1b]11;rgb:ffff"} {
 		screen := afterwards(t, "$ENVCTL", menuStep{wait: backgroundQuestion, input: odd + saysKind}, menuStep{wait: "[ready]", input: "x\n"})
 		if !strings.Contains(screen, "next line: x\n") {
@@ -207,6 +213,7 @@ func TestABackgroundJobIsNotStopped(t *testing.T) {
 }
 
 func TestAnInterruptDuringTheQuestionEndsEnvctl(t *testing.T) {
+	onAMac(t)
 	for _, tc := range []struct{ label, key, exit string }{{"Ctrl-C", "\x03", "exit 130\n"}, {"Ctrl-backslash", "\x1c", "exit 2\n"}} {
 		screen := afterwards(t, "trap : INT; $ENVCTL 2>/dev/null", menuStep{wait: backgroundQuestion, input: tc.key}, after(30*time.Millisecond, saysWhite+saysKind), menuStep{wait: "[ready]", input: "x\n"})
 		if strings.Contains(screen, "ONE_KEY") || !strings.Contains(screen, tc.exit) || !strings.Contains(screen, "next line: x\n") {

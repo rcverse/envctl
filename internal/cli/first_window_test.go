@@ -180,6 +180,7 @@ func TestTheEndOfAPasteDoesNotReachTheShell(t *testing.T) {
 }
 
 func TestTheFirstWindowComesBackHoweverTheCommandEnds(t *testing.T) {
+	onAMac(t)
 	for label, tc := range map[string]struct {
 		steps func(firstWindowRun) []menuStep
 		exit  string
@@ -233,6 +234,7 @@ func TestTheFirstWindowComesBackHoweverTheCommandEnds(t *testing.T) {
 
 // Lines pasted together reach the terminal before the first of them runs.
 func TestCommandsThatWaitedStayForTheShell(t *testing.T) {
+	onAMac(t)
 	r := newFirstWindow(t, "ask NEW_KEY", "print '[go]'; sleep 0.3; "+aroundWindow)
 	screen, _ := driveMenu(t, r.cmd, menuStep{wait: "[go]", input: "envctl set B\nenvctl set C\npart"}, r.opened(pastedKey+"\r"), r.answer(saveAnswer), menuStep{wait: "[ready]", input: "\n"})
 	// The terminal itself may show them again between the lines that the shell prints.
@@ -315,6 +317,7 @@ func TestAStoppedCommandLeavesNoFolder(t *testing.T) {
 
 // The terminal's answer about its background can come late, and it is nothing that a person typed.
 func TestTheColourQuestionAndTheFirstWindow(t *testing.T) {
+	onAMac(t)
 	for label, tc := range map[string]struct {
 		answer, late, title string
 	}{
@@ -345,6 +348,7 @@ func TestTheColourQuestionAndTheFirstWindow(t *testing.T) {
 
 // The terminal itself forgets what waits at these keys, so a pasted list of commands stops there.
 func TestStoppingForgetsWhatWaited(t *testing.T) {
+	onAMac(t)
 	for label, tc := range map[string]struct{ key, script, says string }{
 		"Ctrl-C": {"\x03", aroundWindow, "exit 130"}, `Ctrl-\`: {"\x1c", aroundWindow, "exit 2"},
 		"Ctrl-Z": {"\x1a", interactive, "suspended"},

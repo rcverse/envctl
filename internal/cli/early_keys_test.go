@@ -95,6 +95,7 @@ func TestTypingIsHiddenBeforeTheQuestion(t *testing.T) {
 }
 
 func TestAPasteThatPausesStaysTogether(t *testing.T) {
+	onAMac(t)
 	for _, tc := range []struct {
 		label       string
 		first, rest int
@@ -143,6 +144,7 @@ func TestAKeyInPiecesStaysHiddenInTheNameField(t *testing.T) {
 }
 
 func TestSuspendingDuringTheQuestion(t *testing.T) {
+	onAMac(t)
 	f := inColour(t)
 	cmd := ptyCommand(limited(t), "/bin/zsh", "-fc", "unset EDITOR; PS1='%% ' exec /bin/zsh -fi")
 	cmd.Env = append(f.env, "ENVCTL="+os.Args[0], "ENVCTL_TEST_MIGRATE_ARGS=list")

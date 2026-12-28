@@ -16,6 +16,15 @@ func limited(t *testing.T) context.Context {
 	return ctx
 }
 
+// onAMac leaves out a test of how a terminal is held and given back around set, ask and the pages about keys. Those manage keys, which envctl
+// does only on a Mac, and recent Linux kernels let no program put typed keys back (TIOCSTI), so envctl asks a terminal nothing there.
+func onAMac(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS != "darwin" {
+		t.Skip("envctl manages keys only on a Mac")
+	}
+}
+
 // ptyCommand runs name with args under script(1), so the child sees a pseudo-terminal while
 // the test drives it through pipes. macOS's script takes the command as trailing arguments;
 // util-linux's takes it as one shell string after -c, and needs -e to return the child's status.

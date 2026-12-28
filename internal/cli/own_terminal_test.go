@@ -398,6 +398,7 @@ func TestALineBreakAfterAPauseInAPaste(t *testing.T) {
 
 // The terminal is given back a moment after the outcome. Signals count until then.
 func TestASignalWhileTheTerminalIsGivenBack(t *testing.T) {
+	onAMac(t)
 	for label, tc := range map[string]struct {
 		sent syscall.Signal
 		exit string
@@ -446,6 +447,7 @@ func TestASignalWhileTheTerminalIsGivenBack(t *testing.T) {
 
 // Lines pasted together with set reach the terminal before it runs. They are commands, and never the key.
 func TestCommandsPastedWithSetRunAfterwards(t *testing.T) {
+	onAMac(t)
 	const waiting = "envctl set B\nenvctl list; echo \t'ü'\npart"
 	come := regexp.MustCompile(`(?s)next line: envctl\\ set\\ B\n.*next line: envctl\\ list.*next line: part\n`)
 	value := func(input string) menuStep { return menuStep{wait: atValue, input: input} }
@@ -551,6 +553,7 @@ func TestCtrlZDoesNothingWhileSetAsks(t *testing.T) {
 
 // Another program can stop envctl. The shell then has its terminal, and after fg typing is hidden again.
 func TestAStopFromOutsideWhileSetAsks(t *testing.T) {
+	onAMac(t)
 	typed := func(input string) menuStep { return after(300*time.Millisecond, input) }
 	start := []menuStep{typed("$ENVCTL\n"), {wait: atMenu, input: "\r"}}
 	t.Run("fg", func(t *testing.T) {
@@ -694,6 +697,7 @@ func TestSetInTheBackgroundOpensAWindow(t *testing.T) {
 
 // A forced kill leaves nobody to put the terminal right, but the questions must not go on reading what the user types.
 func TestTheQuestionsEndWithEnvctl(t *testing.T) {
+	onAMac(t)
 	r := newOwnTerminal(t, "set NEW_KEY", interactive)
 	screen, _ := driveMenu(t, r.cmd, after(300*time.Millisecond, "$ENVCTL\n"), menuStep{wait: atMenu, input: "\r"}, r.sends(atValue, syscall.SIGKILL), menuStep{wait: "killed"},
 		after(300*time.Millisecond, "echo hel''lo; ps -axo command | grep -c \"$TMPDIR/envctl-entry-[^\\\"]*command\" | sed 's/^/left /'\n"), menuStep{wait: "left "}, after(100*time.Millisecond, "exit\n"))
@@ -729,6 +733,7 @@ func TestAKeyTypedAtSetTouchesNoFileAndNoArgument(t *testing.T) {
 
 // envctl asks the terminal for its background once, and what is typed meanwhile is no answer to a question.
 func TestTheColourQuestionAtSet(t *testing.T) {
+	onAMac(t)
 	for label, tc := range map[string]struct{ answer, late, title, heading string }{
 		"white":                 {saysWhite + saysKind, "", darkTitle, "\x1b[38;5;25m◇"},
 		"dark":                  {saysDark + saysKind, "", paleTitle, "\x1b[38;5;153m◇"},
