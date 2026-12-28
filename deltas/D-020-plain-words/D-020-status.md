@@ -33,3 +33,7 @@ D-020-plain-words · opened 2026-12-28
 - 2026-12-28 · amendment: "setting up an agent in three steps, the commands themselves" → "with or without your agent, how it works with an agent and in your own terminal, the commands themselves"
 - 2026-12-28 · review: T5-2, the README's new shape — fresh Opus `gate-reviewer` — 1 must-fix, 5 noted; the must-fix and four of the noted repaired, the fifth is the next line
 - 2026-12-28 · waits: the README and the website describe envctl as it is on main, and `brew install` gives 0.8.0, which has no `envctl scan` and opens a window for `envctl set` — a release is the owner's decision
+- 2026-12-28 · ruled: acceptance, the find that waited, and the release — "accept, and i approve the /release , then /be-right-back 3h" → the push waits for the next release, which is next; the version and its
+  notes are shown before anything is pushed, as the release skill asks
+- 2026-12-28 · acceptance: approved at c2f6646
+- 2026-12-28 · close: delta — ready to merge

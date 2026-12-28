@@ -51,6 +51,7 @@ docs/decisions/2026-12-26-masked-program-output.md
 docs/decisions/2026-12-26-value-changes-without-digests.md
 docs/decisions/2026-12-27-read-project-env-files.md
 docs/decisions/2026-12-27-set-asks-in-place.md
+docs/decisions/2026-12-28-stays-a-command-line-tool.md
 docs/decisions/README.md
 docs/deferrals.md
 docs/design.md

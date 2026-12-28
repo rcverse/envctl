@@ -4,10 +4,12 @@
 files under one new root commit, with the private development history and its Git objects absent.
 _Avoid_: history rewrite, sanitised clone.
 
-**Shell scope**: A saved credential eligible for shell export and default command delivery.
-Automatic loading depends on shell startup configuration.
-_Avoid_: Shell environment, auto.
+**Shell**: a key that envctl gives to every program and agent in a new terminal, once `~/.zshrc` has the loading line, and to every
+program started with `envctl run` alone.
+_Avoid_: Shell scope and scope (except in a command to type), Shell environment, auto.
 
-**Command scope**: A saved credential available to a program through explicit selection by name,
-excluded from shell export, default command delivery and archive load output.
-_Avoid_: On demand only, private.
+**Command**: a key that envctl gives only to a program started with `envctl run --only NAME`. `export`, `load` and `envctl run` alone leave it out.
+_Avoid_: Command scope, hidden, private, "only that program gets it" (other software on the Mac can still get the key).
+
+**Loading line**: `eval "$(envctl export)"` in `~/.zshrc`, which gives a new terminal the Shell keys.
+_Avoid_: hook, automatic loading.
