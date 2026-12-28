@@ -1,6 +1,6 @@
 # Zsh cutover runbook
 
-This runbook guides replacing an installed zsh `envctl` with the Go version. It does not perform any step on its own: every step that touches real credentials, the installation or the zsh repository waits for **explicit owner approval**. The owner's own cutover is complete; [its record](#record-the-owners-cutover-2026-12-14) is at the end.
+This runbook guides replacing an installed zsh `envctl` with the Go version. It does not perform any step on its own: every step that touches real credentials, the installation or the zsh repository waits for **explicit owner approval**.
 
 ## Preconditions
 
@@ -51,22 +51,3 @@ If any live verification check fails:
 5. Never delete old credentials, local state, or history to make an incomplete cutover look finished.
 
 Retiring the old zsh product is a separate owner decision made only after all release, Linux, and migration evidence is complete—not merely because a development build works.
-
-## Record: the owner's cutover, 2026-12-14
-
-- **Route:** the Go version adopted the live store in place — the same Keychain service `envctl` and state directory `~/.config/envctl` — so no value was copied or re-entered.
-- **Installed binary:** development version 0.4.0, `envctl_0.4.0_darwin_arm64`, SHA-256 `e0251d8cdf62cea3c424c3d31f8ccdf6d821063166bd0f8ab0d50c7202955bb8`, copied to `~/.local/share/envctl/bin/envctl-0.4.0`; `~/.local/bin/envctl` linked to it. The `~/.zshrc` export line is unchanged.
-- **Upgrade:** the same day the link moved to development version 0.4.1, `envctl_0.4.1_darwin_arm64`, SHA-256 `c42b0990f0cdb3a33da5f68174bb61c5986cf0d05e18a5a9eab6074f5a421b26`, at `~/.local/share/envctl/bin/envctl-0.4.1`; 0.4.0 stays beside it, one link away.
-- **Before the switch:** a zsh backup of every live credential, a names-only Go dry run of it listing every name as identical, and a value-parity check reporting `same` for every name.
-- **After the switch:** a fresh login shell exports the same names; `list`, `doctor` and `run --only` pass; a Go backup covers every name; the version-matched operator skill is installed with `npx skills`.
-- **Everyday-use run and rollback drill:** on the live installation, one synthetic credential was entered in the fresh-terminal window and removed; another was added and rotated by restore, hidden, shown again, delivered with `run --only` and `run`, backed up, dry-run restored and removed, with a fresh shell, `list` and `doctor` checked after every step; a real rollback to the zsh tool and switch forward each left a fresh shell with every credential; the state and recovery files ended byte-identical to their state before the run.
-- **Retirement:** the zsh repository is renamed `envctl-zsh` and archived on GitHub, and the zsh checkout's remote follows it. The zsh tool, its checkout, the recovery snapshot in `~/.local/share/envctl/cutover-recovery` and the backup archives stay on disk.
-- **The way back:** point `~/.local/bin/envctl` at the zsh tool and, in the same step, copy `~/.local/share/envctl/cutover-recovery/names` over `~/.config/envctl/names`, with no envctl command running; then open a fresh shell. Credentials added through the Go version since the cutover stay in the Keychain and must be listed in that file again.
-
-
-## Record: the owner’s Homebrew upgrade, 2026-12-21
-
-- **Installed binary** — Homebrew envctl 0.5.0, resolved through `/opt/homebrew/bin/envctl` in a fresh login zsh. The installed binary matches the published Apple silicon SHA-256.
-- **Verification** — Comparison of fresh login shells before and after found the same ten loaded credential names and identical saved names and delivery scopes. `envctl doctor` exited zero with four healthy checks and no warnings. The startup hook, store and operator skill were untouched.
-- **Rollback** — The old 0.4.1 link is saved as `~/.local/bin/envctl.pre-homebrew`. Move it back to `~/.local/bin/envctl` and open a fresh shell to use the previous binary again.
-- **Operator skill** — With separate approval, installed the v0.5.0 skill from `rcverse/envctl` through `npx skills`. The default branch and v0.5.0 tag pointed to the same commit. The shared copy and Claude’s link matched `envctl skill --print` byte for byte, and `npx skills update envctl --global` fetched the source and reported the skill up to date.

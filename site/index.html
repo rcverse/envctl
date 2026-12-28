@@ -159,7 +159,7 @@ envctl</pre><button type="button" data-copy="p-cli" aria-label="Copy the install
     </div>
     <div class="cases">
       <div class="case" id="s-migrate" role="tabpanel" aria-labelledby="t-migrate">
-        <div><p class="lead">For keys in your shell’s startup files.</p><p><code>envctl migrate</code> copies them to your Keychain and checks each copy. It asks again before it removes the old lines.</p><p><a href="https://github.com/rcverse/envctl/blob/main/docs/move-keys.md">How to move them, and how to undo it</a></p></div>
+        <div><p class="lead">For keys in your shell’s startup files.</p><p><code>envctl migrate</code> copies them to your Keychain and checks each copy. It asks again before it removes the old lines. If a Shell key needs it, envctl then adds the line that loads your Shell keys in each new terminal.</p><p><a href="https://github.com/rcverse/envctl/blob/main/docs/move-keys.md">How to move them, and how to undo it</a></p></div>
         <div class="win"><div class="bar"><b>Terminal</b><span>envctl migrate</span></div><div class="in" data-envctl="migrate"><p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ MIGRATE</span></p><p class="l">  <b>Move keys out of your startup files</b></p><p class="l gap"></p><p class="l"><i>◇</i> <b>Choose what to move</b>   <span class="dim">↑↓ Go   Space Tick   S Who gets it   Enter Next   Q Quit</span></p><p class="l">    [x] GITHUB_TOKEN    ◆ Shell     ~/.zshrc, line 2</p><p class="l">  &gt; [x] BRAVE_API_KEY   ◇ Command   ~/.secrets, line 1</p><p class="l gap"></p><p class="l"><i>▤</i> <b>Step 1 of 2: copy to your Keychain</b></p><p class="l">  <i>?</i> Copy now? Your files stay as they are. [y/N] y</p><p class="l">  <span class="ok">✓</span> GITHUB_TOKEN    copied and checked</p><p class="l">  <span class="ok">✓</span> BRAVE_API_KEY   copied and checked</p><p class="l gap"></p><p class="l"><i>▤</i> <b>Step 2 of 2: remove the old lines</b></p><p class="l">  <i>?</i> Remove these lines? [y/N] y</p><p class="l">  <span class="ok">✓</span> 2 keys moved. The old lines are gone.</p></div></div>
       </div>
       <div class="case" id="s-scan" role="tabpanel" aria-labelledby="t-scan">
@@ -178,7 +178,7 @@ envctl</pre><button type="button" data-copy="p-cli" aria-label="Copy the install
     <div class="theirs desk"><div class="win">
       <div class="bar"><b>What your agent sees</b></div>
       <div class="in">
-        <p class="row cmd">envctl run --only <span class="tag" id="run-asks">OPENAI_API_KEY</span></p>
+        <p class="row cmd">envctl run --only <span class="tag" id="run-asks">OPENAI_API_KEY</span> \</p>
         <p class="row cmd">&nbsp;&nbsp;-- python transcribe.py</p>
         <p class="row"><span data-at="5.3">Using key</span> <span class="masked" id="run-seen" data-at="5.6">[OPENAI_API_KEY masked]</span></p>
         <p class="row ok"><span data-at="6.4">✓ 12 memos transcribed</span></p>
@@ -237,7 +237,7 @@ envctl</pre><button type="button" data-copy="p-cli" aria-label="Copy the install
         <p class="you"><span class="gt">&gt;</span> I have a new OpenAI key. Replace the old one.</p>
         <p class="says">I’ll open a new window for it. The same programs get the key as before. Paste the new one, press Enter, check the number of characters, and press Enter again.</p>
         <div class="tool"><p class="cmd">envctl --no-tui ask <span class="tag">OPENAI_API_KEY</span></p></div>
-        <p class="says">I’ve replaced it. Every script you start through envctl now gets the new key.</p>
+        <p class="says">I’ve replaced it. The next time a script starts with this key, it gets the new one.</p>
       </div>
     </div>
     <p class="also">You can also ask: “Which keys do I have?” “Is my backup up to date?” “Remove GITHUB_TOKEN. I don’t use it now.”</p></div>
@@ -255,7 +255,7 @@ envctl</pre><button type="button" data-copy="p-cli" aria-label="Copy the install
   <p class="intro old">Your keys don’t travel by themselves: a copy of your Keychain <mark>may not open</mark> on another Mac. envctl puts them all in one encrypted file. You choose the passphrase. Keep it safe, because <mark>envctl can’t recover it</mark>.</p>
   <p class="intro new">On the new Mac, envctl shows what will happen to each key and <mark>waits for your yes</mark>. It never deletes a key that isn’t in the file.</p>
   <div class="old desk"><div class="win">
-    <div class="bar"><b>This Mac</b><span>envctl backup</span></div>
+    <div class="bar"><b>This Mac</b><span>envctl backup --output my-keys.age</span></div>
     <div class="in" data-envctl="backup">
       <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ BACKUP</span></p><p class="l">  <b>Make an encrypted backup</b></p>
       <p class="l">  <i>✎</i> Passphrase:</p><p class="l" data-at="1.6">  <i>✎</i> Type it again:</p>
@@ -263,7 +263,7 @@ envctl</pre><button type="button" data-copy="p-cli" aria-label="Copy the install
     </div></div>
     <p class="rest" id="file"><span class="parcel" id="sent-file" data-at="4"><b>my-keys.age</b><span class="cover"></span><span class="cover"></span><span class="cover"></span></span><span class="hand" data-at="4">you run both commands yourself, not your agent</span></p></div>
   <div class="new desk"><div class="win">
-    <div class="bar"><b>Your new Mac</b><span>envctl restore</span></div>
+    <div class="bar"><b>Your new Mac</b><span>envctl restore my-keys.age</span></div>
     <div class="in" data-envctl="restore">
       <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ RESTORE</span></p><p class="l">  <b id="restore-title">Restore a backup</b></p>
       <span class="landing" id="landing"></span><div data-at="6"><p class="l">  • 4 keys in this backup. All 4 are new here.</p><p class="l gap"></p><p class="l"><i>▤</i> <b>What will happen</b></p><p class="l">  BRAVE_API_KEY        ◇ Command   <span class="ok">will be added</span></p><p class="l">  ELEVENLABS_API_KEY   ◇ Command   <span class="ok">will be added</span></p><p class="l">  GITHUB_TOKEN         ◆ Shell     <span class="ok">will be added</span></p><p class="l">  OPENAI_API_KEY       ◇ Command   <span class="ok">will be added</span></p></div>

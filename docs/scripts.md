@@ -6,6 +6,8 @@ the settings that change either one.
 
 ## Plain output
 
+`NAME` stands for a key's name.
+
 | Command | What it prints when it worked |
 |---|---|
 | `envctl ask NAME` | `NAME set`, or `NAME rotated` when it replaced a value |

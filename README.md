@@ -101,7 +101,7 @@ Type `envctl` on its own to see what needs your attention and choose what to do 
 | **Keep them in order** | See every key by name, replace or remove one, change who gets it, and let `envctl doctor` tell you what needs attention. |
 | **Take them with you** | `envctl backup` makes one encrypted file, in the `age` format, and `envctl restore` brings your keys back on another Mac. |
 
-**Do you have keys in files already?** `envctl migrate` lists the keys in your zsh startup files by name. You choose, envctl copies them to your Keychain, checks each copy, and removes the old lines after you agree. `envctl scan ~/Projects` looks through the `.env` files of your projects, saves each key you choose once, and lists every line it finds that still has a copy. It changes no file, so [you delete those lines yourself](docs/move-keys.md#keys-in-your-projects-env-files). Until an old copy is gone, your agent can still read it there.
+**Do you have keys in files already?** `envctl migrate` lists the keys in your zsh startup files by name. You choose, envctl copies them to your Keychain, checks each copy, and removes the old lines after you agree. If a Shell key needs it, envctl then also adds [the line that loads your Shell keys](#choose-who-gets-each-key). `envctl scan ~/Projects` looks through the `.env` files of your projects, saves each key you choose once, and lists every line it finds that still has a copy. It changes nothing in your projects, so [you delete those lines yourself](docs/move-keys.md#keys-in-your-projects-env-files). Until an old copy is gone, your agent can still read it there.
 
 ## Choose who gets each key
 

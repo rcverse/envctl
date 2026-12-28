@@ -31,7 +31,7 @@ envctl backup --output "$HOME/Documents/envctl-recovery.age"
 ```
 
 envctl asks you to choose a passphrase, and to type it again. The passphrase locks the backup. **Nobody can open the backup without it, and envctl cannot
-recover it,** so use a strong one from a password manager. You do not see what you type, and you have five minutes. Then you see:
+recover it,** so use a strong one from a password manager. If a file with that name is there already, the new backup replaces it. You do not see what you type, and you have five minutes. Then you see:
 
 ```text
   ✓ Saved an encrypted backup of all 4 keys.
@@ -88,7 +88,7 @@ Then [set up your agent](agent-setup.md) again.
 A key can have another value in the backup than on this Mac, or another choice of Shell or Command. envctl then asks "Which do you want?" for each of those keys. Enter keeps
 this Mac's. After that it shows what will happen to every key, and asks once more before it changes anything.
 
-You can also choose on the command line, with the names of the keys. Look at the preview first:
+You can also choose on the command line. `NAME` stands for a key that you want from the backup, and `OTHER_NAME` for one that stays as it is on this Mac. Look at the preview first:
 
 ```sh
 envctl restore FILE --dry-run --overwrite NAME --keep OTHER_NAME
@@ -99,12 +99,12 @@ envctl restore FILE --overwrite NAME --keep OTHER_NAME
 | --- | --- |
 | `--overwrite NAME` | Takes the backup's copy of the keys you name. Put commas between several names |
 | `--overwrite` without names | Takes the backup's copy of **every** key that differs. You cannot add `--keep` to it |
-| `--keep NAME` | Keeps the keys you name as they are on this Mac |
+| `--keep OTHER_NAME` | Keeps the keys you name as they are on this Mac |
 | `--yes` | Restores without the last question |
 
 With `--dry-run`, envctl does not ask which copy to take. If you did not say which copy to take of a key that differs, it shows how each one differs, changes nothing and exits with 1.
 
-With `--no-interaction`, you need `--identity PATH`, for a backup made with [`--recipient`](#back-up-without-a-passphrase), and also `--yes` unless you use `--dry-run`.
+With `--no-interaction`, you need `--identity PATH`, with the path of your identity file, for a backup made with [`--recipient`](#back-up-without-a-passphrase), and also `--yes` unless you use `--dry-run`.
 
 ## Choose what goes into a backup
 
@@ -126,7 +126,7 @@ A backup on a schedule cannot ask you for a passphrase. You can lock it with a p
 the two keys.
 
 ```sh
-envctl backup --output "$HOME/Documents/envctl-recovery.age" --recipient "$AGE_RECIPIENT"
+envctl backup --output "$HOME/Documents/envctl-scheduled.age" --recipient "$AGE_RECIPIENT"
 ```
 
 You can repeat `--recipient`. One backup can use classic recipients (`age1...`) or post-quantum ones (`age1pq1...`), but not both. This asks nothing, so it works with
@@ -156,7 +156,7 @@ before version 0.8.0. If you are not sure, make a new backup. To be certain that
 On Linux, envctl can read a backup and nothing more. You save, change and back up keys on a Mac. [Install the Linux binary](install.md#install-on-linux), which checks it against the
 release's `SHA256SUMS`, or build it from source. envctl needs no Keychain, no settings and no `age` program there.
 
-Use a backup made with `--recipient`, and its identity file. This loads your Shell keys into the shell you are in:
+Use a backup made with `--recipient`, and its identity file. `PATH` is the path of the identity file, and `FILE` that of the backup. This loads your Shell keys into the shell you are in:
 
 ```sh
 eval "$(envctl load --identity PATH FILE)"

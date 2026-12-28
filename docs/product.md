@@ -128,8 +128,8 @@ The public repository has an independent Git root. The private development archi
 separately. The release workflow checks and reproduces candidates, then stages a draft for
 the owner’s approval. Native Linux rehearsals exercise the verified bytes on amd64 and arm64.
 The private acceptance scan checks known identifiers alongside the public generic scans.
-See the [release runbook](maintainers/release.md) for the gates and [cutover record](maintainers/cutover.md) for the
-owner’s installation.
+See the [release runbook](maintainers/release.md) for the gates, and the [cutover runbook](maintainers/cutover.md) for
+replacing an old zsh `envctl`.
 
 On a terminal, one run is one page with one title, whatever happens after it. Lists are columns, and a plan
 says in words what will happen to each thing. A blank line always means that a new section starts. Restore shows how the backup compares with this Mac, asks about

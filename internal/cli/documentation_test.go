@@ -103,7 +103,7 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 			"envctl backup",
 			"envctl restore FILE --dry-run",
 			"--overwrite NAME",
-			"--keep NAME",
+			"--keep OTHER_NAME",
 			"envctl-backup v1",
 			"envctl load --identity PATH FILE",
 			"Linux",

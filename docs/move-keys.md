@@ -59,7 +59,7 @@ key too, the line stays, and envctl says why.
 envctl migrate --undo
 ```
 
-You choose the keys. envctl writes them as plain text again, where their notes are, and keeps its own copy.
+You choose the keys. envctl writes them as plain text again, where their notes are, with the value that is in your Keychain now, and keeps its own copy. envctl's loading line stays in `~/.zshrc`.
 
 <a id="keys-in-a-projects-env-file"></a>
 
@@ -79,13 +79,13 @@ envctl reads the files named `.env` or `.env.something` there, and changes none 
    [Command](usage.md#choose-shell-or-command); press S to change that.
 2. **Save.** Press Enter, look at which projects each key comes from, and answer `y`. envctl reads the files once more, saves each key
    once and checks the copy. Then it lists every file and line that still has the key.
-3. **Test.** Start your program with `envctl run --only NAME -- COMMAND`. Then put a `#` in front of the old line and start the program
+3. **Test.** Start your program with `envctl run --only NAME -- COMMAND`: the key's name, and your usual command. Then put a `#` in front of the old line and start the program
    again. If it works, it uses the saved key. If not, take the `#` away. The program may read only its `.env` file, or expect
    another name: look for a setting that makes it read environment variables, or
    [give it the key under that name](usage.md#when-the-program-wants-another-name).
 4. **Delete the old line** yourself, in your own editor. Do not ask an agent to do it, because the agent would read the key.
 
-Run `envctl scan` again at any time. It lists the copies that are left of every key envctl holds. It leaves out a saved key with
+Run `envctl scan ~/Projects` again at any time. It lists the copies that are left of every key envctl holds. It leaves out a saved key with
 fewer than 8 characters, because so short a text turns up in lines that have nothing to do with the key.
 
 ### What scan leaves out

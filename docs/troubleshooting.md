@@ -15,7 +15,7 @@ Names can still tell others what you use, so look at the text before you share i
 [Scan](#scan-problems) · [Doctor findings](#doctor-findings) · [Backup, restore and load](#backup-restore-and-load-problems) ·
 [Installation and skill](#installation-and-skill-problems) · [Exit codes](#exit-codes)
 
-**How to find a message here.** The bold text is what envctl says in your own terminal, with `NAME` for a key and `FILE` for a file. In a pipe, in a script or for an agent, envctl prints a
+**How to find a message here.** The bold text is what envctl says in your own terminal, with `NAME` for a key and `FILE` for a file. In a command, `COMMAND` is the one that you usually start your program with. In a pipe, in a script or for an agent, envctl prints a
 shorter message. It stands in brackets behind the first.
 
 **`"lst" is not an envctl command.`** (`unknown command "lst"`): look at the spelling. If one command is close, envctl names it. It does not run it.

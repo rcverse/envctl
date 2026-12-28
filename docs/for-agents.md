@@ -50,7 +50,8 @@ Go for this: Homebrew asks for the user’s password, and that is theirs to star
 
 > You don’t have Homebrew, and envctl doesn’t need it. I can download the release’s file for your Mac, check it against the published checksum, and put it in `~/.local/bin`. Then you’d add one line to `~/.zshrc`, so that your terminal finds it. I’ll show you the line. Shall I?
 
-Leave changes to shell configuration to the user. Until they have added the line, use the full path, `~/.local/bin/envctl`.
+Leave changes to shell configuration to the user. Until they have added the line and your shell finds envctl, use the full path,
+`~/.local/bin/envctl`, in every command below. `envctl doctor` then says that the shell cannot find envctl. That is the missing line, not a failed installation.
 
 ## 5. Check the installation
 

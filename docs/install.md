@@ -33,7 +33,7 @@ match. They need nothing that macOS does not have, and they do not ask for your 
 ```
 
 A line that ends in `OK` means that the file is the published one. Then make sure your terminal finds it: add this line to `~/.zshrc`, the
-file zsh reads when a terminal starts, and open a new terminal.
+file zsh reads when a terminal starts, and open a new terminal. If the file has the line `eval "$(envctl export)"`, the new line goes above it.
 
 ```sh
 export PATH="$HOME/.local/bin:$PATH"
@@ -175,7 +175,7 @@ whether you want to remove only the program, or your keys as well.
 
 ### Delete your keys first (optional)
 
-Do this **before you remove the program**, while you can still use it. Look at the names, then remove each key that you do not want to keep.
+Do this **before you remove the program**, while you can still use it. Look at the names, then remove each key that you do not want to keep, with its name in place of `NAME`.
 envctl asks before it deletes a key from your Keychain.
 
 ```sh

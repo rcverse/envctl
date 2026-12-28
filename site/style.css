@@ -134,7 +134,7 @@ footer { padding: 0 var(--pad) 2rem; } .ends { display: grid; grid-template-colu
   .split > :is(h1, h2) > :is(.yours, .new) { padding-top: 28px; } .head { display: block; } .head .intro { margin-top: 1rem; } .foot.yours { padding-bottom: 14px; } .foot.theirs { padding-bottom: 28px; }
   .opening h1 > * { font-size: clamp(1.9rem, 8.6vw, 3.8rem); } .yours.note { align-self: stretch; padding-top: 10px; padding-bottom: 14px; font-size: clamp(1rem, 5.1vw, 1.7rem); } .label { align-self: start; padding-bottom: 18px; } .opening > .desk.theirs { padding-bottom: 8px; } .opening > .desk.yours { padding-bottom: 30px; } .slot { inset: 0 var(--pad) 30px; }
   .motion .opening .in { height: 448px; } .motion .opening .chat { height: 330px; } .opening > .start { order: 3; gap: 24px; } .start, .ways, .limits ul, .case, .notes { grid-template-columns: minmax(0, 1fr); } .case { gap: 1.2rem; } .case .in { min-height: 0; } .notes { gap: 1rem; } .limits li:nth-child(2) { border-top: 1px solid var(--edge); }
-  .side.left { clip-path: inset(0 -2rem calc(100% - var(--cut)) -2rem); } .side.right { clip-path: inset(var(--cut) -2rem 0 -2rem); } .side.right.behind { clip-path: inset(var(--cut) -2rem calc(100% - var(--cut) - 1.5rem) -2rem); }
+  .split { --cut: 100%; } .side.left { clip-path: inset(0 -2rem calc(100% - var(--cut)) -2rem); } .side.right { clip-path: inset(var(--cut) -2rem 0 -2rem); } .side.right.behind { clip-path: inset(var(--cut) -2rem calc(100% - var(--cut) - 1.5rem) -2rem); }
   .move .end { order: 3; padding-top: 24px; } .move > .desk { padding-bottom: 34px; }
 }
 @media (max-width: 640px) {

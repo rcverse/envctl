@@ -21,6 +21,7 @@ Keys in `~/.zshrc` or in `.env` files have [a page of their own](move-keys.md), 
 
 In the commands, `NAME` stands for your key's name, and `COMMAND` for the command that you usually start the program with. The
 name is the environment variable that your program looks for, such as `OPENAI_API_KEY`.
+Where a command takes several keys, `OTHER_NAME` stands for the second one.
 
 ## Start with envctl on its own
 
@@ -108,6 +109,8 @@ envctl run --only NAME,OTHER_NAME -- COMMAND
 
 For a script that transcribes voice memos with OpenAI, the line could be
 `envctl run --only OPENAI_API_KEY -- python transcribe.py ~/Memos`.
+
+`COMMAND` has to be a program, with its options. envctl cannot start an alias or a function of your shell.
 
 Run it the same way next time. You do not type the key again. Without `--only`, `envctl run` gives the program all your Shell keys, and no
 Command key.
@@ -237,8 +240,8 @@ Get a new key from the service that issued the old one, and run `set` again:
 envctl set NAME
 ```
 
-envctl says that it replaces the saved value. Who gets the key stays the same, so it does not ask, and `--scope` or `--hide` is an error here. If you cancel or
-something fails, the old value stays.
+envctl says that it replaces the saved value. Who gets the key stays the same, so it does not ask, and `--scope` or `--hide` is an error here. If you cancel,
+the old value stays. If something fails, envctl puts the old value back, and tells you if it could not.
 
 A program that is running, a terminal that is open and your last backup still have the old value. envctl reminds you to
 [make a new backup](recovery.md). When your programs work with the new key, switch the old one off at the service.
