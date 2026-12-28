@@ -94,7 +94,7 @@ window, “set” comes back, a covered key moves to Keychain, an encrypted file
 
 ## Words and proof
 
-- Plain words and short sentences. Say what envctl doesn’t protect as clearly as what it does, within what [the security guide](security.md) supports.
+- Plain words and short sentences. Say what envctl doesn’t protect as clearly as what it does, within what [the security guide](../security.md) supports.
 - Text inside a `data-envctl` window is what envctl prints. The acceptance tests run envctl with made-up keys, compare every line, and check every command and flag the page shows.
 - A heading makes sense without the text beneath it, and a step says who takes it: your agent or you.
 - Each heading in *What envctl can’t do* states the limit itself.

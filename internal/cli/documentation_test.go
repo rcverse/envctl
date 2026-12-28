@@ -116,7 +116,7 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 }
 
 func TestPublicDocumentationLinksAndExamples(t *testing.T) {
-	for _, path := range []string{"README.md", "SECURITY.md", "docs/install.md", "docs/agent-setup.md", "docs/for-agents.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/release.md", "docs/cutover.md", "docs/linux-rehearsal.md", "operator-skill/SKILL.md"} {
+	for _, path := range []string{"README.md", "SECURITY.md", "docs/install.md", "docs/agent-setup.md", "docs/for-agents.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/maintainers/release.md", "docs/maintainers/cutover.md", "docs/maintainers/linux-rehearsal.md", "docs/maintainers/website-design.md", "docs/design.md", "docs/product.md", "operator-skill/SKILL.md"} {
 		t.Run(path, func(t *testing.T) {
 			content := readPublicDocument(t, path)
 			for _, match := range markdownLinkPattern.FindAllStringSubmatch(content, -1) {
@@ -238,7 +238,7 @@ func TestPublicDocumentationSourceCommands(t *testing.T) {
 
 func TestReleaseRunbooks(t *testing.T) {
 	required := map[string][]string{
-		"docs/release.md": {
+		"docs/maintainers/release.md": {
 			"scripts/release-candidate",
 			"SHA256SUMS",
 			"go test -tags=acceptance -count=1 ./...",
@@ -261,14 +261,14 @@ func TestReleaseRunbooks(t *testing.T) {
 			"private acceptance scan",
 			"never replaced",
 		},
-		"docs/cutover.md": {
+		"docs/maintainers/cutover.md": {
 			"explicit owner approval",
 			"real-credential migration",
 			"rollback",
 			"zsh",
 			"does not perform",
 		},
-		"docs/linux-rehearsal.md": {
+		"docs/maintainers/linux-rehearsal.md": {
 			"scripts/linux-headless-rehearsal",
 			"wrong identity",
 			"corrupt",
@@ -368,7 +368,7 @@ func TestPublicSecurityDocumentation(t *testing.T) {
 			}
 		})
 	}
-	for _, path := range []string{"README.md", "SECURITY.md", "docs/install.md", "docs/agent-setup.md", "docs/for-agents.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/release.md", "docs/cutover.md", "docs/linux-rehearsal.md"} {
+	for _, path := range []string{"README.md", "SECURITY.md", "docs/install.md", "docs/agent-setup.md", "docs/for-agents.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/maintainers/release.md", "docs/maintainers/cutover.md", "docs/maintainers/linux-rehearsal.md"} {
 		content := readPublicDocument(t, path)
 		for _, forbidden := range []string{"/" + "Users" + "/", "BEGIN AGE " + "PRIVATE KEY", "AGE-SECRET-" + "KEY-"} {
 			if strings.Contains(content, forbidden) {
@@ -389,7 +389,7 @@ func readPublicDocument(t *testing.T, path string) string {
 
 var releaseSkillScriptPattern = regexp.MustCompile(`scripts/[a-z][a-z-]*`)
 var releaseSkillInputPattern = regexp.MustCompile(`-f ([a-z_]+)=`)
-var releaseSkillDocumentPattern = regexp.MustCompile(`(?:docs/[a-z-]+|README|SECURITY)\.md`)
+var releaseSkillDocumentPattern = regexp.MustCompile(`(?:docs/[a-z/-]+|README|SECURITY)\.md`)
 
 func TestReleaseSkill(t *testing.T) {
 	skill := readPublicDocument(t, ".claude/skills/release/SKILL.md")

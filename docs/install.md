@@ -75,7 +75,7 @@ install the binary if it matches.
 On ARM64, use `envctl_0.8.0_linux_arm64` instead. Make sure `$HOME/.local/bin` is on your `PATH`.
 
 Every release's `SHA256SUMS` can be reproduced byte for byte from its tag.
-[The release runbook](release.md#reproduce-a-release) shows how.
+[The release runbook](maintainers/release.md#reproduce-a-release) shows how.
 
 ## Check that it worked
 

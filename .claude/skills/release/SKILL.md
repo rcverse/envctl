@@ -10,7 +10,7 @@ The release workflow (`.github/workflows/release.yml`) owns the mechanics: guard
 builds compared byte for byte, the Linux headless-load rehearsal on GitHub's amd64 and arm64
 machines, the Intel file's start on an Intel Mac, the draft release, and publication once the owner approves the `release` environment.
 This skill owns the judgement around it and the steps that only this Mac can do: the private
-acceptance scan, the local rebuild, and the Homebrew tap push. [The release runbook](../../../docs/release.md)
+acceptance scan, the local rebuild, and the Homebrew tap push. [The release runbook](../../../docs/maintainers/release.md)
 is the reference; this skill walks it.
 
 Every outward action — pushing `main`, a real workflow run, the tap push — waits for the owner's
@@ -115,7 +115,7 @@ Done when: `rcverse/homebrew-tap` holds the new formula and its audit passed.
   and preserves the config and the item. Leave the owner’s installation for their cutover.
 - `go install github.com/rcverse/envctl@vX.Y.Z` into a scratch `GOBIN`, then its `--version`.
 - `npx skills add rcverse/envctl --list` lists the `envctl` operator skill.
-- A fresh clone of the tag rebuilds `SHA256SUMS` exactly, as [the runbook](../../../docs/release.md#reproduce-a-release) shows.
+- A fresh clone of the tag rebuilds `SHA256SUMS` exactly, as [the runbook](../../../docs/maintainers/release.md#reproduce-a-release) shows.
 
 Done when: every route reports `X.Y.Z`. A failure found now is fixed forward as the next patch
 release; a published release is never replaced. Update `docs/deferrals.md` with anything this

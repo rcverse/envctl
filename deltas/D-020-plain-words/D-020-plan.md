@@ -17,7 +17,7 @@
   serves {4, 8, 12, 13, 15} · respects {Decision 6, 7} · boundary: `README.md`, the headline on `site/index.html`, `docs/for-agents.md`, `docs/agent-setup.md`, the tests of shared words ·
   check: `go test -run 'TestPublic' ./internal/cli`; each limit of the old README found in the new one or in the security guide — red on a headline or an install command that differs
   review T5: a security auditor — does any plainer sentence promise more, or drop a rule that kept a value from an agent? Over T3, T4 and T5
-- [ ] T6 the runbooks for maintainers stand in `docs/maintainers/` — serves {9, 10} · respects {Decision 4} · boundary: the four files, every link to them, `public-files.txt`, the release skill,
+- [x] T6 the runbooks for maintainers stand in `docs/maintainers/` — serves {9, 10} · respects {Decision 4} · boundary: the four files, every link to them, `public-files.txt`, the release skill,
   tests · check: the link tests, and a search for the old paths outside the archive
 - [ ] T7 the guides in the order a new user needs them: a list of them all, a first-key page, and pages for moving keys out of files and for scripts — serves {1, 3, 4, 9, 10, 11, 13} ·
   respects {Decision 3} · boundary: `docs/README.md`, `docs/first-key.md`, `docs/usage.md`, the new pages, the other user guides, the page map in `docs/design.md`, tests · check: a test

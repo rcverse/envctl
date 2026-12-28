@@ -138,6 +138,6 @@ go test -count=1 ./...
 go test -tags=acceptance -count=1 ./...
 ```
 
-The acceptance suite uses made-up values, a throwaway Keychain service and its own temporary folders. Never point development runs, `ENVCTL_DIR` or `ENVCTL_SERVICE` at real keys. Maintainers can follow [the release runbook](docs/release.md) to reproduce and publish a build, and [the zsh cutover runbook](docs/cutover.md) to replace an existing zsh `envctl`.
+The acceptance suite uses made-up values, a throwaway Keychain service and its own temporary folders. Never point development runs, `ENVCTL_DIR` or `ENVCTL_SERVICE` at real keys. Maintainers can follow [the release runbook](docs/maintainers/release.md) to reproduce and publish a build, and [the zsh cutover runbook](docs/maintainers/cutover.md) to replace an existing zsh `envctl`.
 
 envctl is open source under the [MIT licence](LICENSE). Report a suspected vulnerability [privately](https://github.com/rcverse/envctl/security/advisories/new), as [the security policy](SECURITY.md) describes, and never include a real key.

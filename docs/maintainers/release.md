@@ -3,15 +3,15 @@
 This runbook describes how an envctl release is checked, published and reproduced. Version
 **0.5.0**, the first public release, followed it.
 
-A release has two halves. The release workflow, [`.github/workflows/release.yml`](../.github/workflows/release.yml),
+A release has two halves. The release workflow, [`.github/workflows/release.yml`](../../.github/workflows/release.yml),
 does the mechanics on GitHub's machines. The owner's `/release` skill,
-[`.claude/skills/release/SKILL.md`](../.claude/skills/release/SKILL.md), walks the owner through the
+[`.claude/skills/release/SKILL.md`](../../.claude/skills/release/SKILL.md), walks the owner through the
 judgement and the steps that run only on the owner's Mac: the private acceptance scan, the local
 rebuild and the Homebrew tap push.
 
 The **owner** accepts every release. Every outward step—pushing `main`, a real workflow run,
 approving publication and pushing the tap—waits for the owner. Releases are not Apple-notarised;
-the [security guide](security.md) explains what the checksums and the reproducible rebuild
+the [security guide](../security.md) explains what the checksums and the reproducible rebuild
 establish. A published release is never replaced: the repository has GitHub's immutable releases
 turned on, so a release's files and tag cannot change once published, and GitHub attaches a release
 attestation. A defect found after publication ships as a new patch release.
@@ -25,7 +25,7 @@ The first release set these once on `github.com/rcverse/envctl`. Check them befo
 - **`release` environment** with the repository owner as its sole required reviewer. The workflow refuses to start
   without that rule, because GitHub creates a missing environment with no protection.
 - **Immutable releases** on.
-- **Private vulnerability reporting** on; [the security policy](../SECURITY.md) points to it.
+- **Private vulnerability reporting** on; [the security policy](../../SECURITY.md) points to it.
 
 ## 1. Set the version
 

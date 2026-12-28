@@ -227,7 +227,7 @@ decide, and background follows. A new page is added when a reader’s need has n
 
 The website and the README share one headline, one description, one install command and one agent
 message. The guides repeat the ones they need, and tests compare every copy. User pages say *key* and *backup*; *credential* and *archive* appear where help and
-plain output print them. The [website design](website-design.md) covers the look they share. Release and cutover runbooks
+plain output print them. The [website design](maintainers/website-design.md) covers the look they share. Release and cutover runbooks
 separate evidence gates, ordered human steps, rollback and owner decisions so preparation never reads as
 permission to publish or replace the installed product.
 

@@ -115,7 +115,7 @@ The public repository has an independent Git root. The private development archi
 separately. The release workflow checks and reproduces candidates, then stages a draft for
 the owner’s approval. Native Linux rehearsals exercise the verified bytes on amd64 and arm64.
 The private acceptance scan checks known identifiers alongside the public generic scans.
-See the [release runbook](release.md) for the gates and [cutover record](cutover.md) for the
+See the [release runbook](maintainers/release.md) for the gates and [cutover record](maintainers/cutover.md) for the
 owner’s installation.
 
 On a terminal, one run is one page with one title, whatever happens after it. Lists are columns, and a plan

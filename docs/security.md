@@ -162,12 +162,12 @@ key. The one exception is a file from the old zsh envctl, `envctl-backup v1`: it
 - **On macOS** you manage keys: save, check, change, back up and restore them.
 - **On Linux** envctl can only `load` a backup. It uses no Keychain there, and changes neither the backup nor anything on your Mac.
 - **Is Linux tested?** Before each release, the `linux_amd64` and `linux_arm64` files load a made-up backup on real Linux computers, and the release notes list the checksums of the files that passed. A Linux file that you build yourself has not
-  had that test. [The Linux rehearsal](linux-rehearsal.md) describes it.
+  had that test. [The Linux rehearsal](maintainers/linux-rehearsal.md) describes it.
 
 ## Release files
 
 envctl is not notarised by Apple, and no signature says who made its files. The file for Macs with Apple silicon carries the automatic one that Go adds. The others carry none. What you can rely on is GitHub's HTTPS download, the `SHA256SUMS` file of the release, and a rebuild from
-the release's tag that gives the same bytes, as [the release runbook](release.md#reproduce-a-release) describes. The checksums show that your file is the published one, not who built it.
+the release's tag that gives the same bytes, as [the release runbook](maintainers/release.md#reproduce-a-release) describes. The checksums show that your file is the published one, not who built it.
 
 ## Report a problem
 
