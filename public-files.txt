@@ -11,15 +11,6 @@ README.md
 SECURITY.md
 conformance/matrix.tsv
 conformance/source-inventory.tsv
-deltas/D-020-plain-words/D-020-plan.md
-deltas/D-020-plain-words/D-020-spec.md
-deltas/D-020-plain-words/D-020-status.md
-deltas/D-020-plain-words/reviews/T5-2-review-reply.md
-deltas/D-020-plain-words/reviews/T5-2-review-request.md
-deltas/D-020-plain-words/reviews/T5-review-reply.md
-deltas/D-020-plain-words/reviews/T5-review-request.md
-deltas/D-020-plain-words/reviews/delta-review-reply.md
-deltas/D-020-plain-words/reviews/delta-review-request.md
 docs/README.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md
@@ -35,6 +26,7 @@ docs/archive/D-016-home-screen.md
 docs/archive/D-017-first-window.md
 docs/archive/D-018-calmer-screens.md
 docs/archive/D-019-project-scan.md
+docs/archive/D-020-plain-words.md
 docs/context.md
 docs/decisions/2026-11-07-memory-only-entry-transport.md
 docs/decisions/2026-11-07-names-only-index.md
