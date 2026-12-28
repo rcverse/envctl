@@ -90,7 +90,7 @@ Type `envctl` on its own to see what needs your attention and choose what to do 
 
 The binary is not notarised by Apple. Homebrew checks it against the checksum that the release publishes. The [install guide](docs/install.md) has the other ways: Go, a build from source, and Linux.
 
-**Do you have keys in files already?** `envctl migrate` lists the keys in your zsh startup files by name. You choose, envctl copies them to your Keychain, checks each copy, and removes the old lines after you agree. `envctl scan ~/Dev` looks through the `.env` files of your projects, saves each key you choose once, and lists every line it finds that still has a copy. It changes no file, so [you delete those lines yourself](docs/usage.md#move-a-key-out-of-env-or-zshrc). Until an old copy is gone, your agent can still read it there.
+**Do you have keys in files already?** `envctl migrate` lists the keys in your zsh startup files by name. You choose, envctl copies them to your Keychain, checks each copy, and removes the old lines after you agree. `envctl scan ~/Dev` looks through the `.env` files of your projects, saves each key you choose once, and lists every line it finds that still has a copy. It changes no file, so [you delete those lines yourself](docs/move-keys.md#keys-in-your-projects-env-files). Until an old copy is gone, your agent can still read it there.
 
 ## Choose who gets each key
 
@@ -125,9 +125,11 @@ envctl helps to prevent accidents: keys in chats, in files, in the output your a
 
 | Start | Every day | When you need it |
 |---|---|---|
-| [Install, update and remove](docs/install.md) | [Save, use, change and remove keys](docs/usage.md) | [Fix a problem](docs/troubleshooting.md) |
+| [Your first key, step by step](docs/first-key.md) | [Save, use, change and remove keys](docs/usage.md) | [Move keys out of your files](docs/move-keys.md) |
 | [Set up your agent](docs/agent-setup.md) | | [Back up, or move to a new Mac](docs/recovery.md) |
-| | | [What can still read your keys](docs/security.md) |
+| [What can still read your keys](docs/security.md) | | [Fix a problem](docs/troubleshooting.md) |
+
+[All the guides](docs/README.md), with the ones for scripts, for other ways to install and for people who work on envctl.
 
 ## Development
 

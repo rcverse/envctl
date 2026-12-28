@@ -36,7 +36,7 @@ func TestOperatorM3SkillProtocolAndVersion(t *testing.T) {
 		"suggest they run `envctl scan FOLDER`", "Never run it yourself: the choice is theirs",
 		"https://github.com/rcverse/envctl/blob/main/docs/agent-setup.md",
 		"https://github.com/rcverse/envctl/blob/main/docs/recovery.md",
-		"https://github.com/rcverse/envctl/blob/main/docs/usage.md#move-a-key-out-of-env-or-zshrc",
+		"https://github.com/rcverse/envctl/blob/main/docs/move-keys.md#keys-in-your-projects-env-files",
 		"https://github.com/rcverse/envctl/blob/main/docs/troubleshooting.md#doctor-findings",
 		"envctl peek API_TOKEN",
 		"envctl export --only API_TOKEN",

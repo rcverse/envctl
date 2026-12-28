@@ -1,8 +1,7 @@
 # Set up your coding agent
 
-Your agent can ask for keys by name, wait while you type them, and run your programs with them. It learns
-how from envctl’s skill, a short set of instructions that agents such as Claude Code can load. You can use
-envctl without it.
+Your agent can ask for keys by name, wait while you type them, and start your programs with them. It learns
+how from envctl’s skill, a page of instructions that agents such as Claude Code and Codex can load.
 
 [Install envctl](install.md) first. If you’d rather have your agent do all of this, paste this message:
 
@@ -10,7 +9,7 @@ envctl without it.
 
 ## Install the skill
 
-See where it would go, and read it if you like. Neither command changes anything.
+The first command shows where the skill would go. The second prints it, if you want to read it. Neither changes anything.
 
 ```sh
 envctl skill --dry-run
@@ -26,10 +25,10 @@ envctl skill --yes
 
 If an open agent session does not find the skill, start a new session.
 
-For one tool, add `--agent agents` or `--agent claude` to both the preview and the install. If a different
-copy is already there, envctl stops. Review the difference before you use `--force` to replace it.
+To install it for one tool, add `--agent agents` or `--agent claude` to both commands. If something else is
+already there, envctl stops. Look at what it is before you use `--force` to replace it.
 
-This copy always matches the envctl you have installed. After you update envctl, [review the skill too](install.md#update).
+This copy always fits the envctl you have. After you update envctl, [update the skill too](install.md#then-review-the-bundled-skill).
 
 ### With npx skills
 
@@ -37,8 +36,8 @@ This copy always matches the envctl you have installed. After you update envctl,
 npx skills add rcverse/envctl --skill envctl
 ```
 
-This takes the skill from the repository, so it can be ahead of your installed envctl. Use `npx skills update`
-to update it. Pick one of the two routes for each destination.
+This takes the skill from GitHub, so it can be newer than the envctl you have. `npx skills update` updates it. Use one
+of the two ways, not both.
 
 ## Give your agent a standing instruction
 
@@ -59,36 +58,38 @@ wording, and to wait for your approval of the exact edit.
 
 ## Ask for what you need
 
-Name the key and the task. If your agent supports the skill as a slash command, you can start with that.
+Say what you want done. You do not need envctl’s commands. If your agent has slash commands for skills, you can start with `/envctl`.
 
-> **You** /envctl I need to add an OpenAI key. I’ll use it for the summariser and my other terminal tools.
+> **You** Transcribe the voice memos in `~/Memos` with OpenAI.
 >
-> **Agent** I’d choose Shell for your three tools. With automatic loading set up, they’ll pick up the key when you start them in a fresh terminal. Other programs you launch there can get it too.
->
-> I’ll open a separate terminal for OPENAI_API_KEY. Command is selected at first, so press the up arrow once for Shell, then Enter. Paste the key at Value and press Enter. Check the number of characters, then press Enter to save. Ctrl-C cancels. I’ll let you know when it’s saved.
+> **Agent** The script needs OPENAI_API_KEY, and envctl doesn’t have it yet. I’ll open a new window for it, so the key stays out of this chat. Press Enter to keep Command, so that envctl gives it only to programs started with this key’s name. Then paste the key, press Enter, check the number of characters, and press Enter again. I’ll wait here, and start the script with the key once envctl has saved it.
 
-The agent runs `envctl --no-tui ask OPENAI_API_KEY`. The flag gives the agent a plain text reply, and you
-still get the menu in your window. Once envctl has checked the saved key, the agent sees `OPENAI_API_KEY set`,
-or `OPENAI_API_KEY rotated` if you replaced one. [Everyday use](usage.md#add-a-key) shows the window.
+The agent runs `envctl --no-tui ask OPENAI_API_KEY`. `--no-tui` gives the agent a plain text reply, and changes nothing in your window.
+Once envctl has saved the key and checked it, the agent sees `OPENAI_API_KEY set`, or `OPENAI_API_KEY rotated` if you replaced one, and starts
+the script. [Everyday use](usage.md#add-a-key) shows the window.
+
+The next time a program needs that key, you type nothing. The agent asks whether it may use the saved key, unless you named the key yourself.
 
 ## What the skill tells your agent
 
 | Your agent may | It leaves to you |
 |---|---|
-| List key names and scopes, and run `doctor` and `manifest` | Typing a key, and checking one with `peek` |
-| Ask for a new or replacement key with `ask` | Choosing the scope in the window |
-| Change a scope when you ask | Running `envctl export`, or adding it to `~/.zshrc` |
-| Remove a key once you’ve approved that name | `backup`, `restore` and `load`, in every form |
-| Run a program you asked for, with the keys you named | Your backup files, identity files and passphrases |
-| Suggest `envctl migrate` for keys in your zsh startup files, and `envctl scan` for keys in your projects | Running them, in your own terminal |
+| List the names of your keys and who gets each one, and run `envctl doctor` | Typing a key, and looking at a part of one with `envctl peek` |
+| Open the window for a key that a task needs | Choosing Shell or Command in the window |
+| Change who gets a key, when you ask for that | Running `envctl export`, or adding the loading line to `~/.zshrc` |
+| Remove a key, once you have said yes to that name | `envctl backup`, `envctl restore` and `envctl load`, in every form |
+| Start a program you asked for, with the keys you named | Your backup files, identity files and passphrases |
+| Suggest [`envctl migrate` and `envctl scan`](move-keys.md) for keys in your files | Running them, in your own terminal |
 
-envctl does not ask you again each time a key is used. An agent that may run commands can name a key itself.
+These are instructions, and envctl does not enforce them. envctl does not ask you each time a key is used, so an agent that may run commands can
+name a key itself.
 
-The skill also tells it to wait for envctl’s confirmation before it carries on, and never to ask for a key in chat.
-If a program prints a key, envctl shows your agent `[NAME masked]` in its place, unless the agent runs the command in a terminal of its
-own. The skill tells it not to. Your agent should tell you which
-program did it. If a value gets through all the same, it should stop, name the key and suggest replacing it. If you
-mentioned an old copy in a `.env` file or `~/.zshrc`, it should remind you that the copy is still there and say how to move it.
+The skill also tells the agent to wait until envctl has saved the key before it goes on, and never to ask for a key in chat.
+
+If a program prints a key, envctl puts `[NAME masked]` in its place in what your agent sees, unless the agent runs the command in a terminal of its
+own, and the skill tells it not to. Your agent should tell you which program did it. If a key gets through all the same, the agent should stop, name the key and
+suggest that you replace it. If you mentioned an old copy in a `.env` file or `~/.zshrc`, the agent should remind you that the copy is still there and
+say how to move it.
 
 ## Use it with Claude Code’s sandbox
 

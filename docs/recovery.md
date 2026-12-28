@@ -1,19 +1,26 @@
 # Back up and move your keys
 
-A backup is one encrypted `.age` file holding your keys and their scopes. envctl's help and its
-plain output for scripts call it an "archive", and a key a "credential". Use it to protect your keys, move them to another Mac or load them
-on Linux.
+A backup is one encrypted file with your keys, and with your choice of Shell or Command for each. It protects your keys if you lose this Mac,
+takes them to another Mac, and lets a Linux computer load them.
 
-**Run `backup`, `restore` and `load` yourself.** Never have a coding agent run them, or read, copy or
-send a backup file or an identity file (the private key file that can open one). If you practise these
-steps, use made-up values.
+**Run `envctl backup`, `envctl restore` and `envctl load` yourself.** Never let a coding agent run them, or read, copy or send a backup file or an
+identity file, which is a private key file that can open one. To practise, use made-up keys.
+
+| I want to | Go to |
+|---|---|
+| Protect my keys, or take them to a new Mac | [Move your keys to another Mac](#move-your-keys-to-another-mac) |
+| Restore on a Mac that has some of the keys | [Choose what happens to keys that differ](#choose-what-happens-to-keys-that-differ) |
+| Back up only some keys, or choose the place | [Choose what goes into a backup](#choose-what-goes-into-a-backup) |
+| Back up on a schedule | [Back up without a passphrase](#back-up-without-a-passphrase) |
+| Know whether my backup is up to date | [Check that your backup is current](#check-that-your-backup-is-current) |
+| Use my keys on Linux | [Load keys on Linux](#load-keys-on-linux) |
+| Bring in a backup from the old zsh envctl | [Import an old zsh backup](#import-an-old-zsh-backup) |
 
 ## Move your keys to another Mac
 
-Your keys are in this Mac's login Keychain, and that alone does not travel. Since macOS 26.4, a copied login Keychain file
-may open on another Mac only together with a [protected system file](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains),
-so a backup of your home folder may not bring your keys back if this Mac is lost. An envctl backup
-opens anywhere with its passphrase. Make one before you need it, and keep it somewhere other than this Mac.
+Your keys are in the login Keychain of this Mac, and a copy of that file may not open anywhere else. Since macOS 26.4 it can need a
+[protected system file](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains) from this Mac as well. So a backup of your home folder may not
+bring your keys back. An envctl backup opens on any Mac with its passphrase. Make one before you need it, and keep it somewhere other than this Mac.
 
 ### 1. Back up on this Mac
 
@@ -23,115 +30,109 @@ In your own terminal:
 envctl backup --output "$HOME/Documents/envctl-recovery.age"
 ```
 
-envctl asks for a passphrase twice, without showing it, and allows five minutes. Use a strong
-generated passphrase from a password manager. You will see:
+envctl asks you to choose a passphrase, and to type it again. The passphrase locks the backup. **Nobody can open the backup without it, and envctl cannot
+recover it,** so use a strong one from a password manager. You do not see what you type, and you have five minutes. Then you see:
 
 ```text
   ✓ Saved an encrypted backup of all 4 keys.
-    File:               ~/Documents/envctl-recovery.age
-    Keychain service:   envctl
+    File:   ~/Documents/envctl-recovery.age
+    Keep a copy of this file somewhere other than this Mac.
 ```
 
 ### 2. Preview on the other Mac
 
-[Install envctl](install.md) there, copy the file across, and always preview first:
+[Install envctl](install.md) there and copy the file across. Then look at what a restore would do. In place of `FILE`, put the path of your backup:
 
 ```sh
-envctl restore ARCHIVE --dry-run
+envctl restore FILE --dry-run
 ```
 
-`ARCHIVE` is the path to your backup file. After the passphrase, the preview says how the backup
-compares with this Mac, and what will happen to each key. It shows names and scopes, never a value.
+After the passphrase, envctl says how the backup compares with this Mac and what will happen to each key. It shows names, and never a value.
 
 ```text
   • 4 keys in this backup. All 4 are new here.
-    Keychain service: envctl
 
 ▤ What will happen
-  DEPLOY_TOKEN     ◇ Command   will be added
+  DATABASE_URL     ◇ Command   will be added
   GITHUB_TOKEN     ◆ Shell     will be added
-  OPENAI_API_KEY   ◆ Shell     will be added
-  STRIPE_API_KEY   ◇ Command   will be added
-
-  • This was a dry run. Nothing was changed.
+  OPENAI_API_KEY   ◇ Command   will be added
+  SHOP_API_KEY     ◇ Command   will be added
+  • This was only a preview. Nothing was changed.
 ```
 
 ### 3. Restore
 
 ```sh
-envctl restore ARCHIVE
+envctl restore FILE
 ```
 
-Check the plan, then answer `y`:
+envctl shows the same list and asks. Answer `y`:
 
 ```text
   ? Restore these keys? [y/N] y
-
   ✓ Restored. 4 keys added.
 ```
 
-envctl checks the whole file before it writes anything, verifies each write and counts what it
-added, replaced and left. It names every key that failed. **If any key failed, the restore did not succeed.**
-Run the preview again before you retry. Restore never deletes keys, or entries in envctl's list of
-names, that are absent from the backup.
+envctl checks the whole file before it saves anything, and checks each key after it saves it. **If it says that it could not restore every key, the restore did not
+work for the keys it names,** and one of those may still have changed. Look at the preview again before you retry. A restore never deletes a key that is not in the backup.
 
 ### 4. Set up the rest
 
-The file holds keys and scopes only. If you want them on this Mac too, add the
-[automatic loading line](usage.md#load-shell-keys-in-every-new-terminal) to `~/.zshrc`, and
-[set up your agent](agent-setup.md) again.
+The backup has your keys and nothing else. If you had envctl's [loading line](usage.md#load-shell-keys-in-every-new-terminal) in `~/.zshrc`, add it on this Mac too.
+Then [set up your agent](agent-setup.md) again.
 
-## Choose what happens to conflicts
+<a id="choose-what-happens-to-conflicts"></a>
 
-A conflict means this Mac and the backup differ. A preview with an unresolved conflict shows what
-differs and stops. Nothing is written. Say what to do for each name, preview, then apply:
+## Choose what happens to keys that differ
+
+A key can have another value in the backup than on this Mac, or another choice of Shell or Command. envctl then asks "Which do you want?" for each of those keys. Enter keeps
+this Mac's. After that it shows what will happen to every key, and asks once more before it changes anything.
+
+You can also choose on the command line. Look at the preview first:
 
 ```sh
-envctl restore ARCHIVE --dry-run --overwrite API_TOKEN
-envctl restore ARCHIVE --dry-run --keep DATABASE_URL
-envctl restore ARCHIVE --overwrite API_TOKEN --keep DATABASE_URL --yes
+envctl restore FILE --dry-run --overwrite OPENAI_API_KEY --keep DATABASE_URL
+envctl restore FILE --overwrite OPENAI_API_KEY --keep DATABASE_URL
 ```
 
-| Option | Effect |
+| Option | What it does |
 | --- | --- |
-| `--overwrite API_TOKEN` | Use the backup's copy of the listed names only (comma-separated) |
-| `--overwrite` with no names | Use the backup's copy for **every** conflict. It cannot be combined with `--keep` |
-| `--keep DATABASE_URL` | Keep what is on this Mac for the listed names |
-| `--yes` | Apply without asking for confirmation |
+| `--overwrite OPENAI_API_KEY` | Takes the backup's copy of the keys you name. Put commas between several names |
+| `--overwrite` without names | Takes the backup's copy of **every** key that differs. You cannot add `--keep` to it |
+| `--keep DATABASE_URL` | Keeps the keys you name as they are on this Mac |
+| `--yes` | Restores without the last question |
 
-If you run `restore` without `--dry-run` while conflicts remain, envctl shows how each one differs and asks
-"Which do you want?" in your terminal. Keeping this Mac's key is the default. Then it shows what will happen to every key. Applying a plan always needs your confirmation or
-`--yes`.
+With `--dry-run`, envctl asks nothing. If you did not say which copy to take of a key that differs, it shows how each one differs, changes nothing and exits with 1.
 
-To restore without a passphrase prompt, pass `--identity PATH` (for a backup made with
-`--recipient`, below). Without it, envctl asks for the passphrase once in a real terminal. With
-`--no-interaction`, you need `--identity`, and also `--yes` unless it is a `--dry-run`.
+With `--no-interaction`, you need `--identity PATH`, for a backup made with [`--recipient`](#back-up-without-a-passphrase), and also `--yes` unless you use `--dry-run`.
 
 ## Choose what goes into a backup
 
 ```sh
 envctl backup
-envctl backup --only API_TOKEN,DATABASE_URL
+envctl backup --only OPENAI_API_KEY,DATABASE_URL
 ```
 
-`envctl backup` includes every saved key, including Command keys, as they are at one moment.
-`--only` includes just the names you list. Without `--output`, the file is
-`~/Documents/envctl-backup-YYYYMMDD-HHMMSS.age`. The file is written in one step with mode 0600
-(only your account can read or write it). If you cancel, mistype the confirmation, enter nothing or
-run out of time, the previous file and the backup record stay unchanged.
+`envctl backup` includes every key, Shell and Command, as they are at one moment. With `--only`, it includes the keys you name. Without `--output`, the file is
+`~/Documents/envctl-backup-YYYYMMDD-HHMMSS.age`. Only your account can read or write it (mode 0600).
+
+envctl writes the file in one step. If you cancel, type two different passphrases, type nothing or run out of time, an older file at that place stays as it was, and so
+does envctl's record of your last backup.
 
 ## Back up without a passphrase
 
-You can encrypt to a **recipient**: an `age` public key, whose matching identity file opens the
-backup. (`age` is the encryption format. envctl has it built in, so you need no `age` program.)
+A backup on a schedule cannot ask you for a passphrase. You can lock it with a public key instead, called a **recipient**. The matching private key, in an
+**identity file**, opens it. Both belong to `age`, the format that envctl encrypts with. envctl has it built in, and [the age program](https://github.com/FiloSottile/age) makes
+the two keys.
 
 ```sh
 envctl backup --output "$HOME/Documents/envctl-recovery.age" --recipient "$AGE_RECIPIENT"
 ```
 
-Repeat `--recipient` for several recipients. Use either classic (`age1...`) or post-quantum
-(`age1pq1...`) recipients in one backup, not both. This works with `--no-interaction`, but that
-does not make it safe for an agent to run.
+You can repeat `--recipient`. One backup can use classic recipients (`age1...`) or post-quantum ones (`age1pq1...`), but not both. This asks nothing, so it works with
+`--no-interaction`. That does not make it safe for an agent to run.
+
+To restore, add `--identity` with the path of the identity file. Keep that file private, and apart from the backup.
 
 ## Check that your backup is current
 
@@ -139,63 +140,53 @@ does not make it safe for an agent to run.
 envctl doctor
 ```
 
-Each successful backup records its time and which names and scopes it covered. A successful restore
-writes that record too, even where you kept this Mac's value over the one in the file. `doctor` warns when
-that record is missing, unreadable, malformed or no longer matches your keys (including after an
-`--only` backup that left some out). It names each key whose value envctl has saved or restored differently
-since that backup, because the backup holds the older one. It also fails if your Keychain and envctl's list disagree, or the
-list is damaged. It never repairs anything. Read the suggested remedy and its effect before you
-restore or re-enter a key.
+After each backup, envctl notes the time, the names in it and who gets each key. A restore that worked updates that record too, even where you kept this Mac's value. Doctor then tells you when:
 
-envctl notes when it replaces a value. The saved **values are not checked** against the backup, so it cannot see a change
-made outside envctl, such as in Keychain Access, or one made by envctl before version 0.8.0. If you are unsure, make a new backup.
-To be certain that a backup works, practise a restore.
+- your last backup has other names than you have now, or another choice of Shell or Command, also after a backup with `--only`;
+- envctl has saved another value for a key since, because the backup has the older one;
+- the record is missing or damaged. A new backup repairs that.
 
-Dry runs, stops on conflicts and partial failures leave the backup record unchanged.
+The **values are not checked** against the backup itself. So envctl cannot see a change made outside envctl, such as in Keychain Access, or one made by envctl
+before version 0.8.0. If you are not sure, make a new backup. To be certain that a backup works, practise a restore. A preview, a cancelled restore or one that failed in part leaves the record as it was.
 
 <a id="load-on-linux-without-write-back"></a>
 
 ## Load keys on Linux
 
-On Linux, envctl can read a backup but cannot manage keys. [Install the Linux binary](install.md#install-on-linux)
-(verify it against the release's `SHA256SUMS`) or build from source. Loading needs no Keychain, no
-envctl settings and no `age` program.
+On Linux, envctl can read a backup and nothing more. You save, change and back up keys on a Mac. [Install the Linux binary](install.md#install-on-linux), which checks it against the
+release's `SHA256SUMS`, or build it from source. envctl needs no Keychain, no settings and no `age` program there.
 
-Use a backup made with `--recipient`, and its identity file:
+Use a backup made with `--recipient`, and its identity file. This loads your Shell keys into the shell you are in:
 
 ```sh
-envctl load --identity PATH ARCHIVE
-eval "$(envctl load --identity PATH ARCHIVE)"
-envctl load --identity PATH --only API_TOKEN ARCHIVE
+eval "$(envctl load --identity PATH FILE)"
 ```
 
-The first prints `export` lines, sorted by name and safe to `eval`. The second sets them in your
-current shell. The third selects one key.
+To load one key, name it:
 
-- Only Shell keys are printed. If you name a Command key or an unknown name, envctl warns and skips it.
-- The whole file is checked first. A damaged file, wrong identity or invalid record fails and prints nothing to stdout.
-- There is no write-back: loading changes nothing on your Mac, in Keychain, in envctl's list or in the backup record.
-- **The printed values are readable.** Your shell and the programs it starts can see them. Protect terminal logs and process environments.
+```sh
+eval "$(envctl load --identity PATH --only OPENAI_API_KEY FILE)"
+```
 
-For a passphrase backup, run `envctl load ARCHIVE` in a real terminal. On a headless Linux machine,
-use the identity form.
+- **Without `eval`, `envctl load --identity PATH FILE` prints your keys** as `export` lines, sorted by name. Do not run it on its own where an agent or a log can see it.
+- envctl loads only Shell keys. If you name a Command key, or a name that is not in the backup, it leaves that out and says so.
+- It checks the whole file first. With a damaged file or the wrong identity file, it prints no key.
+- Loading has no write-back. It changes nothing on the Linux computer, on your Mac or in the backup.
+- Your shell, and every program you start there, can then read the keys.
 
-Each release's Linux binaries pass a real Linux headless-load test before publication, and the
-release notes list the checksums tested. Building a Linux binary on another system does not show
-that it runs.
+For a backup with a passphrase, run `envctl load FILE` in a real terminal, and envctl asks for it. Where nobody sits at the screen, use an identity file.
+
+Each release's Linux binaries load a test backup on real Linux before they are published, and the release notes list the checksums of the tested files.
 
 ## Import an old zsh backup
 
-`restore` accepts the current `envctl-backup v2` format and the older zsh `envctl-backup v1`.
-Preview it the same way:
+`envctl restore` reads the format it writes, `envctl-backup v2`, and the older one of the zsh envctl, `envctl-backup v1`. Preview it the same way:
 
 ```sh
-envctl restore ZSH_ARCHIVE --dry-run
+envctl restore FILE --dry-run
 ```
 
-A v1 backup has no scopes, so **every imported key gets Shell scope**. Review each name, and run
-`envctl scope API_TOKEN command` where that is too broad. v2 backups keep both scopes, and every
-new backup is v2.
+An old backup does not say who gets each key, so **every key from it starts on Shell**. Look at each name, and run `envctl scope NAME command` where fewer programs should get it.
+Each new backup is v2.
 
-Importing a file does not move the keys your zsh envctl currently uses, rename its repository or
-replace your installed zsh envctl.
+This brings in only the keys. It does not remove your zsh envctl, and does not change the keys that one uses.

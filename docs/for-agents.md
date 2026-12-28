@@ -51,7 +51,7 @@ Run `envctl --version` and `envctl --help`; `envctl help all` has every option. 
 binary, and follow that copy for the installed version. Run `envctl doctor`, and explain its findings separately
 from whether installation succeeded. `envctl` on its own is for the user: in a terminal it opens a menu and waits.
 
-A fresh installation can have no keys and no startup line in `~/.zshrc`. If the user has Shell keys and doctor
+A new installation can have no keys and no startup line in `~/.zshrc`. If the user has Shell keys and doctor
 warns about the missing line, explain what the line does: future interactive zsh sessions would load those keys,
 and programs started there could read them. The user can select a key with `run --only` instead. Point them to
 [loading Shell keys](usage.md#load-shell-keys-in-every-new-terminal). Never run `envctl export` or inspect the
@@ -70,6 +70,7 @@ Editing the user’s global instructions needs its own preview and consent.
 If the user says they keep keys in `~/.zshrc` or another zsh startup file, tell them about `envctl migrate`. They run it in
 their own terminal and choose what moves. Do not run it, and do not open the file. If they say they paste the same keys into
 several projects, tell them about `envctl scan FOLDER`, which finds those keys in `.env` files. They run that themselves too.
+[Move keys out of your files](move-keys.md) has the steps for both.
 
 ## 7. Return to the task, if there is one
 
@@ -78,8 +79,8 @@ program cannot see it. Replace it only on request. Before you promise to run a p
 the user has named or confirmed that key for this use.
 
 If the key is missing, follow the installed skill’s [entry walkthrough](../operator-skill/SKILL.md#walk-the-user-through-entry).
-Say which scope you recommend and why, and what to press, before the window opens. Leave the choice in the window
-to the user, unless they explicitly asked for a scope. Skip the menu directions for a replacement or a fixed scope.
+Before the window opens, say what the key is for, whether you recommend Shell or Command and why, and what to press. Leave the choice in the window
+to the user, unless they explicitly asked for one. Skip the menu directions for a replacement, or when the choice is already made.
 
 Run `envctl --no-tui ask NAME` with the options that apply. Wait for exit status 0 and the matching `NAME set` or
 `NAME rotated`. Then tell the user they can close the window, and resume any authorised task. If they cancel or the

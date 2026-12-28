@@ -19,7 +19,7 @@
   review T5: a security auditor — does any plainer sentence promise more, or drop a rule that kept a value from an agent? Over T3, T4 and T5
 - [x] T6 the runbooks for maintainers stand in `docs/maintainers/` — serves {9, 10} · respects {Decision 4} · boundary: the four files, every link to them, `public-files.txt`, the release skill,
   tests · check: the link tests, and a search for the old paths outside the archive
-- [ ] T7 the guides in the order a new user needs them: a list of them all, a first-key page, and pages for moving keys out of files and for scripts — serves {1, 3, 4, 9, 10, 11, 13} ·
+- [x] T7 the guides in the order a new user needs them: a list of them all, a first-key page, and pages for moving keys out of files and for scripts — serves {1, 3, 4, 9, 10, 11, 13} ·
   respects {Decision 3} · boundary: `docs/README.md`, `docs/first-key.md`, `docs/usage.md`, the new pages, the other user guides, the page map in `docs/design.md`, tests · check: a test
   that every address of the last release still leads to a heading; a test that compares each message quoted in troubleshooting with the screens — red on a changed quote and a removed heading
 - [ ] T8 the website shows what envctl is, why someone would want it and how it feels to use, with the voice memos, light on detail, and its look as it was — serves {12, 13, 14, 15} ·
@@ -38,6 +38,5 @@ notes: `.harness/staging/D-020/compare/` holds every old screen, message and hel
 `ENVCTL_DUMP=FOLDER go test -run 'TestDump$' ./internal/cli`, and trash the copy. T11 pairs the two folders. · `skill-rules.md` and `security-limits.md` beside it pair old rules and limits
 with new for the reviewer. · The words are held by the table in `docs/design.md` and `avoided()` in `wording_test.go`; what the skill has an agent say is held by `operator_test.go`. · The standing
 instruction stands in four files (skill, README, agent guide, website) and a test compares them. · Acceptance tests share the login Keychain: at more than five parts at once they fail by
-accident, and `TestAcceptanceHealthFindings` then loses a listed key. · Still in old words: `docs/usage.md`, `troubleshooting.md` (quotes old messages), `recovery.md`, `install.md`,
-`agent-setup.md`, `for-agents.md`, all for T7; `scripts/draw-images` waits for the site's demonstration, T8 before T9. · Run both suites, acceptance too, after any change to words that tests quote: T3 left an old quote that only acceptance held. · A plant is proof only when its
+accident, and `TestAcceptanceHealthFindings` then loses a listed key. · `scripts/draw-images` waits for the site's demonstration, T8 before T9. · Run both suites, acceptance too, after any change to words that tests quote: T3 left an old quote that only acceptance held. · A plant is proof only when its
 test is green without the plant: `TestPublicFileManifest` and `TestPublicTreeScan` fail in every planted copy, so name the exact test.

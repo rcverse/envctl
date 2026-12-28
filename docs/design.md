@@ -216,18 +216,23 @@ decide, and background follows. A new page is added when a reader’s need has n
 | Page | Reader | Question |
 |---|---|---|
 | [Website](../site/index.html) | Someone who has just heard of envctl | What is it, and would it help me? |
-| [README](../README.md) | Someone deciding on GitHub | What does it do, how do I start, and where does it stop? |
-| [Install](install.md) | Someone installing another way, updating or removing | How do I get envctl onto, up to date on, or off this machine? |
+| [README](../README.md) | Someone on GitHub, who may never open the website | What is it for, how do I start, and where does it stop? |
+| [Guides](README.md) | Someone who wants to read on | Which page do I need now? |
+| [Your first key](first-key.md) | Someone with nothing installed | How do I get to one program that runs with a saved key? |
 | [Agent setup](agent-setup.md) | Someone who works with a coding agent | How do I get my agent to use envctl, and what will it do? |
 | [For agents](for-agents.md) | The coding agent | How do I set envctl up for this person without touching a value? |
 | [Everyday use](usage.md) | Someone with envctl installed | How do I add, use, check, change or remove a key? |
+| [Move keys out of your files](move-keys.md) | Someone with keys in `~/.zshrc` or `.env` files | How do I get them out, and what stays behind? |
 | [Back up and move](recovery.md) | Someone protecting or moving their keys | How do I back up, restore on another Mac, or load keys on Linux? |
 | [Troubleshooting](troubleshooting.md) | Someone stuck | What does this message mean, and what do I do? |
+| [Scripts and settings](scripts.md) | Someone who calls envctl from a script | What does it print, and what can I set? |
+| [Install](install.md) | Someone installing another way, updating or removing | How do I get envctl onto, up to date on, or off this machine? |
 | [Security](security.md) | Someone deciding how far to trust it | What can still read my keys, and what must I protect myself? |
 
-The website and the README share one headline, one description, one install command and one agent
-message. The guides repeat the ones they need, and tests compare every copy. User pages say *key* and *backup*; *credential* and *archive* appear where help and
-plain output print them. The [website design](maintainers/website-design.md) covers the look they share. Release and cutover runbooks
+The website and the README have different jobs. The README is complete for a reader who sees nothing else, and the website makes a visitor understand
+envctl and want it. They share the headline, the example, the facts and the limits, and their sections and words differ. Tests compare the headline, the install command, the message to an agent
+and the standing instruction. Tests also hold the guides to the table of terms, each message that troubleshooting quotes to the source, and every heading of the last release to a place that
+still exists. A section that moves to another page leaves its heading and a link. The [website design](maintainers/website-design.md) covers the look they share. Release and cutover runbooks
 separate evidence gates, ordered human steps, rollback and owner decisions so preparation never reads as
 permission to publish or replace the installed product.
 

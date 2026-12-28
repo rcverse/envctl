@@ -126,7 +126,7 @@ removes the old lines once they agree. Never run it yourself. For `.env` files, 
 in their own terminal, with the folder that holds their projects. It finds the keys that several projects share, saves the ones
 they choose and lists each line it finds that still has a copy. It changes no file. Never run it yourself: the choice is theirs, and
 envctl refuses it in a pipe. They delete the old lines themselves, after the steps for
-[clearing it up](https://github.com/rcverse/envctl/blob/main/docs/usage.md#move-a-key-out-of-env-or-zshrc).
+[clearing it up](https://github.com/rcverse/envctl/blob/main/docs/move-keys.md#keys-in-your-projects-env-files).
 Leave the edit to them, and do not open the file.
 If they say the copy is already gone, leave this out.
 

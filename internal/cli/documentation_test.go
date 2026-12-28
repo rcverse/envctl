@@ -63,32 +63,47 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 			"envctl skill --dry-run",
 			"envctl doctor",
 		},
+		"docs/first-key.md": {
+			"images/entry.gif",
+			"brew install rcverse/tap/envctl",
+			"envctl set OPENAI_API_KEY",
+			"envctl run --only OPENAI_API_KEY -- python transcribe.py ~/Memos",
+		},
 		"docs/usage.md": {
 			"images/entry.gif",
-			"envctl scope API_TOKEN command",
-			"envctl scope API_TOKEN shell",
-			"envctl set API_TOKEN",
-			"envctl ask API_TOKEN",
-			"envctl peek API_TOKEN",
+			"envctl scope OPENAI_API_KEY command",
+			"envctl scope OPENAI_API_KEY shell",
+			"envctl set OPENAI_API_KEY",
+			"envctl ask OPENAI_API_KEY",
+			"envctl peek OPENAI_API_KEY",
+			"envctl remove OPENAI_API_KEY --yes",
+			"envctl export --only OPENAI_API_KEY",
+			"envctl run --only OPENAI_API_KEY -- python transcribe.py ~/Memos",
+			"--raw-output",
+			"envctl doctor",
+		},
+		"docs/move-keys.md": {
 			"envctl migrate --undo",
 			"envctl scan ~/Dev",
+			"Do not ask an agent to do it",
+			"at the service that issued it",
+		},
+		"docs/scripts.md": {
 			"envctl list --json",
-			"envctl hide API_TOKEN",
-			"envctl unhide API_TOKEN",
-			"envctl remove API_TOKEN --yes",
-			"envctl export --only API_TOKEN",
-			"envctl run --only API_TOKEN -- ./my-command",
-			"envctl doctor",
 			"envctl manifest",
-			"envctl skill --print",
+			"envctl hide OPENAI_API_KEY",
+			"envctl unhide OPENAI_API_KEY",
+			"--no-interaction",
+			"ENVCTL_DIR",
+			"ENVCTL_SERVICE",
 		},
 		"docs/recovery.md": {
 			"envctl backup",
-			"envctl restore ARCHIVE --dry-run",
-			"--overwrite API_TOKEN",
+			"envctl restore FILE --dry-run",
+			"--overwrite OPENAI_API_KEY",
 			"--keep DATABASE_URL",
 			"envctl-backup v1",
-			"envctl load --identity PATH ARCHIVE",
+			"envctl load --identity PATH FILE",
 			"Linux",
 			"write-back",
 			"values are not checked",
@@ -96,7 +111,7 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 		"docs/troubleshooting.md": {
 			"envctl doctor",
 			"index lock unavailable",
-			"fresh terminal",
+			"new terminal",
 			"passphrase",
 			"backup",
 			"never repairs",
@@ -116,7 +131,8 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 }
 
 func TestPublicDocumentationLinksAndExamples(t *testing.T) {
-	for _, path := range []string{"README.md", "SECURITY.md", "docs/install.md", "docs/agent-setup.md", "docs/for-agents.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/maintainers/release.md", "docs/maintainers/cutover.md", "docs/maintainers/linux-rehearsal.md", "docs/maintainers/website-design.md", "docs/design.md", "docs/product.md", "operator-skill/SKILL.md"} {
+	messages := everyMessage(t)
+	for _, path := range []string{"README.md", "SECURITY.md", "docs/install.md", "docs/agent-setup.md", "docs/for-agents.md", "docs/README.md", "docs/first-key.md", "docs/usage.md", "docs/move-keys.md", "docs/scripts.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/maintainers/release.md", "docs/maintainers/cutover.md", "docs/maintainers/linux-rehearsal.md", "docs/maintainers/website-design.md", "docs/design.md", "docs/product.md", "operator-skill/SKILL.md"} {
 		t.Run(path, func(t *testing.T) {
 			content := readPublicDocument(t, path)
 			for _, match := range markdownLinkPattern.FindAllStringSubmatch(content, -1) {
@@ -160,6 +176,9 @@ func TestPublicDocumentationLinksAndExamples(t *testing.T) {
 				}
 			}
 			for _, command := range inlineCommandPattern.FindAllStringSubmatch(content, -1) {
+				if path == "docs/troubleshooting.md" && isSaid(messages, strings.Trim(command[0], "`")) {
+					continue // a message that starts with envctl's name
+				}
 				checkCommand(command[1])
 			}
 		})
@@ -209,7 +228,7 @@ func TestPublicDocumentationSourceCommands(t *testing.T) {
 			`rm "$HOME/.local/bin/envctl"`,
 			`rm -rf "$HOME/.agents/skills/envctl"`,
 			`rm -f "$HOME/.claude/skills/envctl"`,
-			"does **not** delete credentials",
+			"does **not** delete your keys",
 			"git clone https://github.com/rcverse/envctl.git",
 			"brew install rcverse/tap/envctl",
 			"brew upgrade envctl",
@@ -368,7 +387,7 @@ func TestPublicSecurityDocumentation(t *testing.T) {
 			}
 		})
 	}
-	for _, path := range []string{"README.md", "SECURITY.md", "docs/install.md", "docs/agent-setup.md", "docs/for-agents.md", "docs/usage.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/maintainers/release.md", "docs/maintainers/cutover.md", "docs/maintainers/linux-rehearsal.md"} {
+	for _, path := range []string{"README.md", "SECURITY.md", "docs/install.md", "docs/agent-setup.md", "docs/for-agents.md", "docs/README.md", "docs/first-key.md", "docs/usage.md", "docs/move-keys.md", "docs/scripts.md", "docs/recovery.md", "docs/security.md", "docs/troubleshooting.md", "docs/maintainers/release.md", "docs/maintainers/cutover.md", "docs/maintainers/linux-rehearsal.md"} {
 		content := readPublicDocument(t, path)
 		for _, forbidden := range []string{"/" + "Users" + "/", "BEGIN AGE " + "PRIVATE KEY", "AGE-SECRET-" + "KEY-"} {
 			if strings.Contains(content, forbidden) {
