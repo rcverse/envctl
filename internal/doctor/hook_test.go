@@ -37,7 +37,7 @@ func TestCheckHookReportsDetectedHook(t *testing.T) {
 	want := Finding{
 		Kind:    "ok",
 		Plain:   "shell export hook present",
-		Summary: "~/.zshrc has envctl's loading line, so new terminals load your Shell keys.",
+		Summary: "~/.zshrc has envctl's loading line. It loads your Shell keys in each new terminal, unless something above it ends the file early.",
 	}
 
 	for _, shellCount := range []int{0, 2} {

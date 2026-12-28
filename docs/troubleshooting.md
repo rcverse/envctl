@@ -95,7 +95,7 @@ program ended envctl, or you closed the window too soon. Run the command again. 
 
 **`Another command removed NAME, or changed who gets it, while you typed.`** (`NAME was removed or its scope changed during entry`): nothing was saved. Look at `envctl list`, then try again.
 
-**`NAME has fewer than 12 characters, so envctl shows none of it.`** (`NAME is too short to peek safely`): eight characters of so short a key would give too much away. envctl has no other way to show it.
+**`NAME has fewer than 12 characters, so envctl shows none of it.`** (`NAME is too short to peek safely`): eight characters of so short a key would give too much away. `peek` has no other way to show it.
 
 **After `kill -9` on envctl, your terminal behaves oddly.** envctl had no time to put the terminal's settings back. Open a new one. To repair this one, type `stty sane` and press Enter if you cannot see
 what you type, and run `stty susp '^Z' dsusp '^Y'` if Ctrl-Z does nothing.
@@ -170,7 +170,7 @@ has a quote in it, put quotes round the whole value. Then run `envctl scan` agai
 |---|---|---|
 | `envctl knows the name NAME, but its key is missing from your Mac's Keychain.` | `indexed but missing from Keychain` | Type the key again with `envctl set NAME`, or [restore it from a backup](recovery.md). If you no longer need it, run `envctl remove NAME`. |
 | `Your Keychain has a key named NAME, but envctl does not use it, because the name is missing from its list.` | `Keychain items not in the index` | To use it, type the key again with `envctl set NAME`. To delete it, run `envctl remove NAME`. |
-| `envctl's list of your keys' names is damaged, so envctl cannot use it.` | `names index is malformed` | Run `envctl list` to see which line is wrong. The list is the file `names` in `~/.config/envctl`. Delete that line, and run `envctl doctor` again. Until then, doctor cannot check your names or your backup. |
+| `envctl's list of your keys' names is damaged, so envctl cannot use it.` | `names index is malformed` | Run `envctl list` to see which line is wrong. The list is the file `names` in `~/.config/envctl`. Correct that line, and do not delete it: the first line is `envctl-index v1`, and each other line is a key's name, a space, and `export` for Shell or `hidden` for Command. Delete a line only if envctl says that it repeats a name. Then run `envctl doctor` again. Until then, doctor cannot check your names or your backup. |
 | `envctl could not open your Keychain.` | `Keychain is inaccessible` | Unlock the login keychain in the Keychain Access app, then try again. If it is unlocked, the program you run envctl in may not be allowed to use it. If you set `ENVCTL_SERVICE`, look at that too. |
 | `Your shell cannot find a command named envctl, so new terminals and your programs cannot use it.` | `envctl on PATH is missing` | [Install envctl](install.md) in a folder that your shell searches. |
 | `Your shell finds another copy of envctl, which is not version … or does not work.` | `envctl on PATH does not match this binary` | Run `command -v envctl` to see where that one is, and update or remove it. |
@@ -208,7 +208,8 @@ never deletes a key that is not in the backup.
 **`The backup is saved at FILE, but envctl could not make a note of it.`** or **`Your keys are restored, but envctl could not make a note of it.`** (`coverage stamp could not be written`): the work is done, but doctor does not know about it and may still
 tell you to make a backup.
 
-**`envctl load` prints nothing.** The file is damaged, or the passphrase or identity file is the wrong one. If envctl says that it left a key out, that key is not in the backup, or you chose Command for it. envctl never prints Command keys.
+**`envctl load` prints nothing, and no message.** Every key in the backup is a Command key, and `load` gives only Shell keys. On your Mac, run `envctl scope NAME shell` for each key that Linux needs, and make a new backup. If the file is
+damaged, or the passphrase or identity file is the wrong one, envctl says so. If it says that it left a key out, that key is not in the backup, or you chose Command for it.
 
 ## Installation and skill problems
 
@@ -235,6 +236,6 @@ To check or reinstall envctl itself, see [Install, update and remove](install.md
 | 1 | Something in the command was wrong, you said no, cancelled or ran out of time, envctl refused to replace something, a restore needs your choice, or doctor found something that needs repair. |
 | 2 | Your Mac, your Keychain or a file did not do what envctl asked. |
 | 3 | Kept for when a person has to do something. No command gives it yet. |
-| 130 | You cancelled `envctl set` in your own terminal, or pressed Ctrl-C while envctl or your program ran. |
+| 130 | You cancelled `envctl set` in your own terminal, or Ctrl-C ended envctl or your program. At some questions, Ctrl-C counts as a no and gives 1. |
 
 Once `envctl run` has started your program, you get the program's own code, or 128 plus the signal's number if a signal ended it. With any code other than 0, do not count on the change.

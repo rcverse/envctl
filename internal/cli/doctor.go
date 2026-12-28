@@ -188,8 +188,8 @@ func doctorStorage(s *store.Store) (doctorReport, error) {
 	report.missing = missing
 	if len(missing) > 0 {
 		report.healthFailed = true
-		summary := "envctl knows these names, but their keys are missing from your Mac's Keychain."
-		details := append(slices.Clone(missing), "To type a key again: envctl set NAME", "If you no longer need it: envctl remove NAME")
+		summary := "envctl knows the names " + strings.Join(missing, ", ") + ", but their keys are missing from your Mac's Keychain."
+		details := []string{"To type a key again: envctl set NAME", "If you no longer need it: envctl remove NAME"}
 		if len(missing) == 1 {
 			summary = "envctl knows the name " + missing[0] + ", but its key is missing from your Mac's Keychain."
 			details = []string{"To type the key again: envctl set " + missing[0], "If you no longer need it: envctl remove " + missing[0]}
@@ -201,8 +201,8 @@ func doctorStorage(s *store.Store) (doctorReport, error) {
 	}
 	if len(orphans) > 0 {
 		report.healthFailed = true
-		summary := "Your Keychain has these keys, but envctl does not use them, because their names are missing from its list."
-		details := append(slices.Clone(orphans), "To use one, type the key again: envctl set NAME", "To remove one from your Keychain: envctl remove NAME")
+		summary := "Your Keychain has keys named " + strings.Join(orphans, ", ") + ", but envctl does not use them, because the names are missing from its list."
+		details := []string{"To use one, type the key again: envctl set NAME", "To remove one from your Keychain: envctl remove NAME"}
 		if len(orphans) == 1 {
 			summary = "Your Keychain has a key named " + orphans[0] + ", but envctl does not use it, because the name is missing from its list."
 			details = []string{"To use it, type the key again: envctl set " + orphans[0], "To remove it from your Keychain: envctl remove " + orphans[0]}

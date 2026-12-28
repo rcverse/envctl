@@ -19,3 +19,11 @@ D-020-plain-words · opened 2026-12-28
 - 2026-12-28 · settled: the README says "envctl helps to prevent accidents" and that it relies on the agent to follow the skill, in place of the preview's "envctl prevents accidents" — a program or an
   agent can still let a key out
 - 2026-12-28 · settled: the instruction to paste into an agent's own file names API keys, tokens and passwords — "API keys" alone left out a database password
+- 2026-12-28 · settled: more sentences of the README differ from the approved preview, after two fresh readers and the review — it says "without pasting it into a chat" in place of "without showing it to your agent";
+  it says which shell and Macs envctl is for, and that envctl never connects to the internet; it links to a list of all the guides; it says that a sandbox alone does not keep a key from an agent; and that Linux
+  loads only Shell keys
+- 2026-12-28 · settled: the website no longer shows the skill's two commands or the standing instruction, because the README and the agent guide have them; it has two new sections, on a key in five places and on
+  looking after keys — so that it shows why and how it feels, and stays light on detail
+- 2026-12-28 · settled: the home page counts only keys that are really in the Keychain, and names each key that is missing — it counted a lost key as saved
+- 2026-12-28 · settled: the examples in help for `export` and `load` no longer print keys on the screen — someone who copied one would have seen them
+- 2026-12-28 · review: delta — fresh Opus `gate-reviewer`, because Codex had reached its usage limit — contract: 2 must-fix, 3 noted; critic: 9 must-fix, 10 noted; all 24 repaired

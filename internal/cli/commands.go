@@ -268,7 +268,7 @@ func cmdPeekRender(s *store.Store, e *Entry, args []string, stdout io.Writer, st
 	}
 	value, err := s.Get(name)
 	if errors.Is(err, store.ErrNotFound) {
-		return exit.New(exitUsage, "%v", err).Say("Your Keychain has no key named %s.\n  To see the names: envctl list", name)
+		return exit.New(exitUsage, "%v", err).Say("Your Keychain has no key named %s.\n  To see the names: envctl list\n  To check your keys: envctl doctor", name)
 	}
 	if err != nil {
 		return err

@@ -181,7 +181,7 @@ func TestEntryRenderedPresentation(t *testing.T) {
 			transcript := readEntryTranscript(t, log)
 			dots := strings.Repeat("•", 19)
 			want := "✦ ENVCTL / ENTRY\n  " + tc.heading + "\n\n◇ Key\n  MY_TOKEN   " + tc.kind + "\n\n" +
-				"▤ Who gets it\n  ◆ Shell   Every program and agent in a new terminal gets it, and so does every\n            program started with envctl run alone.\n            New terminals need envctl's loading line in ~/.zshrc. To see it, run\n            envctl doctor.\n\n" +
+				"▤ Who gets it\n  ◆ Shell   Every program and agent in a new terminal gets it, and so does every\n            program started with envctl run alone.\n            New terminals need envctl's loading line in ~/.zshrc. Once the key\n            is saved, envctl doctor shows it.\n\n" +
 				"✎ Paste or type it   One dot per character   Backspace Erase   Ctrl-C Cancel\n  Value     " + dots + "\n" +
 				"  ? 19 characters. Save this key?\n    Enter saves. R starts again. Ctrl-C cancels.\n" +
 				"  ✓ Got it: 19 characters.\n    You can close this window.\n"

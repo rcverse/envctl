@@ -8,7 +8,8 @@ the settings that change either one.
 
 | Command | What it prints when it worked |
 |---|---|
-| `envctl ask NAME`, `envctl set NAME` | `NAME set`, or `NAME rotated` when it replaced a value |
+| `envctl ask NAME` | `NAME set`, or `NAME rotated` when it replaced a value |
+| `envctl set NAME` | `NAME set`, for a new key and for a replaced one |
 | `envctl list` | One name on each line, sorted |
 | `envctl list --json` | `names` with every name, and `hidden` with the Command ones |
 | `envctl scope NAME command` | `NAME command` |
@@ -19,7 +20,7 @@ the settings that change either one.
 The exit code says whether it worked. [All exit codes](troubleshooting.md#exit-codes) are in the troubleshooting guide. In plain
 messages a key is a "credential", and a backup is an "archive".
 
-`envctl` on its own prints the first help page in a pipe or a script. `envctl help all` lists every option, setting and exit code.
+`envctl` on its own prints the first help page in a pipe or a script. `envctl help all` lists every command and setting, and a command's own help has its options.
 
 ## Options for every command
 

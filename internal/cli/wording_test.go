@@ -20,6 +20,7 @@ import (
 	"github.com/rcverse/envctl/internal/entry"
 	"github.com/rcverse/envctl/internal/exit"
 	"github.com/rcverse/envctl/internal/render"
+	"github.com/rcverse/envctl/internal/store"
 )
 
 // sourceMessages reads the plain format of every exit.New in the source, and of every Say.
@@ -103,7 +104,7 @@ var termsToAvoid = sync.OnceValue(func() *regexp.Regexp {
 	return regexp.MustCompile(`(?i)\b(?:` + strings.Join(terms, "|") + `)(?:s|d|ed)?\b`)
 })
 
-var typedText = regexp.MustCompile(`✦ ENVCTL / [A-Z]+|envctl(?: --[a-z-]+)* [a-z-]+|--[a-z-]+|ENVCTL_[A-Z]+|[~/][^ ]*/[^ ]*`)
+var typedText = regexp.MustCompile(`✦ ENVCTL / [A-Z]+|envctl-index v1|envctl(?: --[a-z-]+)* [a-z-]+|--[a-z-]+|ENVCTL_[A-Z]+|[~/][^ ]*/[^ ]*`)
 
 // avoided finds the first term to avoid in a text, apart from commands, options, settings and paths, which are names.
 func avoided(text string) string {
@@ -322,5 +323,55 @@ func TestWordingLeavesPlainMessagesAlone(t *testing.T) {
 	}
 	if got := fmt.Sprintf("%s", exit.Inner{Err: err}); got != "a; b" {
 		t.Errorf("quoted message = %q", got)
+	}
+}
+
+// The advice for a damaged list must not cost the user a key: a line is corrected, and only a repeated one is deleted.
+func TestAdviceForADamagedListKeepsTheKeys(t *testing.T) {
+	_, _, damaged := attended(exit.New(exitSystem, "invalid names index record on line %d", 1))
+	if text := strings.Join(damaged, " "); !strings.Contains(text, "Correct that line, and do not delete it.") || !strings.Contains(text, "envctl-index v1") || !strings.Contains(text, "export for Shell or hidden for Command") {
+		t.Errorf("a damaged line: %q", text)
+	}
+	_, _, repeated := attended(exit.New(exitSystem, "duplicate name in the names index on line %d", 3))
+	if text := strings.Join(repeated, " "); !strings.Contains(text, "Delete that line.") {
+		t.Errorf("a repeated name: %q", text)
+	}
+}
+
+// An example that a person or an agent copies must not print keys on the screen.
+func TestHelpExamplesPrintNoKeys(t *testing.T) {
+	prints := regexp.MustCompile(`(?m)^ *envctl(?: --[a-z-]+)* (?:export|load)\b.*$`)
+	for _, name := range append([]string{"all"}, commandNames...) {
+		text, _ := commandHelp(name)
+		if name == "all" {
+			text = fullHelp
+		}
+		_, examples, _ := strings.Cut(text, "\nExamples:\n")
+		for _, line := range prints.FindAllString(examples, -1) {
+			if !strings.HasSuffix(line, "--help") {
+				t.Errorf("help %s: the example prints keys: %q", name, line)
+			}
+		}
+	}
+}
+
+// Following that advice brings back every key, each with its choice of Shell or Command.
+func TestAdviceForADamagedListWorks(t *testing.T) {
+	s := &store.Store{Dir: t.TempDir()}
+	write := func(text string) {
+		t.Helper()
+		if err := os.WriteFile(s.NamesPath(), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, damaged := range []string{"envctl-indxe v1\nONE_KEY export\nTWO_KEY hidden\n", "envctl-index v1\nONE_KEY exprt\nTWO_KEY hidden\n"} {
+		write(damaged)
+		if _, err := s.ReadIndex(); err == nil {
+			t.Fatalf("envctl reads a damaged list: %q", damaged)
+		}
+		write(strings.NewReplacer("indxe", "index", "exprt", "export").Replace(damaged))
+		if index, err := s.ReadIndex(); err != nil || len(index) != 2 || index["ONE_KEY"] != store.Export || index["TWO_KEY"] != store.Hidden {
+			t.Errorf("after the repair: %v, %v", index, err)
+		}
 	}
 }

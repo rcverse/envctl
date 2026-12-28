@@ -122,7 +122,7 @@ Commands that read `GH_TOKEN` then find the stand-in. It suits a key that is use
 [Claude Code’s settings reference](https://code.claude.com/docs/en/settings-reference#sandbox-credentials-envvars) has the details and the limits.
 
 **This does not take the key away from envctl.** Any command that may run envctl, in the sandbox or not, can still get a saved key with
-`envctl run`. Deny `envctl run` to the agent if it must not have that.
+`envctl run`, or with macOS’s own `security` tool. If the agent must not have your keys, deny it `envctl` and `security`, and any command that can start them.
 
 ## What the skill can’t do
 

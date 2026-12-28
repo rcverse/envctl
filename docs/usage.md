@@ -33,7 +33,7 @@ In your own terminal this shows how many keys you have, what needs your attentio
 and press Enter, or press Q to leave. The command stands beside each step, so you can type it yourself next time. Nothing changes
 until you choose a step, and each step asks what its command always asks.
 
-`envctl --help` lists the commands, `envctl help set` explains one of them, and `envctl help all` has every option.
+`envctl --help` lists the commands, `envctl help set` explains one of them, and `envctl help all` has every command and setting.
 
 ## Add a key
 
@@ -113,7 +113,7 @@ The program also gets everything that your terminal has in its environment. If a
 that envctl saved. A program can read its keys, print them and send them anywhere, so start only programs you trust.
 
 If envctl does not know a name, or the key is missing from your Keychain, envctl says so and starts the program without it. If envctl cannot read
-your Keychain, it does not start the program, and the exit code is 2. A mistake in the command gives 1. Once the program has started, you get the
+your Keychain, it does not start the program, and the exit code is 2. A mistake in the `envctl` part gives 1, and a program that envctl cannot find or start gives 2. Once the program has started, you get the
 program's own exit code, or 128 plus the signal's number if a signal ended it.
 
 ### When the program wants another name
@@ -138,7 +138,7 @@ Connecting with [OPENAI_API_KEY masked]
 envctl: note: masked OPENAI_API_KEY in the program's output
 ```
 
-This covers the keys that envctl gave the program, and saved keys that it got from your terminal. A program that you leave running stays masked after
+This covers the keys that envctl gave the program, and saved keys that it got from your terminal under the same name. A program that you leave running stays masked after
 `envctl run` returns. Some keys still get through:
 
 - An agent that runs its commands in a terminal of its own gets the output as it is, as you do.
@@ -168,8 +168,8 @@ the line has to stand below any line that adds envctl to your `PATH`.
 eval "$(envctl export)"
 ```
 
-Then open a new terminal. A terminal that is already open keeps what it has. Apps that you open from the Dock or Finder do not read `~/.zshrc`,
-so they do not get Shell keys this way.
+Then open a new terminal. A terminal that is already open keeps what it has. Most apps that you open from the Dock or
+Finder do not read `~/.zshrc`, so they do not get Shell keys this way. Some editors do read it, such as VS Code: they, and the agents in them, then have your Shell keys too.
 
 **Every program and agent that you start in such a terminal can read all your Shell keys.** Add the line only if you accept that. If you let agents
 run any command there, leave it out and use `envctl run --only`. Each program then gets only the keys it needs.
@@ -221,7 +221,7 @@ envctl peek OPENAI_API_KEY
 ```
 
 A new window shows the first four and the last four characters. Compare them with the key at the service that issued it. If the key has fewer than
-12 characters, envctl shows none of it. envctl has no way to show a whole key. Press Enter to finish or Ctrl-C to cancel, within five minutes.
+12 characters, envctl shows none of it. `peek` never shows a whole key. Press Enter to finish or Ctrl-C to cancel, within five minutes.
 
 The terminal where you ran it never shows the characters. Do not paste them into a chat, or into a terminal that an agent can see. envctl clears the
 window, but it cannot erase terminal logs, screen recordings or what accessibility software recorded.

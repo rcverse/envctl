@@ -1,7 +1,7 @@
 # Back up and move your keys
 
 A backup is one encrypted file with your keys, and with your choice of Shell or Command for each. It protects your keys if you lose this Mac,
-takes them to another Mac, and lets a Linux computer load them.
+takes them to another Mac, and lets a Linux computer load the Shell keys.
 
 **Run `envctl backup`, `envctl restore` and `envctl load` yourself.** Never let a coding agent run them, or read, copy or send a backup file or an
 identity file, which is a private key file that can open one. To practise, use made-up keys.
@@ -102,7 +102,7 @@ envctl restore FILE --overwrite OPENAI_API_KEY --keep DATABASE_URL
 | `--keep DATABASE_URL` | Keeps the keys you name as they are on this Mac |
 | `--yes` | Restores without the last question |
 
-With `--dry-run`, envctl asks nothing. If you did not say which copy to take of a key that differs, it shows how each one differs, changes nothing and exits with 1.
+With `--dry-run`, envctl does not ask which copy to take. If you did not say which copy to take of a key that differs, it shows how each one differs, changes nothing and exits with 1.
 
 With `--no-interaction`, you need `--identity PATH`, for a backup made with [`--recipient`](#back-up-without-a-passphrase), and also `--yes` unless you use `--dry-run`.
 
@@ -169,12 +169,12 @@ eval "$(envctl load --identity PATH --only OPENAI_API_KEY FILE)"
 ```
 
 - **Without `eval`, `envctl load --identity PATH FILE` prints your keys** as `export` lines, sorted by name. Do not run it on its own where an agent or a log can see it.
-- envctl loads only Shell keys. If you name a Command key, or a name that is not in the backup, it leaves that out and says so.
+- **envctl loads only Shell keys.** With a backup of Command keys alone, it prints nothing and says nothing. On your Mac, run `envctl scope NAME shell` for each key that Linux needs, and make a new backup. If you name a Command key, or a name that is not in the backup, it leaves that out and says so.
 - It checks the whole file first. With a damaged file or the wrong identity file, it prints no key.
 - Loading has no write-back. It changes nothing on the Linux computer, on your Mac or in the backup.
 - Your shell, and every program you start there, can then read the keys.
 
-For a backup with a passphrase, run `envctl load FILE` in a real terminal, and envctl asks for it. Where nobody sits at the screen, use an identity file.
+For a backup with a passphrase, run `eval "$(envctl load FILE)"` in a real terminal, and envctl asks for it. Where nobody sits at the screen, use an identity file.
 
 Each release's Linux binaries load a test backup on real Linux before they are published, and the release notes list the checksums of the tested files.
 

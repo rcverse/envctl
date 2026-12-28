@@ -135,8 +135,8 @@ var said = map[string]string{
 	"cannot read %s from the Keychain":                                                          "envctl could not read %s from your Keychain.\n  To find out why: envctl doctor",
 	"cannot confirm removal of %s from the Keychain":                                            "envctl could not check that %s is gone from your Keychain.\n  To check your keys: envctl doctor",
 	"cannot delete %s from the Keychain":                                                        "envctl could not remove %s from your Keychain.\n  To find out why: envctl doctor",
-	"invalid names index record on line %d":                                                     "Line %d of envctl's list of names is damaged, so envctl cannot use the list." + mendList,
-	"duplicate name in the names index on line %d":                                              "Line %d of envctl's list of names repeats a name, so envctl cannot use the list." + mendList,
+	"invalid names index record on line %d":                                                     "Line %d of envctl's list of names is damaged, so envctl cannot use the list." + theList + " Correct that line, and do not delete it.\n  The first line has to be envctl-index v1. Each other line has a key's name, a space, and then export for Shell or hidden for Command." + thenDoctor,
+	"duplicate name in the names index on line %d":                                              "Line %d of envctl's list of names repeats a name, so envctl cannot use the list." + theList + " Delete that line." + thenDoctor,
 	"cannot read the names index":                                                               "envctl could not read its list of names. " + ownFolder,
 	"cannot write the names index":                                                              "envctl could not write its list of names. " + ownFolder,
 	"cannot create the state directory":                                                         "envctl could not make its own folder. " + ownFolder,
@@ -208,7 +208,8 @@ const (
 	noPassphrase = "With --no-interaction envctl cannot ask for a passphrase. "
 	ownScreen    = "You choose the keys yourself here, so this command runs only in your own terminal window.\n  Open one and run: "
 	busyList     = "Another envctl command may still be running, so this one stopped. Wait a moment, then try again."
-	mendList     = "\n  The list is the file called names in envctl's folder, ~/.config/envctl unless you chose another. Delete that line.\n  Then check your keys: envctl doctor"
+	theList      = "\n  The list is the file called names in envctl's folder, ~/.config/envctl unless you chose another."
+	thenDoctor   = "\n  Then check your keys: envctl doctor"
 	ownFolder    = "Check that your account can use that folder, ~/.config/envctl unless you chose another."
 	samePlace    = "If a file was there before, it is unchanged. Choose another place with --output."
 	otherCopy    = "Use another copy of it."

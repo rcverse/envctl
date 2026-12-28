@@ -47,7 +47,7 @@ envctl skill --yes
 
 ![The agent asks for OPENAI_API_KEY and waits. In a separate window, you paste the key, shown as dots, and save it. The agent then runs the script.](docs/images/command.gif)
 
-*The conversation and the key are made up. The text in the window on the right is envctl’s own.*
+*The conversation and the key are made up. The text in the window on the right is envctl’s own, shortened.*
 
 Your agent ran two commands. The first opened your window. The second started the script with the key. `--no-tui` gives your agent a plain text reply.
 
@@ -115,10 +115,10 @@ Don’t run `envctl export` on its own, because it prints your keys. If you let 
 
 envctl helps to prevent accidents: keys in chats, in files, in the output your agent reads. It relies on your agent to follow the skill, and an agent can ignore it. **It is not a lock against an agent that may run any command.**
 
-- **An agent that may run any command can get any saved key,** through envctl or through macOS’s own `security` tool, and nothing asks you first. Limit what your agent may run, for example [with Claude Code’s sandbox](docs/agent-setup.md#use-it-with-claude-codes-sandbox).
+- **An agent that may run any command can get any saved key,** through envctl or through macOS’s own `security` tool, and nothing asks you first. Limit which commands your agent may run. A sandbox alone does not do this: a command in it can still read your Keychain.
 - **An agent in a terminal that loaded your Shell keys can read them.** So can every other program you start there.
 - **A program that gets a key can send it anywhere.** If it prints the key, your agent usually sees `[NAME masked]` instead, [but not always](docs/security.md#how-a-programs-output-is-masked). Give keys only to programs you trust.
-- **envctl is for one person on a Mac.** It doesn’t sync keys or share them with a team, and you make the backups yourself. On a Linux computer, envctl can only load your keys from a backup, for the programs you start there.
+- **envctl is for one person on a Mac.** It doesn’t sync keys or share them with a team, and you make the backups yourself. On a Linux computer, envctl can only load your Shell keys from a backup, for the programs you start there.
 - **It saves keys, tokens and passwords of one line.** Keep SSH keys in your SSH agent, and certificates in files.
 
 [What envctl protects, and what it doesn’t](docs/security.md) tells you more. Read it before you let an agent run commands on your Mac.

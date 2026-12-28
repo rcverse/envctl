@@ -8,7 +8,7 @@ brew install rcverse/tap/envctl
 ```
 
 Homebrew downloads the binary for your Mac, Apple silicon or Intel, and checks it against the checksum that the release publishes.
-The binary has Go's ad-hoc signature and is not notarised by Apple. [What that means for trust](security.md#release-files) is in the security guide.
+The binary is not notarised by Apple, and no signature says who made it. [What that means for trust](security.md#release-files) is in the security guide.
 Then [check that it worked](#check-that-it-worked).
 
 **Jump to:** [Go](#install-with-go) · [From source](#build-from-source) · [Linux](#install-on-linux) · [Check it worked](#check-that-it-worked) · [Update](#update) · [Uninstall](#uninstall)
@@ -130,8 +130,8 @@ you to press the wrong key. After each update, look at what a new copy would cha
 envctl skill --dry-run
 ```
 
-If envctl would replace your copy, and you have changed nothing in it yourself, run `envctl skill --force --yes`. If you installed the skill
-with `npx skills`, run `npx skills update` instead.
+If envctl would replace your copy, and you have changed nothing in it yourself, run `envctl skill --force --yes`. If you installed it with
+`--agent`, add the same option to both commands. If you installed the skill with `npx skills`, run `npx skills update` instead.
 
 Version 0.8.0 changed three things that a script or an older skill may depend on. A new key starts on Command, you type it once, and `envctl run`
 masks keys in output that does not go to a terminal. A script that reads a key from that output needs [`--raw-output`](usage.md#when-a-program-prints-a-key).

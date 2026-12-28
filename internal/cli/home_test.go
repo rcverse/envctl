@@ -146,6 +146,15 @@ func TestHomePages(t *testing.T) {
 			return f
 		}, []string{"3 keys saved", "✗ envctl could not open your Keychain."}, []string{"✓", "envctl set", "envctl backup"}},
 		{"a missing key", func(t *testing.T) screenFixture { return newScreenFixture(t, false) }, []string{"✗ envctl knows the name LOST_KEY", "⚠ Your last backup does not match the keys you have now.\n    Before you can back up every key, save LOST_KEY again."}, []string{"envctl backup"}},
+		{"two missing keys", func(t *testing.T) screenFixture {
+			f := newScreenFixture(t, false)
+			names, err := os.ReadFile(f.store.NamesPath())
+			if err != nil {
+				t.Fatal(err)
+			}
+			os.WriteFile(f.store.NamesPath(), append(names, "ZOO_KEY export\n"...), 0o600)
+			return f
+		}, []string{"✗ envctl knows the names LOST_KEY, ZOO_KEY, but their keys are missing"}, []string{"envctl backup"}},
 		{"checks that cannot run", func(t *testing.T) screenFixture {
 			f := healthy(t)
 			os.Remove(filepath.Join(f.home, ".zshrc"))

@@ -16,6 +16,8 @@ deltas/D-020-plain-words/D-020-spec.md
 deltas/D-020-plain-words/D-020-status.md
 deltas/D-020-plain-words/reviews/T5-review-reply.md
 deltas/D-020-plain-words/reviews/T5-review-request.md
+deltas/D-020-plain-words/reviews/delta-review-reply.md
+deltas/D-020-plain-words/reviews/delta-review-request.md
 docs/README.md
 docs/agent-setup.md
 docs/archive/D-007-cutover.md

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>envctl: one place for your API keys on your Mac</title>
-<meta name="description" content="envctl is a command-line tool for your Mac. It keeps your API keys in your Keychain and gives each one, by name, only to the programs you choose.">
+<meta name="description" content="envctl is a command-line tool for your Mac. It keeps your API keys in your Keychain and gives them by name to the programs that need them.">
 <link rel="canonical" href="https://rcverse.github.io/envctl/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="envctl">
 <meta property="og:url" content="https://rcverse.github.io/envctl/">
 <meta property="og:title" content="One place for your API keys on your Mac. Your coding agent uses them by name.">
-<meta property="og:description" content="envctl is a command-line tool for your Mac. It keeps your API keys in your Keychain and gives each one, by name, only to the programs you choose.">
+<meta property="og:description" content="envctl is a command-line tool for your Mac. It keeps your API keys in your Keychain and gives them by name to the programs that need them.">
 <meta property="og:image" content="https://rcverse.github.io/envctl/social.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -120,10 +120,10 @@
   <span class="tag fly" aria-hidden="true" data-scene="s-cli" data-fly="#set-name|#entry-name" data-span="+.5 +1.5">OPENAI_API_KEY</span>
   <span class="tag fly" aria-hidden="true" data-scene="s-cli" data-fly="#entry-name|#heard-stored" data-span="+9.4 +10.4">OPENAI_API_KEY</span>
 
-  <p class="label theirs">The chat and the memos are made up. The envctl text is what envctl prints.</p>
+  <p class="label theirs">The chat and the memos are made up. The envctl text is what envctl prints, shortened.</p>
 
   <div class="start" id="start">
-    <p class="stand"><b class="name">envctl</b> is a command-line tool for your Mac. It keeps your API keys in your <mark>Keychain</mark> and gives each one only to the programs you choose. Your coding agent asks for a key <mark>by name</mark>. You type it in <mark>a window of your own</mark>, so it stays out of the chat.</p>
+    <p class="stand"><b class="name">envctl</b> is a command-line tool for your Mac. It keeps your API keys in your <mark>Keychain</mark> and gives them by name to the programs that need them. Your coding agent asks for a key <mark>by name</mark>. You type it in <mark>a window of your own</mark>, so it stays out of the chat.</p>
     <div class="way"><h2>Install with your coding agent</h2>
       <div class="copy"><pre id="p-agent">Read https://github.com/rcverse/envctl/blob/main/docs/for-agents.md and help me install envctl on this Mac. Show me what you’ll change before you install anything.</pre><button type="button" data-copy="p-agent" aria-label="Copy the message for your coding agent">Copy</button></div></div>
     <div class="way"><h2>Install in the terminal</h2>
@@ -147,7 +147,7 @@ envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data
         <p class="l"><i>◇</i> <b>Command</b>   <span class="dim">for programs started with run --only NAME</span></p><p class="l">  DATABASE_URL</p><p class="l">  OPENAI_API_KEY</p><p class="l">  SHOP_API_KEY</p>
       </div></div></div>
   </div>
-  <p class="after">Your old copies don’t go away by themselves, so envctl helps you find them. <code>envctl migrate</code> moves the keys out of <code>~/.zshrc</code>. <code>envctl scan ~/Dev</code> finds the key that several projects share, saves it once and lists every line you can then delete. <a href="https://github.com/rcverse/envctl/blob/main/docs/move-keys.md">Move keys out of your files</a></p>
+  <p class="after">Your old copies don’t go away by themselves, so envctl helps you find them. <code>envctl migrate</code> moves the keys out of <code>~/.zshrc</code>. <code>envctl scan ~/Dev</code> finds the key that several projects share, saves it once, and lists each line it finds that still has a copy. Test your program without the line, then delete it. <a href="https://github.com/rcverse/envctl/blob/main/docs/move-keys.md">Move keys out of your files</a></p>
 </section>
 
 <section class="how" id="how" aria-labelledby="how-h">
@@ -260,7 +260,7 @@ envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data
     <li><h3>It can’t hide a Shell key from a terminal that loaded it</h3><p>Every program and agent you start there can read it. Choose <b>Command</b> for a key they shouldn’t get that way.</p></li>
     <li><h3>It can’t control a program that has your key</h3><p>The program can send the key anywhere. If it prints the key, your agent usually sees <code>[NAME masked]</code>, but not always. Give keys only to programs you trust.</p></li>
     <li><h3>It can’t make a backup for you</h3><p>envctl tells you when your last backup is out of date. You run <code>envctl backup</code> yourself, and keep the file somewhere other than this Mac.</p></li>
-    <li><h3>It can’t sync your keys or share them with a team</h3><p>envctl is for one person on a Mac. On a Linux computer, it can only load your keys from a backup.</p></li>
+    <li><h3>It can’t sync your keys or share them with a team</h3><p>envctl is for one person on a Mac. On a Linux computer, it can only load your Shell keys from a backup.</p></li>
     <li><h3>It can’t save a key of several lines</h3><p>It saves API keys, tokens and passwords of one line. Keep SSH keys in your SSH agent, and certificates in files.</p></li>
   </ul>
   <p class="more"><a href="https://github.com/rcverse/envctl/blob/main/docs/security.md">Read what envctl protects, and what it doesn’t</a></p>

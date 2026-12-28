@@ -362,7 +362,7 @@ else
 fi
 print
 who_shell='Every program and agent in a new terminal gets it, and so does every program started with envctl\_\run alone.'
-who_shell_more="New terminals need envctl's loading line in ~/.zshrc. To see it, run envctl\_\doctor."
+who_shell_more="New terminals need envctl's loading line in ~/.zshrc. Once the key is saved, envctl\_\doctor shows it."
 who_command='envctl gives it only to a program started with envctl\_\run\_\--only\_\NAME. If you are not sure, choose\_\this.'
 if [[ -t 0 && -t 1 && ${TERM:-dumb} != dumb ]]; then
   marks_pastes=1

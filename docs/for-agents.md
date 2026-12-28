@@ -47,7 +47,7 @@ changes to shell configuration to the user.
 
 ## 5. Check the installation
 
-Run `envctl --version` and `envctl --help`; `envctl help all` has every option. Read `envctl skill --print`, the instructions bundled with this
+Run `envctl --version` and `envctl --help`; `envctl help all` has every command and setting, and `envctl help run` the options of one command. Read `envctl skill --print`, the instructions bundled with this
 binary, and follow that copy for the installed version. Run `envctl doctor`, and explain its findings separately
 from whether installation succeeded. `envctl` on its own is for the user: in a terminal it opens a menu and waits.
 

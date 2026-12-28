@@ -96,7 +96,7 @@ func TestPublicSiteWords(t *testing.T) {
 	for _, limit := range []string{
 		"can get any saved key, through envctl or through macOS’s own security tool, and nothing asks you first",
 		"Every program and agent you start there can read it", "The program can send the key anywhere", "but not always",
-		"You run envctl backup yourself", "for one person on a Mac", "only load your keys from a backup", "of one line", "not a lock",
+		"You run envctl backup yourself", "for one person on a Mac", "only load your Shell keys from a backup", "of one line", "not a lock",
 	} {
 		if !strings.Contains(limits, limit) {
 			t.Errorf("the site's limits do not say %q", limit)

@@ -31,16 +31,16 @@ Use them:
 Keep them safe:
   backup         Make an encrypted backup.
   restore FILE   Bring keys back from a backup.
-  load FILE      Use the keys in a backup on a Linux computer.
+  load FILE      Use the Shell keys in a backup on a Linux computer.
   doctor         Check that everything works.
-  manifest       Print your keys' names, to keep with a project.
+  manifest       Print the names of all your keys, for a tool to read.
 
 Work with an agent:
   skill          Give your agent the instructions for envctl.
 
 More:
   envctl COMMAND --help    One command, with examples.
-  envctl help all          Every option, setting and exit code.
+  envctl help all          Every command and setting, and the exit codes.
 `
 
 // whoGetsIt is the one explanation of Shell and Command, for every help page that needs it.
@@ -65,7 +65,7 @@ Usage:
 Commands:
   set NAME [--scope shell|command | --hide]
                  Save one key, or replace its value. You type it in your own
-                 terminal, or else in a new window. envctl never prints it.
+                 terminal, or else in a new window. set never prints it.
   ask NAME [--scope shell|command | --hide]
                  For agents: open a new window where the user types a key. When
                  the key is saved, print only NAME set or NAME rotated.
@@ -184,9 +184,8 @@ missing from your Keychain, envctl leaves it out and says so. If envctl cannot
 read your Keychain, it prints no key and exits with 2.
 
 Examples:
-  envctl export
-  envctl export --only API_TOKEN,DATABASE_URL
   eval "$(envctl export)"
+  eval "$(envctl export --only API_TOKEN,DATABASE_URL)"
 `
 
 const runHelp = `envctl run — start a program with your keys.
@@ -223,8 +222,8 @@ Exit codes:
   Once the program has started, you get its own exit code, or 128 plus the
   signal's number if a signal ended it.
   1   something in the command was wrong, and the program did not start
-  2   your Mac or your Keychain did not do what envctl asked, and the program
-      did not start, or envctl could not write some of its output
+  2   envctl could not find or start the program, your Mac or your Keychain did
+      not do what envctl asked, or envctl could not write some of the output
 
 Examples:
   envctl run -- ./my-command
@@ -240,7 +239,7 @@ Usage:
 envctl opens a new window in front of the others, in Ghostty if you have it and
 else in Terminal.app. The window shows the key's name, its first four characters
 and its last four. A value under 12 characters is too short for that, so envctl
-shows none of it. envctl cannot show a whole value.
+shows none of it. peek cannot show a whole value.
 
 Press Enter to finish. Ctrl-C cancels. After five minutes, envctl ends it for
 you. Each time, the window stops showing the characters.
@@ -261,7 +260,7 @@ Examples:
   envctl peek --help
 `
 
-const setHelp = `envctl set — save one key. You type it, and envctl never prints it.
+const setHelp = `envctl set — save one key. You type it, and set never prints it.
 
 Usage:
   envctl set NAME [--scope shell|command | --hide]
@@ -579,7 +578,7 @@ Examples:
   envctl backup --output ~/Documents/api.age --recipient age1example
 `
 
-const loadHelp = `envctl load — use the keys in a backup on a Linux computer.
+const loadHelp = `envctl load — use the Shell keys in a backup on a Linux computer.
 
 Usage:
   envctl load [--identity PATH] [--only NAME,NAME] FILE
@@ -607,8 +606,8 @@ If you cancel or run out of time, or the passphrase or the identity file is
 wrong, or the file is damaged, envctl prints no key and exits with 1.
 
 Examples:
-  envctl load --identity ~/.config/envctl/recovery.txt ~/Documents/api.age
-  envctl load --only API_TOKEN ~/Documents/api.age
+  eval "$(envctl load ~/Documents/api.age)"
+  eval "$(envctl load --only API_TOKEN ~/Documents/api.age)"
   eval "$(envctl load --identity recovery.txt keys.age)"
 `
 
@@ -691,7 +690,7 @@ Examples:
   envctl doctor --help
 `
 
-const manifestHelp = `envctl manifest — print your keys' names, to keep with a project.
+const manifestHelp = `envctl manifest — print the names of all your keys, for a tool to read.
 
 Usage:
   envctl manifest [--output PATH]
