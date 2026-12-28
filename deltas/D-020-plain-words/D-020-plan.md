@@ -25,7 +25,7 @@
 - [x] T8 the website shows what envctl is, why someone would want it and how it feels to use, with the voice memos, light on detail, and its look as it was — serves {12, 13, 14, 15} ·
   respects {Decision 7} · boundary: `site/`, its tests, `docs/maintainers/website-design.md` · check: `scripts/check-site`; the site tests, acceptance ones included; a look at desktop and
   phone widths
-- [ ] T9 the two moving pictures and the still ones show the new example and the new words — serves {8, 13, 14} · boundary: `scripts/draw-images`, `docs/images/`, the images in `site/` ·
+- [x] T9 the two moving pictures and the still ones show the new example and the new words — serves {8, 13, 14} · boundary: `scripts/draw-images`, `docs/images/`, the images in `site/` ·
   check: the drawn files looked at frame by frame
 - [ ] T10 two fresh readers, one new to secrets managers and one professional, read the README, the first-key page and the screens; each wrong answer is repaired — serves {1, 3} ·
   boundary: any words above · check: a second reading of each repaired place gives the right answer

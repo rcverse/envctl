@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
-  <img alt="envctl. Your agent asks. You type the key. A name tag reading STRIPE_API_KEY crosses from the agent’s side to yours." src="docs/images/banner-light.png">
+  <img alt="envctl. One place for your API keys on your Mac. Your coding agent uses them by name. A name tag reading OPENAI_API_KEY crosses from the agent’s side to yours." src="docs/images/banner-light.png">
 </picture>
 
 # envctl
