@@ -278,7 +278,7 @@ func (m *migration) move() error {
 	if len(rows)+len(others) == 0 {
 		return nil
 	}
-	p := &picker{title: "Choose what to move", rows: rows, others: others, scopes: true, more: func(n int) string {
+	p := &picker{title: "Choose what to move", rows: rows, others: others, scopes: true, shell: shellGets, more: func(n int) string {
 		return render.Counted(n, "variable that is probably not a key.", "variables that are probably not keys.")
 	}, only: func(n int) string {
 		return render.Counted(n, "variable is probably not a key.", "variables are probably not keys.")

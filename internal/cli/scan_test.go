@@ -55,7 +55,7 @@ func TestScanSavesARecommendedKeyOnce(t *testing.T) {
 	if code != exitOK {
 		t.Errorf("exit %d", code)
 	}
-	wantScreen(t, screen, "• Looking for .env files in ~/Dev. To stop, press Ctrl-C.\n", "• 4 files read in 4 projects. envctl does not change them.\n", "• 1 key has the same value in several projects. That usually means",
+	wantScreen(t, screen, "• Looking for .env files in ~/Dev. To stop, press Ctrl-C.\n", "• 4 files read in 4 projects. envctl does not change them.\n", "• 1 key has the same value in several projects. That usually means a key is yours, not the",
 		"  > [x] OPENAI_API_KEY   ◇ Command   4 projects: app, blog, shop, tools\n    Your files also call it OPENAI_KEY.\n", "Press A to show 4 keys that only one project uses.",
 		"  OPENAI_API_KEY   ◇ Command\n", "  ✓ OPENAI_API_KEY   saved and checked\n",
 		"\n\n▤ Old copies still in your files\n  OPENAI_API_KEY\n    ~/Dev/app/.env, line 2\n    ~/Dev/blog/.env, line 2\n    ~/Dev/shop/.env, line 2\n    ~/Dev/tools/.env, line 1\n    ~/Dev/tools/.env, line 3\n",
@@ -354,6 +354,23 @@ func TestScanLeavesWhatIsTooLong(t *testing.T) {
 	}
 }
 
+// The next step never replaces a saved key: envctl set stands only beside a name that is free.
+func TestScanSendsNobodyToReplaceAKey(t *testing.T) {
+	t.Parallel()
+	f := newScanFixture(t, map[string]string{
+		"Dev/a/.env": "HELD_KEY=synthetic$new-1\nORPHAN_KEY=synthetic$new-2\nLIST_KEY=synthetic-list-1\nFREE_KEY=synthetic$new-3\n",
+		"Dev/b/.env": "LIST_KEY=synthetic-list-1\n",
+		"Dev/c/.env": "LIST_KEY=synthetic$new-4\n",
+	})
+	f.store.SetWithPolicy("HELD_KEY", "synthetic-old-1", store.Hidden)
+	os.WriteFile(filepath.Join(f.keychain, "ORPHAN_KEY"), []byte("synthetic-else\n"), 0o600)
+	screen, _ := f.scan([]string{"ENVCTL_TEST_MIGRATE_COLUMNS=200"}, menuStep{wait: "envctl run --only NAME", input: "q"})
+	wantScreen(t, screen, "envctl already has a key named HELD_KEY.", "envctl already has a key named ORPHAN_KEY.", "The list below has a key named LIST_KEY.", "run: envctl set FREE_KEY\n")
+	if strings.Count(screen, "envctl set") != 1 {
+		t.Errorf("another line is told to run envctl set:\n%s", screen)
+	}
+}
+
 func TestScanSaysWhenThereIsNothing(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -363,7 +380,7 @@ func TestScanSaysWhenThereIsNothing(t *testing.T) {
 	}{
 		{"no files", map[string]string{"Dev/a/readme": ""}, []string{"• No .env files there.", "envctl scan FOLDER\n"}},
 		{"no keys", map[string]string{"Dev/a/.env": "PORT=3000\n"}, []string{"• 1 file read in 1 project.", "• No keys to save there.", "envctl scan FOLDER\n"}},
-		{"only unsure ones", map[string]string{"Dev/a/.env": "A_KEY=`synthetic-a`\n"}, []string{"▤ Check these yourself (1)\n  A_KEY   ~/Dev/a/.env, line 1\n    Some programs read this value differently from others"}},
+		{"only unsure ones", map[string]string{"Dev/a/.env": "A_KEY=`synthetic-a`\n"}, []string{"▤ Check these yourself (1)\n  A_KEY   ~/Dev/a/.env, line 1\n    Some programs read this value differently from others, so envctl did not use\n    it. To save it yourself, run: envctl set A_KEY\n"}},
 	} {
 		f := newScanFixture(t, tc.files)
 		screen, code := f.scan(nil)

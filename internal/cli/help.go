@@ -325,9 +325,9 @@ not look in code, .envrc, other settings files or Git history.
 It never offers placeholders, references to another variable or a vault, public
 settings such as NEXT_PUBLIC_ names, passwords for a database on your Mac, or
 values under 8 characters. If envctl can't be sure what a line's value is, it
-shows you where the line is and does not use it. When a quote is not closed, it
-skips the rest of that file too.
-If envctl already holds another value under a name, it keeps its own and says so.
+does not use it, and shows you the line if it looks like a key. If it can't tell
+where a value ends, it offers no keys from the rest of that file either. If
+envctl already holds another value under a name, it keeps its own and says so.
 
 It is a screen for you, so leave it out of what an agent runs. Pipes,
 --no-interaction and --no-tui are refused before any file is opened.

@@ -180,11 +180,15 @@ func windowSize(stdout io.Writer) (width, height int) {
 	return 80, 24
 }
 
+// shellGets is true once ~/.zshrc has the loading line, which migrate adds.
+const shellGets = "every program and agent in a new terminal gets it"
+
 type picker struct {
 	title  string
 	rows   []*migrateRow
 	others []*migrateRow // shown on request
 	scopes bool          // moving, so scope and value can be chosen
+	shell  string        // who gets a Shell key, beside the scopes
 	single bool          // of the rows with one name, at most one can be ticked
 
 	more, only func(n int) string // what the others are: beside rows, and with no rows
@@ -267,8 +271,8 @@ func (p *picker) draw(m *keyTask) {
 		keys = "↑↓ Go   Space Tick   S Who gets it   Enter Next   Q Quit"
 		foot = append(foot, "")
 		for _, scope := range [][2]string{
-			{"  ◆ Shell     ", "every program and agent in a new terminal gets it"},
-			{"  ◇ Command   ", "only a program you start with envctl run --only NAME gets it"},
+			{"  ◆ Shell     ", p.shell},
+			{"  ◇ Command   ", "only a program started with envctl run --only NAME gets it"},
 		} {
 			lead := scope[0]
 			for _, line := range render.Wrap(scope[1], width-1-render.Width(lead)) {

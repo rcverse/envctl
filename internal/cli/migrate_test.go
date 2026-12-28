@@ -846,7 +846,7 @@ func TestMigrateSaysWhoCanReadAShellKey(t *testing.T) {
 		f := newMigrateFixture(t, map[string]string{".zshrc": "export ONE_KEY=synthetic-one\nexport TWO_KEY=synthetic-two\n"})
 		screen, _ := f.run("migrate", []string{"NO_COLOR=1", "ENVCTL_TEST_MIGRATE_COLUMNS=" + width}, menuStep{wait: "envctl run --only NAME", input: "q"})
 		flat := strings.Join(strings.Fields(screen), " ")
-		if !strings.Contains(flat, "◆ Shell every program and agent in a new terminal gets it ◇ Command only a program you start with envctl run --only NAME gets it") {
+		if !strings.Contains(flat, "◆ Shell every program and agent in a new terminal gets it ◇ Command only a program started with envctl run --only NAME gets it") {
 			t.Errorf("at %s columns:\n%s", width, screen)
 		}
 		if strings.Count(flat, "_KEY ◆ Shell") != 2 {

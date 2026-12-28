@@ -57,3 +57,6 @@
   100 and 44 columns — red on each old sentence
   - review T18-2: a security auditor — do the new words of `scan` and `migrate` stay true in every case that shows them, and does none show more than before? By
     `gate-reviewer`
+- [x] T19 The new words stay true in every case, and no advice leads to a saved key being replaced — serves {A5, A8, A12} · boundary: `internal/projects/read.go`,
+  `internal/cli/` scan, list and scan help, their tests, `docs/troubleshooting.md` · check: `go test ./internal/cli -run TestScanSendsNobodyToReplaceAKey`, then both suites —
+  red on `envctl set` beside a name that envctl holds, in its list or only in the Keychain, or that the list offers

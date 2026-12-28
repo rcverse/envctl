@@ -276,7 +276,7 @@ func TestFindGoesOnPastWhatItCannotRead(t *testing.T) {
 		got = append(got, strings.TrimSpace(l.Name+" "+text)+": "+l.Reason)
 	}
 	want := []string{
-		"A_KEY ~/�[31mred�/.env, line 1: " + whyReaders, "~/big/.env: " + whyLarge, "~/binary/.env: " + whyBinary, "~/locked/.env: " + whyClosed, "~/shut: " + whyClosed, "A_KEY ~/unsure/.env, line 2: " + whyReaders,
+		"A_KEY ~/�[31mred�/.env, line 1: " + WhyUnsure, "~/big/.env: " + whyLarge, "~/binary/.env: " + whyBinary, "~/locked/.env: " + whyClosed, "~/shut: " + whyClosed, "A_KEY ~/unsure/.env, line 2: " + WhyUnsure,
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") || keys(found) != "B_KEY unsure" {
 		t.Errorf("left:\n%s\nkeys: %s", strings.Join(got, "\n"), keys(found))

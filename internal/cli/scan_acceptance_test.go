@@ -76,8 +76,8 @@ const scanPage = `✦ ENVCTL / SCAN
   Find your own keys in your projects
   • Looking for .env files in ~/Dev. To stop, press Ctrl-C.
   • 7 files read in 5 projects. envctl does not change them.
-  • 1 key has the same value in several projects. That usually means the key is
-    yours, not the project's, so it is worth saving in envctl.
+  • 1 key has the same value in several projects. That usually means a key is
+    yours, not the project's, and worth saving in envctl.
 
 ▤ Already in envctl, but also in your files
   OTHER_NAME
@@ -85,28 +85,28 @@ const scanPage = `✦ ENVCTL / SCAN
 
 ▤ Same name, different value
   HELD_KEY   blog
-  • envctl already has a key with this name, and these projects use a different
-    value for it. The key in envctl stays as it is.
+  • envctl already has a key with this name, but with a different value. That
+    key stays as it is.
 
 ▤ Check these yourself (3)
   OPEN_KEY    ~/Dev/blog/.env.local, line 1
-    This line has a quote or bracket that is not closed properly, so envctl
-    can't tell where the value ends. It skipped the rest of this file. Correct
-    the line, then scan again.
+    It is not clear where the value on this line ends, often because a quote or
+    bracket is still open. So envctl offers no keys from here to the end of the
+    file. If you find one open, close it and scan again.
   ODD_TOKEN   ~/Dev/x�]0;owned�/.env, line 2
-    Some programs read this value differently from others, so envctl did not
-    guess. To save it yourself, run: envctl set NAME
+    Some programs read this value differently from others, so envctl did not use
+    it. To save it yourself, run: envctl set ODD_TOKEN
   ~/Dev/x�]0;owned�/.env, line 3
-    The text before the = looks like a secret, not a name, so envctl does not
-    show it.
+    The name on this line looks like a secret, so envctl does not show it.
 
 ◇ Choose what to save
   ↑↓ Go   Space Tick   S Who gets it   Enter Next   Q Quit
   > [x] OPENAI_API_KEY   ◇ Command   4 projects: blog, notes, shop, tools/part
     Your files also call it OPENAI_KEY.
 
-  ◆ Shell     every program and agent in a new terminal gets it
-  ◇ Command   only a program you start with envctl run --only NAME gets it
+  ◆ Shell     every program and agent in a new terminal gets it, once ~/.zshrc
+              has envctl's loading line
+  ◇ Command   only a program started with envctl run --only NAME gets it
   Press A to show 5 keys that only one project uses.
 
 ▤ Save to your Keychain
@@ -124,8 +124,8 @@ const scanPage = `✦ ENVCTL / SCAN
     ~/Dev/tools/part/.env, line 1
 
 → Next
-  Start a program with the saved key. In place of COMMAND, put what you normally
-  type to start it, such as npm start:
+  Start a program with the saved key. In place of COMMAND, put the one command
+  that starts it, such as npm start:
     envctl run --only OPENAI_API_KEY -- COMMAND
 `
 

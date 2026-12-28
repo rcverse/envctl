@@ -11,12 +11,14 @@ import (
 	"github.com/rcverse/envctl/internal/store"
 )
 
+// WhyUnsure is the reason of a line that programs read in different ways.
+const WhyUnsure = "Some programs read this value differently from others, so envctl did not use it."
+
 const (
-	whyReaders = "Some programs read this value differently from others, so envctl did not guess. To save it yourself, run: envctl set NAME"
-	whyQuote   = "This line has a quote or bracket that is not closed properly, so envctl can't tell where the value ends. It skipped the rest of this file. Correct the line, then scan again."
+	whyQuote   = "It is not clear where the value on this line ends, often because a quote or bracket is still open. So envctl offers no keys from here to the end of the file. If you find one open, close it and scan again."
 	whyLines   = "This value runs over several lines. envctl can save only a value that fits on one line."
 	whyValue   = "envctl can't store this value."
-	whyName    = "The text before the = looks like a secret, not a name, so envctl does not show it."
+	whyName    = "The name on this line looks like a secret, so envctl does not show it."
 	whyLong    = "This name is too long for envctl."
 	whyLetters = "This name has a character that envctl can't use. A name can have letters, digits and _, and does not start with a digit."
 )
@@ -154,7 +156,7 @@ func read(text string) []entry {
 			e.reason = whyName
 		}
 		if !hides && e.reason == whyQuote {
-			e.reason = whyReaders // nothing follows that could be missed
+			e.reason = WhyUnsure // nothing follows that could be missed
 		}
 		entries = append(entries, e)
 	}
@@ -191,7 +193,7 @@ func extent(line, raw string, next []string) (more int, reason string) {
 	_, after, _ := strings.Cut(line, "=")
 	opens := opensQuote(raw) || opensQuote(strings.TrimLeft(after, " \t"))
 	if closes(line) && !opens {
-		return 0, whyReaders
+		return 0, WhyUnsure
 	}
 	// A value over several lines, such as a private key: one quote opens it, and the next one of its kind ends it.
 	// Not every program knows ` for a quote, so there the lines between may hold no other one.
@@ -218,12 +220,12 @@ func extent(line, raw string, next []string) (more int, reason string) {
 	// Lines that a backslash joins, when nothing else is open in any of them.
 	for !opens && closes(strings.TrimSuffix(line, `\`)) && strings.HasSuffix(line, `\`) {
 		if more == len(next) {
-			return more, whyReaders
+			return more, WhyUnsure
 		}
 		line = next[more]
 		more++
 		if closes(line) {
-			return more, whyReaders
+			return more, WhyUnsure
 		}
 	}
 	return -1, whyQuote

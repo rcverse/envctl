@@ -84,11 +84,11 @@ func (t *keyTask) scan(found *projects.Found) error {
 
 	switch {
 	case len(rows) > 0:
-		has, why := " has", "That usually means the key is yours, not the project's, so it is worth saving in envctl."
+		has := " has"
 		if len(rows) > 1 {
-			has, why = " have", "That usually means the keys are yours, not the project's, so they are worth saving in envctl."
+			has = " have"
 		}
-		t.page.Message(render.Info, render.Counted(len(rows), "key", "keys")+has+" the same value in several projects. "+why)
+		t.page.Message(render.Info, render.Counted(len(rows), "key", "keys")+has+" the same value in several projects. That usually means a key is yours, not the project's, and worth saving in envctl.")
 	case len(others) > 0 && len(held) > 0:
 		t.page.Message(render.Info, "No other key has the same value in two projects.")
 	case len(others) > 0:
@@ -106,7 +106,11 @@ func (t *keyTask) scan(found *projects.Found) error {
 	if len(kept) > 0 {
 		t.page.Heading("▤", "Same name, different value", "")
 		t.page.Rows(kept...)
-		t.page.Message(render.Info, "envctl already has a key with this name, and these projects use a different value for it. The key in envctl stays as it is.")
+		held := "envctl already has a key with this name, but with a different value. That key stays as it is."
+		if len(kept) > 1 {
+			held = "envctl already has keys with these names, but with different values. Those keys stay as they are."
+		}
+		t.page.Message(render.Info, held)
 	}
 	t.leftForYou(left)
 	if len(rows)+len(others) == 0 {
@@ -114,7 +118,7 @@ func (t *keyTask) scan(found *projects.Found) error {
 		return nil
 	}
 
-	p := &picker{title: "Choose what to save", rows: rows, others: others, scopes: true, single: true, more: func(n int) string {
+	p := &picker{title: "Choose what to save", rows: rows, others: others, scopes: true, single: true, shell: shellGets + ", once ~/.zshrc has envctl's loading line", more: func(n int) string {
 		return render.Counted(n, "key that only one project uses.", "keys that only one project uses.")
 	}, only: func(n int) string {
 		return render.Counted(n, "key, in only one project.", "keys, each in only one project.")
@@ -226,6 +230,19 @@ func (t *keyTask) sortFound(found *projects.Found, index map[string]store.Policy
 			rivals[0].clash = fmt.Sprintf("%d different values have this name. You can save one.", len(rivals))
 		}
 	}
+	for i, l := range left {
+		offered := func(row *migrateRow) bool { return row.name == l.Name }
+		_, listed := index[l.Name]
+		switch {
+		case l.Reason != projects.WhyUnsure || l.Name == "":
+		case listed || slices.Contains(unlisted, l.Name): // envctl set would replace it
+			left[i].Reason += " envctl already has a key named " + l.Name + "."
+		case slices.ContainsFunc(rows, offered) || slices.ContainsFunc(others, offered):
+			left[i].Reason += " The list below has a key named " + l.Name + "."
+		default:
+			left[i].Reason += " To save it yourself, run: envctl set " + l.Name
+		}
+	}
 	return rows, others, kept, left
 }
 
@@ -282,7 +299,7 @@ func (t *keyTask) afterwards(names []string, found *projects.Found) {
 		return
 	}
 	t.page.Heading("→", "Next", "")
-	t.page.Text("Start a program with the saved key. In place of COMMAND, put what you normally type to start it, such as npm start:")
+	t.page.Text("Start a program with the saved key. In place of COMMAND, put the one command that starts it, such as npm start:")
 	t.page.Detail("envctl run --only " + names[0] + " -- COMMAND")
 	if found != nil {
 		for _, key := range found.Keys {
@@ -292,6 +309,6 @@ func (t *keyTask) afterwards(names []string, found *projects.Found) {
 			}
 		}
 	}
-	t.page.Text("Then see if the program still needs the old line in its .env file. Put a # at the start of that line, which switches it off, and start the program again with the command above. If it works, delete the line. If it does not, take the # away: that program reads only its .env file.")
+	t.page.Text("Then see if the program still needs the old line in its .env file. Put a # at the start of that line, which switches it off, and start the program with the saved key again, as shown above. If it works, delete the line. If it does not, take the # away. The program may read only its .env file, or expect the key under another name.")
 	t.page.Message(render.Warn, "Until the line is gone, any program or agent that can read the file can read the key.")
 }

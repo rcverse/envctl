@@ -184,9 +184,9 @@ may not read `~/.zshrc`. Start it with `envctl run --only NAME -- COMMAND`, or p
 name, such as `prod.env`, or its value may be [one that envctl leaves out](usage.md#keys-in-a-projects-env-file). Save it with `envctl set NAME`.
 
 **`Some programs read this value differently from others`**: the value has a character such as `$`, `\` or `;` that some programs take literally and others do not. Look at the
-line yourself, and save the key with `envctl set NAME`.
+line yourself, and save the key with `envctl set NAME`. If envctl already has a key with that name, `set` replaces it, so choose another name.
 
-**`This line has a quote or bracket that is not closed properly`**: some programs take the lines after it for part of the same value. Close the quote, or put quotes
+**`It is not clear where the value on this line ends`**: a quote or bracket may be open, and some programs then take the lines after it for part of the same value. If one is open, close the quote, or put quotes
 round a value that has one in it, and run `envctl scan` again.
 
 **`2 different values have this name`**: your projects use one name for different keys. envctl can save one under that name. Save the other under a name of its own
