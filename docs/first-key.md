@@ -15,7 +15,7 @@ brew install rcverse/tap/envctl
 envctl --version
 ```
 
-The second command prints the version, such as `envctl 0.8.0`. Without Homebrew, use [another way to install](install.md).
+The second command prints the version that you have. Without Homebrew, use [another way to install](install.md).
 
 ## 2. Save the key
 

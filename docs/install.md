@@ -133,8 +133,8 @@ envctl skill --dry-run
 If envctl would replace your copy, and you have changed nothing in it yourself, run `envctl skill --force --yes`. If you installed it with
 `--agent`, add the same option to both commands. If you installed the skill with `npx skills`, run `npx skills update` instead.
 
-Version 0.8.0 changed three things that a script or an older skill may depend on. A new key starts on Command, you type it once, and `envctl run`
-masks keys in output that does not go to a terminal. A script that reads a key from that output needs [`--raw-output`](usage.md#when-a-program-prints-a-key).
+The [release notes](https://github.com/rcverse/envctl/releases) say what each version changed. If a script reads a key from the output of `envctl run`, add
+[`--raw-output`](usage.md#when-a-program-prints-a-key), because envctl masks keys in output that does not go to a terminal.
 
 ## Uninstall
 
