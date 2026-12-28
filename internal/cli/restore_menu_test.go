@@ -106,9 +106,8 @@ func TestRestoreMenuDefaultsKeepAndConfirms(t *testing.T) {
     Keychain service: envctl-test
 
 ▤ In the backup
-  ALPHA   ◆ Shell     a different value from the one here, and ◇ Command here
-  BETA    ◇ Command
-    a different value from the one here, which is not in envctl's list
+  ALPHA   ◆ Shell     this Mac has a different value, as ◇ Command
+  BETA    ◇ Command   this Mac has a different value, which envctl does not list
 
 ? Which do you want?   Enter/k This Mac's (default)   o The backup's   q Cancel
   ALPHA   this Mac's
@@ -116,8 +115,7 @@ func TestRestoreMenuDefaultsKeepAndConfirms(t *testing.T) {
 
 ▤ What will happen
   ALPHA   ◇ Command   stays as it is
-  BETA    ◇ Command
-    keeps its value, not the backup's, and will join envctl's list
+  BETA    ◇ Command   keeps its value, not the backup's, and envctl will list it
   ? Restore these keys? [y/N] y
 menu-action ALPHA keep
 menu-action BETA keep

@@ -48,6 +48,9 @@ func chezmoiManages(path string) bool {
 	return !strings.Contains(stderr.String(), "not managed") && !strings.Contains(stderr.String(), "not in destination directory")
 }
 
+// whyUnlisted is why envctl leaves a name alone, where a save would replace a key it does not know.
+const whyUnlisted = "Your Keychain has a key with this name that envctl does not list. Run: envctl doctor"
+
 type migrateState int
 
 const (
@@ -200,6 +203,9 @@ func (m *keyTask) saved(names []string) (map[string]store.Policy, map[string]str
 
 const moveTitle = "Move keys out of your startup files"
 
+// movedGets needs no word about the loading line, because migrate adds it.
+const movedGets = "every program and agent in a new terminal gets it, and so does every program started with envctl run alone"
+
 func (m *migration) move() error {
 	opened, known := terminalOpened()
 	if !known || m.scan.ChangedSince(opened) {
@@ -246,7 +252,7 @@ func (m *migration) move() error {
 		row.seen = store.Seen{Value: value, Found: held}
 		switch {
 		case held && !listed:
-			left = append(left, startup.Left{Name: key.Name, Place: key.Places[0], Reason: "Your Keychain holds it, but envctl's list doesn't. Run: envctl doctor"})
+			left = append(left, startup.Left{Name: key.Name, Place: key.Places[0], Reason: whyUnlisted})
 			continue
 		case held && value == key.Value:
 			row.state, row.policy = migrateSame, policy
@@ -278,7 +284,7 @@ func (m *migration) move() error {
 	if len(rows)+len(others) == 0 {
 		return nil
 	}
-	p := &picker{title: "Choose what to move", rows: rows, others: others, scopes: true, shell: shellGets, more: func(n int) string {
+	p := &picker{title: "Choose what to move", rows: rows, others: others, scopes: true, shell: movedGets, more: func(n int) string {
 		return render.Counted(n, "variable that is probably not a key.", "variables that are probably not keys.")
 	}, only: func(n int) string {
 		return render.Counted(n, "variable is probably not a key.", "variables are probably not keys.")
@@ -315,7 +321,7 @@ func (m *migration) checkMoved(index map[string]store.Policy, values map[string]
 	}
 	m.page.Heading("▤", "Keys you moved", "")
 	for _, name := range gone {
-		m.page.Message(render.Warn, name+" was moved, but your Keychain doesn't hold it now. Run: envctl doctor")
+		m.page.Message(render.Warn, "You moved "+name+", but your Keychain does not have it now. Run: envctl doctor")
 	}
 	if len(moved) == 0 {
 		return
@@ -324,9 +330,9 @@ func (m *migration) checkMoved(index map[string]store.Policy, values map[string]
 	for _, name := range moved {
 		switch value, found := os.LookupEnv(name); {
 		case !found:
-			m.page.Message(render.Warn, name+" was moved, but this terminal doesn't have it.")
+			m.page.Message(render.Warn, "You moved "+name+", but this terminal does not have it.")
 		case value != values[name]:
-			m.page.Message(render.Warn, name+" was moved, but this terminal has a different value.")
+			m.page.Message(render.Warn, "You moved "+name+", but this terminal has a different value.")
 		default:
 			loaded++
 		}
@@ -449,7 +455,7 @@ func (m *migration) copyThenRemove(chosen []*migrateRow) error {
 		}
 	}
 	m.page.Rows(rows...)
-	m.page.Message(render.Info, "A note takes each line's place, so undo knows where the key goes.")
+	m.page.Message(render.Info, "envctl puts a note in each line's place, so that it can put the line back if you ask: envctl migrate --undo")
 	if changes[0].AddHook {
 		m.page.Message(render.Info, "This line goes at the end of "+render.Whole(changes[0].File.Shown)+", so new terminals load your Shell keys:", startup.Hook)
 	}
@@ -546,7 +552,7 @@ func (m *migration) remove(ready []*migrateRow, hold *heldSignals) (removed []*m
 		if policy != row.policy {
 			// The user agreed to a plan for the old scope, which may not have shown the loading line.
 			m.failed = true
-			stays = append(stays, startup.Kept{Key: row.key, Reason: "Its scope changed while envctl was running."})
+			stays = append(stays, startup.Kept{Key: row.key, Reason: "It changed between Shell and Command while envctl was running."})
 			continue
 		}
 		verified = append(verified, row)
@@ -636,7 +642,7 @@ func (m *migration) result(removed []*migrateRow, stays []startup.Kept) error {
 				m.page.Detail("envctl run --only " + row.name + " -- COMMAND")
 			}
 		}
-		m.page.Text("To put the lines back:")
+		m.page.Text("To put the old lines back:")
 		m.page.Detail("envctl migrate --undo")
 	}
 	return m.inPlainText()

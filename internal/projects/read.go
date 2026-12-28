@@ -17,7 +17,7 @@ const WhyUnsure = "Some programs read this value differently from others, so env
 const (
 	whyQuote   = "It is not clear where the value on this line ends, often because a quote or bracket is still open. So envctl offers no keys from here to the end of the file. If you find one open, close it and scan again."
 	whyLines   = "This value runs over several lines. envctl can save only a value that fits on one line."
-	whyValue   = "envctl can't store this value."
+	whyValue   = "envctl can't save this value."
 	whyName    = "The name on this line looks like a secret, so envctl does not show it."
 	whyLong    = "This name is too long for envctl."
 	whyLetters = "This name has a character that envctl can't use. A name can have letters, digits and _, and does not start with a digit."

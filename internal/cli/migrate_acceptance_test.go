@@ -131,7 +131,7 @@ func TestAcceptanceMigrateRoundTrip(t *testing.T) {
 		t.Error("after: a new terminal still gets the Command key")
 	}
 	checked, code := driveMenu(t, f.command("migrate"))
-	if code != exitOK || !strings.Contains(checked, "2 moved keys load in this terminal.") || strings.Contains(checked, "was moved, but") {
+	if code != exitOK || !strings.Contains(checked, "2 moved keys load in this terminal.") || strings.Contains(checked, "You moved") {
 		t.Errorf("the check in a new terminal: exit %d\n%s", code, checked)
 	}
 	run := runBinary(t, f.env, "", "run", "--only", "COMMAND_KEY", "--", "/bin/sh", "-c", `test "$COMMAND_KEY" = "`+command+`"`)
@@ -227,7 +227,7 @@ func TestAcceptanceMigrateBelievesTerminals(t *testing.T) {
 		t.Errorf("in the old terminal: exit %d\n%s", code, screen)
 	}
 	screen, _ = driveMenu(t, f.command("migrate"))
-	if !strings.Contains(screen, "ONE_KEY was moved, but this terminal has a different value.") {
+	if !strings.Contains(screen, "You moved ONE_KEY, but this terminal has a different value.") {
 		t.Errorf("in a new terminal:\n%s", screen)
 	}
 	if strings.Contains(screen, "synthetic-") {
@@ -302,7 +302,7 @@ func TestAcceptanceMigrateLeavesScriptKeysUnticked(t *testing.T) {
 	f, _ := newMigrateHome(t, t.TempDir(), "SCRIPT_KEY")
 	f.write(".zshenv", "export SCRIPT_KEY=synthetic-script-value\n")
 	screen, _ := driveMenu(t, f.command("migrate"), menuStep{wait: "[ ] SCRIPT_KEY", input: "\r"})
-	if !strings.Contains(screen, "They would lose the key.") || f.newTerminal("-c", "SCRIPT_KEY") != "<synthetic-script-value>" {
+	if !strings.Contains(screen, "If you move the key, they") || f.newTerminal("-c", "SCRIPT_KEY") != "<synthetic-script-value>" {
 		t.Errorf("a script lost its key, or the warning is missing\n%s", screen)
 	}
 }

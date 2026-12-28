@@ -16,12 +16,12 @@ var (
 	taskName      = regexp.MustCompile(`^  [A-Z0-9][^.:?]*$`)
 	markedLine    = regexp.MustCompile(`^  [✓⚠✗•] \S`)
 	pageCommand   = regexp.MustCompile(`eval "\$\(envctl .*\)"|envctl [a-z-]+.*$`)
-	oldWords      = regexp.MustCompile(`(?i)\bcredentials?\b|\barchives?\b|names index|command failed|shell[- ]export|\bhidden from\b`)
+	ownName       = regexp.MustCompile("^(?:envctl|macOS)(?:'s)? ") // names that keep their small letter
 )
 
 // scopesExplained starts the one gap that opens no section. Without it, the lines that explain a scope under migrate's
 // list look like more keys.
-const scopesExplained = "  ◆ Shell     every program and agent"
+const scopesExplained = "  ◆ Shell     every program "
 
 // layoutFaults holds one page of a screen against the rules every page follows. Help keeps its own
 // layout after its title, so it has its own test.
@@ -74,12 +74,12 @@ func layoutFaults(screen string, width int) []string {
 		if render.Width(line) > width && strings.Contains(strings.TrimSpace(pageCommand.ReplaceAllString(text, "")), " ") {
 			fault(i, "%d columns wide", render.Width(line))
 		}
-		if word := oldWords.FindString(line); word != "" {
+		if word := avoided(line); word != "" {
 			fault(i, "it says %q", word)
 		}
 		if markedLine.MatchString(line) {
 			whole := strings.Join(strings.Fields(strings.Join(lines[i:min(len(lines), i+4)], " ")), " ")
-			if first := []rune(text)[2]; unicode.IsLower(first) && !strings.HasPrefix(string([]rune(text)[2:]), "envctl ") && !strings.Contains(text, "   ") {
+			if first := []rune(text)[2]; unicode.IsLower(first) && !ownName.MatchString(string([]rune(text)[2:])) && !strings.Contains(text, "   ") {
 				fault(i, "a sentence with no capital")
 			}
 			if !strings.ContainsAny(whole, ".?!:") && !strings.Contains(text, "   ") {

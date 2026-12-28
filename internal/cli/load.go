@@ -122,7 +122,7 @@ func cmdLoadRender(args []string, stdout, stderr io.Writer, state renderState, n
 		record, found := byName[name]
 		if !found || record.policy == store.Hidden {
 			if options.only != nil {
-				warnings = append(warnings, deliveryWarning{name, "is not in the export-visible archive selection", "This backup has no ◆ Shell key with that name."})
+				warnings = append(warnings, deliveryWarning{name, "is not in the export-visible archive selection", "This backup has no ◆ Shell key with that name.", "This command gives only Shell keys."})
 			}
 			continue
 		}

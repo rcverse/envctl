@@ -2,7 +2,7 @@
 
 ## Tasks
 
-- [ ] T1 every sentence on a screen names who acts and what to do next, and one list holds the terms to avoid — serves {1, 2, 3, 4, 6} · respects {Decision 1, 2, 5, 7} ·
+- [x] T1 every sentence on a screen names who acts and what to do next, and one list holds the terms to avoid — serves {1, 2, 3, 4, 6} · respects {Decision 1, 2, 5, 7} ·
   boundary: the attended words in `internal/cli/`, `internal/doctor/`, `internal/projects/`, `internal/startup/`, `internal/entry/`, their tests, the words section of
   `docs/design.md`, the entry lines on `site/index.html` · check: a new test reads the list from `docs/design.md` and holds every screen, message and window script to it;
   `scripts/compare-plain fa1b9fe` shows no difference — red on a term planted in a screen, a message and a window script

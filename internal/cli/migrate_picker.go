@@ -180,9 +180,6 @@ func windowSize(stdout io.Writer) (width, height int) {
 	return 80, 24
 }
 
-// shellGets is true once ~/.zshrc has the loading line, which migrate adds.
-const shellGets = "every program and agent in a new terminal gets it"
-
 type picker struct {
 	title  string
 	rows   []*migrateRow
@@ -247,11 +244,11 @@ func (p *picker) run(m *keyTask) error {
 func (r *migrateRow) hint() string {
 	switch {
 	case r.state == migrateDiffers && r.useFile:
-		return "Replaces the different value envctl holds. Press U to keep envctl's."
+		return "This will replace the different value that envctl has. Press U to keep envctl's."
 	case r.state == migrateDiffers:
-		return "envctl holds a different value and keeps it. Press U to use this one."
+		return "envctl has a different value and keeps it. Press U to use this one."
 	case r.key != nil && r.key.Elsewhere:
-		return "Some programs read this file but not ~/.zshrc. They would lose the key."
+		return "Some programs read this file but not ~/.zshrc. If you move the key, they lose it."
 	}
 	return r.clash
 }
@@ -272,7 +269,7 @@ func (p *picker) draw(m *keyTask) {
 		foot = append(foot, "")
 		for _, scope := range [][2]string{
 			{"  ◆ Shell     ", p.shell},
-			{"  ◇ Command   ", "only a program started with envctl run --only NAME gets it"},
+			{"  ◇ Command   ", commandGets},
 		} {
 			lead := scope[0]
 			for _, line := range render.Wrap(scope[1], width-1-render.Width(lead)) {

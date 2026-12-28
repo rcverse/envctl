@@ -55,7 +55,7 @@ func TestScanSavesARecommendedKeyOnce(t *testing.T) {
 	if code != exitOK {
 		t.Errorf("exit %d", code)
 	}
-	wantScreen(t, screen, "• Looking for .env files in ~/Dev. To stop, press Ctrl-C.\n", "• 4 files read in 4 projects. envctl does not change them.\n", "• 1 key has the same value in several projects. That usually means a key is yours, not the",
+	wantScreen(t, screen, "• Looking for .env files in ~/Dev. To stop, press Ctrl-C.\n", "• envctl read 4 files in 4 projects, and changes nothing there.\n", "• 1 key has the same value in several projects. That usually means a key is yours, not the",
 		"  > [x] OPENAI_API_KEY   ◇ Command   4 projects: app, blog, shop, tools\n    Your files also call it OPENAI_KEY.\n", "Press A to show 4 keys that only one project uses.",
 		"  OPENAI_API_KEY   ◇ Command\n", "  ✓ OPENAI_API_KEY   saved and checked\n",
 		"\n\n▤ Old copies still in your files\n  OPENAI_API_KEY\n    ~/Dev/app/.env, line 2\n    ~/Dev/blog/.env, line 2\n    ~/Dev/shop/.env, line 2\n    ~/Dev/tools/.env, line 1\n    ~/Dev/tools/.env, line 3\n",
@@ -176,7 +176,7 @@ func TestScanKeepsWhatEnvctlHolds(t *testing.T) {
 	os.WriteFile(filepath.Join(f.keychain, "ORPHAN_KEY"), []byte("synthetic-else\n"), 0o600)
 	screen, code := f.scan(nil, menuStep{wait: "Enter Next", input: ""}, menuStep{wait: "envctl run --only NAME", input: "\r"}, menuStep{wait: "Save this key?", input: "y"})
 	wantScreen(t, screen, "▤ Already in envctl, but also in your files\n  ANY_KEY\n    ~/Dev/a/.env, line 2\n    ~/Dev/b/.env, line 2\n    ~/Dev/b/.env, line 3\n",
-		"▤ Same name, different value\n  HELD_KEY   2 projects: a, b\n", "Your Keychain holds it, but envctl's list doesn't. Run: envctl doctor", "[x] LOST_KEY   ◆ Shell")
+		"▤ Same name, different value\n  HELD_KEY   2 projects: a, b\n", "Your Keychain has a key with this name that envctl does not list. Run:", "[x] LOST_KEY   ◆ Shell")
 	if strings.Contains(screen, "[ ]") || strings.Contains(screen, "TINY_KEY") || strings.Contains(screen, "RENAMED_KEY") || code != exitOK {
 		t.Errorf("exit %d\n%s", code, screen)
 	}
@@ -320,7 +320,7 @@ func TestScanFailuresNameTheKey(t *testing.T) {
 	t.Run("a Keychain that cannot be listed", func(t *testing.T) {
 		t.Parallel()
 		f := newScanFixture(t, files)
-		if screen, code := f.scan([]string{"FAKE_SECURITY_EXIT_ENUM=36"}); code != exitSystem || strings.Contains(screen, "[x]") || !strings.Contains(screen, "Your Keychain could not be opened.") {
+		if screen, code := f.scan([]string{"FAKE_SECURITY_EXIT_ENUM=36"}); code != exitSystem || strings.Contains(screen, "[x]") || !strings.Contains(screen, "envctl could not open your Keychain.") {
 			t.Errorf("exit %d\n%s", code, screen)
 		}
 	})
@@ -328,7 +328,7 @@ func TestScanFailuresNameTheKey(t *testing.T) {
 		t.Parallel()
 		f := newScanFixture(t, files)
 		screen, code := f.scan([]string{"FAKE_SECURITY_MANGLE_ADD=1"}, menuStep{wait: "envctl run --only NAME", input: "\r"}, menuStep{wait: "Save these 2 keys?", input: "y"})
-		wantScreen(t, screen, "✗ A_KEY   not saved\n    A_KEY could not be saved. Your Keychain is as it was.\n", "✗ B_KEY   not saved\n")
+		wantScreen(t, screen, "✗ A_KEY   not saved\n    envctl could not save A_KEY. Your Keychain is as it was before.\n", "✗ B_KEY   not saved\n")
 		f.wantSaved("A_KEY", "", "")
 		if code != exitSystem || strings.Contains(screen, "→ Next") {
 			t.Errorf("exit %d\n%s", code, screen)
@@ -378,8 +378,8 @@ func TestScanSaysWhenThereIsNothing(t *testing.T) {
 		files map[string]string
 		want  []string
 	}{
-		{"no files", map[string]string{"Dev/a/readme": ""}, []string{"• No .env files there.", "envctl scan FOLDER\n"}},
-		{"no keys", map[string]string{"Dev/a/.env": "PORT=3000\n"}, []string{"• 1 file read in 1 project.", "• No keys to save there.", "envctl scan FOLDER\n"}},
+		{"no files", map[string]string{"Dev/a/readme": ""}, []string{"• envctl found no .env files there.", "envctl scan FOLDER\n"}},
+		{"no keys", map[string]string{"Dev/a/.env": "PORT=3000\n"}, []string{"• envctl read 1 file in 1 project", "• No keys to save there.", "envctl scan FOLDER\n"}},
 		{"only unsure ones", map[string]string{"Dev/a/.env": "A_KEY=`synthetic-a`\n"}, []string{"▤ Check these yourself (1)\n  A_KEY   ~/Dev/a/.env, line 1\n    Some programs read this value differently from others, so envctl did not use\n    it. To save it yourself, run: envctl set A_KEY\n"}},
 	} {
 		f := newScanFixture(t, tc.files)
@@ -390,7 +390,7 @@ func TestScanSaysWhenThereIsNothing(t *testing.T) {
 		}
 	}
 	f := newScanFixture(t, map[string]string{"file": ""})
-	for args, want := range map[string]string{"scan " + f.home + "/nowhere": "There is no folder at ~/nowhere.", "scan " + f.home + "/file": "There is no folder at ~/file.", "scan --all": `"--all" is not an option here.`, "scan a b": "Name one folder."} {
+	for args, want := range map[string]string{"scan " + f.home + "/nowhere": "There is no folder at ~/nowhere.", "scan " + f.home + "/file": "There is no folder at ~/file.", "scan --all": `This command has no option "--all".`, "scan a b": "Name one folder."} {
 		screen, code := f.run(args, nil)
 		wantScreen(t, screen, want, "envctl scan")
 		if code != exitUsage {
@@ -405,17 +405,16 @@ func TestScanRefusesAnyoneButAPerson(t *testing.T) {
 	defer func() { migrateSupported = supported }()
 	migrateSupported = true
 	f := newScanFixture(t, nil)
-	const refusal = "is a screen for you to use in your own terminal"
 	for _, args := range []string{"--no-tui scan", "--no-interaction scan", "--no-interaction --tui scan"} {
-		if screen, code := f.run(args+" "+f.home+"/nowhere", nil); code != exitUsage || !strings.Contains(screen, refusal) {
+		if screen, code := f.run(args+" "+f.home+"/nowhere", nil); code != exitUsage || !refusedHere(screen) {
 			t.Errorf("%s: exit %d\n%s", args, code, screen)
 		}
 	}
-	if screen, code := f.run("--tui scan "+f.home+"/nowhere", []string{"TERM=dumb"}); code != exitUsage || !strings.Contains(screen, refusal) {
+	if screen, code := f.run("--tui scan "+f.home+"/nowhere", []string{"TERM=dumb"}); code != exitUsage || !refusedHere(screen) {
 		t.Errorf("a terminal that cannot draw: exit %d\n%s", code, screen)
 	}
 	for _, args := range [][]string{{"scan", f.home + "/nowhere"}, {"--tui", "scan", f.home + "/nowhere"}} {
-		if code, stdout, stderr := runStoreCapture(f.store, args...); code != exitUsage || stdout != "" || !strings.Contains(stderr, refusal) {
+		if code, stdout, stderr := runStoreCapture(f.store, args...); code != exitUsage || stdout != "" || !refusedHere(stderr) {
 			t.Errorf("%v in a pipe: exit %d, stdout %q, stderr %q", args, code, stdout, stderr)
 		}
 	}

@@ -190,7 +190,7 @@ func installSkillTarget(target Target) (result error) {
 		}
 		if err := RemoveAll(staging); err != nil {
 			detail := fmt.Sprintf("cleanup failed; staging retained at %s", staging)
-			words, paths := "A working folder could not be removed: %s.", []any{staging}
+			words, paths := "envctl could not delete its working folder, %s. You can delete it.", []any{staging}
 			if priorLocation != "" {
 				detail += fmt.Sprintf("; prior target location: %s", priorLocation)
 				words, paths = words+"\n  What was there before is at %s.", append(paths, priorLocation)

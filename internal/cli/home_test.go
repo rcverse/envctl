@@ -27,7 +27,7 @@ func TestAttentionAndNextSteps(t *testing.T) {
 	index := map[string]store.Policy{"A_KEY": store.Export}
 	optional := doctorFinding{section: doctorSetup, kind: "warn", summary: "hook", next: commandStep("See how to load Shell keys", "doctor")}
 	path := doctorFinding{section: doctorSetup, kind: "FAIL", summary: "path"}
-	lost := doctorFinding{section: doctorCredentials, kind: "FAIL", summary: "lost", next: commandStep("Type A_KEY in again", "set", "A_KEY")}
+	lost := doctorFinding{section: doctorCredentials, kind: "FAIL", summary: "lost", next: commandStep("Type A_KEY again", "set", "A_KEY")}
 	stale := doctorFinding{section: doctorBackup, kind: "warn", summary: "stale", next: commandStep("Make a new backup", "backup")}
 	fine := doctorFinding{section: doctorSetup, kind: "ok", summary: "fine"}
 	const everyday = "set NAME | run --only NAME -- COMMAND | list"
@@ -128,30 +128,30 @@ func TestHomePages(t *testing.T) {
 		fixture  func(*testing.T) screenFixture
 		has, not []string
 	}{
-		{"all well", healthy, []string{"✦ ENVCTL\n  3 keys saved on this Mac\n  ✓ Nothing needs your attention.\n    The last backup on record is from 23 December 2025, with every key in it.\n    envctl cannot see whether you still have the file.\n\n→ Next   ↑↓"}, []string{"⚠", "✗", "envctl doctor"}},
+		{"all well", healthy, []string{"✦ ENVCTL\n  3 keys saved on this Mac\n  ✓ Nothing needs your attention.\n    Your last backup is from 23 December 2025 and has every key in it. envctl\n    cannot see whether you still have the file.\n\n→ Next   ↑↓"}, []string{"⚠", "✗", "envctl doctor"}},
 		{"nothing saved", func(t *testing.T) screenFixture {
 			f := healthy(t)
 			os.WriteFile(f.store.NamesPath(), []byte("envctl-index v1\n"), 0o600)
 			os.RemoveAll(f.keychain)
 			return f
-		}, []string{"No keys saved yet\n  A key is a password", "> Save your first key               envctl set NAME", "envctl migrate", "Find your keys in your projects   envctl scan FOLDER", "envctl restore FILE"}, []string{"⚠", "✗", "✓", "envctl backup"}},
+		}, []string{"No keys saved yet\n  envctl keeps your API keys in your Mac's Keychain", "> Save your first key               envctl set NAME", "envctl migrate", "Find your keys in your projects   envctl scan FOLDER", "envctl restore FILE"}, []string{"⚠", "✗", "✓", "envctl backup"}},
 		{"a damaged list", func(t *testing.T) screenFixture {
 			f := healthy(t)
 			os.WriteFile(f.store.NamesPath(), []byte("envctl-index v1\nnot a name export\n"), 0o600)
 			return f
-		}, []string{"  Your keys on this Mac\n  ✗ The file with envctl's list is damaged.", "Your backup cannot be checked until", "envctl doctor"}, []string{"✓", "No keys saved", "envctl set"}},
+		}, []string{"  Your keys on this Mac\n  ✗ envctl's list of your keys' names is damaged, so envctl cannot use it.", "envctl cannot check your backup until", "envctl doctor"}, []string{"✓", "No keys saved", "envctl set"}},
 		{"a Keychain that does not open", func(t *testing.T) screenFixture {
 			f := healthy(t)
 			os.WriteFile(f.store.SecurityBin, []byte("#!/bin/sh\nexit 51\n"), 0o755)
 			return f
-		}, []string{"3 keys saved", "✗ Your Keychain could not be opened."}, []string{"✓", "envctl set", "envctl backup"}},
-		{"a missing key", func(t *testing.T) screenFixture { return newScreenFixture(t, false) }, []string{"✗ LOST_KEY is in", "⚠ Your last backup no longer matches your keys.\n    This has to wait until LOST_KEY is in your Keychain again."}, []string{"envctl backup"}},
+		}, []string{"3 keys saved", "✗ envctl could not open your Keychain."}, []string{"✓", "envctl set", "envctl backup"}},
+		{"a missing key", func(t *testing.T) screenFixture { return newScreenFixture(t, false) }, []string{"✗ envctl knows the name LOST_KEY", "⚠ Your last backup does not match the keys you have now.\n    Before you can back up every key, save LOST_KEY again."}, []string{"envctl backup"}},
 		{"checks that cannot run", func(t *testing.T) screenFixture {
 			f := healthy(t)
 			os.Remove(filepath.Join(f.home, ".zshrc"))
 			os.Mkdir(filepath.Join(f.home, ".zshrc"), 0o755)
 			return f
-		}, []string{"3 keys saved", "⚠ Some checks could not run, so there may be more."}, []string{"✓"}},
+		}, []string{"3 keys saved", "⚠ envctl could not finish its checks, so something else may need your"}, []string{"✓"}},
 	} {
 		t.Run(tc.label, func(t *testing.T) {
 			t.Parallel()
@@ -184,9 +184,9 @@ func TestHomeRunsTheChosenStep(t *testing.T) {
 		code  int
 		has   []string
 	}{
-		{"list", []menuStep{press(down(2))}, exitOK, []string{"\n  3 saved keys\n", "◆ Shell\n  LOST_KEY\n  ONE_KEY\n"}},
+		{"list", []menuStep{press(down(2))}, exitOK, []string{"\n  3 saved keys\n", "◆ Shell   for every program in a new terminal\n  LOST_KEY\n  ONE_KEY\n"}},
 		{"up from the first row", []menuStep{press(arrowUp + "\r")}, exitOK, []string{"envctl COMMAND [flags]"}},
-		{"backup", []menuStep{press(down(3)), {wait: "Passphrase: ", input: "made up\r"}, {wait: "again: ", input: "made up\r"}}, exitOK, []string{"Nobody can\n  open the backup without it.\n\n  Make an encrypted backup\n  ✎ Passphrase:", "✓ Saved an encrypted backup of all 3 keys."}},
+		{"backup", []menuStep{press(down(3)), {wait: "Passphrase: ", input: "made up\r"}, {wait: "again: ", input: "made up\r"}}, exitOK, []string{"\n\n  Make an encrypted backup\n  Choose a passphrase that locks this backup, and keep it somewhere safe. Nobody\n  can open the backup without it, and envctl cannot recover it.\n  ✎ Passphrase:", "✓ Saved an encrypted backup of all 3 keys."}},
 		{"backup, two passphrases", []menuStep{press(down(3)), {wait: "Passphrase: ", input: "made up\r"}, {wait: "again: ", input: "other\r"}}, exitUsage, []string{"✗ "}},
 		{"a program", []menuStep{press(down(1)), {wait: "  TWO_KEY\r\n", input: down(1)}}, exitOK, []string{"• This starts a program with ONE_KEY.", "\n    envctl run --only ONE_KEY -- COMMAND\n"}},
 		{"back from the keys", []menuStep{press(down(1)), {wait: "  TWO_KEY\r\n", input: "q"}, press("q")}, exitOK, nil},
@@ -214,7 +214,7 @@ func TestHomeRunsTheChosenStep(t *testing.T) {
 
 // A key pasted where the name goes never shows. A name does, typed or pasted.
 func TestHomeNameField(t *testing.T) {
-	refused, bad := "⚠ That looked like a key, so envctl did not show it.", "⚠ A key's name holds letters, digits and _"
+	refused, bad := "⚠ That looked like a key, so envctl did not show it.", "⚠ A key's name can have letters, digits and _"
 	typed := func(text string) (steps []menuStep) {
 		for _, char := range text {
 			steps = append(steps, after(15*time.Millisecond, string(char)))
@@ -269,7 +269,7 @@ func TestHomeRestoreTakesTheFileAsItIs(t *testing.T) {
 	for typed, path := range map[string]string{"my'keys.age": `'my'\''keys.age'`, `my\ keys.age`: `'my keys.age'`} {
 		screen, code := f.run("", nil, press(strings.Repeat(arrowDown, 3)+"\r"), menuStep{wait: "Backup file: ", input: f.home + "/" + typed + "\r"})
 		want := "envctl restore '" + f.home + "/" + strings.TrimPrefix(path, "'") + " --identity IDENTITY"
-		if code != exitOK || !strings.Contains(screen, "opens with an age identity file") || !strings.Contains(screen, want) {
+		if code != exitOK || !strings.Contains(screen, "This backup was locked with a key file") || !strings.Contains(screen, want) {
 			t.Errorf("%s: exit %d, no %q in\n%s", typed, code, want, screen)
 		}
 	}

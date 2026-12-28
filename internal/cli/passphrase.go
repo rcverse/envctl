@@ -24,7 +24,7 @@ func promptArchivePassphrase(command, title string, confirm bool, stdin *os.File
 	if state.enabled {
 		// The title asks the terminal for its background, and what is typed meanwhile must stay hidden until the prompt.
 		show, page := prompt.show, state.page.On(rawLines{stdout})
-		prompt.show = func() error { page.Title(command, title); return show() }
+		prompt.show = func() error { page.Title(command, title); page.Text(aboutPassphrase[confirm]); return show() }
 	}
 	deadline := time.Now().Add(timeout)
 	passphrase, err := readMaskedLine(command, stdin, prompt, deadline)
@@ -79,9 +79,15 @@ func (w rawLines) Write(text []byte) (int, error) {
 	return len(text), err
 }
 
+// aboutPassphrase says what to type: a new passphrase, or the one that a backup already has.
+var aboutPassphrase = map[bool]string{
+	true:  "Choose a passphrase that locks this backup, and keep it somewhere safe. Nobody can open the backup without it, and envctl cannot recover it.",
+	false: "Type the passphrase that you chose when you made this backup.",
+}
+
 var passphraseReasons = map[string]string{
-	"passphrase must not be empty":      "The passphrase cannot be empty.",
-	"the two passphrases did not match": "The two did not match.",
+	"passphrase must not be empty":      "You typed no passphrase.",
+	"the two passphrases did not match": "The two passphrases were not the same.",
 	"passphrase entry cancelled":        "Cancelled.",
 	"passphrase entry timed out":        "Time ran out.",
 	"passphrase entry interrupted":      "Something stopped envctl.",

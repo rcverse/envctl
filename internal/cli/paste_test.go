@@ -47,7 +47,7 @@ func promptOnATerminal(t *testing.T, scope store.Policy, env []string, steps ...
 func TestPastingAKey(t *testing.T) {
 	const key, other = "ky-Rr-synthetic-pasted-0123456789", "ky-synthetic-second-9876543210"
 	marked := func(text string) string { return "\x1b[200~" + text + "\x1b[201~" }
-	menu, early := "with envctl run --only.", "First choose with the arrow keys and Enter. Then paste your key."
+	menu, early := "choose this.", "First choose with the arrow keys and Enter. Then paste your key."
 	const value, keep = "\n  Value     ", "Ctrl-C cancels."
 	// later is typed by a person, well after the paste before it.
 	later := func(input string) menuStep {

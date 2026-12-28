@@ -79,7 +79,7 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 
 	printed := map[string]string{}
 	const value = "made-up-stripe-value-01"
-	entered := [][2]string{{"envctl run --only.", "\r"}, {"  Value     ", value + "\r"}, {"Enter saves.", "\r"}}
+	entered := [][2]string{{"choose this.", "\r"}, {"  Value     ", value + "\r"}, {"Enter saves.", "\r"}}
 	printed["set"] = drive(env, "", entered, "set", names[0])
 	printed["list"] = drive(env, "", nil, "list")
 	for _, name := range names[1:] {

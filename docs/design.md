@@ -39,9 +39,8 @@ title, the blank lines, the columns and the wrapping, so a new command follows t
 - **Marks**, each beside its words: ✓ ok, ⚠ warning, ✗ failure, • information; `?` needs an answer, `✎` is a
   place to type, `→` heads next steps, `◆` is Shell and `◇` is Command. ▤, ⇩ and ◈ head plans and reference,
   installation places and the peeked characters. No meaning rests on a mark or a colour alone.
-- **Words.** Short everyday sentences, with a capital and a full stop: "key", "backup", "envctl's list", Shell and
-  Command. An error keeps its plain message for scripts and has its own sentence on a screen. A key's name is
-  never altered.
+- **Words.** [Words for the reader](#words-for-the-reader) holds the rule and the list of terms. An error keeps its plain message for scripts and has its own sentence on a screen. A key's
+  name is never altered.
 - **A plan** gives the thing, then what will happen to it, such as "stays as it is" or "will be replaced by the
   backup's value". What differs or will change is in the warning colour.
 - **After a yes** a screen adds only what is new: one outcome line with its counts, and the name of anything that
@@ -94,6 +93,49 @@ output retain their own streams, and end with a blank line when the program's ow
 masked keys comes last, after the program's output. Removal names the credential and both stores in the caller's
 confirmation prompt. Success gets a separate receipt after reconciliation. `--no-interaction` suppresses prompts,
 and supported operations can proceed with explicit `--yes`.
+
+## Words for the reader
+
+The reader has several API keys, works with a coding agent every day, and has never set up a secrets manager. A professional reads the same words. This holds for screens, help pages, guides,
+the README, the website, and what the skill has an agent say.
+
+- **A sentence says who does what.** It names the actor, the thing it happens to, and what the user can do next when something is wrong. "envctl could not read `~/.zshrc`. Check that your
+  account can open it" passes. "Hook unreadable" and "could not be read" do not: a short sentence that leaves out the actor or the next step is opaque. Length comes second.
+- **It is true in every case that shows it.** Where envctl cannot tell two causes apart, the sentence says "may" or names both.
+- **envctl's own ideas are explained where a task first depends on them:** Shell, Command, the loading line, the skill, what the Keychain does here, what a backup's passphrase is for, and
+  identity files. What an API key, a terminal, an environment variable or a `.env` file is, the reader knows.
+- **Shell and Command have one explanation.** Shell: every program and agent in a new terminal gets the key, once `~/.zshrc` has envctl's loading line, and so does every program started with
+  `envctl run` alone, without `--only`. Command: only a program started with `envctl run --only NAME` gets it. Someone who is not sure chooses Command.
+- **One example:** an agent transcribes voice memos with `OPENAI_API_KEY`, and another project uses the same saved key later.
+
+These terms stay off every screen and help page, apart from a command, an option or a name to type. A test reads this table.
+
+| Avoid | Say |
+|---|---|
+| scope | who gets the key; Shell or Command |
+| credential | key |
+| archive | backup |
+| index | envctl's list of names |
+| policy, policies | who gets the key |
+| stamp, fingerprint | envctl's record of the last backup |
+| hook | envctl's loading line |
+| export-visible, delivery | which programs get the key |
+| rotate, rotation | replace |
+| stored | saved |
+| receipt | say what happened |
+| orphan, drift | say which of the two lacks the key |
+| snapshot | as they are at one moment |
+| fragment | the first and last four characters |
+| fresh | new |
+| frontmost, attended | in front; in your own terminal |
+| operator | the skill |
+| headless, headlessly | without a person at the screen |
+| eval-safe | safe for your shell to run |
+| invalid, malformed | say what is wrong with it |
+| atomically | in one step |
+| remedy, remedies | what to do |
+
+Messages that scripts read keep "credential" and "archive", because they are a contract.
 
 ## The user's own terminal
 

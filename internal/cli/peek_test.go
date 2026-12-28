@@ -48,7 +48,7 @@ func TestPeekShortValueRefusesWithoutShowingAnyPart(t *testing.T) {
 	if strings.Contains(transcript, "✓") {
 		t.Error("short-value refusal closes with a success message")
 	}
-	for _, want := range []string{"\n  ✗ MY_TOKEN is too short to show any of it safely.\n", "\n  ✗ MY_TOKEN is too short, so none of it was shown.\n"} {
+	for _, want := range []string{"\n  ✗ MY_TOKEN has fewer than 12 characters, so envctl shows none of it.\n", "\n  ✗ MY_TOKEN has fewer than 12 characters, so envctl showed none of it.\n"} {
 		if !strings.Contains(transcript, want) {
 			t.Errorf("short-value window missing %q", want)
 		}
@@ -256,7 +256,7 @@ func TestPeekWindowEndings(t *testing.T) {
 		step        menuStep
 	}{
 		{"seen", "  ✓ Done. The key is no longer shown.\n", true, time.Minute, typed("\r")},
-		{"too short", "  ✗ MY_TOKEN is too short, so none of it was shown.\n", false, time.Minute, typed("\r")},
+		{"too short", "  ✗ MY_TOKEN has fewer than 12 characters, so envctl showed none of it.\n", false, time.Minute, typed("\r")},
 		{"cancelled", "  • Cancelled. The key is no longer shown.\n", true, time.Minute, typed("\x03")},
 		{"time limit", "  ✗ Time ran out. The key is no longer shown.\n", true, 700 * time.Millisecond, typed("x")},
 	} {

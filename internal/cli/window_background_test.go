@@ -17,7 +17,7 @@ func TestEntryWindowFollowsTheBackground(t *testing.T) {
 		t.Skip("NO_COLOR is set")
 	}
 	const key = "ky-Rr-synthetic-pasted-0123456789"
-	const value, keep, menu, early = "  Value     ", "Ctrl-C cancels.", "--only.", "First choose with the arrow keys"
+	const value, keep, menu, early = "  Value     ", "Ctrl-C cancels.", "choose this.", "First choose with the arrow keys"
 	white := saysWhite + saysKind
 	ask := func(input string) menuStep { return menuStep{wait: backgroundQuestion, input: input} }
 	save := []menuStep{{wait: value, input: key + "\r"}, {wait: keep, input: "\r"}}
@@ -74,7 +74,7 @@ func TestEntryWindowFollowsTheBackground(t *testing.T) {
 	t.Run("a late answer in two parts", func(t *testing.T) {
 		for _, late := range []string{saysDark, saysWhite} {
 			got, screen := promptOnATerminal(t, store.Export, nil, ask(""), menuStep{wait: value, input: key + late[:len(late)-1]}, after(200*time.Millisecond, late[len(late)-1:]))
-			if got.err == nil || got.value != "" || !strings.Contains(screen, "a character envctl does not take") {
+			if got.err == nil || got.value != "" || !strings.Contains(screen, "a character that envctl cannot save") {
 				t.Errorf("saved %d characters, error %v, screen %q", len(got.value), got.err, screen)
 			}
 		}

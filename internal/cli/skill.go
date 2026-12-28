@@ -34,7 +34,9 @@ func (options skillOptions) agentFlag() string {
 	return " --agent " + options.agent
 }
 
-const dryRunDone = "This was a dry run. Nothing was changed."
+const dryRunDone = "This was only a preview. Nothing was changed."
+
+const whatSkillIs = "The skill is a page of instructions. It teaches your coding agent to use envctl, and to work with your keys by name."
 
 const skillUsage = "\n  envctl skill --dry-run [--agent agents|claude]\n  envctl skill [--agent agents|claude] [--yes] [--force]"
 
@@ -118,7 +120,7 @@ func cmdSkillRender(args []string, stdout io.Writer, state renderState, noIntera
 	}
 	if len(differing) != 0 && !options.force {
 		return exit.New(exitUsage, "skill installation would replace %s\n  use --force to permit replacement\n  envctl skill --force --yes", exit.List(differing)).
-			Say("The skill would replace what is already at %s.\n  To allow that: envctl skill%s --force", exit.List(differing), options.agentFlag())
+			Say("Something else is already at %s, so envctl installed nothing.\n  To see what would change: envctl skill%[2]s --dry-run\n  To let envctl replace it: envctl skill%[2]s --force", exit.List(differing), options.agentFlag())
 	}
 	if !changes {
 		return writeSkillOutcomesRender(stdout, targets, state)
@@ -167,6 +169,7 @@ func writeSkillPlanRender(stdout io.Writer, targets []skill.Target, state render
 		return writeSkillLines(stdout, targets)
 	}
 	state.page.Title("skill", "Install the envctl skill, version "+envctlVersion)
+	state.page.Text(whatSkillIs)
 	writeSkillPlaces(state.page, targets)
 	return state.page.Err()
 }
@@ -176,10 +179,11 @@ func writeSkillPreview(stdout io.Writer, targets []skill.Target, state renderSta
 		return writeSkillPlanRender(stdout, targets, state)
 	}
 	state.page.Title("skill", "Preview the envctl skill, version "+envctlVersion)
+	state.page.Text(whatSkillIs)
 	writeSkillPlaces(state.page, targets)
 	state.page.Message(render.Info, dryRunDone)
 	if slices.ContainsFunc(targets, func(target skill.Target) bool { return target.State == "would_replace" }) {
-		state.page.Detail("To allow a replacement: envctl skill" + options.agentFlag() + " --force")
+		state.page.Detail("To let envctl replace what is there: envctl skill" + options.agentFlag() + " --force")
 	}
 	return state.page.Err()
 }
@@ -225,7 +229,7 @@ func writeSkillOutcomesRender(stdout io.Writer, targets []skill.Target, state re
 		page.Message(render.OK, "Nothing to do. The skill is already installed.")
 		return page.Err()
 	}
-	page.Message(render.OK, "Skill installed. "+skillCounts(targets)+".")
+	page.Message(render.OK, "envctl installed the skill. "+skillCounts(targets)+".", "If your agent is open, start a new session with it, so that it finds the skill.")
 	return page.Err()
 }
 
@@ -253,7 +257,7 @@ func writePartialSkillOutcome(targets []skill.Target, state renderState) {
 	if !slices.ContainsFunc(targets, func(target skill.Target) bool { return target.State == "installed" }) {
 		return
 	}
-	state.page.Message(render.Warn, "Stopped part way. "+skillCounts(targets)+".")
+	state.page.Message(render.Warn, "envctl installed only a part of the skill. "+skillCounts(targets)+".")
 }
 
 func writeSkillLines(stdout io.Writer, targets []skill.Target) error {

@@ -29,9 +29,9 @@ type doctorFinding struct {
 }
 
 const (
-	doctorCredentials = "Keychain and envctl's list"
-	doctorSetup       = "Installation and shell setup"
-	doctorBackup      = "Backup"
+	doctorCredentials = "Your saved keys"
+	doctorSetup       = "Your installation and ~/.zshrc"
+	doctorBackup      = "Your backup"
 )
 
 type doctorReport struct {
@@ -143,7 +143,7 @@ func doctorStorage(s *store.Store) (doctorReport, error) {
 		if strings.Contains(err.Error(), "invalid names index") || strings.Contains(err.Error(), "duplicate name in the names index") {
 			report := doctorReport{healthFailed: true}
 			report.record(doctorCredentials, "FAIL", "names index is malformed; restore or rebuild it manually",
-				"The file with envctl's list is damaged.", "Restore it from a copy, or rebuild it by hand.")
+				"envctl's list of your keys' names is damaged, so envctl cannot use it.", "To see which line is wrong: envctl list")
 			return report, nil
 		}
 		return doctorReport{}, err
@@ -165,7 +165,7 @@ func doctorStorage(s *store.Store) (doctorReport, error) {
 	if errors.Is(err, errKeychainInaccessible) {
 		report.healthFailed, report.closed = true, true
 		report.record(doctorCredentials, "FAIL", "Keychain is inaccessible; unlock it or check Keychain access",
-			"Your Keychain could not be opened.", "Unlock it, or check who may use it.")
+			"envctl could not open your Keychain.", "Unlock the login keychain in the Keychain Access app, then try again. If it is unlocked, the program you run envctl in may not be allowed to use it.")
 		return report, nil
 	}
 	accessible := make(map[string]struct{}, len(keychain))
@@ -188,32 +188,43 @@ func doctorStorage(s *store.Store) (doctorReport, error) {
 	report.missing = missing
 	if len(missing) > 0 {
 		report.healthFailed = true
-		summary := "These keys are in envctl's list, but not in your Keychain."
-		details := append(slices.Clone(missing), "To type one in again: envctl set NAME")
+		summary := "envctl knows these names, but their keys are missing from your Mac's Keychain."
+		details := append(slices.Clone(missing), "To type a key again: envctl set NAME", "If you no longer need it: envctl remove NAME")
 		if len(missing) == 1 {
-			summary = missing[0] + " is in envctl's list, but not in your Keychain."
-			details = []string{"To type it in again: envctl set " + missing[0]}
+			summary = "envctl knows the name " + missing[0] + ", but its key is missing from your Mac's Keychain."
+			details = []string{"To type the key again: envctl set " + missing[0], "If you no longer need it: envctl remove " + missing[0]}
 		}
 		report.record(doctorCredentials, "FAIL", "indexed but missing from Keychain: "+strings.Join(missing, ", ")+" — re-enter with envctl set NAME to replace the value", summary, details...)
 		if len(missing) == 1 {
-			report.repair("Type "+missing[0]+" in again", "set", missing[0])
+			report.repair("Type "+missing[0]+" again", "set", missing[0])
 		}
 	}
 	if len(orphans) > 0 {
 		report.healthFailed = true
-		summary := "These keys are in your Keychain, but not in envctl's list."
-		details := append(slices.Clone(orphans), "To type one in again and list it: envctl set NAME", "To remove one from your Keychain: envctl remove NAME")
+		summary := "Your Keychain has these keys, but envctl does not use them, because their names are missing from its list."
+		details := append(slices.Clone(orphans), "To use one, type the key again: envctl set NAME", "To remove one from your Keychain: envctl remove NAME")
 		if len(orphans) == 1 {
-			summary = orphans[0] + " is in your Keychain, but not in envctl's list."
-			details = []string{"To type it in again and list it: envctl set " + orphans[0], "To remove it from your Keychain: envctl remove " + orphans[0]}
+			summary = "Your Keychain has a key named " + orphans[0] + ", but envctl does not use it, because the name is missing from its list."
+			details = []string{"To use it, type the key again: envctl set " + orphans[0], "To remove it from your Keychain: envctl remove " + orphans[0]}
 		}
 		report.record(doctorCredentials, "FAIL", "Keychain items not in the index: "+strings.Join(orphans, ", ")+" — re-enter with envctl set NAME to replace the value and index it, or remove with envctl remove NAME to delete the Keychain item", summary, details...)
 	}
 	if !report.healthFailed {
 		report.record(doctorCredentials, "ok", fmt.Sprintf("Keychain and index are consistent (%d names)", len(index)),
-			"Your Keychain and envctl's list agree on "+render.Counted(len(index), "key", "keys")+".")
+			allFound(len(index)))
 	}
 	return report, nil
+}
+
+// allFound says that the Keychain holds every key that envctl lists.
+func allFound(keys int) string {
+	switch keys {
+	case 0:
+		return "You have no saved keys."
+	case 1:
+		return "Your Keychain has the one key that envctl knows."
+	}
+	return fmt.Sprintf("Your Keychain has all %d keys that envctl knows.", keys)
 }
 
 func doctorEnvironment(s *store.Store, report doctorReport) (doctorReport, error) {
@@ -221,7 +232,7 @@ func doctorEnvironment(s *store.Store, report doctorReport) (doctorReport, error
 	if err != nil {
 		report.healthFailed = true
 		report.record(doctorSetup, "FAIL", "envctl on PATH is missing; install the matching binary",
-			"Your shell cannot find envctl.", "Install envctl "+envctlVersion+" on your PATH.")
+			"Your shell cannot find a command named envctl, so new terminals and your programs cannot use it.", "Install envctl "+envctlVersion+" in a folder that your shell searches. PATH lists those folders.")
 	} else {
 		output, runErr := exec.Command(path, "--version").Output()
 		if runErr != nil {
@@ -233,7 +244,7 @@ func doctorEnvironment(s *store.Store, report doctorReport) (doctorReport, error
 		if runErr != nil || string(output) != "envctl "+envctlVersion+"\n" {
 			report.healthFailed = true
 			report.record(doctorSetup, "FAIL", "envctl on PATH does not match this binary; install envctl "+envctlVersion,
-				"The envctl your shell finds did not say it is version "+envctlVersion+".", "Install envctl "+envctlVersion+" there, to match this one.")
+				"The envctl that your shell finds is not version "+envctlVersion+", as this one is, or it does not work.", "Update or remove that one. Run command -v envctl to see where it is.")
 		} else {
 			report.record(doctorSetup, "ok", "envctl "+envctlVersion+" on PATH", "Your shell finds envctl "+envctlVersion+".")
 		}
@@ -260,33 +271,33 @@ func doctorEnvironment(s *store.Store, report doctorReport) (doctorReport, error
 	report.repair("See how to load Shell keys", "doctor")
 	if report.index == nil {
 		report.record(doctorBackup, "warn", "backup coverage cannot be checked while the names index is unreadable",
-			"Your backup cannot be checked until envctl's list can be read.")
+			"envctl cannot check your backup until it can read its list of names.")
 		return report, nil
 	}
 	coverage, err := lastBackup(s, report.index)
 	if errors.Is(err, os.ErrNotExist) {
 		if len(report.index) == 0 {
-			report.record(doctorBackup, "ok", "empty state needs no backup", "There are no keys to back up.")
+			report.record(doctorBackup, "ok", "empty state needs no backup", "You have no keys to back up.")
 		} else {
 			report.record(doctorBackup, "warn", "no backup stamp; run: envctl backup",
-				"No backup is recorded for your keys.", "To make one: envctl backup")
+				"envctl has no record of a backup of your keys.", "To make one: envctl backup")
 			report.repair("Make a backup", "backup")
 		}
 		return report, nil
 	}
 	if err != nil {
 		report.record(doctorBackup, "warn", "backup stamp is unreadable or malformed; run: envctl backup",
-			"The record of your last backup could not be read.", newBackup)
+			"envctl cannot read its record of your last backup, so it cannot tell whether that backup is up to date.", newBackup)
 		report.repair("Make a new backup", "backup")
 		return report, nil
 	}
 	report.backedUp = coverage.made
 	if plain, attended := coverage.warning(); plain != "" {
-		report.record(doctorBackup, "warn", plain, attended, newBackup)
+		report.record(doctorBackup, "warn", plain, attended[0], append(attended[1:], newBackup)...)
 		report.repair("Make a new backup", "backup")
 	} else {
 		report.record(doctorBackup, "ok", "backup covers the current name-and-policy set (values are not checked)",
-			"Your last backup covers every key and its scope.", "No changed value is noted since then. A change made outside envctl, or before version 0.8.0, does not show.")
+			"Your last backup has every key you have now, each with its choice of Shell or Command.", "envctl has replaced no key since then. It cannot see a change made outside envctl, or by a version before 0.8.0.")
 	}
 	return report, nil
 }
@@ -326,10 +337,10 @@ func writeDoctorFindings(w io.Writer, state renderState, report doctorReport) {
 			if finding.section != section {
 				section = finding.section
 				if section == doctorSetup && report.index != nil {
-					page.Heading("▤", "Scopes", "")
+					page.Heading("▤", "Who gets them", "")
 					page.Rows(
-						render.Row{Cells: []string{scopeName(store.Export), render.Counted(report.shellCount, "key", "keys")}},
-						render.Row{Cells: []string{scopeName(store.Hidden), render.Counted(len(report.index)-report.shellCount, "key", "keys")}},
+						render.Row{Cells: []string{scopeName(store.Export), render.Counted(report.shellCount, "key", "keys"), shellFor}, Tone: render.Info},
+						render.Row{Cells: []string{scopeName(store.Hidden), render.Counted(len(report.index)-report.shellCount, "key", "keys"), commandFor}, Tone: render.Info},
 					)
 				}
 				emblem := "▤"

@@ -37,7 +37,7 @@ func TestCheckHookReportsDetectedHook(t *testing.T) {
 	want := Finding{
 		Kind:    "ok",
 		Plain:   "shell export hook present",
-		Summary: "Your ~/.zshrc has the line that loads your Shell keys.",
+		Summary: "~/.zshrc has envctl's loading line, so new terminals load your Shell keys.",
 	}
 
 	for _, shellCount := range []int{0, 2} {
@@ -53,9 +53,9 @@ func TestCheckHookUnreadableListPreservesOriginalWarning(t *testing.T) {
 	want := Finding{
 		Kind:    "warn",
 		Plain:   `shell export hook is missing; add eval "$(envctl export)" to ~/.zshrc`,
-		Summary: "Your ~/.zshrc does not have envctl's loading line.",
+		Summary: "envctl did not find its loading line in ~/.zshrc. New terminals need that line to load Shell keys.",
 		Details: []string{
-			"Add this line to ~/.zshrc:",
+			"To add it, put this at the end of ~/.zshrc:",
 			`eval "$(envctl export)"`,
 		},
 	}
@@ -73,7 +73,7 @@ func TestCheckHookMissingHookWithoutShellKeysIsHealthy(t *testing.T) {
 		t.Fatalf("CheckHook(false, 0) details = %v, want none", got.Details)
 	}
 	summary := strings.ToLower(got.Summary)
-	if !strings.Contains(summary, "no shell keys") || !strings.Contains(summary, "no loading line") {
+	if !strings.Contains(summary, "no shell keys") || !strings.Contains(summary, "does not need envctl's loading line") {
 		t.Fatalf("CheckHook(false, 0) summary = %q, want no-keys/no-hook explanation", got.Summary)
 	}
 }
@@ -84,8 +84,8 @@ func TestCheckHookMissingHookWithShellKeysWarnsAboutOptionalSetup(t *testing.T) 
 	if got.Kind != "warn" || got.Plain != wantPlain {
 		t.Fatalf("CheckHook(false, 2) = %+v, want warn with original plain warning", got)
 	}
-	if !strings.Contains(strings.ToLower(got.Summary), "optional") {
-		t.Fatalf("CheckHook(false, 2) summary = %q, want optional setup explanation", got.Summary)
+	if !strings.Contains(strings.Join(got.Details, " "), "You can also leave it out") {
+		t.Fatalf("CheckHook(false, 2) details = %q, want to hear that the line is optional", got.Details)
 	}
 	details := strings.ToLower(strings.Join(got.Details, "\n"))
 	if !strings.Contains(strings.ToLower(got.Summary), "shell keys") ||

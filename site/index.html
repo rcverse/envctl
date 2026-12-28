@@ -69,7 +69,7 @@
         <p class="cmd" data-at="+11.8"><span class="gt">%</span> <span data-type="+11.8 +13.4">envctl run --only STRIPE_API_KEY -- npm run test:checkout</span></p>
         <div class="reply" data-at="+13.6"><p class="wait" data-until="+15">Running…</p><p class="ok" data-at="+15">✓ Checkout passed</p></div>
         <p class="cmd" data-at="+15.8"><span class="gt">%</span> <span data-type="+15.8 +16.4">envctl list</span></p>
-        <div class="out" data-at="+16.7" data-envctl="list"><p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ LIST</span></p><p class="l">  <b>1 saved key</b></p><p class="l gap"></p><p class="l"><i>◇</i> <b>Command</b></p><p class="l">  STRIPE_API_KEY</p></div>
+        <div class="out" data-at="+16.7" data-envctl="list"><p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ LIST</span></p><p class="l">  <b>1 saved key</b></p><p class="l gap"></p><p class="l"><i>◇</i> <b>Command</b>   <span class="dim">for programs started with run --only NAME</span></p><p class="l">  STRIPE_API_KEY</p></div>
       </div>
     </div>
   </div>
@@ -89,10 +89,14 @@
         <p class="l gap"></p>
         <p class="l"><i>▤</i> <b>Who gets it</b>   <span class="dim">↑↓ Choose   Enter Next   Ctrl-C Cancel</span></p>
         <div>
-          <p class="l opt">    ◆ Shell     Every new terminal, and envctl run.</p>
-          <p class="l opt">                Needs envctl's loading line in ~/.zshrc.</p>
-          <p class="l opt sel">  &gt; ◇ Command   Only a program you name it for, with</p>
-          <p class="l opt sel">                envctl run --only.</p>
+          <p class="l opt">    ◆ Shell     Every program and agent in a new terminal</p>
+          <p class="l opt">                gets it, and so does every program started</p>
+          <p class="l opt">                with envctl run alone.</p>
+          <p class="l opt">                New terminals need envctl's loading line in</p>
+          <p class="l opt">                ~/.zshrc. To see it, run envctl doctor.</p>
+          <p class="l opt sel">  &gt; ◇ Command   Only a program started with</p>
+          <p class="l opt sel">                envctl run --only NAME gets it. If you are</p>
+          <p class="l opt sel">                not sure, choose this.</p>
         </div>
         <div data-at="+3">
           <p class="l gap"></p>

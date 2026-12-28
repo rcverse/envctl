@@ -75,7 +75,7 @@ func everyFile(t *testing.T, folder string) string {
 const scanPage = `✦ ENVCTL / SCAN
   Find your own keys in your projects
   • Looking for .env files in ~/Dev. To stop, press Ctrl-C.
-  • 7 files read in 5 projects. envctl does not change them.
+  • envctl read 7 files in 5 projects, and changes nothing there.
   • 1 key has the same value in several projects. That usually means a key is
     yours, not the project's, and worth saving in envctl.
 
@@ -104,8 +104,9 @@ const scanPage = `✦ ENVCTL / SCAN
   > [x] OPENAI_API_KEY   ◇ Command   4 projects: blog, notes, shop, tools/part
     Your files also call it OPENAI_KEY.
 
-  ◆ Shell     every program and agent in a new terminal gets it, once ~/.zshrc
-              has envctl's loading line
+  ◆ Shell     every program started with envctl run alone gets it, and so does
+              every program and agent in a new terminal, once ~/.zshrc has
+              envctl's loading line
   ◇ Command   only a program started with envctl run --only NAME gets it
   Press A to show 5 keys that only one project uses.
 

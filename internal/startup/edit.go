@@ -222,7 +222,7 @@ var beforeSwap = func() {}
 func replaceFile(f *File, text []byte) (result error) {
 	dir, err := os.MkdirTemp(filepath.Dir(f.Path), ".envctl-")
 	if err != nil {
-		return errors.New("envctl could not write beside it")
+		return errors.New("envctl could not write in its folder")
 	}
 	working := filepath.Join(dir, "file")
 	defer func() {

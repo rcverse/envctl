@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	staleBackup = "Your last backup no longer matches your keys."
+	staleBackup = "Your last backup does not match the keys you have now."
 	newBackup   = "To make a new one: envctl backup"
 )
 
@@ -71,20 +71,22 @@ func lastBackup(s *store.Store, index map[string]store.Policy) (backupCoverage, 
 	return coverage, nil
 }
 
-// warning is what to say about a backup that no longer matches, plain and on a screen, or nothing.
-func (c backupCoverage) warning() (plain, attended string) {
+// warning is what to say about a backup that no longer matches, plain and on a screen, or nothing. A line after the first
+// is a detail.
+func (c backupCoverage) warning() (plain string, attended []string) {
 	switch {
 	case c.differs:
-		return "backup does not cover the current name-and-policy set — run: envctl backup", staleBackup
+		return "backup does not cover the current name-and-policy set — run: envctl backup",
+			[]string{staleBackup, "It has other names, or another choice of Shell or Command."}
 	case len(c.older) == 1:
 		return "backup holds an older value for " + c.older[0] + " — run: envctl backup",
-			"Your last backup has an older value for " + c.older[0] + "."
+			[]string{"Your last backup has an older value for " + c.older[0] + "."}
 	case len(c.older) > 1:
 		names := strings.Join(c.older, ", ")
 		return "backup holds an older value for " + names + " — run: envctl backup",
-			"Your last backup has older values for " + names + "."
+			[]string{"Your last backup has older values for " + names + "."}
 	}
-	return "", ""
+	return "", nil
 }
 
 func currentBackup(s *store.Store) (backupCoverage, error) {
@@ -111,7 +113,7 @@ func mutationFreshnessResult(s *store.Store, stderr io.Writer, state renderState
 	}
 	if plain, attended := coverage.warning(); plain != "" {
 		if state.enabled {
-			state.errorPage(stderr).Message(render.Warn, attended, newBackup)
+			state.errorPage(stderr).Message(render.Warn, attended[0], append(attended[1:], newBackup)...)
 		} else {
 			fmt.Fprintln(stderr, "note: "+plain)
 		}

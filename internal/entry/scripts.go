@@ -276,11 +276,11 @@ read_masked() {
         ;;
       (*)
         if [[ -n $broken ]]; then
-          fail_entry invalid 'The paste had more than one line. Nothing was saved.'
+          fail_entry invalid 'The paste had more than one line, and a key has only one. Nothing was saved. Copy only the key, then try again.'
         fi
         printf -v byte '%d' "'$key"
         if (( byte < 32 || byte > 126 )); then
-          fail_entry invalid 'The value had a character envctl does not take, such as a tab or an accent. Nothing was saved.'
+          fail_entry invalid 'The key has a character that envctl cannot save, such as a tab or an accented letter. Nothing was saved. Copy only the key, then try again.'
         fi
         if [[ -n $entered && ${TERM:-dumb} != dumb ]] && (( ${#entered} % row == 0 )); then
           print
@@ -332,15 +332,15 @@ cleanup_entry() {
   fi
 }
 trap cleanup_entry EXIT
-zmodload zsh/zselect 2>/dev/null || fail_entry failed 'This window could not start its timer. Nothing was saved.'
+zmodload zsh/zselect 2>/dev/null || fail_entry failed 'This window could not start its five-minute timer, so nothing was saved. Try again.'
 (
   zselect -t $limit
   kill -USR1 $$ 2>/dev/null
 ) </dev/null >/dev/null 2>&1 &
 watchdog=$!
 if [[ -t 0 ]]; then
-  entry_tty=$(/bin/stty -g <&0) || fail_entry failed 'This window could not hide what you type. Nothing was saved.'
-  /bin/stty raw -echo opost <&0 || fail_entry failed 'This window could not hide what you type. Nothing was saved.'
+  entry_tty=$(/bin/stty -g <&0) || fail_entry failed 'This window could not hide what you type, so nothing was saved. Try again.'
+  /bin/stty raw -echo opost <&0 || fail_entry failed 'This window could not hide what you type, so nothing was saved. Try again.'
 fi
 early=
 ask_background
@@ -361,9 +361,9 @@ else
   say '    ' 4 "$kind_colour" "$key_kind"
 fi
 print
-who_shell='Every new terminal, and envctl\_\run.'
-who_shell_more="Needs envctl's loading line in ~/.zshrc."
-who_command='Only a program you name it for, with envctl\_\run\_\--only.'
+who_shell='Every program and agent in a new terminal gets it, and so does every program started with envctl\_\run alone.'
+who_shell_more="New terminals need envctl's loading line in ~/.zshrc. To see it, run envctl\_\doctor."
+who_command='Only a program started with envctl\_\run\_\--only\_\NAME gets it. If you are not sure, choose\_\this.'
 if [[ -t 0 && -t 1 && ${TERM:-dumb} != dumb ]]; then
   marks_pastes=1
   print -rn -- $'\033[?2004h'
@@ -478,7 +478,7 @@ while true; do
 done
 zmodload zsh/net/socket 2>/dev/null
 if ! zsocket "$entry_dir/value.sock" 2>/dev/null; then
-  fail_entry failed 'This window could not reach envctl. Nothing was saved.'
+  fail_entry failed 'This window could not reach envctl, so nothing was saved. Try again.'
 fi
 print -rn -- "$entered" >&$REPLY
 tell "$scope"
@@ -534,7 +534,7 @@ if [[ -t 0 ]] && peek_tty=$(/bin/stty -g <&0) && /bin/stty -echo -icanon min 1 t
 fi
 zmodload zsh/net/socket 2>/dev/null
 if ! zsocket "$entry_dir/peek.sock" 2>/dev/null; then
-  end_peek failed '✗' "$fail_colour" 'This window could not reach envctl. Nothing was shown.'
+  end_peek failed '✗' "$fail_colour" 'This window could not reach envctl, so nothing was shown. Try again.'
 fi
 IFS= read -r fragment <&$REPLY || cancel
 title_page
@@ -546,12 +546,12 @@ if [[ $show_fragment == true ]]; then
   heading '◈' 'Its first and last four characters'
   print -r -- "  ${accent}$fragment${reset}"
 else
-  say "  ${fail_colour}✗${reset} " 4 '' "$key_name is too short to show any of it safely."
+  say "  ${fail_colour}✗${reset} " 4 '' "$key_name has fewer than 12 characters, so envctl shows none of it."
 fi
 say "  ${meta}•${reset} " 4 '' 'Press Enter to finish. Ctrl-C cancels.'
 IFS= read -r _ || cancel
 if [[ $show_fragment == true ]]; then
   end_peek ok '✓' "$ok_colour" 'Done. The key is no longer shown.'
 fi
-end_peek short '✗' "$fail_colour" "$key_name is too short, so none of it was shown."
+end_peek short '✗' "$fail_colour" "$key_name has fewer than 12 characters, so envctl showed none of it."
 `

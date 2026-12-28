@@ -565,14 +565,14 @@ func (s *Scan) findHook() int {
 
 const (
 	whyStopped   = "The file can stop before this line, so envctl can't tell when it applies."
-	whyBlock     = "It sits inside a block or a longer command, such as an if."
-	whyComputed  = "A command or another variable works out its value."
+	whyBlock     = "The line is inside a block or a longer command, such as an if, so envctl can't move it."
+	whyComputed  = "A command or another variable works out the value, so envctl can't move it."
 	whyUnusual   = "The line is written in a way envctl can't safely read."
-	whyNotExport = "It isn't a plain export line."
-	whyDiffers   = "It is set to more than one value."
-	whyValue     = "envctl can't store this value."
-	whyComment   = "It is commented out, and still readable."
-	whyInside    = "This line seems to hold a key inside a longer text or command."
+	whyNotExport = "It isn't a plain export line, so envctl can't move it."
+	whyDiffers   = "Your files set it to more than one value, and envctl can't tell which one you want."
+	whyValue     = "envctl can't save this value."
+	whyComment   = "The line is commented out, but any program that reads the file can still read the key."
+	whyInside    = "This line seems to have a key inside a longer text or command."
 )
 
 const (

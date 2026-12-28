@@ -39,7 +39,7 @@ func TestAttendedBackupFreshnessWarning(t *testing.T) {
 	}
 	code, stdout, stderr := runStoreCapture(s, "--tui", "hide", "ALPHA")
 	if code != exitOK || !strings.Contains(stdout, "ALPHA is ◇ Command.") ||
-		!strings.Contains(stderr, "⚠ Your last backup no longer matches your keys.\n    To make a new one: envctl backup\n") {
+		!strings.Contains(stderr, "⚠ Your last backup does not match the keys you have now.\n    It has other names, or another choice of Shell or Command.\n    To make a new one: envctl backup\n") {
 		t.Errorf("attended policy mutation: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }
