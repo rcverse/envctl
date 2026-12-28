@@ -754,7 +754,7 @@ func TestAcceptanceSkillPrintHelpAndUsage(t *testing.T) {
 		"envctl set API_TOKEN --hide",
 		"envctl peek API_TOKEN",
 		"envctl export --only API_TOKEN",
-		"Never request, capture, print, inspect, or transmit credential values or redacted fragments.",
+		"Never request, capture, print, inspect, or transmit key values or parts of them.",
 	} {
 		if !strings.Contains(r.stdout, required) {
 			t.Errorf("printed skill missing %q", required)
@@ -2187,11 +2187,11 @@ func TestAcceptancePeekHelpUsageAndOutputContainment(t *testing.T) {
 	}
 	skill := runBinary(t, env, "", "skill", "--print")
 	for _, want := range []string{
-		"The agent never asks for or receives an identification fragment.",
+		"The agent never asks for or receives any characters of a key.",
 		"Hand the user the exact command",
 		"envctl peek API_TOKEN",
 		"do not ask what it showed",
-		"values or redacted fragments",
+		"values or parts of them",
 	} {
 		if !strings.Contains(skill.stdout, want) {
 			t.Errorf("operator skill crosses or omits the human identification boundary %q", want)

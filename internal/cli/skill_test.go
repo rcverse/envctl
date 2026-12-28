@@ -886,7 +886,7 @@ func TestSkillPrintWritesOnlyBundledNamesOnlySkill(t *testing.T) {
 		"envctl set API_TOKEN --hide",
 		"envctl peek API_TOKEN",
 		"envctl export --only API_TOKEN",
-		"Never request, capture, print, inspect, or transmit credential values or redacted fragments.",
+		"Never request, capture, print, inspect, or transmit key values or parts of them.",
 	} {
 		if !strings.Contains(stdout, required) {
 			t.Errorf("printed skill missing %q", required)

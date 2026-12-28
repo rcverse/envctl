@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -15,7 +16,7 @@ func TestOperatorM3SkillProtocolAndVersion(t *testing.T) {
 		"envctl doctor",
 		"envctl manifest",
 		"envctl run --only API_TOKEN -- ./my-command",
-		"explicitly names that credential",
+		"explicitly names that key",
 		"envctl set API_TOKEN --hide",
 		"envctl --no-tui ask API_TOKEN --scope command",
 		"envctl scope API_TOKEN shell",
@@ -37,11 +38,22 @@ func TestOperatorM3SkillProtocolAndVersion(t *testing.T) {
 		"envctl peek API_TOKEN",
 		"envctl export --only API_TOKEN",
 		"never executes backup, restore or load",
-		"never reads, copies or transmits archive or identity files",
+		"never reads, copies or transmits backup or identity files",
 		"Recipient and identity modes are human non-interactive paths, not agent exceptions",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("operator skill missing %q", want)
+		}
+	}
+	// What the agent says to the user is in the reader's words: each quoted block, each “quoted” question and the
+	// instruction that the user keeps.
+	said := regexp.MustCompile("(?m)^>.*$|“[^”]+”|(?s:```markdown\n.*?\n```)").FindAllString(stdout, -1)
+	if len(said) < 12 {
+		t.Errorf("found only %d things that the skill has an agent say", len(said))
+	}
+	for _, words := range said {
+		if term := avoided(words); term != "" || strings.Contains(words, "STRIPE") {
+			t.Errorf("the agent would say %q to the user: %s", term, words)
 		}
 	}
 	if envctlVersion != "0.8.0" {

@@ -398,11 +398,11 @@ func TestPeekHelpDescribesHumanOnlyFlow(t *testing.T) {
 
 func TestPeekCommandOperatorSkillBoundary(t *testing.T) {
 	for _, want := range []string{
-		"The agent never asks for or receives an identification fragment.",
+		"The agent never asks for or receives any characters of a key.",
 		"Hand the user the exact command",
 		"envctl peek API_TOKEN",
 		"do not ask what it showed",
-		"Never request, capture, print, inspect, or transmit credential values or redacted fragments.",
+		"Never request, capture, print, inspect, or transmit key values or parts of them.",
 	} {
 		if !strings.Contains(operator.Text, want) {
 			t.Errorf("operator skill missing the human identification boundary %q", want)

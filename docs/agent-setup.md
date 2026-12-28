@@ -46,11 +46,11 @@ Add this to your global instructions, such as `~/.claude/CLAUDE.md` or your agen
 the agent in every project, before it has loaded the skill.
 
 ```markdown
-Use envctl for secrets. Work by name and never ask me to paste a value into chat,
-a file or a command. Recommend a scope, explain what it means and tell me what
-to press before you run `envctl ask NAME`. Let me choose in the window. Wait
-for success before running my requested command with
-`envctl run --only NAME -- COMMAND`. Never inspect or print values.
+Use envctl for my API keys. Work with their names, and never ask me to paste a key
+into chat, a file or a command. Before you run `envctl ask NAME`, tell me what the
+key is for, whether you'd choose Shell or Command and why, and what to press. Let
+me choose in the window. Wait until envctl has saved the key, then run the program
+I asked for with `envctl run --only NAME -- COMMAND`. Never look at or print a key.
 ```
 
 If your agent notices a task about to put a key in a file or chat, the skill tells it to offer you this

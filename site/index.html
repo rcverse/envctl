@@ -208,11 +208,11 @@ envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data
   <div class="files">
     <div class="file"><div class="bar"><b>Preview the skill, then install it</b></div><div class="copy"><pre id="p-skill">envctl skill --dry-run
 envctl skill --yes</pre><button type="button" data-copy="p-skill" aria-label="Copy the skill commands">Copy</button></div><p class="hand">an agent can still ignore the skill</p></div>
-    <div class="file"><div class="bar"><b>Add this to ~/.claude/CLAUDE.md or AGENTS.md</b></div><div class="copy"><pre id="p-standing" class="prose">Use envctl for secrets. Work by name and never ask me to paste a value into chat,
-a file or a command. Recommend a scope, explain what it means and tell me what
-to press before you run `envctl ask NAME`. Let me choose in the window. Wait
-for success before running my requested command with
-`envctl run --only NAME -- COMMAND`. Never inspect or print values.</pre><button type="button" data-copy="p-standing" aria-label="Copy the standing instruction">Copy</button></div></div>
+    <div class="file"><div class="bar"><b>Add this to ~/.claude/CLAUDE.md or AGENTS.md</b></div><div class="copy"><pre id="p-standing" class="prose">Use envctl for my API keys. Work with their names, and never ask me to paste a key
+into chat, a file or a command. Before you run `envctl ask NAME`, tell me what the
+key is for, whether you'd choose Shell or Command and why, and what to press. Let
+me choose in the window. Wait until envctl has saved the key, then run the program
+I asked for with `envctl run --only NAME -- COMMAND`. Never look at or print a key.</pre><button type="button" data-copy="p-standing" aria-label="Copy the standing instruction">Copy</button></div></div>
   </div>
 </section>
 

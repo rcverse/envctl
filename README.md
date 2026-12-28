@@ -99,11 +99,11 @@ envctl skill --yes
 You can also give your agent a standing instruction, in `~/.claude/CLAUDE.md` or its `AGENTS.md`:
 
 ```markdown
-Use envctl for secrets. Work by name and never ask me to paste a value into chat,
-a file or a command. Recommend a scope, explain what it means and tell me what
-to press before you run `envctl ask NAME`. Let me choose in the window. Wait
-for success before running my requested command with
-`envctl run --only NAME -- COMMAND`. Never inspect or print values.
+Use envctl for my API keys. Work with their names, and never ask me to paste a key
+into chat, a file or a command. Before you run `envctl ask NAME`, tell me what the
+key is for, whether you'd choose Shell or Command and why, and what to press. Let
+me choose in the window. Wait until envctl has saved the key, then run the program
+I asked for with `envctl run --only NAME -- COMMAND`. Never look at or print a key.
 ```
 
 [Set up your coding agent](docs/agent-setup.md) explains what the skill allows and how to install it for one tool.

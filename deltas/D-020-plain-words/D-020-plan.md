@@ -9,7 +9,7 @@
 - [x] T2 every help page in the same words, with each option, exit code and limit it states today — serves {2, 3, 4, 5} · respects {Decision 5} ·
   boundary: `internal/cli/help.go`, help tests · check: the terms test covers each help page; a test holds the options, exit codes and limits of the old pages; a read of old beside new —
   red on a term planted in a help page and on an option taken out
-- [ ] T3 the skill has the agent speak to the user in these words, with every rule kept — serves {4, 7, 13} · boundary: `operator-skill/SKILL.md`, `skill_test.go` ·
+- [x] T3 the skill has the agent speak to the user in these words, with every rule kept — serves {4, 7, 13} · boundary: `operator-skill/SKILL.md`, `skill_test.go` ·
   check: the skill tests, and a rule-by-rule table of old and new
 - [ ] T4 the security guide says that an agent that may run any command can get any saved key, and nothing asks first; every limit is still there — serves {1, 12, 13} ·
   boundary: `docs/security.md`, its tests · check: a limit-by-limit table of old and new; the documentation tests
