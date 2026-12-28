@@ -1,7 +1,7 @@
 # D-020 — plain words, everywhere
 D-020-plain-words · depth: normal · 2026-12-28 · source: the owner's try of D-019
 
-The owner approved this brief on 2026-12-28.
+The owner approved this brief on 2026-12-28, and the same day ruled on the jobs of the README and the website and on what envctl stays.
 
 The owner's words: "some copy are just..opaque", and "envctl is not just for use api keys, but also about manage them". The design asks for short everyday sentences, and most opaque
 lines pass that rule: they are short because they leave out who acts, what happens to which thing, and what to do next. The README opens on what an agent does and says little about
@@ -17,10 +17,12 @@ managing keys. Both need one reader in view.
 - envctl's own ideas are explained where they first matter. General ones, such as what an API key is, are not taught. "Scope", "credential" and "archive" go from the screens and from
   every help page, except inside a command to type.
 - Your agent talks to you the same way: the skill tells it to say what the key is for, what the window will ask and which key to press.
-- One headline and one promise on the README and the website, with managing keys first: collect them, use them, keep them in order, take them to another Mac.
-- A website reworked along with the README: its sections follow the same four uses, its opening scene shows the new example, and what a visitor does not need goes. It keeps its look:
-  colours, type, and paper for the agent's side with ink for yours.
-- A README that shows how to use envctl with an agent in three steps: install it, add the skill, ask for what you want.
+- One headline on the README and the website, with managing keys first: collect them, use them, keep them in order, take them to another Mac. The two share the example, the facts and
+  the limits as well. Each has a job of its own, so their sections, their depth and their words can differ.
+- A README for people who may never open the website. It says clearly what envctl is for, and gives the technical side: installing it, setting up an agent in three steps, the commands
+  themselves, who gets a key, and the limits. It keeps its moving picture, drawn again with the voice memos, so that its readers see envctl work.
+- A website that shows what envctl is, why someone would want it and how it feels to use. It is light on technical detail and links to the README and the guides for the rest. Its opening
+  scene shows the new example. It keeps its look: colours, type, and paper for the agent's side with ink for yours.
 - One example everywhere in place of the checkout test: an agent transcribes voice memos with `OPENAI_API_KEY`, and another project uses the same saved key later.
 - A plain sentence on the README, the website and the security guide on what envctl cannot stop: an agent that may run any command can get any saved key.
 - Guides in the order a new user needs them, with one page that lists them all: a first key step by step, daily use, moving keys out of files, and the rest when needed. Pages for
@@ -29,7 +31,9 @@ managing keys. Both need one reader in view.
 
 **What it will not do**
 - Change what any command does, its name, its options, its exit codes, or the two names Shell and Command.
-- Add Touch ID, a password or any other question before a key is used. That is a delta of its own.
+- Add Touch ID, a password or any other question before a key is used. The delta on security asks whether an optional question is worth having, as a guard against accidents and not as a
+  lock.
+- Turn envctl into a signed app. It stays a command-line tool, in this delta and after it.
 - Change the plain text and JSON that scripts and agents read, apart from help pages.
 - Break a link: every address that a released envctl, the website or the skill gives still leads to the right place.
 - Give the website a new look. Its sections, text and example change, and the two moving pictures are drawn again.
@@ -68,7 +72,7 @@ managing keys. Both need one reader in view.
 6. The plain surface and JSON are byte for byte as before, apart from help and the printed skill.
 7. The skill keeps each of its rules on values, approval and refusal. What it has the agent say to the user follows items 1 to 4.
 8. The README answers, in this order: what it is, what you can do, how to install, set up and use it with an agent, how to use it by hand, who gets a key, what it cannot do, where to
-   read more. The website and the README share the headline and the promise, and tests compare them.
+   read more. A reader who never opens the website learns there what envctl is for, and sees it work in the moving picture. The approved preview is its starting point.
 9. `docs/README.md` lists the guides by when a reader needs them. A first-key page takes a newcomer from nothing to one program that runs with a key. Moving keys out of files, and scripts
    and settings, leave the everyday page for pages of their own.
 10. Released addresses keep working, `usage.md#move-a-key-out-of-env-or-zshrc` and `troubleshooting.md#doctor-findings` among them.
@@ -76,8 +80,11 @@ managing keys. Both need one reader in view.
 12. Every limit in `docs/security.md` and in the README's list today is still stated. The README, the website and the security guide say that an agent that may run any command can get any
     saved key, through envctl or through macOS's `security` tool, and that nothing asks first.
 13. The README, website, moving pictures, guides and skill use one example. No page shows the checkout test.
-14. The website's sections cover, in this order, what envctl is, the four uses, the agent's part and the user's, Shell and Command, the limits, and the installation. It works at desktop
-    and phone widths, `scripts/check-site` passes, and `docs/website-design.md` still describes it.
+14. A visitor to the website learns what envctl is, why they would want it, how it feels to use, what it cannot do and how to get it. Technical detail stands behind links to the README and
+    the guides. Its sections and their order follow that job, not the README's. It works at desktop and phone widths, `scripts/check-site` passes, and the page on its design still
+    describes it.
+15. The website and the README share the headline, the voice-memo example, the facts and the limits. Tests compare what is the same by design: the headline, the install command, the
+    message to an agent, and the standing instruction where both show it. No test asks for the same sections or matching sentences.
 
 ### Decisions
 1. The rule is about what a sentence must tell the reader, and length comes second: the rule on short sentences let the opaque lines through.
@@ -87,7 +94,10 @@ managing keys. Both need one reader in view.
 5. The reader decides what is explained: plain words for envctl's own ideas, no lessons on general ones. That serves the person who never set up a secrets manager and the professional
    with one text.
 6. The example is a key that many projects use, because that is the kind people keep for themselves, and it shows both using a key and keeping it in one place.
-7. Messages that scripts read keep "credential" and "archive": they are a contract, and people see the screen's sentence.
+7. The README and the website have different jobs: one is complete for a reader who sees nothing else, the other makes a visitor understand and want envctl. Shared words are held to what
+   must not drift apart, so that neither becomes a copy of the other.
+8. envctl stays a command-line tool. A Touch ID lock that macOS itself enforces needs an app-like bundle.
+9. Messages that scripts read keep "credential" and "archive": they are a contract, and people see the screen's sentence.
 
 ### Touched seams
 - Screens and their tests in `internal/cli/`, the reasons in `internal/projects/` and `internal/startup/`, the window scripts in `internal/entry/`, help.
@@ -97,8 +107,10 @@ managing keys. Both need one reader in view.
 
 ### Deferrals
 - "Credential" and "archive" in the messages that scripts read — when that plain text next changes for another reason.
-- What envctl promises to stop, and asking before a key is used, with Touch ID or without — a delta of its own, next after this one. The research report is
-  `.harness/staging/D-020/research-report.md`; it takes up "Asking before each use of chosen keys" and "Apple Developer ID signing" from the ledger.
+- Security — a delta of its own, next after this one. It asks what a command-line tool can honestly promise to stop, what envctl should say about the rest, and whether an optional question
+  before a key is used is worth having, as a guard against accidents and not as a lock. envctl does not become a signed app. The research report is
+  `.harness/staging/D-020/research-report.md`; it takes up "Asking before each use of chosen keys" from the ledger. "Apple Developer ID signing and notarisation" is about downloads, a
+  separate matter, and stays in the ledger as it is.
 - A translation — when a user asks.
 Ledger: "“Credential” and “archive” in help and plain output" settled here for help, postponed for plain output; "Asking before each use of chosen keys", due because the owner asked, postponed to the delta on security; "Desktop recording" postponed, as the pictures are drawn; none other due.
 

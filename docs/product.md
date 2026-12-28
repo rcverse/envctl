@@ -162,6 +162,8 @@ The wider workflow below is product direction; features not named as current rem
 - Not a team or cloud vault, and no sync automation.
 - No `get`, `reveal` or full-value display. No values or redacted fragments in JSON. No flag or
   environment variable accepts a secret value. No value-brokering MCP server.
+- Not a signed macOS app, now or later. A Touch ID lock that macOS itself enforces needs an app-like bundle, and envctl is
+  a command-line tool. Signing the binary for downloads is a separate matter, in the [deferrals](deferrals.md).
 - Not a sandbox. An agent launched from an exported shell inherits exported values; `run --only`
   selects which saved keys to add, and Command keys stay out of startup export.
 - Not a manager of project environments. envctl holds the user's personal keys, and a project's `.env` file belongs to the

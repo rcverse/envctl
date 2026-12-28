@@ -11,6 +11,7 @@ README.md
 SECURITY.md
 conformance/matrix.tsv
 conformance/source-inventory.tsv
+deltas/D-020-plain-words/D-020-plan.md
 deltas/D-020-plain-words/D-020-spec.md
 deltas/D-020-plain-words/D-020-status.md
 docs/agent-setup.md
