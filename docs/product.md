@@ -2,10 +2,13 @@
 
 ## Problem and users
 
-Some keys belong to a person and not to a project. They get pasted into project after project and into
-`~/.zshrc`, so replacing one means finding every copy, and a new Mac means collecting them all again. envctl is
-**one place for the keys that are yours, across projects, tools and Macs**. A project's own keys can stay in its
-`.env` file, which is their normal place.
+Some keys belong to a person and not to a project: the ones that their own scripts, command-line tools and coding agent
+use. Those have no natural home, so they end up in `~/.zshrc`, a note or an old chat, and a new Mac means collecting them all
+again. envctl is **one place for the keys that are yours, across your scripts, tools and Macs**. A project's own keys can stay
+in its `.env` file, which is their normal place.
+
+One place is not one key for everything. Separate keys show what each project spends, and one can be cancelled without breaking
+the others. `scan` helps someone who has pasted one key into several projects, and it is not the reason to use envctl.
 
 Coding agents run much of this work, so they manage keys by name, and envctl's own workflow does not show them values. That
 prevents accidental copies. It does not control who uses a key, and it is not the main reason to use envctl.
@@ -20,8 +23,8 @@ the user's own terminal is a first-class primitive. The product differentiates t
 entry, management, delivery and recovery workflow with clear defaults; it does not claim that this
 feature combination is unique.
 
-The riskiest assumption is that enough people have keys of their own, spread over projects and tools, to want one
-place for them. The next is that they will type a key themselves instead of handing it to a vault or an agent.
+The riskiest assumption is that enough people have keys of their own, spread over scripts, tools and notes, to want
+one place for them. The next is that they will type a key themselves instead of handing it to a vault or an agent.
 Neither has been tested with people outside the project.
 
 ## Current implementation

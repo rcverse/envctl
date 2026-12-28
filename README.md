@@ -7,7 +7,7 @@
 
 **One place for your API keys on your Mac. Your coding agent uses them by name.**
 
-envctl helps you manage your own keys: save, find, replace, back up and move them, and choose who gets each one. You save a key once, in your Mac’s Keychain, and use it in every project.
+envctl helps you manage your own keys: save, find, replace, back up and move them, and choose who gets each one. You save a key once, in your Mac’s Keychain, and your scripts, your tools and your agent use it by name.
 
 [Install](#install) · [How it works](#how-it-works) · [What you can do](#what-you-can-do) · [Who gets each key](#choose-who-gets-each-key) · [What it can’t do](#what-it-cant-do) · [Guides](#guides)
 
@@ -55,7 +55,7 @@ envctl --no-tui ask OPENAI_API_KEY
 envctl run --only OPENAI_API_KEY -- python transcribe.py ~/Memos
 ```
 
-Next week another project needs the same key. It is already there, and you paste nothing. [Set up your coding agent](docs/agent-setup.md) says what the skill lets your agent do, and what it leaves to you.
+Next week another of your scripts needs the same key. It is already there, and you paste nothing. [Set up your coding agent](docs/agent-setup.md) says what the skill lets your agent do, and what it leaves to you.
 
 <details>
 <summary>Have your agent use envctl in every project</summary>
