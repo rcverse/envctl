@@ -36,3 +36,6 @@ D-019-project-scan · opened 2026-12-27
   "the one command"
 - 2026-12-28 · ruled: the second try with made-up projects, on the repaired screen — "lgtm": it is clear what is recommended and why, and what to do with the old lines → nothing
   to change
+- 2026-12-28 · ruled: a download without Git counts as several projects (finding 6) — waits, as recommended → `docs/deferrals.md`
+- 2026-12-28 · acceptance: approved at a59a352
+- 2026-12-28 · close: delta — ready to merge

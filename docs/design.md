@@ -73,7 +73,7 @@ back. A suggested command ends its line, because the renderer colours to the end
 `scan` uses the same list and the same keys, with one question before the save. Its keys start on Command, because they never loaded by themselves.
 A recommended key is ticked, and its row says in how many projects it stands and which; the keys of one project come with A, unticked. Of several values
 under one name, at most one can be ticked, and at a tie none is. Above the list stand the saved keys that files still hold, the names under which
-envctl keeps its own value, and the lines it cannot use. A project is named by the folder that holds the file, cut short in the list and whole
+envctl keeps its own value, and the lines it cannot use. Such a line gets `envctl set` as its next step only where the name is free, because `set` replaces a saved key. A project is named by the folder that holds the file, cut short in the list and whole
 above the question. The page ends with the command that
 uses the key and a test without the old line, a # in front of it, because envctl cannot show the value again to someone who deleted the line too soon.
 Names of folders come from other people: control characters, spaces in a row and the look of an envctl command do not pass.
