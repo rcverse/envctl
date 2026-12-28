@@ -244,7 +244,7 @@ func doctorEnvironment(s *store.Store, report doctorReport) (doctorReport, error
 		if runErr != nil || string(output) != "envctl "+envctlVersion+"\n" {
 			report.healthFailed = true
 			report.record(doctorSetup, "FAIL", "envctl on PATH does not match this binary; install envctl "+envctlVersion,
-				"The envctl that your shell finds is not version "+envctlVersion+", as this one is, or it does not work.", "Update or remove that one. Run command -v envctl to see where it is.")
+				"Your shell finds another copy of envctl, which is not version "+envctlVersion+" or does not work.", "This copy is version "+envctlVersion+". To see where the other one is, run command -v envctl. Then update or remove it.")
 		} else {
 			report.record(doctorSetup, "ok", "envctl "+envctlVersion+" on PATH", "Your shell finds envctl "+envctlVersion+".")
 		}

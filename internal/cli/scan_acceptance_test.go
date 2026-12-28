@@ -79,11 +79,11 @@ const scanPage = `✦ ENVCTL / SCAN
   • 1 key has the same value in several projects. That usually means a key is
     yours, not the project's, and worth saving in envctl.
 
-▤ Already in envctl, but also in your files
+▤ Your saved keys, also in these files
   OTHER_NAME
     ~/Dev/tools/part/.env, line 3
 
-▤ Same name, different value
+▤ Names in your files with another value
   HELD_KEY   blog
   • envctl already has a key with this name, but with a different value. That
     key stays as it is.

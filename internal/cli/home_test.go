@@ -184,7 +184,7 @@ func TestHomeRunsTheChosenStep(t *testing.T) {
 		code  int
 		has   []string
 	}{
-		{"list", []menuStep{press(down(2))}, exitOK, []string{"\n  3 saved keys\n", "◆ Shell   for every program in a new terminal\n  LOST_KEY\n  ONE_KEY\n"}},
+		{"list", []menuStep{press(down(2))}, exitOK, []string{"\n  3 saved keys\n", "◆ Shell   for terminals that load Shell keys\n  LOST_KEY\n  ONE_KEY\n"}},
 		{"up from the first row", []menuStep{press(arrowUp + "\r")}, exitOK, []string{"envctl COMMAND [flags]"}},
 		{"backup", []menuStep{press(down(3)), {wait: "Passphrase: ", input: "made up\r"}, {wait: "again: ", input: "made up\r"}}, exitOK, []string{"\n\n  Make an encrypted backup\n  Choose a passphrase that locks this backup, and keep it somewhere safe. Nobody\n  can open the backup without it, and envctl cannot recover it.\n  ✎ Passphrase:", "✓ Saved an encrypted backup of all 3 keys."}},
 		{"backup, two passphrases", []menuStep{press(down(3)), {wait: "Passphrase: ", input: "made up\r"}, {wait: "again: ", input: "other\r"}}, exitUsage, []string{"✗ "}},

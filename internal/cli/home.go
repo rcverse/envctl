@@ -113,7 +113,7 @@ func (h *homePage) summary(page render.Page, report doctorReport, alerts []docto
 		page.Title("", "No keys saved yet")
 		page.Text("envctl keeps your API keys in your Mac's Keychain, and gives each one only to the programs you choose.")
 	default:
-		page.Title("", render.Counted(len(report.index), "key", "keys")+" saved on this Mac")
+		page.Title("", render.Counted(len(report.index)-len(report.missing), "key", "keys")+" saved on this Mac")
 	}
 	for i, alert := range alerts {
 		if i == shownAlerts {

@@ -155,7 +155,7 @@ yourself with `envctl set NAME`. If envctl already has a key with that name, `se
 **`It is not clear where the value on this line ends, often because a quote or bracket is still open.`**: some programs then take the lines below as part of the same value. If a quote or bracket is open, close it. If the value itself
 has a quote in it, put quotes round the whole value. Then run `envctl scan` again.
 
-**`2 different values have this name. You can save one.`**: your projects use one name for different keys. Save the other under a name of its own with `envctl set`, and
+**`2 different values have this name. Look at the projects to tell them apart, and save one.`**: your projects use one name for different keys. Save the other under a name of its own with `envctl set`, and
 [give it to its program under the name it looks for](usage.md#when-the-program-wants-another-name).
 
 **`NAME was not saved. Your files no longer hold that value.`**: the files changed while the list stood there. Run `envctl scan` again.
@@ -173,11 +173,11 @@ has a quote in it, put quotes round the whole value. Then run `envctl scan` agai
 | `envctl's list of your keys' names is damaged, so envctl cannot use it.` | `names index is malformed` | Run `envctl list` to see which line is wrong. The list is the file `names` in `~/.config/envctl`. Delete that line, and run `envctl doctor` again. Until then, doctor cannot check your names or your backup. |
 | `envctl could not open your Keychain.` | `Keychain is inaccessible` | Unlock the login keychain in the Keychain Access app, then try again. If it is unlocked, the program you run envctl in may not be allowed to use it. If you set `ENVCTL_SERVICE`, look at that too. |
 | `Your shell cannot find a command named envctl, so new terminals and your programs cannot use it.` | `envctl on PATH is missing` | [Install envctl](install.md) in a folder that your shell searches. |
-| `The envctl that your shell finds is not version …, as this one is, or it does not work.` | `envctl on PATH does not match this binary` | Run `command -v envctl` to see where that one is, and update or remove it. |
+| `Your shell finds another copy of envctl, which is not version … or does not work.` | `envctl on PATH does not match this binary` | Run `command -v envctl` to see where that one is, and update or remove it. |
 | `envctl did not find its loading line in ~/.zshrc.` | `shell export hook is missing` | New terminals do not load your Shell keys. Add [the loading line](usage.md#load-shell-keys-in-every-new-terminal) if you want that, or leave it out and use `envctl run --only NAME`. |
 | `envctl has no record of a backup of your keys.` | `no backup stamp` | Run `envctl backup`. |
 | `envctl cannot read its record of your last backup, so it cannot tell whether that backup is up to date.` | `backup stamp is unreadable or malformed` | Run `envctl backup`, which writes a new record. |
-| `Your last backup does not match the keys you have now.` | `backup does not cover the current name-and-policy set` | It has other names, or another choice of Shell or Command. Run `envctl backup`. |
+| `Your last backup does not match the keys you have now.` | `backup does not cover the current name-and-policy set` | It lacks a key you have now, has one you removed, or has another choice of Shell or Command for one. Run `envctl backup`. |
 | `Your last backup has an older value for NAME.` | `backup holds an older value for NAME` | envctl saved another value for that key since. Run `envctl backup`. |
 
 The findings about your backup can also show after another command. In a script they are a line that starts with `note:`. Doctor compares names, who gets each key, and which values envctl has replaced since. The

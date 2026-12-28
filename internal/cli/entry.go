@@ -158,7 +158,7 @@ func (e *Entry) Prompt(name string, overwrite bool, policy store.Policy) (string
 		}
 	} else {
 		if err := e.open(script, first); err != nil {
-			return "", "", exit.New(exitUsage, "cannot open a terminal window to enter %s: %v", name, err)
+			return "", "", exit.New(exitUsage, "cannot open a terminal window to enter %s: %v", name, exit.Inner{Err: err})
 		}
 		status, err = e.wait(dir, deadline, first)
 	}

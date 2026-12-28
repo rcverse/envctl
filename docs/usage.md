@@ -90,7 +90,7 @@ You choose who gets each key:
 
 | | **Command** | **Shell** |
 |---|---|---|
-| Who envctl gives it to | Only a program started with the key's name: `envctl run --only NAME -- COMMAND` | Every program and agent in a new terminal, once `~/.zshrc` has [envctl's loading line](#load-shell-keys-in-every-new-terminal). So does every program started with `envctl run` alone |
+| Who envctl gives it to | Only a program started with the key's name: `envctl run --only NAME -- COMMAND` | Every program and agent in a new terminal, once `~/.zshrc` has [envctl's loading line](#load-shell-keys-in-every-new-terminal). Also every program started with `envctl run` and no `--only` |
 | Choose it when | One script, test or project needs the key, even every day, or you are not sure | Several of your tools need the key, and you want to start them as usual |
 | For example | `OPENAI_API_KEY` for the one script that transcribes your memos | `OPENAI_API_KEY`, once three of your tools use it |
 
@@ -228,7 +228,7 @@ window, but it cannot erase terminal logs, screen recordings or what accessibili
 
 ## Replace a key
 
-Run `set` again:
+Get a new key from the service that issued the old one, and run `set` again:
 
 ```sh
 envctl set OPENAI_API_KEY
@@ -238,7 +238,7 @@ envctl says that it replaces the saved value. Who gets the key stays the same, s
 something fails, the old value stays.
 
 A program that is running, a terminal that is open and your last backup still have the old value. envctl reminds you to
-[make a new backup](recovery.md).
+[make a new backup](recovery.md). When your programs work with the new key, switch the old one off at the service.
 
 <a id="change-a-keys-scope"></a>
 

@@ -102,9 +102,9 @@ func (t *keyTask) scan(found *projects.Found) error {
 		t.page.Detail("envctl reads only files named .env or .env.something. To look in another folder:")
 		t.page.Detail("envctl scan FOLDER")
 	}
-	t.copies("Already in envctl, but also in your files", found, held, values)
+	t.copies("Your saved keys, also in these files", found, held, values)
 	if len(kept) > 0 {
-		t.page.Heading("▤", "Same name, different value", "")
+		t.page.Heading("▤", "Names in your files with another value", "")
 		t.page.Rows(kept...)
 		held := "envctl already has a key with this name, but with a different value. That key stays as it is."
 		if len(kept) > 1 {
@@ -227,7 +227,7 @@ func (t *keyTask) sortFound(found *projects.Found, index map[string]store.Policy
 	for _, rivals := range byName {
 		if len(rivals) > 1 {
 			rivals[0].ticked = rivals[0].ticked && rivals[0].projects > rivals[1].projects
-			rivals[0].clash = fmt.Sprintf("%d different values have this name. You can save one.", len(rivals))
+			rivals[0].clash = fmt.Sprintf("%d different values have this name. Look at the projects to tell them apart, and save one.", len(rivals))
 		}
 	}
 	for i, l := range left {
@@ -309,6 +309,6 @@ func (t *keyTask) afterwards(names []string, found *projects.Found) {
 			}
 		}
 	}
-	t.page.Text("Then see if the program still needs the old line in its .env file. Put a # at the start of that line, which switches it off, and start the program with the saved key again, as shown above. If it works, delete the line. If it does not, take the # away. The program may read only its .env file, or expect the key under another name.")
+	t.page.Text("Then see if the program still needs the old line in its .env file. Put a # at the start of that line, which switches it off, and start the program with the saved key again, as shown above. If it works, delete the line. If it does not, take the # away and leave the line there. The program may read only its .env file, or expect the key under another name.")
 	t.page.Message(render.Warn, "Until the line is gone, any program or agent that can read the file can read the key.")
 }

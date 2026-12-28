@@ -27,7 +27,7 @@
   phone widths
 - [x] T9 the two moving pictures and the still ones show the new example and the new words — serves {8, 13, 14} · boundary: `scripts/draw-images`, `docs/images/`, the images in `site/` ·
   check: the drawn files looked at frame by frame
-- [ ] T10 two fresh readers, one new to secrets managers and one professional, read the README, the first-key page and the screens; each wrong answer is repaired — serves {1, 3} ·
+- [x] T10 two fresh readers, one new to secrets managers and one professional, read the README, the first-key page and the screens; each wrong answer is repaired — serves {1, 3} ·
   boundary: any words above · check: a second reading of each repaired place gives the right answer
 - [ ] T11 before and after, side by side, for every sentence that changed on a screen — serves {1, 6} · boundary: `.harness/staging/D-020/` · check: made by running both versions;
   `scripts/compare-plain` differs in help alone

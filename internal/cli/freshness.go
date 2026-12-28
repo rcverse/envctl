@@ -77,7 +77,7 @@ func (c backupCoverage) warning() (plain string, attended []string) {
 	switch {
 	case c.differs:
 		return "backup does not cover the current name-and-policy set — run: envctl backup",
-			[]string{staleBackup, "It has other names, or another choice of Shell or Command."}
+			[]string{staleBackup, "It lacks a key you have now, has one you removed, or has another choice of Shell or Command for one."}
 	case len(c.older) == 1:
 		return "backup holds an older value for " + c.older[0] + " — run: envctl backup",
 			[]string{"Your last backup has an older value for " + c.older[0] + "."}

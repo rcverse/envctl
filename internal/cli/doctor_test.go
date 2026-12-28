@@ -141,7 +141,7 @@ func TestAttendedDoctorFindings(t *testing.T) {
 		"2 failed checks and 1 warning.", "\n\n◇ Your saved keys\n",
 		"envctl knows the name MISSING, but its key is missing from your Mac's\n    Keychain.\n    To type the key again: envctl set MISSING\n    If you no longer need it: envctl remove MISSING",
 		"Your Keychain has a key named UNLISTED, but envctl does not use it, because\n    the name is missing from its list.\n    To use it, type the key again: envctl set UNLISTED\n    To remove it from your Keychain: envctl remove UNLISTED",
-		"\n\n▤ Who gets them\n  ◆ Shell     1 key    for every program in a new terminal\n  ◇ Command   0 keys   for a program you name it for\n\n▤ Your installation and ~/.zshrc\n", "✓ Your shell finds envctl", "\n\n▤ Your backup\n",
+		"\n\n▤ Who gets them\n  ◆ Shell     1 key    for terminals that load Shell keys\n  ◇ Command   0 keys   for a program you name it for\n\n▤ Your installation and ~/.zshrc\n", "✓ Your shell finds envctl", "\n\n▤ Your backup\n",
 		"To make one: envctl backup",
 	} {
 		if !strings.Contains(stdout, want) {

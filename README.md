@@ -7,7 +7,7 @@
 
 **One place for your API keys on your Mac. Your coding agent uses them by name.**
 
-Save, find, replace, back up and move your keys, and choose which programs get each one. They live in your Mac’s Keychain, so they don’t have to sit in chats, `~/.zshrc` or your projects’ `.env` files.
+Save, find, replace, back up and move your keys, and choose who gets each one. They live in your Mac’s Keychain, so they don’t have to sit in chats, `~/.zshrc` or your projects’ `.env` files.
 
 [What you can do](#what-you-can-do) · [Use it with your agent](#use-it-with-your-coding-agent) · [Use it yourself](#use-it-yourself) · [Who gets each key](#choose-who-gets-each-key) · [What it can’t do](#what-it-cant-do) · [Guides](#guides)
 
@@ -16,9 +16,9 @@ Save, find, replace, back up and move your keys, and choose which programs get e
 | | |
 |---|---|
 | **Collect the keys you already have** | `envctl migrate` moves them out of `~/.zshrc`. `envctl scan ~/Dev` finds the ones you pasted into several projects. |
-| **Use a key without showing it to your agent** | Your agent asks for `OPENAI_API_KEY`. You paste it in a window of your own, and envctl gives it to the program that needs it. |
+| **Use a key without pasting it into a chat** | Your agent asks for `OPENAI_API_KEY`. You paste it in a window of your own, and envctl starts the program with it. |
 | **Keep them in order** | See every key by name, replace or remove one, change who gets it, and let `envctl doctor` tell you what needs attention. |
-| **Take them with you** | `envctl backup` makes one encrypted file, and `envctl restore` brings your keys back on another Mac. |
+| **Take them with you** | `envctl backup` makes one encrypted file, in the `age` format, and `envctl restore` brings your keys back on another Mac. |
 
 ## Use it with your coding agent
 
@@ -88,6 +88,8 @@ envctl run --only OPENAI_API_KEY -- python transcribe.py ~/Memos
 
 Type `envctl` on its own to see what needs your attention and choose what to do next. `envctl --version` should print `envctl 0.8.0`, and `envctl doctor` checks your setup.
 
+envctl runs on Apple silicon and Intel. The loading line and `envctl migrate` are for zsh, the shell that macOS starts with. envctl itself never connects to the internet.
+
 The binary is not notarised by Apple. Homebrew checks it against the checksum that the release publishes. The [install guide](docs/install.md) has the other ways: Go, a build from source, and Linux.
 
 **Do you have keys in files already?** `envctl migrate` lists the keys in your zsh startup files by name. You choose, envctl copies them to your Keychain, checks each copy, and removes the old lines after you agree. `envctl scan ~/Dev` looks through the `.env` files of your projects, saves each key you choose once, and lists every line it finds that still has a copy. It changes no file, so [you delete those lines yourself](docs/move-keys.md#keys-in-your-projects-env-files). Until an old copy is gone, your agent can still read it there.
@@ -99,7 +101,7 @@ You choose when you save a key, and you can change it later with `envctl scope N
 | | Who envctl gives the key to | Good for |
 |---|---|---|
 | **Command** (start here) | Only a program started with the key’s name: `envctl run --only NAME -- COMMAND` | A key that one script, test or project needs |
-| **Shell** | Every program and agent in a new terminal, once `~/.zshrc` has envctl’s loading line. So does every program started with `envctl run` alone | A key that many of your tools need |
+| **Shell** | Every program and agent in a new terminal, once `~/.zshrc` has envctl’s loading line. Also every program started with `envctl run` and no `--only` | A key that many of your tools need |
 
 The loading line makes each new terminal load your Shell keys. You add it once, at the end of `~/.zshrc`:
 
@@ -107,16 +109,16 @@ The loading line makes each new terminal load your Shell keys. You add it once, 
 eval "$(envctl export)"
 ```
 
-Don’t run `envctl export` on its own, because it prints your keys. If you let agents run any command in your terminal, leave the line out and use Command. Command does not stop such an agent: it can name the key itself, and envctl does not ask you.
+Don’t run `envctl export` on its own, because it prints your keys. If you let agents run any command in your terminal, leave the line out and use Command, so that your keys are not in the agent’s terminal by accident. That does not stop such an agent: it can name the key itself, and envctl does not ask you.
 
 ## What it can’t do
 
 envctl helps to prevent accidents: keys in chats, in files, in the output your agent reads. It relies on your agent to follow the skill, and an agent can ignore it. **It is not a lock against an agent that may run any command.**
 
-- **An agent that may run any command can get any saved key,** through envctl or through macOS’s own `security` tool, and nothing asks you first. Limit what your agent may run.
+- **An agent that may run any command can get any saved key,** through envctl or through macOS’s own `security` tool, and nothing asks you first. Limit what your agent may run, for example [with Claude Code’s sandbox](docs/agent-setup.md#use-it-with-claude-codes-sandbox).
 - **An agent in a terminal that loaded your Shell keys can read them.** So can every other program you start there.
 - **A program that gets a key can send it anywhere.** If it prints the key, your agent usually sees `[NAME masked]` instead, [but not always](docs/security.md#how-a-programs-output-is-masked). Give keys only to programs you trust.
-- **envctl is for one person on a Mac.** It doesn’t sync keys or share them with a team, and you make the backups yourself. On Linux it can load a backup and nothing more.
+- **envctl is for one person on a Mac.** It doesn’t sync keys or share them with a team, and you make the backups yourself. On a Linux computer, envctl can only load your keys from a backup, for the programs you start there.
 - **It saves keys, tokens and passwords of one line.** Keep SSH keys in your SSH agent, and certificates in files.
 
 [What envctl protects, and what it doesn’t](docs/security.md) tells you more. Read it before you let an agent run commands on your Mac.

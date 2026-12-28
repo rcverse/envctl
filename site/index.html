@@ -143,7 +143,7 @@ envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data
       <div class="bar"><b>Terminal</b><span>envctl list</span></div>
       <div class="in" data-envctl="keys">
         <p class="l"><b class="ember">✦ ENVCTL</b> <span class="dim">/ LIST</span></p><p class="l">  <b>4 saved keys</b></p><p class="l gap"></p>
-        <p class="l"><i>◆</i> <b>Shell</b>   <span class="dim">for every program in a new terminal</span></p><p class="l">  GITHUB_TOKEN</p><p class="l gap"></p>
+        <p class="l"><i>◆</i> <b>Shell</b>   <span class="dim">for terminals that load Shell keys</span></p><p class="l">  GITHUB_TOKEN</p><p class="l gap"></p>
         <p class="l"><i>◇</i> <b>Command</b>   <span class="dim">for programs started with run --only NAME</span></p><p class="l">  DATABASE_URL</p><p class="l">  OPENAI_API_KEY</p><p class="l">  SHOP_API_KEY</p>
       </div></div></div>
   </div>
@@ -260,7 +260,7 @@ envctl run --only OPENAI_API_KEY -- your-command</pre><button type="button" data
     <li><h3>It can’t hide a Shell key from a terminal that loaded it</h3><p>Every program and agent you start there can read it. Choose <b>Command</b> for a key they shouldn’t get that way.</p></li>
     <li><h3>It can’t control a program that has your key</h3><p>The program can send the key anywhere. If it prints the key, your agent usually sees <code>[NAME masked]</code>, but not always. Give keys only to programs you trust.</p></li>
     <li><h3>It can’t make a backup for you</h3><p>envctl tells you when your last backup is out of date. You run <code>envctl backup</code> yourself, and keep the file somewhere other than this Mac.</p></li>
-    <li><h3>It can’t sync your keys or share them with a team</h3><p>envctl is for one person on a Mac. On Linux it can load a backup and nothing more.</p></li>
+    <li><h3>It can’t sync your keys or share them with a team</h3><p>envctl is for one person on a Mac. On a Linux computer, it can only load your keys from a backup.</p></li>
     <li><h3>It can’t save a key of several lines</h3><p>It saves API keys, tokens and passwords of one line. Keep SSH keys in your SSH agent, and certificates in files.</p></li>
   </ul>
   <p class="more"><a href="https://github.com/rcverse/envctl/blob/main/docs/security.md">Read what envctl protects, and what it doesn’t</a></p>

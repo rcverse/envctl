@@ -1710,7 +1710,7 @@ func TestAcceptancePolicyWorkflow(t *testing.T) {
 		t.Errorf("policy list: exit %d, stdout %q", r.code, r.stdout)
 	}
 	r = runBinary(t, append(env, "NO_COLOR=1"), "", "--tui", "list")
-	if r.code != exitOK || !strings.Contains(r.stdout, "◆ Shell   for every program in a new terminal\n  VISIBLE\n\n◇ Command   for programs started with run --only NAME\n  ASK_PRIVATE\n  SET_PRIVATE\n") {
+	if r.code != exitOK || !strings.Contains(r.stdout, "◆ Shell   for terminals that load Shell keys\n  VISIBLE\n\n◇ Command   for programs started with run --only NAME\n  ASK_PRIVATE\n  SET_PRIVATE\n") {
 		t.Error("attended list did not mark only hidden credentials")
 	}
 	r = runBinary(t, env, "", "list")

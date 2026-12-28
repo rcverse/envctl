@@ -60,6 +60,7 @@ var said = map[string]string{
 	"skill --print takes no installation options\n  envctl skill --print":                            "Use --print on its own.\n  envctl skill --print",
 	"invalid skill dry-run options\n  envctl skill --dry-run [--agent agents|claude]":                "With --dry-run, the only other option is --agent.\n  To see examples: envctl skill --help",
 	"invalid ENVCTL_SERVICE: must match [A-Za-z0-9_-]+":                                              "The setting ENVCTL_SERVICE can have only letters, digits, _ and -.",
+	"ENVCTL_TERMINAL must be auto, ghostty or terminal, got %q":                                      "The setting ENVCTL_TERMINAL can be auto, ghostty or terminal, and %q is none of these.",
 	"ENVCTL_TUI must be auto, always or never":                                                       "The setting ENVCTL_TUI can be auto, always or never.",
 	"cannot resolve home directory; set ENVCTL_DIR":                                                  noHome,
 	"cannot resolve home directory":                                                                  noHome,

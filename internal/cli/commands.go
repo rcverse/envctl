@@ -91,7 +91,7 @@ func writeKeyList(page render.Page, names []string, index map[string]store.Polic
 const (
 	shellGets   = "every program started with envctl run alone gets it, and so does every program and agent in a new terminal, once ~/.zshrc has envctl's loading line"
 	commandGets = "envctl gives it only to a program started with " // and the command, in one piece
-	shellFor    = "for every program in a new terminal"
+	shellFor    = "for terminals that load Shell keys"
 	commandFor  = "for a program you name it for"
 )
 

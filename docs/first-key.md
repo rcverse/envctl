@@ -36,8 +36,7 @@ asks for the key in three steps:
 
 ![Command is chosen at first. Enter goes on to the key, which shows as dots. envctl says how many characters it has, and Enter saves it.](images/entry.gif)
 
-`Saved OPENAI_API_KEY.` means that the key is in your Mac's Keychain, the encrypted store that macOS has for passwords. envctl
-never prints it.
+`Saved OPENAI_API_KEY.` means that the key is in your Mac's Keychain, the encrypted store that macOS has for passwords.
 
 ## 3. Start a program with it
 
@@ -47,8 +46,8 @@ Put your usual command after the two dashes:
 envctl run --only OPENAI_API_KEY -- python transcribe.py ~/Memos
 ```
 
-The program finds the key in the environment variable `OPENAI_API_KEY`. When the program ends, the key is still saved, and your
-terminal never had it. Next time, run the same line. You do not type the key again.
+The program finds the key in the environment variable `OPENAI_API_KEY`. envctl gave it to that program and not to
+your terminal. The key stays saved. Next time, run the same line. You do not type the key again.
 
 No program at hand? This one says that the key arrived, and does not show it:
 
@@ -63,6 +62,7 @@ If your program does not find the key, see [My program can't find the key](troub
 - **Another project needs the same key?** Start its program the same way. The key is already saved.
 - **Do you have keys in files?** [Move them](move-keys.md). Until the old line is gone, any program or agent that can read the
   file can read the key.
-- **Do several of your tools need one key?** [Shell](usage.md#choose-shell-or-command) gives it to every new terminal.
+- **Do several of your tools need one key?** [Shell](usage.md#choose-shell-or-command) gives it to every new terminal, once
+  you have added one line to `~/.zshrc`.
 - **Make a backup** with `envctl backup`, and keep a copy somewhere other than this Mac. [The backup guide](recovery.md) has the steps.
 - **Not sure what comes next?** Run `envctl` on its own. It says what needs your attention and offers the next step.

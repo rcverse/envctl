@@ -69,7 +69,7 @@ func TestScanSavesARecommendedKeyOnce(t *testing.T) {
 
 	// The next run offers it no more, and still says where it is.
 	screen, code = f.scan(nil, menuStep{wait: "4 keys, each in only one project.", input: "q"})
-	wantScreen(t, screen, "▤ Already in envctl, but also in your files\n  OPENAI_API_KEY\n    ~/Dev/app/.env, line 2\n", "~/Dev/tools/.env, line 3\n", "No other key has the same value in two projects.", "envctl run --only OPENAI_API_KEY -- COMMAND")
+	wantScreen(t, screen, "▤ Your saved keys, also in these files\n  OPENAI_API_KEY\n    ~/Dev/app/.env, line 2\n", "~/Dev/tools/.env, line 3\n", "No other key has the same value in two projects.", "envctl run --only OPENAI_API_KEY -- COMMAND")
 	if code != exitOK || strings.Contains(screen, "Cancelled") || strings.Contains(screen, "[ ]") {
 		t.Errorf("a second run: exit %d\n%s", code, screen)
 	}
@@ -148,7 +148,7 @@ func TestScanChoosesOneValueForAName(t *testing.T) {
 	f := newScanFixture(t, files)
 	screen, code := f.scan(nil, menuStep{wait: "2 projects: c, d", input: " "}, menuStep{wait: "2 projects: c, d", input: arrowDown}, menuStep{wait: "2 projects: c, d", input: " "}, menuStep{wait: "2 projects: c, d", input: "\r"}, menuStep{wait: "Save this key?", input: "y"})
 	first, _, _ := strings.Cut(screen, "\x1b[")
-	if strings.Count(first, "[ ] A_KEY") != 2 || strings.Count(first, "2 different values have this name. You can save one.") != 1 {
+	if strings.Count(first, "[ ] A_KEY") != 2 || strings.Count(first, "2 different values have this name.") != 1 {
 		t.Errorf("a tie:\n%s", first)
 	}
 	if code != exitOK {
@@ -175,8 +175,8 @@ func TestScanKeepsWhatEnvctlHolds(t *testing.T) {
 	os.Remove(filepath.Join(f.keychain, "LOST_KEY"))
 	os.WriteFile(filepath.Join(f.keychain, "ORPHAN_KEY"), []byte("synthetic-else\n"), 0o600)
 	screen, code := f.scan(nil, menuStep{wait: "Enter Next", input: ""}, menuStep{wait: "envctl run --only NAME", input: "\r"}, menuStep{wait: "Save this key?", input: "y"})
-	wantScreen(t, screen, "▤ Already in envctl, but also in your files\n  ANY_KEY\n    ~/Dev/a/.env, line 2\n    ~/Dev/b/.env, line 2\n    ~/Dev/b/.env, line 3\n",
-		"▤ Same name, different value\n  HELD_KEY   2 projects: a, b\n", "Your Keychain has a key with this name that envctl does not list. Run:", "[x] LOST_KEY   ◆ Shell")
+	wantScreen(t, screen, "▤ Your saved keys, also in these files\n  ANY_KEY\n    ~/Dev/a/.env, line 2\n    ~/Dev/b/.env, line 2\n    ~/Dev/b/.env, line 3\n",
+		"▤ Names in your files with another value\n  HELD_KEY   2 projects: a, b\n", "Your Keychain has a key with this name that envctl does not list. Run:", "[x] LOST_KEY   ◆ Shell")
 	if strings.Contains(screen, "[ ]") || strings.Contains(screen, "TINY_KEY") || strings.Contains(screen, "RENAMED_KEY") || code != exitOK {
 		t.Errorf("exit %d\n%s", code, screen)
 	}
@@ -240,7 +240,7 @@ func TestScanNamesWhatItWillSave(t *testing.T) {
 		t.Errorf("the question does not say which projects:\n%s", plan)
 	}
 	// envctl holds another value under a name that only some projects use for the key.
-	wantScreen(t, screen, "▤ Same name, different value\n  MINE")
+	wantScreen(t, screen, "▤ Names in your files with another value\n  MINE")
 }
 
 // The limit is the Keychain tool's own, and it depends on the service.

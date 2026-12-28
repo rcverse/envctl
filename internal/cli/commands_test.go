@@ -103,7 +103,7 @@ func TestRenderedList(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Fatalf("rendered list: exit %d, stderr %q", code, stderr)
 	}
-	if stdout != "✦ ENVCTL / LIST\n  2 saved keys\n\n◆ Shell   for every program in a new terminal\n  ALPHA\n\n◇ Command   for programs started with run --only NAME\n  ZEBRA\n" {
+	if stdout != "✦ ENVCTL / LIST\n  2 saved keys\n\n◆ Shell   for terminals that load Shell keys\n  ALPHA\n\n◇ Command   for programs started with run --only NAME\n  ZEBRA\n" {
 		t.Errorf("rendered list = %q", stdout)
 	}
 	code, stdout, stderr = runStoreCapture(s, "list", "--json")

@@ -455,7 +455,7 @@ func (m *migration) copyThenRemove(chosen []*migrateRow) error {
 		}
 	}
 	m.page.Rows(rows...)
-	m.page.Message(render.Info, "envctl puts a note in each line's place, so that it can put the line back if you ask: envctl migrate --undo")
+	m.page.Message(render.Info, "envctl puts a note in each line's place, so that it can put the line back, with the key from your Keychain, if you ask: envctl migrate --undo")
 	if changes[0].AddHook {
 		m.page.Message(render.Info, "This line goes at the end of "+render.Whole(changes[0].File.Shown)+", so new terminals load your Shell keys:", startup.Hook)
 	}
@@ -631,7 +631,7 @@ func (m *migration) result(removed []*migrateRow, stays []startup.Kept) error {
 	if len(removed) > 0 {
 		m.page.Heading("→", "Next", "")
 		if slices.ContainsFunc(removed, func(row *migrateRow) bool { return row.policy != store.Hidden }) {
-			m.page.Text("Open a new terminal and check that the keys load:")
+			m.page.Text("Open a new terminal window and run this there. It says whether the keys you moved load:")
 			m.page.Detail("envctl migrate")
 		} else {
 			m.page.Text("Open a new terminal and try your programs.")
