@@ -191,7 +191,7 @@ jobs:
             echo "envctl $VERSION for macOS (Apple silicon and Intel) and Linux (amd64 and arm64)."
             echo
             echo "Install on macOS with \`brew install rcverse/tap/envctl\`. Linux is a read-only archive consumer."
-            echo "The binaries carry Go's ad-hoc signature and are not Apple-notarised. Verify a download with"
+            echo "The binaries are not notarised by Apple, and no signature says who made them. Verify a download with"
             echo "\`sha256sum --ignore-missing -c SHA256SUMS\` (or \`shasum -a 256 --ignore-missing -c SHA256SUMS\`)."
             echo "Built with Go $GO_VERSION; \`GOTOOLCHAIN=go$GO_VERSION scripts/release-candidate DIR\` from tag v$VERSION reproduces SHA256SUMS."
             echo "Both Linux binaries passed the headless-load rehearsal on GitHub-hosted Linux before staging."
