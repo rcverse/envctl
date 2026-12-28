@@ -18,7 +18,7 @@ Then [check that it worked](#check-that-it-worked).
 With Go 1.27 or later, build the tagged release:
 
 ```sh
-go install github.com/rcverse/envctl@v0.8.0
+go install github.com/rcverse/envctl@v0.9.0
 ```
 
 The binary goes to `$(go env GOPATH)/bin`. Add that folder to your `PATH` (the list of folders
@@ -51,7 +51,7 @@ On Linux, envctl loads a backup and does nothing else. You save, change and back
 then [load the encrypted backup](recovery.md#load-keys-on-linux), and nothing goes back to your Mac.
 
 These commands download the AMD64 binary and the
-[release checksums](https://github.com/rcverse/envctl/releases/download/v0.8.0/SHA256SUMS), then
+[release checksums](https://github.com/rcverse/envctl/releases/download/v0.9.0/SHA256SUMS), then
 install the binary if it matches.
 
 ```sh
@@ -59,8 +59,8 @@ install the binary if it matches.
   set -e
   download_dir=$(mktemp -d)
   cd "$download_dir"
-  release=https://github.com/rcverse/envctl/releases/download/v0.8.0
-  binary=envctl_0.8.0_linux_amd64
+  release=https://github.com/rcverse/envctl/releases/download/v0.9.0
+  binary=envctl_0.9.0_linux_amd64
   curl -fLO "$release/$binary"
   curl -fLO "$release/SHA256SUMS"
   checksum=$(awk -v binary="$binary" '$2 == binary { line = $0; count++ }
@@ -71,7 +71,7 @@ install the binary if it matches.
 )
 ```
 
-On ARM64, use `envctl_0.8.0_linux_arm64` instead. Make sure `$HOME/.local/bin` is on your `PATH`.
+On ARM64, use `envctl_0.9.0_linux_arm64` instead. Make sure `$HOME/.local/bin` is on your `PATH`.
 
 Every release's `SHA256SUMS` can be reproduced byte for byte from its tag.
 [The release runbook](maintainers/release.md#reproduce-a-release) shows how.
@@ -85,7 +85,7 @@ envctl --version
 envctl doctor
 ```
 
-This release prints `envctl 0.8.0`. `envctl doctor` says whether your shell finds envctl, and whether all is in order. With no keys yet,
+This release prints `envctl 0.9.0`. `envctl doctor` says whether your shell finds envctl, and whether all is in order. With no keys yet,
 you need neither a line in `~/.zshrc` nor a backup. If doctor finds a problem, see [doctor findings](troubleshooting.md#doctor-findings).
 
 On Linux, run `envctl --version`.
@@ -107,7 +107,7 @@ envctl --version
 
 ### Go
 
-Run `go install` again with the new release tag in place of `v0.8.0`.
+Run `go install` again with the new release tag in place of `v0.9.0`.
 
 ### From source
 

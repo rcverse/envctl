@@ -32,7 +32,7 @@ Show me what you’ll change before you install anything.
 
 That guide tells your agent to install envctl, check it and offer the skill, and to wait for your yes twice: before it installs envctl, and before it adds the skill. [What it can’t do](#what-it-cant-do) says what an agent can still reach.
 
-envctl runs on Apple silicon and Intel. Loading keys into each new terminal and `envctl migrate` are for zsh, the shell that macOS starts with. The binary is not notarised by Apple. Homebrew checks it against the checksum that the release publishes. `envctl --version` should print `envctl 0.8.0`. The [install guide](docs/install.md) has the other ways: Go, a build from source, and Linux.
+envctl runs on Apple silicon and Intel. Loading keys into each new terminal and `envctl migrate` are for zsh, the shell that macOS starts with. The binary is not notarised by Apple. Homebrew checks it against the checksum that the release publishes. `envctl --version` should print `envctl 0.9.0`. The [install guide](docs/install.md) has the other ways: Go, a build from source, and Linux.
 
 ## How it works
 
