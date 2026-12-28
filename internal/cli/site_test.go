@@ -73,10 +73,33 @@ func TestPublicSiteSharedWording(t *testing.T) {
 			t.Errorf("site copies a different install command from %s: %q", open, got)
 		}
 	}
-	instruction := siteText(siteBlock(t, page, `<pre id="p-standing" class="prose">`, "</pre>"))
-	for _, path := range []string{"README.md", "docs/agent-setup.md", "operator-skill/SKILL.md"} {
+	instruction := siteBlock(t, readPublicDocument(t, "operator-skill/SKILL.md"), "```markdown\n", "\n```")
+	for _, path := range []string{"README.md", "docs/agent-setup.md"} {
 		if !strings.Contains(readPublicDocument(t, path), "```markdown\n"+instruction+"\n```") {
-			t.Errorf("%s and the site give different standing instructions", path)
+			t.Errorf("%s and the skill give different standing instructions", path)
+		}
+	}
+}
+
+// The website speaks the reader's words, shows the one example, and says what envctl cannot stop.
+func TestPublicSiteWords(t *testing.T) {
+	page := readPublicDocument(t, "site/index.html")
+	if term := avoided(siteText(page)); term != "" {
+		t.Errorf("the site says %q", term)
+	}
+	for _, old := range []string{"checkout", "STRIPE"} {
+		if strings.Contains(page, old) {
+			t.Errorf("the site shows another example: %q", old)
+		}
+	}
+	limits := strings.Join(strings.Fields(siteText(siteBlock(t, page, `<section class="limits"`, "</section>"))), " ")
+	for _, limit := range []string{
+		"can get any saved key, through envctl or through macOS’s own security tool, and nothing asks you first",
+		"Every program and agent you start there can read it", "The program can send the key anywhere", "but not always",
+		"You run envctl backup yourself", "for one person on a Mac", "nothing more", "of one line", "not a lock",
+	} {
+		if !strings.Contains(limits, limit) {
+			t.Errorf("the site's limits do not say %q", limit)
 		}
 	}
 }

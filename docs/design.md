@@ -230,8 +230,7 @@ decide, and background follows. A new page is added when a reader’s need has n
 | [Security](security.md) | Someone deciding how far to trust it | What can still read my keys, and what must I protect myself? |
 
 The website and the README have different jobs. The README is complete for a reader who sees nothing else, and the website makes a visitor understand
-envctl and want it. They share the headline, the example, the facts and the limits, and their sections and words differ. Tests compare the headline, the install command, the message to an agent
-and the standing instruction. Tests also hold the guides to the table of terms, each message that troubleshooting quotes to the source, and every heading of the last release to a place that
+envctl and want it. They share the headline, the example, the facts and the limits, and their sections and words differ. Tests compare the headline, the install command and the message to an agent. Tests also hold the guides to the table of terms, each message that troubleshooting quotes to the source, and every heading of the last release to a place that
 still exists. A section that moves to another page leaves its heading and a link. The [website design](maintainers/website-design.md) covers the look they share. Release and cutover runbooks
 separate evidence gates, ordered human steps, rollback and owner decisions so preparation never reads as
 permission to publish or replace the installed product.

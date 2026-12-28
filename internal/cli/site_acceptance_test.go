@@ -19,7 +19,7 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 	ts, other := newThrowawayService(t), newThrowawayService(t)
 	env, dir := acceptanceEnv(t, ts)
 	otherEnv, _ := acceptanceEnv(t, other)
-	names := []string{"STRIPE_API_KEY", "DEPLOY_TOKEN", "GITHUB_TOKEN", "OPENAI_API_KEY"}
+	names := []string{"OPENAI_API_KEY", "DATABASE_URL", "GITHUB_TOKEN", "SHOP_API_KEY"}
 	for _, name := range names {
 		ts.track(name)
 		other.track(name)
@@ -37,7 +37,11 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 		}
 		defer output.Close()
 		// The site's windows are 60 columns wide.
-		command := ptyCommand(ctx, "/bin/zsh", append([]string{"-fc", `/bin/stty cols 60 rows 60; exec "$@"`, "site", acceptanceBin}, args...)...)
+		start := `/bin/stty cols 60 rows 60; exec "$@"`
+		if transcript != "" {
+			start += ` 3<&0 </dev/null` // the keys go to the window alone
+		}
+		command := ptyCommand(ctx, "/bin/zsh", append([]string{"-fc", start, "site", acceptanceBin}, args...)...)
 		command.Env = append([]string{"HOME=" + os.Getenv("HOME"), "TERM=xterm", "ENVCTL_TUI=always"}, env...)
 		command.Stdout, command.Stderr = output, output
 		input, err := command.StdinPipe()
@@ -78,7 +82,7 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 	}
 
 	printed := map[string]string{}
-	const value = "made-up-stripe-value-01"
+	const value = "made-up-openai-value-01"
 	entered := [][2]string{{"choose this.", "\r"}, {"  Value     ", value + "\r"}, {"Enter saves.", "\r"}}
 	printed["set"] = drive(env, "", entered, "set", names[0])
 	printed["list"] = drive(env, "", nil, "list")
@@ -87,16 +91,35 @@ func TestAcceptanceSiteShowsRealOutput(t *testing.T) {
 			t.Fatalf("set %s: exit %d, stderr %q", name, r.code, r.stderr)
 		}
 	}
+	for _, name := range []string{"DATABASE_URL", "SHOP_API_KEY"} {
+		if r := runBinary(t, env, "", "scope", name, "command"); r.code != exitOK {
+			t.Fatalf("scope %s: exit %d, stderr %q", name, r.code, r.stderr)
+		}
+	}
+	printed["keys"] = drive(env, "", nil, "list")
 	const passphrase = "made up words only\r"
 	archive := filepath.Join(dir, "my-keys.age")
 	printed["backup"] = drive(env, "", [][2]string{{"Passphrase: ", passphrase}, {"Type it again: ", passphrase}}, "backup", "--output", archive)
 	printed["restore"] = drive(otherEnv, "", [][2]string{{"Passphrase: ", passphrase}, {"[y/N] ", "y\r"}}, "restore", archive)
 
+	// The home page after a backup and a replaced key, on a Mac where all else is in order.
+	if r := runSetSynthetic(t, env, names[0], "made-up-newer-value\n\n", filepath.Join(t.TempDir(), "window")); r.code != exitOK {
+		t.Fatalf("replace %s: exit %d, stderr %q", names[0], r.code, r.stderr)
+	}
+	home, bin := t.TempDir(), t.TempDir()
+	if err := os.WriteFile(filepath.Join(home, ".zshrc"), []byte("eval \"$(envctl export)\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(acceptanceBin, filepath.Join(bin, "envctl")); err != nil {
+		t.Fatal(err)
+	}
+	printed["home"] = drive(append(slices.Clone(env), "ENVCTL_TEST_DOCTOR_HOME="+home, "PATH="+bin+":/usr/bin:/bin"), "", [][2]string{{"See every command", "q"}})
+
 	third := newThrowawayService(t)
 	third.track(names[0])
 	asked, _ := acceptanceEnv(t, third)
 	transcript := filepath.Join(t.TempDir(), "window")
-	receipt := drive(syntheticEnv(asked, transcript), transcript, entered, "--no-tui", "ask", names[0])
+	receipt := drive(append(syntheticEnv(asked, transcript), "ENVCTL_TEST_ENTRY_OWN_TERMINAL=1"), transcript, entered, "--no-tui", "ask", names[0])
 	printed["entry"] = withoutColour(readTranscript(t, transcript))
 	if heard := siteText(siteBlock(t, page, `id="heard-set">`, "<")); !strings.Contains(receipt, heard+"\r\n") || heard != names[0]+" set" {
 		t.Errorf("the site's agent hears %q, and envctl prints %q", heard, receipt)

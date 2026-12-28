@@ -22,7 +22,7 @@
 - [x] T7 the guides in the order a new user needs them: a list of them all, a first-key page, and pages for moving keys out of files and for scripts — serves {1, 3, 4, 9, 10, 11, 13} ·
   respects {Decision 3} · boundary: `docs/README.md`, `docs/first-key.md`, `docs/usage.md`, the new pages, the other user guides, the page map in `docs/design.md`, tests · check: a test
   that every address of the last release still leads to a heading; a test that compares each message quoted in troubleshooting with the screens — red on a changed quote and a removed heading
-- [ ] T8 the website shows what envctl is, why someone would want it and how it feels to use, with the voice memos, light on detail, and its look as it was — serves {12, 13, 14, 15} ·
+- [x] T8 the website shows what envctl is, why someone would want it and how it feels to use, with the voice memos, light on detail, and its look as it was — serves {12, 13, 14, 15} ·
   respects {Decision 7} · boundary: `site/`, its tests, `docs/maintainers/website-design.md` · check: `scripts/check-site`; the site tests, acceptance ones included; a look at desktop and
   phone widths
 - [ ] T9 the two moving pictures and the still ones show the new example and the new words — serves {8, 13, 14} · boundary: `scripts/draw-images`, `docs/images/`, the images in `site/` ·
@@ -37,6 +37,6 @@ poke: the README, the website beside the old one, and one made-up key saved from
 notes: `.harness/staging/D-020/compare/` holds every old screen, message and help page in `before/`, made from fa1b9fe by `dump_test.go`: copy that file to `internal/cli/zz_dump_test.go`, run
 `ENVCTL_DUMP=FOLDER go test -run 'TestDump$' ./internal/cli`, and trash the copy. T11 pairs the two folders. · `skill-rules.md` and `security-limits.md` beside it pair old rules and limits
 with new for the reviewer. · The words are held by the table in `docs/design.md` and `avoided()` in `wording_test.go`; what the skill has an agent say is held by `operator_test.go`. · The standing
-instruction stands in four files (skill, README, agent guide, website) and a test compares them. · Acceptance tests share the login Keychain: at more than five parts at once they fail by
-accident, and `TestAcceptanceHealthFindings` then loses a listed key. · `scripts/draw-images` waits for the site's demonstration, T8 before T9. · Run both suites, acceptance too, after any change to words that tests quote: T3 left an old quote that only acceptance held. · A plant is proof only when its
+instruction stands in three files (skill, README, agent guide) and a test compares them. · Acceptance tests share the login Keychain: at more than five parts at once they fail by
+accident, and `TestAcceptanceHealthFindings` then loses a listed key. · After a change to words on `site/`, run `scripts/check-site` too: T1's longer window text and headline had broken the opening, and no Go test saw it. · The website before this delta is in `.harness/staging/D-020/site-before/site`, and `look.py SITE OUT WIDTH HEIGHT` beside it takes a picture of each section. · Run both suites, acceptance too, after any change to words that tests quote: T3 left an old quote that only acceptance held. · A plant is proof only when its
 test is green without the plant: `TestPublicFileManifest` and `TestPublicTreeScan` fail in every planted copy, so name the exact test.

@@ -22,7 +22,8 @@ colors:
   leaf: "#d7ffaf"
 typography:
   headline: { fontFamily: "Archivo", fontWeight: 620, lineHeight: 0.94, letterSpacing: "-0.04em", fontSize: "clamp(2.2rem, 5.5vw, 5.9rem)" }
-  headline-split: { fontFamily: "Archivo", fontWeight: 620, lineHeight: 0.94, letterSpacing: "-0.04em", fontSize: "clamp(2.3rem, 6vw, 7rem)" }
+  headline-opening: { fontFamily: "Archivo", fontWeight: 620, lineHeight: 0.94, letterSpacing: "-0.04em", fontSize: "clamp(2rem, 4.1vw, 5rem)" }
+  headline-new-mac: { fontFamily: "Archivo", fontWeight: 620, lineHeight: 0.94, letterSpacing: "-0.04em", fontSize: "clamp(2.3rem, 6vw, 7rem)" }
   body: { fontFamily: "STIX Two Text", fontWeight: 400, lineHeight: 1.42, fontSize: "1.16rem" }
   label: { fontFamily: "Archivo", fontWeight: 600, fontSize: "about 1rem" }
   mono: { fontFamily: "JetBrains Mono", fontWeight: 450, lineHeight: 1.4 }
@@ -33,11 +34,27 @@ typography:
 
 Read this before you change `site/`, the README’s images, or add a public page with a look of its own.
 
+## The job
+
+The page makes a visitor understand envctl and want it: what it is, why, how it feels to use, what it cannot do, and how to get it. It is light on technical detail
+and links to the [README](../../README.md) and [the guides](../README.md) for the rest. Each section answers one question:
+
+| Section | The visitor's question |
+|---|---|
+| Opening | What is it, and what does it look like when I use it? |
+| Today, your key is in five places | Why would I want it? |
+| Your agent gets the name | How can my agent use a key without seeing it? |
+| Ask your agent. Or do it yourself | What is it like to look after my keys? |
+| Shell or Command | Who gets each key? |
+| Got a new Mac? | Do my keys come with me? |
+| What envctl can't do | Where does it stop? |
+| Install envctl | How do I start? |
+
 ## The idea
 
 The page is the boundary. **Paper is the agent’s side and ink is yours.** A name crosses from one to the
 other, and the key stays covered. When something new needs a place, first ask whose side it is on. The
-checkout test stands on paper, because its output goes back to the agent. Backup and restore stand on ink on
+script stands on paper, because its output goes back to the agent. The places where a key lies open today stand there too, because an agent can read them. Backup and restore stand on ink on
 both halves, because the user runs them and an agent never should.
 
 ## Colour
@@ -66,7 +83,7 @@ The fonts are served from `site/fonts/`, each beside its licence.
 
 ## Layout
 
-- Two halves meet at the centre line. Use them where both sides act: the opening, how a key travels, and whose part is whose.
+- Two halves meet at the centre line. Use them where both sides act or are compared: the opening, today and with envctl, how a key travels, and looking after keys.
 - Other sections run full width on paper or Wash, with the heading in columns 1 to 8 and the introduction in 9 to 12. The page ends on ink.
 - At 900px and below, the halves stack, with paper first and ink beneath, and the name crosses downwards.
 - Corners are square. Only things that lie on the page cast a shadow: windows, tags, a backup file.
@@ -98,7 +115,8 @@ window, “set” comes back, a covered key moves to Keychain, an encrypted file
 - Text inside a `data-envctl` window is what envctl prints. The acceptance tests run envctl with made-up keys, compare every line, and check every command and flag the page shows.
 - A heading makes sense without the text beneath it, and a step says who takes it: your agent or you.
 - Each heading in *What envctl can’t do* states the limit itself.
-- The agent’s chat and the test result are made up, and a line beneath the demonstration and the footer say so. No invented users, quotes or numbers.
+- The example is the voice memos that an agent transcribes with `OPENAI_API_KEY`, as on the README and in the guides.
+- The agent’s chat and the memos are made up, and a line beneath the demonstration and the footer say so. No invented users, quotes or numbers.
 - The page loads nothing from anywhere else: no trackers, outside fonts or outside scripts.
 
 ## Logo and images
