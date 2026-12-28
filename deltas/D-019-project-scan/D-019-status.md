@@ -34,3 +34,5 @@ D-019-project-scan · opened 2026-12-27
 - 2026-12-28 · review: T18-2 — gate-reviewer — the critic's question: 4 must-fix, 6 noted. All go into T19, except that `envctl set` is still advised for a value it may then
   refuse with a clear reason (finding 6), and that `cd one && myapp` after `envctl run` starts `myapp` without the key (part of finding 7), which T19 meets only with the words
   "the one command"
+- 2026-12-28 · ruled: the second try with made-up projects, on the repaired screen — "lgtm": it is clear what is recommended and why, and what to do with the old lines → nothing
+  to change
