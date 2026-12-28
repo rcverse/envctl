@@ -30,7 +30,7 @@ and help me install envctl on this Mac.
 Show me what you’ll change before you install anything.
 ```
 
-Your agent installs envctl, checks it and offers to add the skill. It asks for your yes before each of the two.
+That guide tells your agent to install envctl, check it and offer the skill, and to wait for your yes twice: before it installs envctl, and before it adds the skill. [What it can’t do](#what-it-cant-do) says what an agent can still reach.
 
 envctl runs on Apple silicon and Intel. Loading keys into each new terminal and `envctl migrate` are for zsh, the shell that macOS starts with. The binary is not notarised by Apple. Homebrew checks it against the checksum that the release publishes. `envctl --version` should print `envctl 0.8.0`. The [install guide](docs/install.md) has the other ways: Go, a build from source, and Linux.
 
@@ -38,7 +38,7 @@ envctl runs on Apple silicon and Intel. Loading keys into each new terminal and 
 
 ### With your coding agent
 
-You say what you want done, and your agent works with the key’s name:
+This works with agents that run commands on your Mac, such as Claude Code and Codex. You say what you want done, and your agent works with the key’s name:
 
 > **You** Transcribe the voice memos in `~/Memos` with OpenAI.
 >
@@ -84,7 +84,9 @@ envctl run --only OPENAI_API_KEY -- python transcribe.py ~/Memos
 
 ![Command is chosen at first. Enter goes on to the key, which shows as dots. envctl says how many characters it has, and Enter saves it.](docs/images/entry.gif)
 
-`envctl set` asks for the key right there and shows a dot for each character. `envctl run` starts a program, and the program finds the key in the environment variable `OPENAI_API_KEY`. envctl itself never connects to the internet.
+*The key is made up. The text is envctl’s own, shortened.*
+
+`envctl set` asks for the key right in your terminal and shows a dot for each character. Run it in a terminal of your own, [not one that an agent controls](docs/security.md#how-a-typed-key-travels). `envctl run` starts a program, and the program finds the key in the environment variable `OPENAI_API_KEY`. envctl itself never connects to the internet.
 
 Type `envctl` on its own to see what needs your attention and choose what to do next. [Your first key](docs/first-key.md) goes through it step by step.
 

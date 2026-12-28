@@ -31,3 +31,5 @@ D-020-plain-words · opened 2026-12-28
   in your terminal: "yes" to the preview `.harness/staging/D-020/README-preview-2.md` and to the change of the brief → the brief's line on the README, acceptance 8, T12 · open: acceptance of D-020; the website beside
   the old one; a made-up key saved from the new window
 - 2026-12-28 · amendment: "setting up an agent in three steps, the commands themselves" → "with or without your agent, how it works with an agent and in your own terminal, the commands themselves"
+- 2026-12-28 · review: T5-2, the README's new shape — fresh Opus `gate-reviewer` — 1 must-fix, 5 noted; the must-fix and four of the noted repaired, the fifth is the next line
+- 2026-12-28 · waits: the README and the website describe envctl as it is on main, and `brew install` gives 0.8.0, which has no `envctl scan` and opens a window for `envctl set` — a release is the owner's decision

@@ -33,7 +33,7 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 			"docs/images/entry.gif",
 			"brew install rcverse/tap/envctl\nenvctl skill\n",
 			"asks before it adds anything",
-			"asks for your yes before each of the two",
+			"to wait for your yes twice: before it installs envctl, and before it adds the skill",
 			"docs/install.md",
 			"docs/agent-setup.md",
 			"docs/usage.md",
