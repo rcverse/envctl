@@ -1,6 +1,8 @@
 # D-020 — plain words, everywhere
 D-020-plain-words · depth: normal · 2026-12-28 · source: the owner's try of D-019
 
+The owner approved this brief on 2026-12-28.
+
 The owner's words: "some copy are just..opaque", and "envctl is not just for use api keys, but also about manage them". The design asks for short everyday sentences, and most opaque
 lines pass that rule: they are short because they leave out who acts, what happens to which thing, and what to do next. The README opens on what an agent does and says little about
 managing keys. Both need one reader in view.
@@ -16,6 +18,8 @@ managing keys. Both need one reader in view.
   every help page, except inside a command to type.
 - Your agent talks to you the same way: the skill tells it to say what the key is for, what the window will ask and which key to press.
 - One headline and one promise on the README and the website, with managing keys first: collect them, use them, keep them in order, take them to another Mac.
+- A website reworked along with the README: its sections follow the same four uses, its opening scene shows the new example, and what a visitor does not need goes. It keeps its look:
+  colours, type, and paper for the agent's side with ink for yours.
 - A README that shows how to use envctl with an agent in three steps: install it, add the skill, ask for what you want.
 - One example everywhere in place of the checkout test: an agent transcribes voice memos with `OPENAI_API_KEY`, and another project uses the same saved key later.
 - A plain sentence on the README, the website and the security guide on what envctl cannot stop: an agent that may run any command can get any saved key.
@@ -28,22 +32,27 @@ managing keys. Both need one reader in view.
 - Add Touch ID, a password or any other question before a key is used. That is a delta of its own.
 - Change the plain text and JSON that scripts and agents read, apart from help pages.
 - Break a link: every address that a released envctl, the website or the skill gives still leads to the right place.
-- Give the website a new look. Its text and its example change, and the two moving pictures are drawn again.
+- Give the website a new look. Its sections, text and example change, and the two moving pictures are drawn again.
 
 **How you will be shown that it works**
 - Before and after, side by side, for every sentence that changed on a screen.
 - Two fresh readers, played by agents without this conversation: the person above, and a professional developer. Each reads the README, the first-key page and the screens, and says what
   each means, what they would do next, and where they were lost or lectured. Each wrong answer is repaired.
 - A comparison of everything that scripts read, before and after: only help pages may differ.
-- You read the README, and save one made-up key from the new window.
+- You read the README, look through the website beside the old one, and save one made-up key from the new window.
 
 **Your calls**
 1. The reader above. I recommend yes. The research found no count of such people, so this is a judgement: the tools it compared all skip the basics, and the ones for this reader
    sell use and safety, not management.
+   **Ruled:** yes.
 2. The headline: "One place for your API keys on your Mac. Your coding agent uses them by name." I recommend yes.
+   **Ruled:** yes.
 3. The README as `.harness/staging/D-020/README-preview.md` has it, voice memos included. I recommend yes.
+   **Ruled:** yes.
 4. The voice of `.harness/staging/D-020/words-preview.md`, and Shell and Command keep their names. I recommend yes.
+   **Ruled:** yes.
 5. A delta on envctl's security comes next, before any other feature. I recommend yes.
+   **Ruled:** yes.
 
 ## The working contract
 
@@ -67,6 +76,8 @@ managing keys. Both need one reader in view.
 12. Every limit in `docs/security.md` and in the README's list today is still stated. The README, the website and the security guide say that an agent that may run any command can get any
     saved key, through envctl or through macOS's `security` tool, and that nothing asks first.
 13. The README, website, moving pictures, guides and skill use one example. No page shows the checkout test.
+14. The website's sections cover, in this order, what envctl is, the four uses, the agent's part and the user's, Shell and Command, the limits, and the installation. It works at desktop
+    and phone widths, `scripts/check-site` passes, and `docs/website-design.md` still describes it.
 
 ### Decisions
 1. The rule is about what a sentence must tell the reader, and length comes second: the rule on short sentences let the opaque lines through.
@@ -81,7 +92,7 @@ managing keys. Both need one reader in view.
 ### Touched seams
 - Screens and their tests in `internal/cli/`, the reasons in `internal/projects/` and `internal/startup/`, the window scripts in `internal/entry/`, help.
 - `operator-skill/SKILL.md`, README, every user guide, `site/index.html`, the two moving pictures, `public-files.txt`, the release skill's links.
-- `docs/product.md` (users), `docs/design.md` (words, page map), `docs/context.md`, `docs/deferrals.md`.
+- `docs/product.md` (users), `docs/design.md` (words, page map), `docs/website-design.md`, `docs/context.md`, `docs/deferrals.md`.
 - No other delta is active.
 
 ### Deferrals
