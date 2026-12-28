@@ -62,6 +62,9 @@ func driveMenu(t *testing.T, cmd *exec.Cmd, steps ...menuStep) (screen string, c
 			captured.WriteByte(one)
 		}
 		from = captured.Len()
+		if strings.HasSuffix(step.wait, "[y/N] ") {
+			time.Sleep(100 * time.Millisecond) // the question is on the screen just before envctl looks for an early answer
+		}
 		if step.before != nil {
 			step.before()
 		}
