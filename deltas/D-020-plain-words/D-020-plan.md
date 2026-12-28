@@ -13,7 +13,7 @@
   check: the skill tests, and a rule-by-rule table of old and new
 - [x] T4 the security guide says that an agent that may run any command can get any saved key, and nothing asks first; every limit is still there — serves {1, 12, 13} ·
   boundary: `docs/security.md`, its tests · check: a limit-by-limit table of old and new; the documentation tests
-- [ ] T5 the README from the approved preview, complete for a reader who never opens the website: what envctl is for, installing, setting up an agent, the commands, who gets a key, the limits —
+- [x] T5 the README from the approved preview, complete for a reader who never opens the website: what envctl is for, installing, setting up an agent, the commands, who gets a key, the limits —
   serves {4, 8, 12, 13, 15} · respects {Decision 6, 7} · boundary: `README.md`, the headline on `site/index.html`, `docs/for-agents.md`, `docs/agent-setup.md`, the tests of shared words ·
   check: `go test -run 'TestPublic' ./internal/cli`; each limit of the old README found in the new one or in the security guide — red on a headline or an install command that differs
   review T5: a security auditor — does any plainer sentence promise more, or drop a rule that kept a value from an agent? Over T3, T4 and T5

@@ -23,6 +23,9 @@ func TestPublicDocumentationCoverage(t *testing.T) {
 		"README.md": {
 			"# envctl",
 			"docs/images/command.gif",
+			"can get any saved key",
+			"macOS’s own `security` tool",
+			"nothing asks you first",
 			"https://github.com/rcverse/envctl/blob/main/docs/for-agents.md",
 			"macOS",
 			"Linux",

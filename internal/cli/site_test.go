@@ -10,8 +10,7 @@ import (
 )
 
 const (
-	publicHeadline     = "Your agent asks. You type the key."
-	publicDescription  = "envctl is a macOS command-line tool that keeps your API keys in your login Keychain and gives them to the programs you choose."
+	publicHeadline     = "One place for your API keys on your Mac. Your coding agent uses them by name."
 	publicInstall      = "brew install rcverse/tap/envctl"
 	publicAgentMessage = "Read https://github.com/rcverse/envctl/blob/main/docs/for-agents.md and help me install envctl on this Mac. Show me what you’ll change before you install anything."
 )
@@ -41,7 +40,8 @@ func siteBlock(t *testing.T, page, open, end string) string {
 	return block
 }
 
-// The website, the README and the agent guides make the same promise and give the same commands.
+// The website and the README have different jobs. What must not drift apart is the same on every page that shows it: the
+// headline, the install command, the message to an agent and the standing instruction.
 func TestPublicSiteSharedWording(t *testing.T) {
 	page := readPublicDocument(t, "site/index.html")
 	flat := func(text string) string { return strings.Join(strings.Fields(text), " ") }
@@ -54,7 +54,6 @@ func TestPublicSiteSharedWording(t *testing.T) {
 		pages []string
 	}{
 		{publicHeadline, []string{"site/index.html", "README.md"}},
-		{publicDescription, []string{"site/index.html", "README.md", "docs/for-agents.md"}},
 		{publicInstall, []string{"site/index.html", "README.md", "docs/for-agents.md", "docs/install.md"}},
 		{publicAgentMessage, []string{"site/index.html", "README.md", "docs/agent-setup.md"}},
 	} {
