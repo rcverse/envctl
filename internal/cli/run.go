@@ -108,7 +108,7 @@ func writeRootInfo(stdout io.Writer, state renderState, args []string) bool {
 		return true
 	}
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" || len(args) == 1 && args[0] == "help" {
-		writeHelp(stdout, state, "", rootHelp)
+		writeHelp(stdout, state, rootHelp)
 		return true
 	}
 	if len(args) == 2 && args[0] == "help" {
@@ -117,7 +117,7 @@ func writeRootInfo(stdout io.Writer, state renderState, args []string) bool {
 			text, ok = fullHelp, true
 		}
 		if ok {
-			writeHelp(stdout, state, args[1], text)
+			writeHelp(stdout, state, text)
 		}
 		return ok
 	}
@@ -130,7 +130,7 @@ func runErr(s *store.Store, e *Entry, args []string, stdout, stderr io.Writer, s
 	}
 	if len(args) == 2 && (args[1] == "-h" || args[1] == "--help") {
 		if text, ok := commandHelp(args[0]); ok {
-			writeHelp(stdout, state, args[0], text)
+			writeHelp(stdout, state, text)
 			return nil
 		}
 	}

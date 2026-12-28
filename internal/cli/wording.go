@@ -49,7 +49,7 @@ var said = map[string]string{
 	"restore --keep requires credential names\n  envctl restore --help":                              "Use --keep once, and put the names of your keys after it.\n  To see examples: envctl restore --help",
 	"restore --identity requires one path\n  envctl restore --help":                                  "After --identity, put the path of one identity file, the key file that opens the backup.\n  To see examples: envctl restore --help",
 	"restore expects one archive path\n  envctl restore --help":                                      "Name one backup file.\n  To see examples: envctl restore --help",
-	"bare --overwrite cannot be combined with --keep":                                                "Without names, --overwrite takes every key that differs from the backup. To use --keep too, put names after --overwrite.",
+	"bare --overwrite cannot be combined with --keep":                                                "Without names, --overwrite takes the backup's copy of every key that is different. To use --keep too, put names after --overwrite.",
 	"--keep selection %s is not in the archive":                                                      "You named %s after --keep, but this backup has no key with that name.",
 	"--overwrite selection %s is not in the archive":                                                 "You named %s after --overwrite, but this backup has no key with that name.",
 	"%s is selected by both --overwrite and --keep":                                                  "You named %s after both --overwrite and --keep. Choose one of them.",

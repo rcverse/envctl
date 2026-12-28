@@ -384,7 +384,7 @@ func TestPeekHelpDescribesHumanOnlyFlow(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Fatalf("peek --help: exit %d, stderr %q", code, stderr)
 	}
-	for _, want := range []string{"Usage:", "Examples:", "fresh", "first four", "last four", "too short", "NAME peeked", "envctl peek API_TOKEN"} {
+	for _, want := range []string{"Usage:", "Examples:", "new window", "first four", "last four", "too short", "NAME peeked", "envctl peek API_TOKEN"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("peek help missing %q", want)
 		}

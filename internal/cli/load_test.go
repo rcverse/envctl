@@ -174,7 +174,7 @@ func TestLoadHelpWithoutConfiguration(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Errorf("load help: exit %d, stderr %q", code, stderr)
 	}
-	for _, want := range []string{"Usage:", "Examples:", "--no-interaction", "hidden records", "empty stdout"} {
+	for _, want := range []string{"Usage:", "Examples:", "--no-interaction", "It never prints a Command", "prints no key"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("load help missing %q", want)
 		}

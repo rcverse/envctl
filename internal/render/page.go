@@ -326,7 +326,18 @@ func (p Page) Help(text string) {
 		if before == "" || Width(before) > p.columns()/2 {
 			before = line[:len(line)-len(strings.TrimLeft(line, " "))]
 		}
-		p.flow(before, Width(before), line[len(before):], p.plain)
+		text, at := line[len(before):], Width(before)
+		if strings.HasPrefix(line, "  envctl ") || strings.Contains(line, `eval "$(`) {
+			p.flow(before, at, text, p.plain)
+			continue
+		}
+		// A command that prose names in passing is none to copy, so it keeps the prose's colour.
+		for i, part := range Wrap(text, p.columns()-at) {
+			if i > 0 {
+				before = strings.Repeat(" ", at)
+			}
+			p.line(before + part)
+		}
 	}
 }
 

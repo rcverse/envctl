@@ -400,7 +400,7 @@ func TestDoctorEnvironmentHelp(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Fatalf("doctor help: exit %d, stderr %q", code, stderr)
 	}
-	for _, want := range []string{"Usage:", "Examples:", "never repairs", "name-and-policy", "values are not checked"} {
+	for _, want := range []string{"Usage:", "Examples:", "never repairs", "choice of Shell or Command", "checked, and a change"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("doctor help missing %q", want)
 		}

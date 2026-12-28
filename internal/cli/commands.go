@@ -26,7 +26,7 @@ func cmdListRender(s *store.Store, args []string, stdout io.Writer, state render
 			if slices.Contains(args, "--json") {
 				io.WriteString(stdout, listHelp)
 			} else {
-				writeHelp(stdout, state, "list", listHelp)
+				writeHelp(stdout, state, listHelp)
 			}
 			return nil
 		default:

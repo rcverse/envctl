@@ -20,8 +20,8 @@ func TestAskHelpAndRootHelp(t *testing.T) {
 		"envctl ask API_TOKEN",
 		"NAME set",
 		"NAME rotated",
-		"five-minute",
-		"0", "1", "2", "3", "human action required",
+		"five minutes",
+		"0", "1", "2", "3", "when a person has to do something",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("ask help missing %q", want)
@@ -32,7 +32,7 @@ func TestAskHelpAndRootHelp(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Fatalf("root help: exit %d, stderr %q", code, stderr)
 	}
-	for _, want := range []string{"ask NAME", "envctl ask --help", "3   reserved: human action required"} {
+	for _, want := range []string{"ask NAME", "envctl ask --help", "3   reserved, for when a person has to do something"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("root help missing %q", want)
 		}

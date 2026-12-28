@@ -110,7 +110,7 @@ func TestRootHelpDescribesPeek(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Fatalf("root help: exit %d, stderr %q", code, stderr)
 	}
-	for _, want := range []string{"peek NAME", "fresh", "first four", "last four", "too short", "NAME peeked"} {
+	for _, want := range []string{"peek NAME", "new\n                 window", "first four", "last four", "too short", "NAME peeked"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("root help's peek description missing %q", want)
 		}
@@ -134,7 +134,7 @@ func TestRenderedHelp(t *testing.T) {
 	if code != exitOK || stderr != "" {
 		t.Fatalf("rendered root help: exit %d, stderr %q", code, stderr)
 	}
-	if !strings.HasPrefix(stdout, "✦ ENVCTL / HELP\n  envctl — a macOS personal secrets CLI for developers who work with coding\n  agents.\n\nUsage:\n") {
+	if !strings.HasPrefix(stdout, "✦ ENVCTL / HELP\n  envctl — keep your API keys in your Mac's Keychain and use them by name.\n\nUsage:\n") {
 		t.Errorf("root help lacks the shared header and rule: %q", stdout)
 	}
 	for _, want := range []string{"Usage:", "Examples:", "•", "--no-tui"} {
@@ -223,8 +223,8 @@ func TestPlainHelpAndErrors(t *testing.T) {
 	if code != exitOK || stdout != peekHelp || stderr != "" {
 		t.Fatalf("plain peek help changed: exit %d, stderr %q", code, stderr)
 	}
-	if !strings.Contains(stdout, "launch failure") {
-		t.Error("peek help does not explain launch failure")
+	if !strings.Contains(stdout, "no window opens") {
+		t.Error("peek help does not say what happens when no window opens")
 	}
 
 	code, stdout, stderr = runStoreCapture(s, "list", "--bogus")

@@ -6,7 +6,7 @@
   boundary: the attended words in `internal/cli/`, `internal/doctor/`, `internal/projects/`, `internal/startup/`, `internal/entry/`, their tests, the words section of
   `docs/design.md`, the entry lines on `site/index.html` · check: a new test reads the list from `docs/design.md` and holds every screen, message and window script to it;
   `scripts/compare-plain fa1b9fe` shows no difference — red on a term planted in a screen, a message and a window script
-- [ ] T2 every help page in the same words, with each option, exit code and limit it states today — serves {2, 3, 4, 5} · respects {Decision 5} ·
+- [x] T2 every help page in the same words, with each option, exit code and limit it states today — serves {2, 3, 4, 5} · respects {Decision 5} ·
   boundary: `internal/cli/help.go`, help tests · check: the terms test covers each help page; a test holds the options, exit codes and limits of the old pages; a read of old beside new —
   red on a term planted in a help page and on an option taken out
 - [ ] T3 the skill has the agent speak to the user in these words, with every rule kept — serves {4, 7, 13} · boundary: `operator-skill/SKILL.md`, `skill_test.go` ·

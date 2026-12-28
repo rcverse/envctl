@@ -289,7 +289,7 @@ func TestAcceptanceCallerRendering(t *testing.T) {
 		if r.code != exitOK || r.stderr != "" {
 			t.Fatalf("rendered peek help: exit %d, stderr %q", r.code, r.stderr)
 		}
-		assertContains(t, r.stdout, "✦ ENVCTL / HELP\n  envctl peek — ", "launch failure")
+		assertContains(t, r.stdout, "✦ ENVCTL / HELP\n  envctl peek — ", "no window opens")
 
 		r = runBinary(t, env, "", "list", "--bogus")
 		if r.code != exitUsage || r.stdout != "" {
@@ -1924,13 +1924,13 @@ func TestAcceptanceAskHelpAndUsageFailures(t *testing.T) {
 	if r.code != exitOK || r.stderr != "" {
 		t.Fatalf("ask --help: exit %d, stderr %q", r.code, r.stderr)
 	}
-	for _, want := range []string{"Usage:", "Examples:", "envctl ask API_TOKEN", "NAME set", "NAME rotated", "human action required"} {
+	for _, want := range []string{"Usage:", "Examples:", "envctl ask API_TOKEN", "NAME set", "NAME rotated", "when a person has to do something"} {
 		if !strings.Contains(r.stdout, want) {
 			t.Errorf("ask help missing %q", want)
 		}
 	}
 	root := runBinary(t, env, "", "help", "all")
-	if !strings.Contains(root.stdout, "ask NAME") || !strings.Contains(root.stdout, "3   reserved: human action required") {
+	if !strings.Contains(root.stdout, "ask NAME") || !strings.Contains(root.stdout, "3   reserved, for when a person has to do something") {
 		t.Error("root help does not describe ask and reserved exit 3")
 	}
 
@@ -2171,7 +2171,7 @@ func TestAcceptancePeekHelpUsageAndOutputContainment(t *testing.T) {
 	if r.code != exitOK || r.stderr != "" {
 		t.Fatalf("peek --help: exit %d, stderr %q", r.code, r.stderr)
 	}
-	for _, want := range []string{"fresh", "first four", "last four", "too short", "NAME peeked"} {
+	for _, want := range []string{"new window", "first four", "last four", "too short", "NAME peeked"} {
 		if !strings.Contains(r.stdout, want) {
 			t.Errorf("peek help missing %q", want)
 		}

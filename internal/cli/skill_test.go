@@ -820,7 +820,7 @@ func TestSkillHelpDocumentsPrintPreviewAndInstallation(t *testing.T) {
 		"envctl skill [--agent agents|claude] [--yes] [--force]",
 		"create", "current", "would_replace", "installed",
 		"--force", "--yes", "Exit codes:", "Examples:",
-		"0   success", "1   usage", "2   system", "3   reserved",
+		"\n  0   ", "\n  1   ", "\n  2   ", "3   reserved",
 	} {
 		if !strings.Contains(stdout, required) {
 			t.Errorf("skill help missing %q", required)
