@@ -28,7 +28,7 @@ came too late. The signs do nothing, so delete them. To stop envctl from asking 
 Run `envctl list` and look at the key's name. Then look at where it stands:
 
 - **It is under Command.** envctl gives it only to a program that you start with its name:
-  `envctl run --only OPENAI_API_KEY -- python transcribe.py ~/Memos`.
+  `envctl run --only NAME -- COMMAND`.
 - **It is under Shell, and you have just saved it.** A terminal that is already open does not have it. Open a new terminal, if `~/.zshrc` has envctl's loading line, or
   use the `envctl run` command above.
 - **It is under Shell, and a new terminal does not have it.** `~/.zshrc` may not have [the loading line](usage.md#load-shell-keys-in-every-new-terminal). Add it only if you accept that
@@ -61,7 +61,7 @@ the result. Repair the cause and run the program again.
 
 `envctl set` asks in your own terminal. `envctl ask` and `envctl peek` open a new window.
 
-**`envctl could not open a window for NAME.`** (`cannot open a terminal window to enter NAME`): the reason follows. See whether Ghostty or Terminal starts. If you set `ENVCTL_TERMINAL`, it has to be
+**`envctl could not open a window for NAME.`** (`cannot open a terminal window to enter NAME`): the reason follows. See whether Terminal, or Ghostty if you have it, starts. If you set `ENVCTL_TERMINAL`, it has to be
 `auto`, `ghostty` or `terminal`. To save a key without a window, run `envctl set NAME`.
 
 **`This command opens a window for you, so it cannot run with --no-interaction.`** or **`You type the key yourself, so set cannot run with --no-interaction.`** (`requires interaction in a fresh terminal window`): run the

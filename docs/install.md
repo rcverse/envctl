@@ -180,7 +180,7 @@ envctl asks before it deletes a key from your Keychain.
 
 ```sh
 envctl list
-envctl remove OPENAI_API_KEY
+envctl remove NAME
 ```
 
 `envctl doctor` also names keys that are in your Keychain and missing from envctl's list.

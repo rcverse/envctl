@@ -88,7 +88,7 @@ mark { color: inherit; margin: 0 -.12em; padding: .04em .12em; background: linea
 .motion .job.job { display: block; transition: opacity .45s ease-out, transform .6s var(--ease); } .motion .job.job:not(.on) { opacity: 0; transform: translateY(14px); }
 .slot { position: absolute; inset: 0 var(--pad) 34px; border: 1.5px dashed #7d7b85; } .motion .opening:has(.pane.on) .slot { visibility: hidden; }
 /* Without motion, the conversation is whole and its windows stand one below the other. */
-html:not(.motion) :is(.slot, .steps) { display: none; } html:not(.motion) .still { display: inline; }
+html:not(.motion) :is(.slot, .steps) { display: none; } html:not(.motion) .still { display: inline; } html:not(.motion) .yours.note { padding-top: 14px; }
 .start { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1.05fr); gap: clamp(20px, 2.4vw, 44px); padding: clamp(18px, 1.7vw, 34px) var(--pad) 0; background: var(--paper); }
 .stand { font-size: clamp(1.1rem, 1.25vw, 1.42rem); line-height: 1.34; text-wrap: pretty; } .name { font: 700 .95em var(--sans); letter-spacing: -.02em; color: var(--ink); }
 .copy { display: flex; margin-top: .5rem; background: var(--wash); } .copy pre { flex: 1; min-width: 0; padding: .65rem .8rem; font: 450 .8rem/1.55 var(--mono); font-variant-ligatures: none; white-space: pre-wrap; overflow-wrap: anywhere; } .copy button { flex: none; width: 82px; background: var(--ink); color: #fff; font: 600 .98rem var(--sans); } .copy button:hover { background: #000; }
@@ -98,7 +98,7 @@ html:not(.motion) :is(.slot, .steps) { display: none; } html:not(.motion) .still
 
 /* Two-sided sections: the heading, the introduction and what is shown, each in its half */
 .why { padding-top: var(--room); } .split.parts { background: linear-gradient(90deg, var(--wash) 50%, var(--ink) 50%); } .parts > h2 > * { padding-top: clamp(28px, 3.4vw, 60px); white-space: nowrap; } .parts > .intro { grid-row: 2; padding-top: 1rem; padding-bottom: 1.4rem; } .parts > .intro.yours { color: var(--on-ink); }
-.parts > ul, .parts > .desk { grid-row: 3; } .parts > ul { padding-bottom: clamp(28px, 3.4vw, 60px); } .parts > .desk { padding-bottom: 1.2rem; } .foot { grid-row: 4; padding-bottom: clamp(28px, 3.4vw, 60px); font-size: 1.1rem; text-wrap: pretty; } .foot a { font: 600 .92em var(--sans); } .foot.yours { display: flex; } .caution { color: #d7af5f; }
+.parts > ul, .parts > .desk { grid-row: 3; } .parts > ul { padding-bottom: clamp(28px, 3.4vw, 60px); } .parts > .desk { padding-bottom: 1.2rem; } .foot { grid-row: 4; padding-bottom: clamp(28px, 3.4vw, 60px); font-size: 1.1rem; text-wrap: pretty; } .foot a { font: 600 .92em var(--sans); } .foot.yours { display: flex; } .keep .split > .desk { padding-bottom: clamp(28px, 3.4vw, 60px); } .also { margin-top: 1.2rem; font-size: 1.1rem; text-wrap: pretty; } .caution { color: #d7af5f; }
 .places li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3.1rem; border-top: 1px solid #aab4c8; font-size: clamp(1.1rem, 1.5vw, 1.45rem); } .places.yours li { border-color: #6b6972; } .places code { font-weight: 600; } .places li > code:first-child { font-size: .82em; }
 .how .split { overflow-x: clip; } .how .win .in { padding: 1.1em 1.3em 1.2em; font-size: clamp(.7rem, 1.16vw, 1.2rem); }
 

@@ -100,7 +100,7 @@ def clip(folder: Path, name: str, page: str, extra: str, width: int, height: int
 
 
 # What `envctl set` shows where the entry window differs. A test holds the second of each pair to what envctl prints.
-SET = [("<b>A new window on your Mac</b><span>Ghostty or Terminal</span>", "<b>Your terminal</b><span>envctl set OPENAI_API_KEY</span>"),
+SET = [("<b>A new window on your Mac</b><span>Terminal or Ghostty</span>", "<b>Your terminal</b><span>envctl set OPENAI_API_KEY</span>"),
        ('<span class="dim">/ ENTRY</span>', '<span class="dim">/ SET</span>'),
        ('Got it: 23 characters.</p>', 'Saved OPENAI_API_KEY.</p>'), ('<p class="l dim">    You can close this window.</p>', "")]
 

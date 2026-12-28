@@ -19,21 +19,21 @@ print -l 'envctl-index v1' 'DEPLOY_TOKEN hidden' 'GITHUB_TOKEN export' 'OPENAI_A
 # Projects for envctl scan: one key in four of them, an API_KEY that differs in each, two worktrees of one project, a sample
 # file and a damaged file.
 for project in shop blog tools; do
-  mkdir -p $home/Dev/$project
-  print -l "PORT=3000" "ANTHROPIC_API_KEY=made-up-anthropic-value-01" "API_KEY=made-up-value-of-$project" > $home/Dev/$project/.env
+  mkdir -p $home/Projects/$project
+  print -l "PORT=3000" "ANTHROPIC_API_KEY=made-up-anthropic-value-01" "API_KEY=made-up-value-of-$project" > $home/Projects/$project/.env
 done
-mkdir -p $home/Dev/notes && git init -q $home/Dev/notes && git -C $home/Dev/notes -c user.name=made-up -c user.email=made-up commit -q --allow-empty -m start &&
-  git -C $home/Dev/notes worktree add -q ../notes-new 2>/dev/null
+mkdir -p $home/Projects/notes && git init -q $home/Projects/notes && git -C $home/Projects/notes -c user.name=made-up -c user.email=made-up commit -q --allow-empty -m start &&
+  git -C $home/Projects/notes worktree add -q ../notes-new 2>/dev/null
 for tree in notes notes-new; do
-  print -l "CLAUDE_KEY='made-up-anthropic-value-01' # work" "NOTES_TOKEN=made-up-value-of-notes" > $home/Dev/$tree/.env
+  print -l "CLAUDE_KEY='made-up-anthropic-value-01' # work" "NOTES_TOKEN=made-up-value-of-notes" > $home/Projects/$tree/.env
 done
-print "MAIL_PASSWORD=your-password-here" > $home/Dev/shop/.env.example
-print -l "OPENAI_API_KEY=made-up-openai-value-0123" 'MAIL_PASSWORD="made-up-open-value' "LOST_TOKEN=made-up-lost-value" > $home/Dev/blog/.env.local
+print "MAIL_PASSWORD=your-password-here" > $home/Projects/shop/.env.example
+print -l "OPENAI_API_KEY=made-up-openai-value-0123" 'MAIL_PASSWORD="made-up-open-value' "LOST_TOKEN=made-up-lost-value" > $home/Projects/blog/.env.local
 print -l 'export EDITOR=vim' 'export SENTRY_TOKEN=made-up-sentry-value-01' > $home/.zshrc
 cat > $home/.zprofile <<X
 path=($root/bin /usr/bin /bin)
 PROMPT='%B%% %b'
-print -l 'Made-up keys only. Nothing here can reach your own.' '' 'Try: envctl list, envctl set NEW_KEY, envctl migrate, envctl scan ~/Dev, envctl doctor' \\
+print -l 'Made-up keys only. Nothing here can reach your own.' '' 'Try: envctl list, envctl set NEW_KEY, envctl migrate, envctl scan ~/Projects, envctl doctor' \\
   'A made-up key to paste, 40 characters: made-up-key-abcdefghijklmnop-0123456789x' ''
 X
 # migrate rightly refuses startup files that changed after the terminal opened

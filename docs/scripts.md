@@ -63,7 +63,7 @@ the key itself from that output, add [`--raw-output`](usage.md#when-a-program-pr
 
 | Command | The same as | What it prints |
 |---|---|---|
-| `envctl hide OPENAI_API_KEY` | `envctl scope OPENAI_API_KEY command` | `OPENAI_API_KEY hidden` |
-| `envctl unhide OPENAI_API_KEY` | `envctl scope OPENAI_API_KEY shell` | `OPENAI_API_KEY unhidden` |
+| `envctl hide NAME` | `envctl scope NAME command` | `NAME hidden` |
+| `envctl unhide NAME` | `envctl scope NAME shell` | `NAME unhidden` |
 
-For a new key, `envctl set OPENAI_API_KEY --hide` and `envctl ask OPENAI_API_KEY --hide` choose Command.
+For a new key, `envctl set NAME --hide` and `envctl ask NAME --hide` choose Command.

@@ -78,15 +78,17 @@ print one.
 You can do the same by hand:
 
 ```sh
-envctl set OPENAI_API_KEY
-envctl run --only OPENAI_API_KEY -- python transcribe.py ~/Memos
+envctl set NAME
+envctl run --only NAME -- COMMAND
 ```
+
+In place of `NAME`, type the name that your program looks for, such as `OPENAI_API_KEY`. In place of `COMMAND`, put the command that you usually start the program with.
 
 ![Command is chosen at first. Enter goes on to the key, which shows as dots. envctl says how many characters it has, and Enter saves it.](docs/images/entry.gif)
 
 *The key is made up. The text is envctl’s own, shortened.*
 
-`envctl set` asks for the key right in your terminal and shows a dot for each character. Run it in a terminal of your own, [not one that an agent controls](docs/security.md#how-a-typed-key-travels). `envctl run` starts a program, and the program finds the key in the environment variable `OPENAI_API_KEY`. envctl itself never connects to the internet.
+`envctl set` asks for the key right in your terminal and shows a dot for each character. Run it in a terminal of your own, [not one that an agent controls](docs/security.md#how-a-typed-key-travels). `envctl run` starts a program, and the program finds the key in the environment variable with that name. envctl itself never connects to the internet.
 
 Type `envctl` on its own to see what needs your attention and choose what to do next. [Your first key](docs/first-key.md) goes through it step by step.
 
@@ -95,7 +97,7 @@ Type `envctl` on its own to see what needs your attention and choose what to do 
 | | |
 |---|---|
 | **Collect the keys you already have** | `envctl migrate` moves them out of `~/.zshrc`. `envctl scan ~/Projects` finds the ones you pasted into several projects. |
-| **Use a key without pasting it into a chat** | Your agent asks for `OPENAI_API_KEY`. You paste it in a window of your own, and envctl starts the program with it. |
+| **Use a key without pasting it into a chat** | Your agent asks for the key by name. You paste it in a window of your own, and envctl starts the program with it. |
 | **Keep them in order** | See every key by name, replace or remove one, change who gets it, and let `envctl doctor` tell you what needs attention. |
 | **Take them with you** | `envctl backup` makes one encrypted file, in the `age` format, and `envctl restore` brings your keys back on another Mac. |
 

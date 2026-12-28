@@ -88,7 +88,7 @@ What envctl does about each danger:
 
 ## How a typed key travels
 
-`envctl set` asks in the terminal you run it in. `envctl ask` opens a new window, in Ghostty or Terminal.app. In both you paste or type the key, see one dot for each character, and see how many there are before you save. The key goes to
+`envctl set` asks in the terminal you run it in. `envctl ask` opens a new window, in Terminal, or in Ghostty if you have it. In both you paste or type the key, see one dot for each character, and see how many there are before you save. The key goes to
 envctl over a private, **memory-only** connection, a Unix socket, and never through a file.
 
 **Run `set` only in a terminal that is yours.** envctl cannot tell your terminal from one that an agent controls. If an agent starts `set` in its own terminal and you type the key there, the key passes through the

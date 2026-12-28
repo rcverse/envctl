@@ -88,18 +88,18 @@ Then [set up your agent](agent-setup.md) again.
 A key can have another value in the backup than on this Mac, or another choice of Shell or Command. envctl then asks "Which do you want?" for each of those keys. Enter keeps
 this Mac's. After that it shows what will happen to every key, and asks once more before it changes anything.
 
-You can also choose on the command line. Look at the preview first:
+You can also choose on the command line, with the names of the keys. Look at the preview first:
 
 ```sh
-envctl restore FILE --dry-run --overwrite OPENAI_API_KEY --keep DATABASE_URL
-envctl restore FILE --overwrite OPENAI_API_KEY --keep DATABASE_URL
+envctl restore FILE --dry-run --overwrite NAME --keep OTHER_NAME
+envctl restore FILE --overwrite NAME --keep OTHER_NAME
 ```
 
 | Option | What it does |
 | --- | --- |
-| `--overwrite OPENAI_API_KEY` | Takes the backup's copy of the keys you name. Put commas between several names |
+| `--overwrite NAME` | Takes the backup's copy of the keys you name. Put commas between several names |
 | `--overwrite` without names | Takes the backup's copy of **every** key that differs. You cannot add `--keep` to it |
-| `--keep DATABASE_URL` | Keeps the keys you name as they are on this Mac |
+| `--keep NAME` | Keeps the keys you name as they are on this Mac |
 | `--yes` | Restores without the last question |
 
 With `--dry-run`, envctl does not ask which copy to take. If you did not say which copy to take of a key that differs, it shows how each one differs, changes nothing and exits with 1.
@@ -110,7 +110,7 @@ With `--no-interaction`, you need `--identity PATH`, for a backup made with [`--
 
 ```sh
 envctl backup
-envctl backup --only OPENAI_API_KEY,DATABASE_URL
+envctl backup --only NAME,OTHER_NAME
 ```
 
 `envctl backup` includes every key, Shell and Command, as they are at one moment. With `--only`, it includes the keys you name. Without `--output`, the file is
@@ -165,7 +165,7 @@ eval "$(envctl load --identity PATH FILE)"
 To load one key, name it:
 
 ```sh
-eval "$(envctl load --identity PATH --only OPENAI_API_KEY FILE)"
+eval "$(envctl load --identity PATH --only NAME FILE)"
 ```
 
 - **Without `eval`, `envctl load --identity PATH FILE` prints your keys** as `export` lines, sorted by name. Do not run it on its own where an agent or a log can see it.

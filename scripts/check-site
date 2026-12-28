@@ -35,11 +35,13 @@ FLIGHTS = """[...document.querySelectorAll('.fly')].filter(e => +getComputedStyl
 RESTS = """name => { let to = document.querySelector(name.split('|')[1]); if (to.matches('.landing')) to = to.nextElementSibling;
   return to.checkVisibility({ visibilityProperty: true, opacityProperty: true }); }"""
 # Whether the covered copy is on its way, and whether its clip lets any of it show before the dark side starts.
-CROSSING = """(() => {
-  const run = document.querySelector('#run'), side = run.querySelector('.side.right:not(.behind)'), dark = run.querySelector('h2 > .yours').getBoundingClientRect(), box = side.getBoundingClientRect();
-  const [top, , , left] = getComputedStyle(side).clipPath.match(/inset\\((.*)\\)/)[1].split(/ (?![^(]*\\))/).concat('0px', '0px').slice(0, 4), stacked = innerWidth <= 900;
+CROSSING = """[...document.querySelectorAll('.side.right')].map((side, i) => {
+  if (getComputedStyle(side.querySelector('.fly')).opacity <= .5) return null;
+  const dark = side.closest('.split').querySelector(':is(h1, h2) > .yours').getBoundingClientRect(), box = side.getBoundingClientRect();
+  const clip = getComputedStyle(side).clipPath.match(/inset\\((.*)\\)/), [top, , , left] = clip ? clip[1].split(/ (?![^(]*\\))/).concat('0px', '0px').slice(0, 4) : ['0px', '', '', '0px'];
   const far = (v, size) => v.endsWith('%') ? parseFloat(v) / 100 * size : parseFloat(v);
-  return [+getComputedStyle(side.querySelector('.fly')).opacity > .5, stacked ? box.top + far(top, box.height) < dark.top - 1 : box.left + far(left, box.width) < dark.left - 1]; })()"""
+  return [i, innerWidth <= 900 ? box.top + far(top, box.height) < dark.top - 1 : box.left + far(left, box.width) < dark.left - 1];
+}).filter(Boolean)"""
 CUT_OFF = """[...document.querySelectorAll('h1 span, h2, h3, p, button, a, th, td, li, .tag')].filter(e => {
   const r = e.getBoundingClientRect(); return r.width && !e.closest('.vh, .skip, .fly, .nav nav, .repo') && (r.right > innerWidth + 1 || r.left < -1);
 }).map(e => e.textContent.trim().slice(0, 30))"""
@@ -123,7 +125,7 @@ def visit(address: str, width: int, height: int, engine: str) -> tuple[str, list
         page.keyboard.press("ArrowLeft")
         check("arrow keys change tab", page.is_visible("#s-migrate") and not page.is_visible("#s-scan"))
 
-        flown, lost, vanished = set(), set(), set()
+        flown, lost, vanished, crossed, strayed = set(), set(), set(), set(), set()
 
         def follow(seconds: float) -> None:
             before = set()
@@ -137,6 +139,10 @@ def visit(address: str, width: int, height: int, engine: str) -> tuple[str, list
                 lost.update(name for name, wrong in now.items() if wrong)
                 vanished.update(name for name in before - set(now) if not page.evaluate(RESTS, name))
                 before = set(now)
+                for key, wrong in page.evaluate(CROSSING):
+                    crossed.add(key)
+                    if wrong:
+                        strayed.add(key)
 
         page.click("#demo .replay")
         follow(length)
@@ -149,13 +155,7 @@ def visit(address: str, width: int, height: int, engine: str) -> tuple[str, list
         check("what lands stays", not vanished, sorted(vanished))
 
         # A key never shows on the agent's side: each copy of a crossing tag is cut off where the other side starts.
-        page.evaluate("document.querySelector('#run').scrollIntoView()")
-        page.click("#run .replay")
-        crossed = []
-        for _ in range(12):
-            run(0.15)
-            crossed.append(page.evaluate(CROSSING))
-        check("a key stays on its side", any(shown for shown, _ in crossed) and not any(wrong for _, wrong in crossed), crossed)
+        check("a key stays on its side", len(crossed) == page.locator(".side.right").count() and not strayed, (sorted(crossed), sorted(strayed)))
 
         for name in page.eval_on_selector_all("[data-copy]", "all => all.map(e => e.dataset.copy)"):
             page.click(f"[data-copy={name}]")

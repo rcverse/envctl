@@ -116,12 +116,12 @@ logic organised by responsibility under `internal/`.
 The public pages are a one-page website in `site/`, served at
 `https://rcverse.github.io/envctl/`, the README, and one guide for each reader’s question. The README is complete
 for a reader who never opens the website: it opens on installing, then shows envctl with an agent and in a terminal.
-The website shows what envctl is, why someone would want it and how it feels, and leaves the detail to the guides.
+The website tells one story, from a first key that an agent asks for to a new Mac, and leaves the detail to the guides.
 `docs/README.md` lists the guides in the order a new user needs them, and the
 [page map](design.md#public-documentation) gives each page’s reader. All of them, the screens, help and the words the skill gives
 an agent follow [one rule for words](design.md#words-for-the-reader): each sentence says who does what, for someone who has never set up a
-secrets manager. The website plays the entry workflow as an
-agent and a terminal user see it, and tests hold envctl’s output, commands and flags on it to the real ones. A GitHub
+secrets manager. The website plays one conversation with an agent
+beside what happens on the user’s Mac, and tests hold envctl’s output, commands and flags on it to the real ones. A GitHub
 workflow checks and publishes it from `main`.
 
 The public repository has an independent Git root. The private development archive is kept

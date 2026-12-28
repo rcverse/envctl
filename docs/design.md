@@ -107,7 +107,8 @@ the README, the website, and what the skill has an agent say.
 - **Shell and Command have one explanation.** Shell: every program and agent in a new terminal gets the key, once `~/.zshrc` has envctl's loading line, and so does every program started with
   `envctl run` alone, without `--only`. Command: envctl gives it only to a program started with `envctl run --only NAME`. envctl is
   the actor there, because other software on the Mac can still get the key. Someone who is not sure chooses Command.
-- **One example:** an agent transcribes voice memos with `OPENAI_API_KEY`, and another project uses the same saved key later.
+- **One story:** an agent transcribes voice memos with `OPENAI_API_KEY`, and another script uses the same saved key later. The website shows other
+  personal keys beside it. A command that explains envctl says `NAME` and `COMMAND`, so that nobody copies a key's name that is not theirs.
 
 These terms stay off every screen and help page, apart from a command, an option or a name to type. A test reads this table.
 

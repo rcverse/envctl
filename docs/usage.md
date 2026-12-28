@@ -19,8 +19,8 @@ This page is for someone who has envctl and at least one key to save. If you are
 
 Keys in `~/.zshrc` or in `.env` files have [a page of their own](move-keys.md), and so do [scripts and settings](scripts.md).
 
-In the examples, a script transcribes voice memos and needs `OPENAI_API_KEY`. Put your own key's name and your own
-program in their place. The name is the environment variable that your program looks for.
+In the commands, `NAME` stands for your key's name, and `COMMAND` for the command that you usually start the program with. The
+name is the environment variable that your program looks for, such as `OPENAI_API_KEY`.
 
 ## Start with envctl on its own
 
@@ -40,7 +40,7 @@ until you choose a step, and each step asks what its command always asks.
 In your own terminal, run:
 
 ```sh
-envctl set OPENAI_API_KEY
+envctl set NAME
 ```
 
 envctl asks for the key right there:
@@ -50,7 +50,7 @@ envctl asks for the key right there:
 2. **Paste or type it.** Do that at **Value** and press Enter. You see one dot for each character. Backspace erases. A line break at the
    end of a paste does no harm.
 3. **Save this key?** envctl says how many characters it has, so that you can see whether a paste was cut short. Press Enter to save,
-   or R to start again. `Saved OPENAI_API_KEY.` means that the key is in your Keychain, the encrypted store that macOS has for passwords.
+   or R to start again. `Saved`, with the key's name, means that the key is in your Keychain, the encrypted store that macOS has for passwords.
 
 ![Command is chosen at first. Enter goes on to the key, which shows as dots. envctl says how many characters it has, and Enter saves it.](images/entry.gif)
 
@@ -59,17 +59,17 @@ You have five minutes. Ctrl-C cancels. If you cancel or time runs out, nothing i
 To choose who gets a new key without the question, add the choice to the command:
 
 ```sh
-envctl set OPENAI_API_KEY --scope command
-envctl set OPENAI_API_KEY --scope shell
+envctl set NAME --scope command
+envctl set NAME --scope shell
 ```
 
 ### When your agent asks for a key
 
-Your agent runs `envctl ask OPENAI_API_KEY`. That asks the same questions in a new window, in Ghostty if you have it and else in Terminal, and the agent
+Your agent runs `envctl ask NAME`. That asks the same questions in a new window, in Terminal, or in Ghostty if you have it, and the agent
 waits. The agent never sees what you type there. While the window is open, envctl drops what you type in the terminal where `ask` was
 started, and says so once. Ctrl-C there stops envctl. You can run `ask` yourself if you prefer the window.
 
-The agent gets one short line. `OPENAI_API_KEY set`, or `OPENAI_API_KEY rotated` for a value that you replaced, with exit code 0 means that
+The agent gets one short line. `NAME set`, or `NAME rotated` for a value that you replaced, with exit code 0 means that
 envctl saved the key and checked it.
 
 ### If you paste early, or paste several commands
@@ -78,7 +78,7 @@ envctl saved the key and checked it.
   shows and runs afterwards. That is right for commands that you pasted together with this one: they run after the key is saved, unless you cancel.
 - **On a slow connection,** a command can arrive after the questions have begun, and shows as dots. If envctl counts characters that you did not
   enter, press Ctrl-C.
-- **After `Saved OPENAI_API_KEY.`,** wait for your prompt before you type. Until then envctl still drops what arrives, in case it is the end of a paste.
+- **After envctl says `Saved`,** wait for your prompt before you type. Until then envctl still drops what arrives, in case it is the end of a paste.
 - **Ctrl-Z does nothing** while envctl asks.
 
 `set` opens the window too when it cannot ask in your terminal: with `--no-tui`, in a pipe, as a background job, or with more than about 1,000
@@ -92,7 +92,7 @@ You choose who gets each key:
 |---|---|---|
 | Who envctl gives it to | Only a program started with the key's name: `envctl run --only NAME -- COMMAND` | Every program and agent in a new terminal, once `~/.zshrc` has [envctl's loading line](#load-shell-keys-in-every-new-terminal). Also every program started with `envctl run` and no `--only` |
 | Choose it when | One script, test or project needs the key, even every day, or you are not sure | Several of your tools need the key, and you want to start them as usual |
-| For example | `OPENAI_API_KEY` for the one script that transcribes your memos | `OPENAI_API_KEY`, once three of your tools use it |
+| For example | `ELEVENLABS_API_KEY`, for the one script that makes audio | `GITHUB_TOKEN`, which many tools look for |
 
 If you let agents run any command in your terminal, choose Command and leave the loading line out. Command does not stop such an agent: it can name
 the key itself, and envctl does not ask you. [The security guide](security.md) says what does and does not protect a key.
@@ -102,9 +102,12 @@ the key itself, and envctl does not ask you. [The security guide](security.md) s
 Put the key's name after `--only`, and your usual command after the two dashes. This works at once, for Shell and for Command.
 
 ```sh
-envctl run --only OPENAI_API_KEY -- python transcribe.py ~/Memos
-envctl run --only OPENAI_API_KEY,DATABASE_URL -- python transcribe.py ~/Memos
+envctl run --only NAME -- COMMAND
+envctl run --only NAME,OTHER_NAME -- COMMAND
 ```
+
+For a script that transcribes voice memos with OpenAI, the line could be
+`envctl run --only OPENAI_API_KEY -- python transcribe.py ~/Memos`.
 
 Run it the same way next time. You do not type the key again. Without `--only`, `envctl run` gives the program all your Shell keys, and no
 Command key.
@@ -150,7 +153,7 @@ While envctl waits to see whether some text is the start of a key, the last few 
 Some commands write a key into a file on purpose. Add `--raw-output`, and envctl passes on what they print as it is:
 
 ```sh
-envctl run --only OPENAI_API_KEY --raw-output -- ./write-settings > settings.json
+envctl run --only NAME --raw-output -- ./write-settings > settings.json
 ```
 
 Use it too when a script reads a key from the program's output, and for a program that must move back and forth in the file it writes, such as
@@ -177,7 +180,7 @@ run any command there, leave it out and use `envctl run --only`. Each program th
 To load one Shell key in the terminal you are in, and nowhere else, run this yourself:
 
 ```sh
-eval "$(envctl export --only OPENAI_API_KEY)"
+eval "$(envctl export --only NAME)"
 ```
 
 Your other variables stay as they are. envctl leaves out a Command key, a name it does not know, or a key that is missing from your Keychain, and says so.
@@ -217,7 +220,7 @@ repairs anything. It knows which values envctl has replaced since your last back
 Run this in your own terminal:
 
 ```sh
-envctl peek OPENAI_API_KEY
+envctl peek NAME
 ```
 
 A new window shows the first four and the last four characters. Compare them with the key at the service that issued it. If the key has fewer than
@@ -231,7 +234,7 @@ window, but it cannot erase terminal logs, screen recordings or what accessibili
 Get a new key from the service that issued the old one, and run `set` again:
 
 ```sh
-envctl set OPENAI_API_KEY
+envctl set NAME
 ```
 
 envctl says that it replaces the saved value. Who gets the key stays the same, so it does not ask, and `--scope` or `--hide` is an error here. If you cancel or
@@ -247,8 +250,8 @@ A program that is running, a terminal that is open and your last backup still ha
 You do not need to type the key again.
 
 ```sh
-envctl scope OPENAI_API_KEY command
-envctl scope OPENAI_API_KEY shell
+envctl scope NAME command
+envctl scope NAME shell
 ```
 
 With the first, new terminals do not load the key. With the second, they do, once `~/.zshrc` has
@@ -258,13 +261,13 @@ backups include Command keys, but [`envctl load`](recovery.md#load-keys-on-linux
 ## Remove a key
 
 ```sh
-envctl remove OPENAI_API_KEY
+envctl remove NAME
 ```
 
 envctl asks first, and waits up to five minutes. After your yes, it deletes the key from your Keychain and the name from its list. Without a backup,
 envctl cannot bring the key back.
 
-`envctl remove OPENAI_API_KEY --yes` does not ask. Let an agent run that only after you have said yes to that name.
+`envctl remove NAME --yes` does not ask. Let an agent run that only after you have said yes to that name.
 
 ## Try it with a made-up key
 
